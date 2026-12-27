@@ -298,7 +298,7 @@ func _refresh_menu() -> void:
 		var text: String = item["label"]
 		if values.has(item["id"]):
 			text = "%s %d　%s" % [item["label"], values[item["id"]] + 1, item["help"]]
-		_menu_labels[i].text = ("▶ " if i == _menu_index else "　 ") + text
+		_menu_labels[i].text = ("＞ " if i == _menu_index else "　 ") + text
 		_menu_labels[i].add_theme_color_override("font_color", C_GOLD if i == _menu_index else C_TEXT)
 	var cost := Game.level_cost()
 	if REST_ITEMS[_menu_index]["id"] == "leave":

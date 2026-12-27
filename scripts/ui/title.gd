@@ -60,7 +60,7 @@ func _build() -> void:
 
 func _refresh() -> void:
 	for i in _items.size():
-		_labels[i].text = ("▶ " if i == _index else "") + _items[i]["label"]
+		_labels[i].text = ("＞ " if i == _index else "") + _items[i]["label"]
 		_labels[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if i == _index else Color(0.8, 0.8, 0.84))
 
 
