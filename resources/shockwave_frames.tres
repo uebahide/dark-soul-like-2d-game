@@ -1,0 +1,32 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/props/shockwave.png" id="1_wfnfb"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_peui2"]
+atlas = ExtResource("1_wfnfb")
+region = Rect2(0, 0, 24, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_40hry"]
+atlas = ExtResource("1_wfnfb")
+region = Rect2(24, 0, 24, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wirkj"]
+atlas = ExtResource("1_wfnfb")
+region = Rect2(48, 0, 24, 32)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_peui2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_40hry")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wirkj")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 12.0
+}]

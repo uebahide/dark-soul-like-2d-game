@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/bonfire.gd" id="1_5kr3f"]
+[ext_resource type="SpriteFrames" path="res://resources/bonfire_frames.tres" id="2_n1s2i"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_2aufq"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vysxm"]
+size = Vector2(44, 40)
+
+[node name="Bonfire" type="Area2D" unique_id=312327720]
+z_index = -2
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_5kr3f")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=751928819]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_vysxm")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1156556538]
+sprite_frames = ExtResource("2_n1s2i")
+animation = &"unlit"
+autoplay = "unlit"
+offset = Vector2(0, -24)
+
+[node name="Light" type="PointLight2D" parent="." unique_id=1797652301]
+visible = false
+position = Vector2(0, -16)
+color = Color(1, 0.6, 0.28, 1)
+texture = ExtResource("3_2aufq")
+texture_scale = 1.7
+
+[node name="Embers" type="CPUParticles2D" parent="." unique_id=320992093]
+position = Vector2(0, -12)
+emitting = false
+amount = 10
+lifetime = 1.6
+emission_shape = 1
+emission_sphere_radius = 5.0
+direction = Vector2(0, -1)
+spread = 25.0
+gravity = Vector2(0, -30)
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+color = Color(1, 0.7, 0.3, 1)

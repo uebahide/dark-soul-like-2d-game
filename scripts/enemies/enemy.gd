@@ -1,0 +1,389 @@
+class_name Enemy
+extends CharacterBody2D
+## 敵の基本の動き。兵士・弓兵・重騎士・コウモリはこのスクリプトを使い、
+## インスペクターの数字と「攻撃」の一覧だけを変えている。
+## ボスは boss.gd でこのスクリプトを引きついで、動きを上書きしている。
+
+signal died(enemy: Enemy)
+signal hp_changed
+
+enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
+
+@export_group("能力")
+@export var display_name := "亡者の兵"
+@export var max_hp := 60.0
+@export var souls := 40                 ## 倒したときにもらえる残り火
+@export var move_speed := 45.0
+@export var poise_max := 1.0            ## この値ぶん攻撃を受けるとひるむ（大きいほどひるみにくい）
+@export var hurt_time := 0.35
+
+@export_group("感知")
+@export var sight_range := 150.0        ## プレイヤーに気づく距離（横）
+@export var sight_height := 56.0        ## プレイヤーに気づく距離（縦）
+@export var leash := 280.0              ## 持ち場からこれ以上は追いかけない
+@export var attack_cooldown := 0.9      ## 攻撃のあとの休み時間
+
+@export_group("攻撃")
+@export var attacks: Array[AttackData] = []
+@export var keep_distance := 0.0        ## 0より大きいと、この距離を保とうとする（弓兵用）
+@export var projectile: PackedScene     ## 飛び道具のシーン（弓兵用）
+
+@export_group("飛行")
+@export var flying := false             ## 空を飛ぶ敵なら true（コウモリ用）
+
+var hp := 0.0
+var facing := -1
+var state := State.IDLE
+var home := Vector2.ZERO
+var player: Player = null
+var gravity := 780.0
+
+var _t := 0.0
+var _cooldown := 0.0
+var _poise := 0.0
+var _attack: AttackData = null
+var _hit_done := false
+var _shot := false
+var _flash := 0.0
+var _bar_time := 0.0
+var _swoop_dir := Vector2.ZERO
+
+@onready var visuals: Node2D = $Visuals
+@onready var sprite: AnimatedSprite2D = $Visuals/Sprite
+@onready var hitbox: Area2D = $Visuals/Hitbox
+@onready var hit_shape: CollisionShape2D = $Visuals/Hitbox/Shape
+@onready var floor_check: RayCast2D = $Visuals/FloorCheck
+@onready var wall_check: RayCast2D = $Visuals/WallCheck
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	hp = max_hp
+	home = global_position
+	_cooldown = randf_range(0.0, 0.4)
+	sprite.play("idle")
+	sprite.frame = randi() % 3
+	_set_facing(facing)
+
+
+func _physics_process(delta: float) -> void:
+	_t += delta
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_bar_time = maxf(0.0, _bar_time - delta)
+	_update_flash(delta)
+	if player == null or not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player") as Player
+
+	if not flying and not is_on_floor():
+		velocity.y = minf(velocity.y + gravity * delta, 520.0)
+
+	_ai(delta)
+	move_and_slide()
+	queue_redraw()
+
+
+## 状態ごとの動き。ボスはここを上書きする
+func _ai(delta: float) -> void:
+	match state:
+		State.IDLE: _state_idle(delta)
+		State.CHASE: _state_chase(delta)
+		State.ATTACK: _state_attack(delta)
+		State.RECOVER: _state_recover(delta)
+		State.HURT: _state_hurt(delta)
+		State.DEAD: _state_dead(delta)
+
+
+# ---------- 状態 ----------
+func _state_idle(delta: float) -> void:
+	if flying:
+		velocity = velocity.move_toward((home - global_position).limit_length(1.0) * move_speed * 0.6, 200.0 * delta)
+		if global_position.distance_to(home) < 4.0:
+			velocity = Vector2.ZERO
+	else:
+		# 持ち場から離れていたら歩いて戻る
+		var dx := home.x - global_position.x
+		if absf(dx) > 8.0 and _can_walk(signf(dx)):
+			_set_facing(int(signf(dx)))
+			velocity.x = signf(dx) * move_speed * 0.6
+			_play("walk")
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+			_play("idle")
+	if _sees_player():
+		_enter(State.CHASE)
+
+
+func _state_chase(delta: float) -> void:
+	if not _player_alive() or _too_far():
+		_enter(State.IDLE)
+		return
+	var to := player.global_position - global_position
+	var dist := absf(to.x)
+	_set_facing(1 if to.x >= 0.0 else -1)
+
+	if flying:
+		_chase_flying(delta, to)
+		return
+
+	var want := 0.0
+	if keep_distance > 0.0:
+		# 弓兵：近づかれたら下がり、遠ければ少し寄る
+		if dist < keep_distance * 0.55:
+			want = -float(facing)
+		elif dist > keep_distance * 1.3:
+			want = float(facing)
+	else:
+		var reach := _shortest_range() * 0.8
+		if dist > reach:
+			want = float(facing)
+
+	if want != 0.0 and _can_walk(want):
+		velocity.x = move_toward(velocity.x, want * move_speed, 500.0 * delta)
+		_play("walk")
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+		_play("idle")
+
+	if _cooldown == 0.0 and absf(to.y) < sight_height:
+		var a := _pick_attack(dist)
+		if a != null:
+			_start_attack(a)
+
+
+func _chase_flying(delta: float, to: Vector2) -> void:
+	# プレイヤーの頭の上あたりを、ふわふわ飛ぶ
+	var target := player.global_position + Vector2(-facing * 34.0, -46.0 + sin(_t * 4.0) * 8.0)
+	var want := (target - global_position).limit_length(1.0) * move_speed
+	velocity = velocity.move_toward(want, 260.0 * delta)
+	_play("walk")
+	if _cooldown == 0.0 and to.length() < 90.0 and not attacks.is_empty():
+		_start_attack(attacks[0])
+		_swoop_dir = (player.global_position + Vector2(0, -14) - global_position).normalized()
+
+
+func _start_attack(a: AttackData) -> void:
+	_attack = a
+	_hit_done = false
+	_shot = false
+	_enter(State.ATTACK)
+	sprite.play(a.anim)
+	sprite.frame = 0
+	var rect := hit_shape.shape as RectangleShape2D
+	if rect:
+		rect.size = a.hit_size
+		hit_shape.position = a.hit_offset
+
+
+func _state_attack(delta: float) -> void:
+	var a := _attack
+	var active := _t >= a.hit_from and _t <= a.hit_to
+	if flying:
+		# 急降下：予備動作で少し下がり、いっきに突っこむ
+		if _t < a.hit_from:
+			velocity = velocity.move_toward(-_swoop_dir * 30.0, 300.0 * delta)
+		elif active:
+			velocity = _swoop_dir * a.lunge
+		else:
+			velocity = velocity.move_toward(Vector2(0, -60), 300.0 * delta)
+	else:
+		var target_speed := facing * a.lunge if active else 0.0
+		if not _can_walk(float(facing)):
+			target_speed = 0.0
+		velocity.x = move_toward(velocity.x, target_speed, 1200.0 * delta)
+
+	if _t >= a.hit_from and _t - delta < a.hit_from:
+		Game.sfx(a.sfx, -8.0)
+	if a.ranged:
+		if not _shot and _t >= a.hit_from:
+			_shot = true
+			_shoot(a)
+	elif active and not _hit_done:
+		_check_hit(a)
+	if _t >= a.total:
+		_cooldown = attack_cooldown * randf_range(0.8, 1.3)
+		_enter(State.RECOVER)
+
+
+func _check_hit(a: AttackData) -> void:
+	for body in hitbox.get_overlapping_bodies():
+		if body is Player:
+			if body.take_hit(a.damage, global_position.x, a.knockback, a.unblockable):
+				_hit_done = true
+
+
+func _shoot(a: AttackData) -> void:
+	if projectile == null:
+		return
+	var p := projectile.instantiate()
+	get_parent().add_child(p)
+	p.global_position = global_position + Vector2(facing * 10.0, -20.0)
+	var aim := Vector2(facing, 0.0)
+	if _player_alive():
+		aim = (player.global_position + Vector2(0, -16) - p.global_position).normalized()
+		aim.y = clampf(aim.y, -0.5, 0.5)
+		aim = aim.normalized()
+	if p.has_method("launch"):
+		p.launch(aim, a.damage)
+
+
+func _state_recover(delta: float) -> void:
+	if flying:
+		velocity = velocity.move_toward(Vector2(0, -40), 200.0 * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
+	_play("idle")
+	if _t >= 0.25:
+		_enter(State.CHASE)
+
+
+func _state_hurt(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+	if flying:
+		velocity.y = move_toward(velocity.y, 0.0, 300.0 * delta)
+	if _t >= hurt_time:
+		_enter(State.CHASE)
+
+
+func _state_dead(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+	if flying:
+		velocity.y = minf(velocity.y + gravity * delta, 300.0)
+	if _t > 1.4:
+		modulate.a = maxf(0.0, modulate.a - delta * 1.5)
+		if modulate.a <= 0.0:
+			queue_free()
+
+
+# ---------- ダメージ ----------
+## プレイヤーの攻撃が当たったときに呼ばれる
+func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90.0) -> bool:
+	if state == State.DEAD:
+		return false
+	hp = maxf(0.0, hp - damage)
+	_flash = 1.0
+	_bar_time = 4.0
+	hp_changed.emit()
+	_spawn_spark()
+	var dir := 1.0 if global_position.x >= from_x else -1.0
+	if hp <= 0.0:
+		_die(dir)
+		return true
+	if state == State.IDLE:
+		_enter(State.CHASE)
+	_poise += poise_damage
+	if _poise >= poise_max:
+		_poise = 0.0
+		_on_stagger(dir, knockback)
+	return true
+
+
+## ひるんだとき。ボスはここを上書きする
+func _on_stagger(dir: float, knockback: float) -> void:
+	velocity.x = dir * knockback
+	if flying:
+		velocity.y = -40.0
+	_enter(State.HURT)
+	sprite.play("hurt")
+
+
+func _die(dir: float) -> void:
+	_enter(State.DEAD)
+	velocity = Vector2(dir * 70.0, -60.0 if not flying else 0.0)
+	sprite.play("death")
+	set_deferred("collision_layer", 0)
+	Game.sfx("enemy_death", -4.0)
+	Game.add_souls(souls)
+	died.emit(self)
+
+
+# ---------- 判断の道具 ----------
+func _player_alive() -> bool:
+	return player != null and is_instance_valid(player) and player.state != Player.State.DEAD
+
+
+func _sees_player() -> bool:
+	if not _player_alive():
+		return false
+	var to := player.global_position - global_position
+	return absf(to.x) < sight_range and absf(to.y) < sight_height
+
+
+func _too_far() -> bool:
+	var to := player.global_position - global_position
+	return absf(global_position.x - home.x) > leash and absf(to.x) > sight_range * 0.8 \
+		or absf(to.x) > sight_range * 2.2 or absf(to.y) > sight_height * 2.5
+
+
+## その方向へ歩いても、落ちたり壁にぶつかったりしないか
+func _can_walk(dir: float) -> bool:
+	if flying:
+		return true
+	if absf((global_position.x + dir * 6.0) - home.x) > leash:
+		return false
+	if int(signf(dir)) != facing:
+		return is_on_floor()   # 後ずさりは足元の確認ができないので、地面の上だけ
+	return is_on_floor() and floor_check.is_colliding() and not wall_check.is_colliding()
+
+
+func _shortest_range() -> float:
+	var r := 9999.0
+	for a in attacks:
+		r = minf(r, a.use_range)
+	return r if r < 9999.0 else 30.0
+
+
+## いまの距離で使える攻撃から1つ選ぶ
+func _pick_attack(dist: float) -> AttackData:
+	var options: Array[AttackData] = []
+	for a in attacks:
+		if dist <= a.use_range and dist >= a.min_range:
+			options.append(a)
+	if options.is_empty():
+		return null
+	return options[randi() % options.size()]
+
+
+func _enter(new_state: State) -> void:
+	state = new_state
+	_t = 0.0
+
+
+func _play(anim: String) -> void:
+	if sprite.animation != anim and sprite.sprite_frames.has_animation(anim):
+		sprite.play(anim)
+
+
+func _set_facing(dir: int) -> void:
+	if dir == 0:
+		return
+	facing = dir
+	visuals.scale.x = dir
+
+
+func _spawn_spark() -> void:
+	var scene: PackedScene = load("res://scenes/effects/hit_spark.tscn")
+	var s := scene.instantiate()
+	get_parent().add_child(s)
+	s.global_position = global_position + Vector2(0, -_bar_height() * 0.5)
+
+
+func _update_flash(delta: float) -> void:
+	var m := sprite.material as ShaderMaterial
+	if m == null:
+		return
+	_flash = maxf(0.0, _flash - delta * 6.0)
+	m.set_shader_parameter("flash", _flash)
+
+
+# ---------- 頭の上のHPバー ----------
+func _bar_height() -> float:
+	return 40.0
+
+
+func _draw() -> void:
+	if _bar_time <= 0.0 or state == State.DEAD or max_hp >= 400.0:
+		return
+	var w := 26.0
+	var y := -_bar_height()
+	draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color(0.05, 0.04, 0.08))
+	draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(1.0, 0.35, 0.3))

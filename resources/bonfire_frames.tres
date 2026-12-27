@@ -1,0 +1,51 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/props/bonfire.png" id="1_g61gd"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1gap8"]
+atlas = ExtResource("1_g61gd")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0rl5c"]
+atlas = ExtResource("1_g61gd")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k12vj"]
+atlas = ExtResource("1_g61gd")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2ik8k"]
+atlas = ExtResource("1_g61gd")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ymtkp"]
+atlas = ExtResource("1_g61gd")
+region = Rect2(0, 0, 48, 48)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1gap8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0rl5c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k12vj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2ik8k")
+}],
+"loop": 1,
+"name": &"lit",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ymtkp")
+}],
+"loop": 0,
+"name": &"unlit",
+"speed": 1.0
+}]

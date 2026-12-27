@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/fog_gate.gd" id="1_a18jd"]
+[ext_resource type="SpriteFrames" path="res://resources/fog_gate_frames.tres" id="2_qpgg5"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_l66aw"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trcbt"]
+size = Vector2(56, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_287hc"]
+size = Vector2(10, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t1ri8"]
+size = Vector2(768, 270)
+
+[node name="FogGate" type="Area2D" unique_id=1115122313]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_a18jd")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1424786682]
+position = Vector2(-16, -40)
+shape = SubResource("RectangleShape2D_trcbt")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=2066310450]
+z_index = 5
+sprite_frames = ExtResource("2_qpgg5")
+autoplay = "default"
+offset = Vector2(0, -40)
+
+[node name="Wall" type="StaticBody2D" parent="." unique_id=1913572878]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Wall" unique_id=1215412733]
+position = Vector2(0, -40)
+shape = SubResource("RectangleShape2D_287hc")
+
+[node name="Arena" type="Node2D" parent="." unique_id=1448745640]
+
+[node name="Shape" type="CollisionShape2D" parent="Arena" unique_id=268852920]
+position = Vector2(400, -83)
+shape = SubResource("RectangleShape2D_t1ri8")
+disabled = true
+debug_color = Color(0.2, 0.5, 1, 0.12)
+
+[node name="Light" type="PointLight2D" parent="." unique_id=797565895]
+position = Vector2(0, -40)
+color = Color(0.7, 0.8, 1, 1)
+energy = 0.6
+texture = ExtResource("3_l66aw")

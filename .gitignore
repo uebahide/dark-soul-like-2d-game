@@ -1,0 +1,8 @@
+# Godot が自動で作るファイル
+.godot/
+*.translation
+# 書き出したゲーム
+build/
+export/
+# OS
+.DS_Store

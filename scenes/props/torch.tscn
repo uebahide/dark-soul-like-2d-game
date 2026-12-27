@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="SpriteFrames" path="res://resources/torch_frames.tres" id="1_oappy"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="2_mvr0m"]
+[ext_resource type="Script" path="res://scripts/world/flicker_light.gd" id="3_715gs"]
+
+[node name="Torch" type="Node2D" unique_id=1590768382]
+z_index = -4
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1000682190]
+sprite_frames = ExtResource("1_oappy")
+animation = &"burn"
+autoplay = "burn"
+offset = Vector2(0, -8)
+
+[node name="Light" type="PointLight2D" parent="." unique_id=555937887]
+position = Vector2(0, -14)
+color = Color(1, 0.66, 0.36, 1)
+texture = ExtResource("2_mvr0m")
+texture_scale = 2.0
+script = ExtResource("3_715gs")

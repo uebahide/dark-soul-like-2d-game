@@ -1,0 +1,335 @@
+class_name Hud
+extends CanvasLayer
+## 画面の表示：HP・スタミナ・回復びん・残り火・ボスのHP・メッセージ・かがり火メニュー。
+## 表示の部品は、このスクリプトの _build() で作っている（色や位置はここで変えられる）。
+
+const C_BACK := Color(0.04, 0.03, 0.07, 0.85)
+const C_HP := Color(0.78, 0.16, 0.17)
+const C_STAMINA := Color(0.35, 0.72, 0.36)
+const C_GOLD := Color(0.93, 0.76, 0.42)
+const C_TEXT := Color(0.9, 0.88, 0.82)
+
+const REST_ITEMS := [
+	{"id": "vitality", "label": "生命力", "help": "HPアップ"},
+	{"id": "endurance", "label": "持久力", "help": "スタミナアップ"},
+	{"id": "strength", "label": "筋力", "help": "攻撃力アップ"},
+	{"id": "leave", "label": "立ち上がる", "help": ""},
+]
+
+var player: Player
+var boss: Boss
+
+var _hp_bar: ColorRect
+var _hp_back: ColorRect
+var _hp_lag: ColorRect
+var _st_bar: ColorRect
+var _st_back: ColorRect
+var _flask_label: Label
+var _souls_label: Label
+var _prompt: Label
+var _banner: Label
+var _banner_sub: Label
+var _boss_box: Control
+var _boss_bar: ColorRect
+var _boss_lag: ColorRect
+var _boss_name: Label
+var _fade: ColorRect
+var _death_label: Label
+var _menu: Panel
+var _menu_labels: Array[Label] = []
+var _menu_info: Label
+var _pause: Panel
+var _clear: Panel
+
+var _menu_open := false
+var _menu_index := 0
+var _lag_hp := 1.0
+var _boss_lag_v := 1.0
+var _souls_shown := 0.0
+var _banner_tween: Tween
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 10
+	_build()
+	Game.banner.connect(show_banner)
+	Game.souls_changed.connect(func(): pass)
+	_souls_shown = Game.souls
+
+
+func setup(p: Player) -> void:
+	player = p
+
+
+# ---------- 部品を作る ----------
+func _rect(parent: Node, pos: Vector2, size: Vector2, color: Color) -> ColorRect:
+	var r := ColorRect.new()
+	r.position = pos
+	r.size = size
+	r.color = color
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+	return r
+
+
+func _label(parent: Node, pos: Vector2, size: Vector2, text: String, font_size := 16, color := C_TEXT, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = size
+	l.text = text
+	l.horizontal_alignment = align
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05))
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _build() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	# HPとスタミナ（左上）
+	_hp_back = _rect(root, Vector2(9, 9), Vector2(102, 8), C_BACK)
+	_hp_lag = _rect(root, Vector2(10, 10), Vector2(100, 6), Color(0.95, 0.8, 0.4))
+	_hp_bar = _rect(root, Vector2(10, 10), Vector2(100, 6), C_HP)
+	_st_back = _rect(root, Vector2(9, 19), Vector2(102, 6), C_BACK)
+	_st_bar = _rect(root, Vector2(10, 20), Vector2(100, 4), C_STAMINA)
+
+	# 回復びん（左上・バーの下）
+	_rect(root, Vector2(10, 31), Vector2(8, 10), Color(0.95, 0.6, 0.2))
+	_rect(root, Vector2(12, 29), Vector2(4, 2), Color(0.6, 0.5, 0.4))
+	_flask_label = _label(root, Vector2(22, 26), Vector2(60, 20), "3")
+
+	# 残り火（右下）
+	_souls_label = _label(root, Vector2(330, 244), Vector2(140, 20), "0", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+
+	# 「E：休む」などの案内（下の中央）
+	_prompt = _label(root, Vector2(90, 196), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+
+	# ボスのHP（下）
+	_boss_box = Control.new()
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.visible = false
+	root.add_child(_boss_box)
+	_boss_name = _label(_boss_box, Vector2(90, 216), Vector2(300, 20), "", 16, C_TEXT)
+	_rect(_boss_box, Vector2(89, 237), Vector2(302, 7), C_BACK)
+	_boss_lag = _rect(_boss_box, Vector2(90, 238), Vector2(300, 5), Color(0.95, 0.8, 0.4))
+	_boss_bar = _rect(_boss_box, Vector2(90, 238), Vector2(300, 5), C_HP)
+
+	# 画面を暗くする幕と、中央のメッセージ
+	_fade = _rect(root, Vector2.ZERO, Vector2(480, 270), Color(0, 0, 0, 0))
+	_banner_sub = _label(root, Vector2(0, 50), Vector2(480, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_banner = _label(root, Vector2(0, 68), Vector2(480, 40), "", 32, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_banner.modulate.a = 0.0
+	_banner_sub.modulate.a = 0.0
+	_death_label = _label(root, Vector2(0, 108), Vector2(480, 40), "力尽きた", 32, Color(0.75, 0.12, 0.12), HORIZONTAL_ALIGNMENT_CENTER)
+	_death_label.modulate.a = 0.0
+
+	# かがり火メニュー
+	_menu = _panel(root, Vector2(236, 40), Vector2(232, 150))
+	_label(_menu, Vector2(0, 8), Vector2(232, 20), "かがり火", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in REST_ITEMS.size():
+		_menu_labels.append(_label(_menu, Vector2(10, 34 + i * 20), Vector2(216, 20), ""))
+	_menu_info = _label(_menu, Vector2(8, 122), Vector2(216, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+
+	# 一時停止
+	_pause = _panel(root, Vector2(100, 28), Vector2(280, 214))
+	_label(_pause, Vector2(0, 8), Vector2(280, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var help := _label(_pause, Vector2(16, 28), Vector2(250, 150),
+		"移動　　　A・D／←→\nジャンプ　スペース\n攻撃　　　J（3回まで連続）\n強攻撃　　K\n回避　　　L／シフト\n防御　　　I（押している間）\n回復　　　Q\n調べる　　E")
+	help.add_theme_constant_override("line_spacing", -5)
+	_label(_pause, Vector2(0, 190), Vector2(280, 20), "Esc・P：もどる　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+
+	# クリア画面
+	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
+
+
+func _panel(parent: Node, pos: Vector2, size: Vector2) -> Panel:
+	var p := Panel.new()
+	p.position = pos
+	p.size = size
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.04, 0.09, 0.94)
+	sb.border_color = Color(0.5, 0.42, 0.28)
+	sb.set_border_width_all(1)
+	p.add_theme_stylebox_override("panel", sb)
+	p.visible = false
+	parent.add_child(p)
+	return p
+
+
+# ---------- 毎フレームの更新 ----------
+func _process(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	var max_hp := Game.max_hp()
+	var max_st := Game.max_stamina()
+	# バーの長さは最大値に合わせて伸びる
+	var hp_w := minf(max_hp, 300.0)
+	var st_w := minf(max_st, 300.0)
+	_hp_back.size.x = hp_w + 2.0
+	_st_back.size.x = st_w + 2.0
+	var hp_ratio := player.hp / max_hp
+	_lag_hp = maxf(hp_ratio, move_toward(_lag_hp, hp_ratio, real * 0.5))
+	_hp_bar.size.x = hp_w * hp_ratio
+	_hp_lag.size.x = hp_w * _lag_hp
+	_st_bar.size.x = st_w * player.stamina / max_st
+	_st_bar.color = C_STAMINA if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
+	_flask_label.text = "×%d" % Game.flasks
+
+	# 残り火は、数字がするすると増える
+	_souls_shown = move_toward(_souls_shown, float(Game.souls), maxf(60.0, absf(Game.souls - _souls_shown) * 4.0) * real)
+	_souls_label.text = "残り火 %d" % int(round(_souls_shown))
+
+	# 調べる案内
+	var target := player.interact_target
+	if target != null and is_instance_valid(target) and player.state == Player.State.FREE and not _menu_open:
+		_prompt.text = "E：%s" % target.get_prompt()
+	else:
+		_prompt.text = ""
+
+	if boss != null and is_instance_valid(boss):
+		var ratio := boss.hp / boss.max_hp
+		_boss_lag_v = maxf(ratio, move_toward(_boss_lag_v, ratio, real * 0.3))
+		_boss_bar.size.x = 300.0 * ratio
+		_boss_lag.size.x = 300.0 * _boss_lag_v
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _clear.visible:
+		if event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
+			Game.go_to_title()
+		return
+	if _menu_open:
+		_menu_input(event)
+		return
+	if event.is_action_pressed("pause") and player != null and player.state != Player.State.DEAD:
+		_set_paused(not get_tree().paused)
+	elif get_tree().paused and event is InputEventKey and event.pressed and event.physical_keycode == KEY_T:
+		Game.save_game()
+		Game.go_to_title()
+
+
+func _set_paused(value: bool) -> void:
+	get_tree().paused = value
+	_pause.visible = value
+
+
+# ---------- メッセージ ----------
+func show_banner(text: String, sub := "", color := C_TEXT) -> void:
+	_banner.text = text
+	_banner_sub.text = sub
+	_banner.add_theme_color_override("font_color", color)
+	if _banner_tween:
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_tween.set_ignore_time_scale(true)
+	_banner_tween.tween_property(_banner, "modulate:a", 1.0, 0.5)
+	_banner_tween.parallel().tween_property(_banner_sub, "modulate:a", 1.0, 0.5)
+	_banner_tween.tween_interval(2.2)
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.8)
+	_banner_tween.parallel().tween_property(_banner_sub, "modulate:a", 0.0, 0.8)
+
+
+func show_death() -> void:
+	_prompt.text = ""
+	var t := create_tween()
+	t.set_ignore_time_scale(true)
+	t.tween_interval(0.6)
+	t.tween_property(_death_label, "modulate:a", 1.0, 0.8)
+	t.parallel().tween_property(_fade, "color:a", 0.6, 0.8)
+	t.tween_interval(1.0)
+	t.tween_property(_fade, "color:a", 1.0, 0.6)
+
+
+func show_boss(b: Boss) -> void:
+	boss = b
+	_boss_lag_v = 1.0
+	_boss_name.text = b.display_name
+	_boss_box.visible = true
+
+
+func hide_boss() -> void:
+	_boss_box.visible = false
+	boss = null
+
+
+func show_clear() -> void:
+	get_tree().paused = true
+	Game.save_game()
+	for c in _clear.get_children():
+		c.queue_free()
+	var minutes := int(Game.play_time) / 60
+	var seconds := int(Game.play_time) % 60
+	_label(_clear, Vector2(0, 12), Vector2(300, 20), "第1ステージ クリア", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 38), Vector2(300, 40), "暗いお城を越えた", 32, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 86), Vector2(300, 20), "時間 %d分%02d秒　　倒れた回数 %d" % [minutes, seconds, Game.deaths], 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 108), Vector2(300, 20), "次のステージは準備中です", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 140), Vector2(300, 20), "E：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_clear.visible = true
+
+
+# ---------- かがり火メニュー ----------
+func open_rest_menu() -> void:
+	_menu_open = true
+	_menu_index = 0
+	_menu.visible = true
+	_refresh_menu()
+
+
+func _close_rest_menu() -> void:
+	_menu_open = false
+	_menu.visible = false
+	if player:
+		player.stop_rest()
+
+
+func _refresh_menu() -> void:
+	var values := {"vitality": Game.vitality, "endurance": Game.endurance, "strength": Game.strength}
+	for i in REST_ITEMS.size():
+		var item: Dictionary = REST_ITEMS[i]
+		var text: String = item["label"]
+		if values.has(item["id"]):
+			text = "%s %d　%s" % [item["label"], values[item["id"]] + 1, item["help"]]
+		_menu_labels[i].text = ("▶ " if i == _menu_index else "　 ") + text
+		_menu_labels[i].add_theme_color_override("font_color", C_GOLD if i == _menu_index else C_TEXT)
+	var cost := Game.level_cost()
+	if REST_ITEMS[_menu_index]["id"] == "leave":
+		_menu_info.text = "残り火 %d" % Game.souls
+	else:
+		_menu_info.text = "必要 %d ／ 残り火 %d" % [cost, Game.souls]
+		_menu_info.add_theme_color_override("font_color", C_GOLD if Game.souls >= cost else Color(0.7, 0.4, 0.4))
+
+
+func _menu_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_down") or event.is_action_pressed("menu_down"):
+		_menu_index = (_menu_index + 1) % REST_ITEMS.size()
+		Game.sfx("ui", -10.0)
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("menu_up"):
+		_menu_index = (_menu_index - 1 + REST_ITEMS.size()) % REST_ITEMS.size()
+		Game.sfx("ui", -10.0)
+	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
+		var id: String = REST_ITEMS[_menu_index]["id"]
+		if id == "leave":
+			_close_rest_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if Game.try_level_up(id):
+			Game.sfx("soul", -4.0)
+		else:
+			Game.sfx("ui", -4.0, 0.0)
+	elif event.is_action_pressed("roll") or event.is_action_pressed("pause"):
+		_close_rest_menu()
+		get_viewport().set_input_as_handled()
+		return
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	_refresh_menu()

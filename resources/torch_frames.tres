@@ -1,0 +1,39 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/props/torch.png" id="1_k776n"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i5c41"]
+atlas = ExtResource("1_k776n")
+region = Rect2(0, 0, 16, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d5dl1"]
+atlas = ExtResource("1_k776n")
+region = Rect2(16, 0, 16, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qq6x4"]
+atlas = ExtResource("1_k776n")
+region = Rect2(32, 0, 16, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gh543"]
+atlas = ExtResource("1_k776n")
+region = Rect2(48, 0, 16, 32)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i5c41")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d5dl1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qq6x4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gh543")
+}],
+"loop": 1,
+"name": &"burn",
+"speed": 9.0
+}]

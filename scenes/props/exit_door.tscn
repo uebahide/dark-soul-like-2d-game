@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/exit_door.gd" id="1_rhlfs"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kdfwc"]
+size = Vector2(32, 48)
+
+[node name="ExitDoor" type="Area2D" unique_id=905076804]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_rhlfs")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1127992322]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_kdfwc")

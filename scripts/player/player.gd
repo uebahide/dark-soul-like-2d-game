@@ -1,0 +1,425 @@
+class_name Player
+extends CharacterBody2D
+## プレイヤー（騎士）の動き。
+## 数字はインスペクターで変えられる。攻撃の中身は下の ATTACKS を直す。
+
+signal hp_changed
+signal stamina_changed
+signal died
+
+enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
+
+@export_group("移動")
+@export var run_speed := 100.0
+@export var jump_speed := 300.0
+@export var gravity := 780.0
+@export var roll_speed := 185.0
+@export var roll_time := 0.44
+@export var guard_walk_speed := 32.0
+
+@export_group("スタミナ")
+@export var stamina_regen := 48.0        ## 1秒あたりの回復量
+@export var stamina_regen_delay := 0.55  ## 使ってから回復が始まるまでの秒数
+@export var roll_cost := 20.0
+@export var jump_cost := 0.0
+
+@export_group("戦い")
+@export var base_damage := 20.0
+@export var hurt_invincible_time := 0.7  ## 攻撃を受けたあとの無敵時間
+@export var heal_ratio := 0.45           ## 回復びん1本で最大HPの何割を回復するか
+@export var heal_time := 0.85
+
+## 攻撃の一覧。time=全体の長さ、hit_from〜hit_to=当たり判定が出る時間、
+## power=ダメージ倍率、stamina=使うスタミナ、push=踏み込む速さ、
+## poise=敵をひるませる強さ、next=続けて出せる攻撃
+const ATTACKS := {
+	"attack1": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.0, "stamina": 14.0, "push": 60.0, "poise": 1.0, "next": "attack2", "sfx": "swing"},
+	"attack2": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.05, "stamina": 14.0, "push": 60.0, "poise": 1.0, "next": "attack3", "sfx": "swing"},
+	"attack3": {"time": 0.46, "hit_from": 0.19, "hit_to": 0.32, "power": 1.35, "stamina": 17.0, "push": 150.0, "poise": 1.6, "next": "", "sfx": "swing"},
+	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 30.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
+}
+
+var hp := 100.0
+var stamina := 100.0
+var facing := 1
+var state := State.FREE
+var interact_target: Node = null   # 近くにある「調べられるもの」
+var last_safe_pos := Vector2.ZERO  # 最後に地面に立っていた場所
+var controllable := true
+
+var _t := 0.0                # いまの状態になってからの時間
+var _attack := ""            # いま出している攻撃
+var _hit_done: Array = []    # 今回の攻撃ですでに当てた相手
+var _queued := ""            # 先行入力された行動
+var _queued_time := 0.0
+var _regen_wait := 0.0
+var _invincible := 0.0
+var _healed := false
+var _coyote := 0.0
+var _step_t := 0.0
+var _was_on_floor := true
+var _flash := 0.0
+
+@onready var visuals: Node2D = $Visuals
+@onready var sprite: AnimatedSprite2D = $Visuals/Sprite
+@onready var hitbox: Area2D = $Visuals/Hitbox
+@onready var camera: Camera2D = $Camera
+
+
+func _ready() -> void:
+	add_to_group("player")
+	hp = Game.max_hp()
+	stamina = Game.max_stamina()
+	last_safe_pos = global_position
+	sprite.play("idle")
+	Game.stats_changed.connect(_on_stats_changed)
+
+
+func _on_stats_changed() -> void:
+	hp = Game.max_hp()
+	stamina = Game.max_stamina()
+	hp_changed.emit()
+	stamina_changed.emit()
+
+
+func _physics_process(delta: float) -> void:
+	_t += delta
+	_invincible = maxf(0.0, _invincible - delta)
+	_queued_time = maxf(0.0, _queued_time - delta)
+	if _queued_time == 0.0:
+		_queued = ""
+	_read_buffered_input()
+	_update_flash(delta)
+
+	if not is_on_floor():
+		velocity.y = minf(velocity.y + gravity * delta, 520.0)
+		_coyote = maxf(0.0, _coyote - delta)
+	else:
+		_coyote = 0.1
+
+	match state:
+		State.FREE: _state_free(delta)
+		State.ROLL: _state_roll(delta)
+		State.ATTACK: _state_attack(delta)
+		State.GUARD: _state_guard(delta)
+		State.HEAL: _state_heal(delta)
+		State.HURT: _state_hurt(delta)
+		State.DEAD: velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+		State.REST: velocity.x = 0.0
+
+	move_and_slide()
+
+	if is_on_floor():
+		if not _was_on_floor and state != State.DEAD:
+			Game.sfx("land", -8.0)
+		if state != State.ROLL and state != State.HURT:
+			last_safe_pos = global_position
+	_was_on_floor = is_on_floor()
+
+	# スタミナの自然回復（防御中は遅い）
+	_regen_wait = maxf(0.0, _regen_wait - delta)
+	if _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK:
+		var rate := stamina_regen * (0.35 if state == State.GUARD else 1.0)
+		stamina = minf(Game.max_stamina(), stamina + rate * delta)
+		stamina_changed.emit()
+
+
+# ---------- 入力 ----------
+func _read_buffered_input() -> void:
+	if not controllable or state == State.DEAD or state == State.REST:
+		return
+	for action in ["attack", "heavy", "roll", "jump", "heal"]:
+		if Input.is_action_just_pressed(action):
+			_queued = action
+			_queued_time = 0.22
+
+
+func _take_queued() -> String:
+	var q := _queued
+	_queued = ""
+	_queued_time = 0.0
+	return q
+
+
+func _move_input() -> float:
+	if not controllable:
+		return 0.0
+	return Input.get_axis("move_left", "move_right")
+
+
+# ---------- 状態ごとの動き ----------
+func _state_free(delta: float) -> void:
+	var dir := _move_input()
+	if dir != 0.0:
+		_set_facing(1 if dir > 0.0 else -1)
+	var accel := 900.0 if is_on_floor() else 520.0
+	velocity.x = move_toward(velocity.x, dir * run_speed, accel * delta)
+
+	if is_on_floor():
+		if absf(velocity.x) > 12.0:
+			_play("run")
+			_step_t -= delta
+			if _step_t <= 0.0:
+				_step_t = 0.27
+				Game.sfx("step", -14.0, 0.15)
+		else:
+			_play("idle")
+	else:
+		_play("jump" if velocity.y < 0.0 else "fall")
+
+	if not controllable:
+		return
+
+	# 調べる（かがり火・霧の門など）
+	if Input.is_action_just_pressed("interact") and interact_target != null and is_on_floor():
+		if interact_target.has_method("interact"):
+			interact_target.interact(self)
+			return
+
+	# 防御（押している間）
+	if Input.is_action_pressed("guard") and is_on_floor():
+		_enter(State.GUARD)
+		return
+
+	match _queued:
+		"jump":
+			if _coyote > 0.0:
+				_take_queued()
+				velocity.y = -jump_speed
+				_coyote = 0.0
+				Game.sfx("jump", -10.0)
+		"roll":
+			if is_on_floor() and stamina > 0.0:
+				_take_queued()
+				_start_roll()
+		"attack":
+			if stamina > 0.0:
+				_take_queued()
+				_start_attack("attack1")
+		"heavy":
+			if stamina > 0.0 and is_on_floor():
+				_take_queued()
+				_start_attack("heavy")
+		"heal":
+			_take_queued()
+			if is_on_floor() and Game.flasks > 0 and hp < Game.max_hp():
+				_healed = false
+				_enter(State.HEAL)
+				_play("heal")
+			elif Game.flasks <= 0:
+				Game.sfx("ui", -6.0)
+
+
+func _start_roll() -> void:
+	_use_stamina(roll_cost)
+	var dir := _move_input()
+	if dir != 0.0:
+		_set_facing(1 if dir > 0.0 else -1)
+	_enter(State.ROLL)
+	_play("roll")
+	Game.sfx("roll", -4.0)
+
+
+func _state_roll(_delta: float) -> void:
+	# 転がりはじめ〜中ほどは無敵（敵の攻撃をすり抜けられる）
+	var k := _t / roll_time
+	velocity.x = facing * roll_speed * (1.0 if k < 0.7 else 0.55)
+	if _t >= roll_time:
+		_enter(State.FREE)
+
+
+func is_roll_invincible() -> bool:
+	return state == State.ROLL and _t > 0.03 and _t < roll_time * 0.75
+
+
+func _start_attack(attack_name: String) -> void:
+	var a: Dictionary = ATTACKS[attack_name]
+	_use_stamina(a["stamina"])
+	var dir := _move_input()
+	if dir != 0.0:
+		_set_facing(1 if dir > 0.0 else -1)
+	_attack = attack_name
+	_hit_done.clear()
+	_enter(State.ATTACK)
+	sprite.play(attack_name)
+	sprite.frame = 0
+
+
+func _state_attack(delta: float) -> void:
+	var a: Dictionary = ATTACKS[_attack]
+	var active: bool = _t >= a["hit_from"] and _t <= a["hit_to"]
+	if is_on_floor():
+		var target_speed: float = facing * a["push"] if active else 0.0
+		velocity.x = move_toward(velocity.x, target_speed, 1400.0 * delta)
+	if _t >= a["hit_from"] and _t - delta < a["hit_from"]:
+		Game.sfx(a["sfx"], -4.0)
+	if active:
+		_check_hits(a)
+
+	# 攻撃のおわり際に次の入力があれば、続けて出す（コンボ）
+	if _t >= a["time"] * 0.62 and _queued != "":
+		if _queued == "attack" and a["next"] != "" and stamina > 0.0:
+			_take_queued()
+			_start_attack(a["next"])
+			return
+		if _queued == "roll" and is_on_floor() and stamina > 0.0:
+			_take_queued()
+			_start_roll()
+			return
+	if _t >= a["time"]:
+		_enter(State.FREE)
+
+
+func _check_hits(a: Dictionary) -> void:
+	for body in hitbox.get_overlapping_bodies():
+		if body in _hit_done or not body.has_method("take_hit"):
+			continue
+		_hit_done.append(body)
+		var dmg: float = base_damage * a["power"] * Game.damage_mult()
+		if body.take_hit(dmg, global_position.x, a["poise"], 90.0):
+			Game.sfx("hit", -2.0)
+			Game.hitstop(0.09 if _attack == "heavy" else 0.05)
+			shake(4.0 if _attack == "heavy" else 2.0)
+
+
+func _state_guard(delta: float) -> void:
+	var dir := _move_input()
+	velocity.x = move_toward(velocity.x, dir * guard_walk_speed, 700.0 * delta)
+	_play("guard")
+	if not Input.is_action_pressed("guard") or not is_on_floor():
+		_enter(State.FREE)
+		return
+	if _queued == "roll" and stamina > 0.0:
+		_take_queued()
+		_start_roll()
+	elif _queued == "attack" and stamina > 0.0:
+		_take_queued()
+		_start_attack("attack1")
+
+
+func _state_heal(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, _move_input() * 22.0, 600.0 * delta)
+	if not _healed and _t >= heal_time * 0.6:
+		_healed = true
+		Game.flasks -= 1
+		hp = minf(Game.max_hp(), hp + Game.max_hp() * heal_ratio)
+		hp_changed.emit()
+		Game.sfx("heal", -4.0, 0.0)
+		_flash_color(Color(1.0, 0.8, 0.4), 0.6)
+	if _t >= heal_time:
+		_enter(State.FREE)
+
+
+func _state_hurt(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+	if _t >= 0.32:
+		_enter(State.FREE)
+
+
+# ---------- ダメージ ----------
+## 敵の攻撃が当たったときに呼ばれる。当たったら true、かわしたら false を返す
+func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := false) -> bool:
+	if state == State.DEAD or state == State.REST or _invincible > 0.0 or is_roll_invincible():
+		return false
+	var push_dir := 1.0 if global_position.x >= from_x else -1.0
+
+	# 盾で受ける：正面からの攻撃だけ防げる。スタミナが足りないと崩される
+	if state == State.GUARD and not unblockable and push_dir != float(facing):
+		var cost := damage * 1.1
+		if stamina >= cost:
+			_use_stamina(cost)
+			velocity.x = push_dir * knockback * 0.5
+			Game.sfx("clang", -3.0)
+			shake(2.0)
+			return true
+		_use_stamina(stamina)
+		damage *= 0.5
+		Game.sfx("clang", -3.0)
+
+	hp = maxf(0.0, hp - damage)
+	hp_changed.emit()
+	Game.sfx("hurt", -2.0)
+	shake(5.0)
+	Game.hitstop(0.08)
+	_flash_color(Color(1.0, 0.3, 0.3), 0.9)
+	velocity = Vector2(push_dir * knockback, -90.0)
+	if hp <= 0.0:
+		_die()
+	else:
+		_invincible = hurt_invincible_time
+		_enter(State.HURT)
+		sprite.play("hurt")
+	return true
+
+
+## 穴に落ちたときなど、すぐにやられる
+func kill() -> void:
+	if state == State.DEAD:
+		return
+	hp = 0.0
+	hp_changed.emit()
+	_die()
+
+
+func _die() -> void:
+	_enter(State.DEAD)
+	sprite.play("death")
+	Game.sfx("death", -2.0, 0.0)
+	set_collision_mask_value(4, false)
+	died.emit()
+
+
+## かがり火に座る
+func start_rest() -> void:
+	_enter(State.REST)
+	velocity = Vector2.ZERO
+	sprite.play("rest")
+
+
+func stop_rest() -> void:
+	if state == State.REST:
+		_enter(State.FREE)
+
+
+# ---------- 小さな道具 ----------
+func _enter(new_state: State) -> void:
+	state = new_state
+	_t = 0.0
+
+
+func _play(anim: String) -> void:
+	if sprite.animation != anim:
+		sprite.play(anim)
+
+
+func _set_facing(dir: int) -> void:
+	facing = dir
+	visuals.scale.x = dir
+
+
+func _use_stamina(amount: float) -> void:
+	stamina = maxf(0.0, stamina - amount)
+	_regen_wait = stamina_regen_delay * (1.6 if stamina == 0.0 else 1.0)
+	stamina_changed.emit()
+
+
+func shake(power: float) -> void:
+	if camera and camera.has_method("shake"):
+		camera.shake(power)
+
+
+func _flash_color(color: Color, amount: float) -> void:
+	var m := sprite.material as ShaderMaterial
+	if m:
+		m.set_shader_parameter("flash_color", color)
+	_flash = amount
+
+
+func _update_flash(delta: float) -> void:
+	var m := sprite.material as ShaderMaterial
+	if m == null:
+		return
+	_flash = maxf(0.0, _flash - delta * 4.0)
+	m.set_shader_parameter("flash", _flash)
+	# 無敵時間中は点滅させる
+	sprite.modulate.a = 0.55 if _invincible > 0.0 and fmod(_invincible, 0.12) < 0.06 else 1.0

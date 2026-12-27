@@ -1,0 +1,112 @@
+class_name Level
+extends Node2D
+## ステージ全体のまとめ役。
+## プレイヤーをかがり火に立たせる・カメラの範囲を決める・ボス戦を始める、などを受けもつ。
+
+@export var stage_id := "stage1"
+@export var stage_title := "第1ステージ"
+@export var stage_subtitle := "暗いお城"
+@export var music := "music_castle"
+@export var boss_music := "music_boss"
+## 画面を暗くする色（白に近いほど明るい）
+@export var darkness := Color(0.7, 0.7, 0.86)
+
+var boss_fight := false
+
+@onready var ground: TileMapLayer = $Ground
+@onready var player: Player = $Player
+@onready var hud: Hud = $Hud
+@onready var canvas_modulate: CanvasModulate = $Darkness
+
+var _bounds := Rect2()
+var _boss: Boss = null
+
+
+func _ready() -> void:
+	Game.level_path = scene_file_path
+	canvas_modulate.color = darkness
+	var used := ground.get_used_rect()
+	var ts := ground.tile_set.tile_size
+	_bounds = Rect2(Vector2(used.position * ts), Vector2(used.size * ts))
+	player.camera.set_limits(_bounds)
+	player.died.connect(_on_player_died)
+	hud.setup(player)
+
+	_boss = get_tree().get_first_node_in_group("boss") as Boss
+	if _boss != null:
+		if Game.defeated_bosses.has(_boss.boss_id):
+			_boss.queue_free()
+			_boss = null
+		else:
+			_boss.died.connect(_on_boss_died)
+
+	_place_player()
+	_spawn_dropped_souls()
+	Game.play_music(music)
+
+	if not Game.seen_intro.has(stage_id):
+		Game.seen_intro.append(stage_id)
+		Game.banner.emit(stage_subtitle, stage_title, Color(0.9, 0.88, 0.8))
+
+	if Game.open_rest_menu:
+		Game.open_rest_menu = false
+		player.start_rest()
+		hud.open_rest_menu()
+
+
+func _process(_delta: float) -> void:
+	# 穴に落ちたら、やられる
+	if player.state != Player.State.DEAD and player.global_position.y > _bounds.end.y + 40.0:
+		player.kill()
+
+
+func _place_player() -> void:
+	for b in get_tree().get_nodes_in_group("bonfires"):
+		if b.bonfire_id == Game.checkpoint_id:
+			player.global_position = b.global_position + Vector2(-18, 0)
+			player.last_safe_pos = player.global_position
+			player.camera.reset_smoothing()
+			return
+
+
+func _spawn_dropped_souls() -> void:
+	if Game.has_drop and Game.drop_level == scene_file_path:
+		var drop: Node2D = load("res://scenes/props/soul_drop.tscn").instantiate()
+		add_child(drop)
+		drop.global_position = Game.drop_pos + Vector2(0, -12)
+
+
+func _on_player_died() -> void:
+	Game.player_died(player.last_safe_pos)
+	Game.play_music("")
+	hud.show_death()
+	await get_tree().create_timer(3.2, true, false, true).timeout
+	Game.reload_level()
+
+
+# ---------- ボス戦 ----------
+## 霧の門から呼ばれる。arena はボス部屋の範囲
+func start_boss_fight(arena: Rect2) -> void:
+	if _boss == null or boss_fight:
+		return
+	boss_fight = true
+	_boss.arena_left = arena.position.x + 24.0
+	_boss.arena_right = arena.end.x - 24.0
+	player.camera.set_limits(arena)
+	hud.show_boss(_boss)
+	Game.play_music(boss_music)
+	_boss.start_fight()
+
+
+func _on_boss_died(_enemy: Enemy) -> void:
+	boss_fight = false
+	Game.defeated_bosses.append(_boss.boss_id)
+	Game.save_game()
+	Game.play_music("")
+	Game.sfx("victory", 0.0, 0.0)
+	Game.hitstop(0.25)
+	hud.hide_boss()
+	Game.banner.emit("王は灰に還った", "", Color(1.0, 0.85, 0.5))
+	player.camera.set_limits(_bounds)
+	get_tree().call_group("boss_gates", "open")
+	get_tree().call_group("boss_rewards", "appear")
