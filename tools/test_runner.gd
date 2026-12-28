@@ -1056,6 +1056,12 @@ func smith() -> void:
 	await tap("inventory")
 	await wait(0.3)
 	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	Game.skills = ALL_SKILLS.duplicate()
+	Game.vitality = 2
+	inv.switch_tab(0)
+	await wait(0.2)
+	await shot("s_inv_status")
+	inv.switch_tab(1)
 	await tap("ui_right")
 	await wait(0.1)
 	await shot("s_inv_weapon")

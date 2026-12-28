@@ -1,10 +1,11 @@
 extends CanvasLayer
 ## 持ち物の画面。I か Tab で開く。
-## 上のタブ（武器・防具・アクセサリー・素材）を Q／W（または Tab）で切りかえ、矢印キーでアイコンを選ぶ。
+## 上のタブ（ステータス・武器・防具・アクセサリー・素材）を Q／W（または Tab）で切りかえ、矢印キーでアイコンを選ぶ。
 ## 選んだ物の効果と、装備したあとのステータスが右に出る。E：装備する／はずす　D・Esc・I：とじる
 ## アイコンの絵は assets/icons/（描くプログラムは tools/art/icons.py）。
 
 const TABS := [
+	{"name": "ステータス", "slots": [], "status": true},
 	{"name": "武器", "slots": ["weapon"]},
 	{"name": "防具", "slots": ["armor", "shield", "helmet", "shoes"]},
 	{"name": "アクセサリー", "slots": ["accessory"]},
@@ -38,6 +39,15 @@ var _head: Label
 var _stats: Array[Label] = []
 var _action: Label
 var _foot: Label
+var _grid_nodes: Array[Control] = []      # ステータスのタブでは かくす物
+var _status_nodes: Array[Control] = []    # ステータスのタブだけで 見せる物
+var _portrait: TextureRect
+var _portrait_tex: AtlasTexture
+var _st_rows: Array[Label] = []
+var _st_equip: Array[Label] = []
+var _st_skills: Label
+var _st_skills2: Label
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -53,8 +63,7 @@ func _ready() -> void:
 		var l := _label(Vector2(x, 3), Vector2(110, 20), C_DIM)
 		l.text = t["name"]
 		_tab_labels.append(l)
-		x += 16.0 * t["name"].length() + 18.0
-	_label(Vector2(330, 3), Vector2(146, 20), C_DIM).text = "Q・W：切りかえ"
+		x += 16.0 * t["name"].length() + 14.0
 	for i in COLS * ROWS:
 		var cell := Panel.new()
 		cell.position = GRID + Vector2(i % COLS, i / COLS) * CELL
@@ -62,6 +71,7 @@ func _ready() -> void:
 		cell.add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
 		add_child(cell)
 		_cells.append(cell)
+		_grid_nodes.append(cell)
 		var icon := TextureRect.new()
 		icon.position = Vector2(1, 1)
 		icon.size = Vector2(24, 24)
@@ -78,6 +88,7 @@ func _ready() -> void:
 	_cursor.size = Vector2(CELL, CELL)
 	_cursor.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), C_GOLD, 2))
 	add_child(_cursor)
+	_grid_nodes.append(_cursor)
 	var px := 160.0
 	_name = _label(Vector2(px, 28), Vector2(312, 20), C_GOLD)
 	_desc = _label(Vector2(px, 48), Vector2(306, 46))
@@ -87,12 +98,91 @@ func _ready() -> void:
 	for i in 5:
 		_stats.append(_label(Vector2(px + 8, 113 + i * 18), Vector2(304, 20)))
 	_action = _label(Vector2(px, 208), Vector2(312, 20), C_GOLD)
-	_foot = _label(Vector2(10, 246), Vector2(464, 20), C_DIM)
-	_label(Vector2(10, 146), Vector2(146, 20), C_DIM).text = "矢印キー：選ぶ"
-	_label(Vector2(10, 164), Vector2(146, 20), C_DIM).text = "D：とじる"
-	_label(Vector2(10, 190), Vector2(146, 20), C_DIM).text = "金のしるし＝装備中"
+	_foot = _label(Vector2(268, 250), Vector2(208, 20), C_DIM)
+	for row in [[146, "矢印キー：選ぶ"], [164, "金のしるし＝装備中"]]:
+		var hint := _label(Vector2(10, row[0]), Vector2(146, 20), C_DIM)
+		hint.text = row[1]
+		_grid_nodes.append(hint)
+	_label(Vector2(10, 250), Vector2(250, 20), C_DIM).text = "Q・W：タブ　D：とじる"
+	_grid_nodes.append_array([_name, _desc, _head, _action])
+	for st in _stats:
+		_grid_nodes.append(st)
+	_build_status()
 	_refresh()
 	get_tree().paused = true
+
+
+## ステータスのタブ：主人公の絵、レベルと強さ、いまの装備、覚えた技
+func _build_status() -> void:
+	var frame := Panel.new()
+	frame.position = Vector2(10, 28)
+	frame.size = Vector2(140, 112)
+	frame.add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
+	frame.clip_contents = true
+	add_child(frame)
+	_status_nodes.append(frame)
+	_portrait_tex = AtlasTexture.new()
+	_portrait_tex.atlas = load("res://assets/sprites/player.png")
+	_portrait_tex.region = Rect2(0, 0, 96, 72)
+	_portrait = TextureRect.new()
+	_portrait.texture = _portrait_tex
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait.stretch_mode = TextureRect.STRETCH_SCALE
+	_portrait.size = Vector2(96, 72) * 2.5
+	_portrait.position = Vector2(70, 112) - Vector2(48, 68) * 2.5     # 足もとを わくの下に合わせる
+	frame.add_child(_portrait)
+	for i in 6:
+		var l := _label(Vector2(162, 28 + i * 18), Vector2(310, 20))
+		_st_rows.append(l)
+		_status_nodes.append(l)
+	var head := _label(Vector2(162, 140), Vector2(200, 20), C_GOLD)
+	head.text = "いまの装備"
+	_status_nodes.append(head)
+	for i in 6:
+		var l := _label(Vector2(162 + (i % 2) * 156, 158 + (i / 2) * 18), Vector2(154, 20))
+		_st_equip.append(l)
+		_status_nodes.append(l)
+	_st_skills = _label(Vector2(162, 213), Vector2(318, 20), C_DIM)     # 覚えた技（3つずつ、2行）
+	_st_skills2 = _label(Vector2(162, 230), Vector2(312, 20), C_DIM)
+	_status_nodes.append(_st_skills)
+	_status_nodes.append(_st_skills2)
+	var who := _label(Vector2(10, 144), Vector2(146, 20), C_DIM)
+	who.text = "主人公"
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_nodes.append(who)
+
+
+func _process(delta: float) -> void:
+	# 主人公の絵を ゆっくり動かす（立ちポーズの4コマ）
+	_t += delta
+	if _portrait_tex != null:
+		_portrait_tex.region = Rect2((int(_t * 5.0) % 4) * 96, 0, 96, 72)
+
+
+func _refresh_status() -> void:
+	var p := get_tree().get_first_node_in_group("player") as Player
+	var st := _status(Game.equipped)
+	_st_rows[0].text = "レベル %d" % Game.player_level()
+	_st_rows[0].add_theme_color_override("font_color", C_GOLD)
+	_st_rows[1].text = "HP　%d／%d" % [roundi(p.hp) if p != null else roundi(st[0][1]), roundi(st[0][1])]
+	_st_rows[2].text = "スタミナ　%d" % roundi(st[1][1])
+	_st_rows[3].text = "攻撃力　%d　　　ダメージ軽減　%d％" % [roundi(st[2][1]), roundi(st[3][1])]
+	_st_rows[4].text = "足の速さ　%d％" % roundi(st[4][1])
+	_st_rows[5].text = "生命力 %d　持久力 %d　筋力 %d" % [Game.vitality, Game.endurance, Game.strength]
+	_st_rows[5].add_theme_color_override("font_color", C_DIM)
+	var i := 0
+	for slot in Game.SLOTS:
+		var id: String = Game.equipped.get(slot, "")
+		var short: String = {"weapon": "剣", "armor": "鎧", "shield": "盾", "helmet": "頭", "shoes": "靴", "accessory": "飾"}.get(slot, "")
+		_st_equip[i].text = "%s：%s" % [short, Game.EQUIPMENT[id]["name"] if id != "" else "なし"]
+		_st_equip[i].add_theme_color_override("font_color", C_TEXT if id != "" else C_DIM)
+		i += 1
+	var names := []
+	for sk in Game.skills:
+		if Game.SKILLS.has(sk):
+			names.append(Game.SKILLS[sk]["name"])
+	_st_skills.text = "技 " + ("・".join(names.slice(0, 3)) if not names.is_empty() else "まだない")
+	_st_skills2.text = "　 " + "・".join(names.slice(3)) if names.size() > 3 else ""
 
 
 func _box(fill: Color, border: Color, width := 1) -> StyleBoxFlat:
@@ -126,15 +216,27 @@ func switch_tab(dir: int) -> void:
 	_refresh()
 
 
+func _is_status_tab() -> bool:
+	return TABS[_tab].get("status", false)
+
+
 func _is_material_tab() -> bool:
-	return TABS[_tab]["slots"].is_empty()
+	return TABS[_tab]["slots"].is_empty() and not _is_status_tab()
 
 
 func _refresh() -> void:
 	for i in TABS.size():
 		_tab_labels[i].add_theme_color_override("font_color", C_GOLD if i == _tab else C_DIM)
 		_tab_labels[i].text = ("［%s］" if i == _tab else "　%s　") % TABS[i]["name"]
+	for n in _grid_nodes:
+		n.visible = not _is_status_tab()
+	for n in _status_nodes:
+		n.visible = _is_status_tab()
+	_foot.text = "お金 %d　残り火 %d" % [Game.gold, Game.souls]
 	_ids = []
+	if _is_status_tab():
+		_refresh_status()
+		return
 	if _is_material_tab():
 		_ids = ["gold", "souls"] + Game.MATERIALS.keys()
 	else:
@@ -156,7 +258,6 @@ func _refresh() -> void:
 				_cells[i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
 	_cursor.visible = not _ids.is_empty()
 	_cursor.position = GRID + Vector2(_index % COLS, _index / COLS) * CELL - Vector2(1, 1)
-	_foot.text = "お金 %d　　残り火 %d" % [Game.gold, Game.souls]
 	for s in _stats:
 		s.text = ""
 	_head.text = ""
