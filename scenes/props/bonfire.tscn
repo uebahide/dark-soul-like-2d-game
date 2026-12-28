@@ -13,30 +13,30 @@ size = Vector2(44, 40)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d3o0y"]
 size = Vector2(20, 40)
 
-[node name="Bonfire" type="Area2D" unique_id=909944784]
+[node name="Bonfire" type="Area2D" unique_id=492888909]
 z_index = -2
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_vysxm")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=2012066859]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=621421678]
 position = Vector2(0, -20)
 shape = SubResource("RectangleShape2D_im464")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1562158611]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=689416028]
 sprite_frames = ExtResource("2_6u8k6")
 animation = &"unlit"
 autoplay = "unlit"
 offset = Vector2(0, -24)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1475056185]
+[node name="Light" type="PointLight2D" parent="." unique_id=1996435077]
 visible = false
 position = Vector2(0, -16)
 color = Color(1, 0.6, 0.28, 1)
 texture = ExtResource("3_cp8i5")
 texture_scale = 1.7
 
-[node name="Embers" type="CPUParticles2D" parent="." unique_id=1563954390]
+[node name="Embers" type="CPUParticles2D" parent="." unique_id=519726044]
 position = Vector2(0, -12)
 emitting = false
 amount = 10
@@ -50,23 +50,23 @@ initial_velocity_min = 8.0
 initial_velocity_max = 24.0
 color = Color(1, 0.7, 0.3, 1)
 
-[node name="SmithDoor" type="Area2D" parent="." unique_id=869651135]
+[node name="SmithDoor" type="Area2D" parent="." unique_id=1777201503]
 z_index = -4
 position = Vector2(40, 0)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("4_07tkp")
 
-[node name="Shape" type="CollisionShape2D" parent="SmithDoor" unique_id=1708972272]
+[node name="Shape" type="CollisionShape2D" parent="SmithDoor" unique_id=482797173]
 position = Vector2(0, -20)
 shape = SubResource("RectangleShape2D_d3o0y")
 
-[node name="Sprite" type="Sprite2D" parent="SmithDoor" unique_id=1649748025]
+[node name="Sprite" type="Sprite2D" parent="SmithDoor" unique_id=713155216]
 self_modulate = Color(1, 0.6, 0.25, 1)
 texture = ExtResource("5_3lun7")
 offset = Vector2(0, -25)
 
-[node name="Anvil" type="Sprite2D" parent="SmithDoor" unique_id=1239955668]
+[node name="Anvil" type="Sprite2D" parent="SmithDoor" unique_id=800342723]
 position = Vector2(0, -52)
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("6_85pak")

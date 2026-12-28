@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_fvop3"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_u2lhp"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_fwfb6"]
+[ext_resource type="SpriteFrames" path="res://resources/spearman_frames.tres" id="4_14a2o"]
+
+[sub_resource type="Resource" id="Resource_485x5"]
+script = ExtResource("2_u2lhp")
+use_range = 36.0
+total = 0.82
+hit_from = 0.36
+hit_to = 0.52
+hit_offset = Vector2(22, -17)
+hit_size = Vector2(38, 34)
+lunge = 60.0
+
+[sub_resource type="Resource" id="Resource_i1hel"]
+script = ExtResource("2_u2lhp")
+anim = "attack2"
+damage = 12.0
+use_range = 30.0
+total = 0.64
+hit_from = 0.27
+hit_to = 0.42
+hit_offset = Vector2(20, -20)
+hit_size = Vector2(36, 38)
+lunge = 40.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7y1vr"]
+size = Vector2(10, 26)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_g1g5g"]
+resource_local_to_scene = true
+shader = ExtResource("3_fwfb6")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ma32l"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W3Thorn" type="CharacterBody2D" unique_id=76823783]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_fvop3")
+display_name = "いばらの番人"
+max_hp = 321.1
+souls = 490
+move_speed = 50.0
+poise_max = 2.0
+attack_cooldown = 0.7200000000000001
+attacks = Array[ExtResource("2_u2lhp")]([SubResource("Resource_485x5"), SubResource("Resource_i1hel")])
+tint = Color(0.6, 0.9, 0.4, 1)
+combo_chance = 0.3
+power = 2.0
+counter = 0.5
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=571008195]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_7y1vr")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1712037193]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1149334530]
+material = SubResource("ShaderMaterial_g1g5g")
+sprite_frames = ExtResource("4_14a2o")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -30)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=161278760]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1212205068]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_ma32l")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=207118000]
+position = Vector2(13, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1808686834]
+position = Vector2(0, -10)
+target_position = Vector2(13, 0)

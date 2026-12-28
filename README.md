@@ -193,3 +193,15 @@
 
 - フォント：DotGothic16（SIL Open Font License 1.1。`assets/fonts/OFL.txt`）
 - エンジン：Godot Engine 4.8（MIT License）
+
+
+## 第2・第3ワールド
+
+- ワールドの一覧：`scripts/core/game.gd` の `WORLDS`（名前・難易度の星・最初のステージ・ボス）
+- ステージの一覧：`tools/build_project.gd` の `world_specs()`。1行が1ステージ（階の数・長さ・上へ/下へ・敵・ボス・かくし部屋の中身）
+- 敵とボス：同じファイルの `build_world_enemies()`。もとの敵の色・体力・攻撃を変えて作る
+  - `power`＝攻撃の倍率、`counter`＝正面から斬られたとき反撃する確率、`magic_only`＝魔法しか効かない、`front_guard`＝正面の守り
+- かくし部屋をふさぐ物：`scripts/world/barrier.gd`（つた＝たいまつ・炎の玉・投げナイフ／ひびのかべ＝ばくだん・大づち／格子＝的を撃つ）
+- ワールドを選ぶ画面：`scripts/ui/world_map.gd`（かがり火の「ワールドを選ぶ」）
+- 景色の色：`tools/art/worlds_art.py`（もとの景色の色を変えて作る）
+- 開発者の部屋の右はしに、12ステージへの扉がある

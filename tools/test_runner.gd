@@ -1325,3 +1325,153 @@ func tools() -> void:
 	await shot("w_hud")
 	print("TOOLS DONE")
 	get_tree().quit()
+
+
+func worlds() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.dev_invincible = true
+	var files := ["w2_1_beach", "w2_2_coral", "w2_3_town", "w2_4_temple", "w2_5_abyss", "w2_6_seathrone",
+		"w3_1_swamp", "w3_2_roots", "w3_3_canopy", "w3_4_hollow", "w3_5_mush", "w3_6_crown"]
+	for f in files:
+		Game.level_path = "res://scenes/levels/%s.tscn" % f
+		Game.checkpoint_id = ""
+		Game.arrive_door = ""
+		Game.reload_level()
+		await wait(1.5)
+		var p := player()
+		print(f, ": player=", p != null, " floor=", p.is_on_floor() if p else false, " pos=", (p.global_position / 16.0) if p else Vector2.ZERO,
+			" enemies=", get_tree().get_nodes_in_group("enemies").size(), " world=", Game.world_of(Game.level_path))
+		if f in ["w2_1_beach", "w2_4_temple", "w3_1_swamp", "w3_5_mush"]:
+			await tap("move_right", 1.2)
+			await shot("wl_" + f)
+	# かくし部屋：浜のつたを 火で焼いて、宝箱を開ける
+	Game.level_path = "res://scenes/levels/w2_1_beach.tscn"
+	Game.reload_level()
+	await wait(1.5)
+	await tele(17, 37)
+	await shot("wl_barrier")
+	var b: Node = null
+	for n in get_tree().current_scene.find_children("Barrier*", "StaticBody2D", true, false):
+		b = n
+	print("barrier found: ", b != null)
+	var px := player().global_position.x
+	await tap("move_left", 1.0)
+	print("blocked by vines: ", player().global_position.x > 13.5 * 16, " x=", player().global_position.x / 16.0)
+	if b:
+		b.call("fire_hit")
+	await wait(0.8)
+	await tap("move_left", 1.6)
+	await tap("interact")
+	await wait(0.4)
+	print("after burn: x=", player().global_position.x / 16.0, " subs=", Game.subs)
+	# 魔法しか効かない敵・反撃する敵
+	Game.go_dev_room()
+	await wait(1.2)
+	Game.dev_panel._all_tools()
+	Game.dev_invincible = false
+	await tele(70, 26)
+	var wisp: Node2D = load("res://scenes/enemies/w2_wisp.tscn").instantiate()
+	get_tree().current_scene.add_child(wisp)
+	wisp.global_position = player().global_position + Vector2(26, -8)
+	wisp.set_physics_process(false)
+	await wait(0.3)
+	var h0: float = wisp.get("hp")
+	for i in 3:
+		await tap("attack")
+		await wait(0.45)
+	print("wisp vs sword: ", h0, " -> ", wisp.get("hp"))
+	Game.spell_equipped = "fire_ball"
+	Game.mp = 60
+	await tap("skill")
+	await wait(1.0)
+	print("wisp vs magic: ", h0, " -> ", wisp.get("hp") if is_instance_valid(wisp) else "dead")
+	if is_instance_valid(wisp):
+		wisp.queue_free()
+	await tele(80, 26)
+	var kn: Node2D = load("res://scenes/enemies/w2_knight.tscn").instantiate()
+	get_tree().current_scene.add_child(kn)
+	kn.global_position = player().global_position + Vector2(30, 0)
+	kn.set("counter", 1.0)
+	await wait(0.4)
+	var k0: float = kn.get("hp")
+	var ph: float = Game.hp if "hp" in Game else 0.0
+	await tap("attack")
+	await wait(1.6)
+	print("knight counter: hp ", k0, " -> ", kn.get("hp"), "  player hp ", ph, " -> ", Game.hp if "hp" in Game else 0.0, " state=", kn.get("state"))
+	kn.queue_free()
+	# ワールドを選ぶ画面
+	Game.dev_invincible = true
+	Game.open_world_map()
+	await wait(0.5)
+	await shot("wl_map1")
+	Game.dev_all_worlds = true
+	await press(KEY_RIGHT)
+	await wait(0.3)
+	await shot("wl_map2")
+	await press(KEY_E)
+	await wait(1.8)
+	print("travel: ", Game.level_path, " player=", player() != null)
+	print("WORLDS DONE")
+	get_tree().quit()
+
+
+func tricks() -> void:
+	Game.new_game()
+	Game.seen_intro = ["w2_beach"]
+	Game.dev_invincible = true
+	Game.level_path = "res://scenes/levels/w2_1_beach.tscn"
+	Game.reload_level()
+	await wait(1.5)
+	await tap("move_right", 1.2)
+	await shot("wt_beach")
+	for n in get_tree().current_scene.find_children("Barrier*", "StaticBody2D", true, false):
+		n.call("fire_hit")
+	await wait(0.8)
+	await tele(7, 37)
+	await tap("interact")
+	await wait(0.4)
+	print("chest behind vines: subs=", Game.subs)
+	Game.go_dev_room()
+	await wait(1.2)
+	await tele(70, 26)
+	var wisp: Node2D = load("res://scenes/enemies/w2_wisp.tscn").instantiate()
+	get_tree().current_scene.add_child(wisp)
+	wisp.global_position = player().global_position + Vector2(26, -8)
+	wisp.set_physics_process(false)
+	var h0: float = wisp.get("hp")
+	var r1: bool = wisp.call("take_hit", 30.0, player().global_position.x)
+	var h1: float = wisp.get("hp")
+	Game.magic_hit = true
+	var r2: bool = wisp.call("take_hit", 30.0, player().global_position.x)
+	Game.magic_hit = false
+	print("wisp: sword ", r1, " ", h0, "->", h1, "  magic ", r2, " ->", wisp.get("hp"))
+	wisp.queue_free()
+	var kn: Node2D = load("res://scenes/enemies/w2_knight.tscn").instantiate()
+	get_tree().current_scene.add_child(kn)
+	kn.global_position = player().global_position + Vector2(30, 0)
+	kn.set("counter", 1.0)
+	kn.set_physics_process(false)
+	var k0: float = kn.get("hp")
+	var r3: bool = kn.call("take_hit", 30.0, player().global_position.x)
+	print("knight front light hit: ", r3, " hp ", k0, "->", kn.get("hp"), " state=", kn.get("state"), " (ATTACK=", Enemy.State.ATTACK, ")")
+	kn.set("state", Enemy.State.IDLE)
+	var r4: bool = kn.call("take_hit", 30.0, player().global_position.x + 200.0)
+	print("knight back hit: ", r4, " hp ->", kn.get("hp"))
+	kn.queue_free()
+	# 的を撃つと 格子が開く
+	Game.level_path = "res://scenes/levels/w2_3_town.tscn"
+	Game.reload_level()
+	await wait(1.5)
+	var gates := get_tree().get_nodes_in_group("switch_gates")
+	var tg := get_tree().current_scene.find_children("Target*", "StaticBody2D", true, false)
+	print("gates=", gates.size(), " targets=", tg.size())
+	if tg.size() > 0:
+		player().global_position = tg[0].global_position + Vector2(40, 40)
+		await wait(0.5)
+		await shot("wt_gate")
+		tg[0].call("arrow_hit")
+		await wait(0.8)
+		print("gate after hit: ", get_tree().get_nodes_in_group("switch_gates").size())
+	print("TRICKS DONE")
+	get_tree().quit()

@@ -6,16 +6,16 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jdwko"]
 size = Vector2(12, 48)
 
-[node name="SwitchGate" type="StaticBody2D" unique_id=375716040]
+[node name="SwitchGate" type="StaticBody2D" unique_id=960478780]
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("1_wdwon")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=454804992]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1314277503]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_jdwko")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=122404628]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1907705636]
 modulate = Color(0.75, 0.8, 1.3, 1)
 texture = ExtResource("2_hmk4h")
 offset = Vector2(0, -24)

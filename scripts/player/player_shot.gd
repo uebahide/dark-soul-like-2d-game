@@ -31,7 +31,7 @@ static func make(parent: Node, pos: Vector2, kind_: String, velocity: Vector2, d
 	for k in opts:
 		s.set(k, opts[k])
 	s.collision_layer = 0
-	s.collision_mask = 5       # 1＝かべ、4＝敵
+	s.collision_mask = 21      # 1＝かべ、4＝敵、16＝的（まと）
 	s.z_index = 4
 	var shape := CollisionShape2D.new()
 	var c := CircleShape2D.new()

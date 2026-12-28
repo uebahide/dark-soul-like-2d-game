@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_ky1q1"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_ht5ou"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_eq4hn"]
+[ext_resource type="SpriteFrames" path="res://resources/skeleton_frames.tres" id="4_oduyw"]
+
+[sub_resource type="Resource" id="Resource_vncds"]
+script = ExtResource("2_ht5ou")
+use_range = 36.0
+total = 0.82
+hit_from = 0.36
+hit_to = 0.52
+hit_offset = Vector2(22, -17)
+hit_size = Vector2(38, 34)
+lunge = 60.0
+
+[sub_resource type="Resource" id="Resource_bmy85"]
+script = ExtResource("2_ht5ou")
+anim = "attack2"
+damage = 12.0
+use_range = 30.0
+total = 0.64
+hit_from = 0.27
+hit_to = 0.42
+hit_offset = Vector2(20, -20)
+hit_size = Vector2(36, 38)
+lunge = 40.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2t5sy"]
+size = Vector2(10, 26)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pxfki"]
+resource_local_to_scene = true
+shader = ExtResource("3_eq4hn")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_quxur"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W3Shroom" type="CharacterBody2D" unique_id=105600194]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_ky1q1")
+display_name = "きのこの兵"
+max_hp = 128.44
+souls = 122
+move_speed = 42.0
+attack_cooldown = 0.7200000000000001
+attacks = Array[ExtResource("2_ht5ou")]([SubResource("Resource_vncds"), SubResource("Resource_bmy85")])
+revives = 2
+tint = Color(1.1, 0.6, 1.2, 1)
+combo_chance = 0.3
+power = 2.0
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1176301915]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_2t5sy")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=697558826]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1630805899]
+material = SubResource("ShaderMaterial_pxfki")
+sprite_frames = ExtResource("4_oduyw")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -30)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1090788304]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=804428233]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_quxur")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=420655962]
+position = Vector2(13, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1049941660]
+position = Vector2(0, -10)
+target_position = Vector2(13, 0)

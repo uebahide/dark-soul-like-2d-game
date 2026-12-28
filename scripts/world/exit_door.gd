@@ -1,6 +1,6 @@
 extends Interactable
 ## ステージの出口。ボスを倒すと使えるようになる。
-## next_level にステージのシーンを入れると、そこへ進む。空ならクリア画面を出す。
+## next_level にステージのシーンを入れると、そこへ進む。空なら（ワールドの最後）ワールドを選ぶ画面を出す。
 
 @export_file("*.tscn") var next_level := ""
 @export var boss_id := "ash_king"
@@ -30,6 +30,6 @@ func interact(_player: Player) -> void:
 		Game.save_game()
 		Game.reload_level()
 	else:
-		var level := get_tree().current_scene as Level
-		if level:
-			level.hud.show_clear()
+		# ワールドの最後の扉：ワールドを選ぶ画面を出す
+		Game.banner.emit("ワールドの道が開いた", "かがり火からも ワールドを選べる", Color(1.0, 0.85, 0.5))
+		Game.open_world_map()

@@ -42,6 +42,9 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var bar_height := 0.0           ## HPバーを出す高さ（0なら体の大きさから自動）。体より絵が大きい敵（竜など）で使う
 @export var drop := ""   ## （いまは使っていない。落とす素材は scripts/core/game.gd の DROPS で決まる）                  ## 倒すと落とす素材（Game.MATERIALS のキー。空なら落とさない）
 @export var drop_chance := 0.6          ## 素材を落とす確率（強敵とボスは必ず落とす）
+@export var power := 1.0                ## 攻撃のダメージの倍率（ワールドが進むほど大きくする）
+@export var counter := 0.0              ## 正面から斬られたとき、この確率（0〜1）で受け流して すぐ反撃する。強攻撃・背後・魔法には反撃できない
+@export var magic_only := false         ## true なら、魔法（F）でしか傷つかない
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
 var hp := 0.0
@@ -61,6 +64,7 @@ var _flash := 0.0
 var _bar_time := 0.0
 var _bar: Node2D
 var _swoop_dir := Vector2.ZERO
+var _hint_wait := 0.0
 var _down := false          # 倒れて、起き上がりを待っている
 var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
@@ -103,6 +107,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_hint_wait -= delta
 	_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_bar_time = maxf(0.0, _bar_time - delta)
@@ -271,7 +276,7 @@ func _state_attack(delta: float) -> void:
 func _check_hit(a: AttackData) -> void:
 	for body in hitbox.get_overlapping_bodies():
 		if body is Player:
-			if body.take_hit(a.damage * (1.4 if elite else 1.0), global_position.x, a.knockback, a.unblockable):
+			if body.take_hit(a.damage * power * (1.4 if elite else 1.0), global_position.x, a.knockback, a.unblockable):
 				_hit_done = true
 
 
@@ -287,7 +292,7 @@ func _shoot(a: AttackData) -> void:
 		aim.y = clampf(aim.y, -0.5, 0.5)
 		aim = aim.normalized()
 	if p.has_method("launch"):
-		p.launch(aim, a.damage)
+		p.launch(aim, a.damage * power)
 
 
 func _state_recover(delta: float) -> void:
@@ -331,6 +336,20 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		_flash = 1.0
 		_spawn_spark()
 		_finish_death(1.0 if global_position.x >= from_x else -1.0)
+		return true
+	# 魔法しか効かない敵
+	if magic_only and not Game.magic_hit:
+		Game.sfx("clang", -8.0)
+		if _hint_wait <= 0.0:
+			_hint_wait = 6.0
+			Game.banner.emit(display_name, "剣が すりぬける。魔法（F）なら効きそうだ", Color(0.7, 0.8, 1.0))
+		return false
+	# 反撃する敵：正面からの軽い攻撃を受け流し、すぐに斬りかえす
+	if counter > 0.0 and not Game.magic_hit and poise_damage < 2.5 and state in [State.IDLE, State.CHASE, State.RECOVER] and (from_x - global_position.x) * facing > 0.0 and randf() < counter and not attacks.is_empty():
+		Game.sfx("clang", -3.0)
+		_flash = 0.5
+		_start_attack(attacks[0])
+		_t = minf(attacks[0].hit_from * 0.45, 0.2)   # 予備動作を短くして、すばやく反撃
 		return true
 	# 盾持ち：正面からの弱い攻撃は、ほとんど防ぐ
 	if front_guard > 0.0 and state != State.ATTACK and state != State.HURT and poise_damage < 2.5:
@@ -392,7 +411,7 @@ func _finish_death(dir: float) -> void:
 		var count := 0
 		if sure or randf() < drop_chance:
 			count = 3 if self is Boss else (2 if elite else 1)
-		var what: String = Game.DROPS.get(scene_file_path.get_file().get_basename(), "scale" if self is Boss else "bone")
+		var what: String = Game.BOSS_DROPS.get(str(get("boss_id")), "scale") if self is Boss else Game.DROPS.get(scene_file_path.get_file().get_basename(), "bone")
 		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
 	died.emit(self)
 

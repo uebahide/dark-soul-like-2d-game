@@ -270,6 +270,7 @@ func _build() -> void:
 	_button(right, "残り火 ＋1000", _souls)
 	_button(right, "お金と素材 ＋", _rich)
 	_button(right, "サブ武器と魔法 ぜんぶ", _all_tools)
+	_button(right, "全ワールド開放・地図", _worlds)
 	_button(right, "能力を最初にもどす", _reset_stats)
 	_button(right, "ボスを全員 復活", _revive_bosses)
 	_button(right, "開発者の部屋へ", _go_room)
@@ -447,6 +448,12 @@ func _rich() -> void:
 	for m in Game.MATERIALS:
 		Game.materials[m] = Game.material_count(m) + 20
 	Game.loot.emit("お金＋3000　素材ぜんぶ＋20")
+
+
+func _worlds() -> void:
+	Game.dev_all_worlds = true
+	close()
+	Game.open_world_map()
 
 
 func _all_tools() -> void:

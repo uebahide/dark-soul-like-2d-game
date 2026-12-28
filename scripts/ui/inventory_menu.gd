@@ -313,7 +313,7 @@ func _refresh() -> void:
 	if _is_material_tab():
 		_show_stars(int(Game.RARITY.get(id, 0)))
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
-		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, ""))
+		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, _world_info(id)))
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]
 	var on: bool = Game.equipped.get(item["slot"], "") == id
@@ -467,3 +467,20 @@ func _input(event: InputEvent) -> void:
 		queue_free()
 		return
 	_refresh()
+
+
+## 第2・第3ワールドの素材の説明（どの敵が落とすかを game.gd の DROPS から調べて出す）
+func _world_info(id: String) -> String:
+	var who := ""
+	for e in Game.DROPS:
+		if Game.DROPS[e] == id:
+			who = e
+			break
+	for b in Game.BOSS_DROPS:
+		if Game.BOSS_DROPS[b] == id:
+			return "第%dワールドの ボスが落とす" % (2 if Game.WORLDS[1]["bosses"].has(b) else 3)
+	if who.begins_with("w2_"):
+		return "第2ワールド（沈んだ海の都）の敵が落とす"
+	if who.begins_with("w3_"):
+		return "第3ワールド（毒の沼と大樹の森）の敵が落とす"
+	return ""

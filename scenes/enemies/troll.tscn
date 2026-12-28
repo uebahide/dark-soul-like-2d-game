@@ -45,7 +45,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Troll" type="CharacterBody2D" unique_id=1606722117]
+[node name="Troll" type="CharacterBody2D" unique_id=679743044]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -62,32 +62,32 @@ attacks = Array[ExtResource("2_ajosh")]([SubResource("Resource_aa7pl"), SubResou
 combo_chance = 0.3
 bar_height = 78.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1769436670]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=291272839]
 position = Vector2(0, -28)
 shape = SubResource("RectangleShape2D_3yxf0")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1779860519]
+[node name="Visuals" type="Node2D" parent="." unique_id=1794465434]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1957084280]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2077906912]
 material = SubResource("ShaderMaterial_yfbnw")
 sprite_frames = ExtResource("4_skn2d")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -65)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=742964575]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1637779798]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1888978159]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1712158352]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_8uc2j")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=395576307]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=931387703]
 position = Vector2(23, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1887774193]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=57956389]
 position = Vector2(0, -10)
 target_position = Vector2(23, 0)

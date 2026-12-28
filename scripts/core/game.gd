@@ -29,11 +29,19 @@ const DEV_ROOM := "res://scenes/levels/dev_room.tscn"
 const MATERIALS := {
 	"bone": "骨片", "fang": "獣の牙", "hide": "獣の皮", "silk": "蜘蛛の糸", "iron": "鉄くず",
 	"steel": "鋼の板", "magic": "魔石", "spirit": "霊のしずく", "ember": "火の石", "scale": "竜のうろこ",
+	# 第2ワールド：沈んだ海の都
+	"shell": "貝がら", "seaweed": "海そう", "crabshell": "かにの甲ら", "jelly": "くらげのしずく", "coral": "さんご",
+	"doubloon": "海ぞくの金貨", "pearl": "真珠", "mermaid": "人魚のうろこ", "deeplight": "深海の光", "seaking": "海王の宝珠",
+	# 第3ワールド：毒の沼と大樹の森
+	"toadskin": "毒ガエルの皮", "venom": "毒のきば", "spore": "きのこの胞子", "thorn": "いばらのとげ", "amber": "こはく",
+	"beetle": "かぶと虫の甲ら", "petal": "食人花の花びら", "mist": "霧のしずく", "leaf": "精霊の葉", "heartwood": "大樹の心材",
 }
 ## 素材のレア度（1＝よく手に入る 〜 5＝とてもめずらしい）。持ち物の説明に ★ で出る
 const RARITY := {
 	"bone": 1, "fang": 1, "hide": 2, "silk": 2, "iron": 2,
 	"steel": 3, "magic": 3, "spirit": 4, "ember": 4, "scale": 5,
+	"shell": 1, "seaweed": 1, "crabshell": 2, "jelly": 2, "coral": 2, "doubloon": 3, "pearl": 3, "mermaid": 4, "deeplight": 4, "seaking": 5,
+	"toadskin": 1, "venom": 1, "spore": 2, "thorn": 2, "amber": 2, "beetle": 3, "petal": 3, "mist": 4, "leaf": 4, "heartwood": 5,
 }
 
 
@@ -133,6 +141,17 @@ const DROPS := {
 	"ghost": "spirit", "reaper": "spirit",
 	"ember_bat": "ember", "smith": "ember",
 	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
+	# 第2ワールド
+	"w2_crab": "crabshell", "w2_pirate": "doubloon", "w2_jelly": "jelly", "w2_eel": "shell", "w2_fishman": "seaweed", "w2_mermaid": "mermaid",
+	"w2_clam": "pearl", "w2_shark": "shell", "w2_deepfish": "deeplight", "w2_knight": "doubloon", "w2_serpent": "mermaid", "w2_golem": "coral", "w2_wisp": "deeplight",
+	# 第3ワールド
+	"w3_toad": "toadskin", "w3_snake": "venom", "w3_shroom": "spore", "w3_beetle": "beetle", "w3_flower": "petal", "w3_witch": "leaf",
+	"w3_wasp": "venom", "w3_thorn": "thorn", "w3_mist": "mist", "w3_treant": "amber", "w3_guard": "beetle", "w3_moth": "spore",
+}
+## ボスが落とす素材（書いていないボスは 竜のうろこ）
+const BOSS_DROPS := {
+	"ghost_captain": "doubloon", "great_octopus": "coral", "mermaid_witch": "mermaid", "sea_idol": "pearl", "lantern_fish": "deeplight", "sea_king": "seaking",
+	"swamp_toad": "toadskin", "root_worm": "amber", "forest_witch": "leaf", "hollow_knight": "beetle", "spore_queen": "mist", "heart_of_tree": "heartwood",
 }
 ## ---------- サブ武器（G キー）----------
 ## 宝箱から手に入る。1つだけ装備して G で使う。鍛冶屋で Lv3 まで改造できる。
@@ -175,6 +194,18 @@ const SPELLS := {
 const MAX_MP := 60.0
 const MP_REGEN := 2.0      ## 1秒あたりのMP回復
 
+## ---------- ワールド ----------
+## stars＝難易度（1〜5）。bosses＝そのワールドのボス（最後の1体を倒すと、次のワールドへの道が開く）
+## mark＝そのワールドのステージのファイル名にふくまれる文字（どのワールドにいるかの判定に使う）
+const WORLDS := [
+	{"name": "暗いお城", "desc": "灰の王たちが眠る、石の城と その土地", "stars": 1, "mark": "/stage", "first": "res://scenes/levels/stage1_forest.tscn",
+		"bosses": ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant", "first_king"]},
+	{"name": "沈んだ海の都", "desc": "のろいで海の底に沈んだ、古い都", "stars": 2, "mark": "/w2_", "first": "res://scenes/levels/w2_1_beach.tscn",
+		"bosses": ["ghost_captain", "great_octopus", "mermaid_witch", "sea_idol", "lantern_fish", "sea_king"]},
+	{"name": "毒の沼と大樹の森", "desc": "くさった沼から、空までとどく大樹へ", "stars": 3, "mark": "/w3_", "first": "res://scenes/levels/w3_1_swamp.tscn",
+		"bosses": ["swamp_toad", "root_worm", "forest_witch", "hollow_knight", "spore_queen", "heart_of_tree"]},
+]
+
 const SMITH_ROOM := "res://scenes/levels/smith_room.tscn"
 const TITLE_SCENE := "res://scenes/main.tscn"
 
@@ -197,6 +228,8 @@ var spells: Array = []      # 覚えた魔法（SPELLS のキー。光の刃は�
 var spell_equipped := ""    # いま F で出る魔法
 var mp := MAX_MP
 var magic_hit := false      # いま当たった攻撃が魔法かどうか（魔法しか効かない敵が見る）
+var world_spots := {}       # ワールドごとの、最後に休んだ場所 {"1": {"level": …, "bonfire": …}}
+var dev_all_worlds := false # 開発パネルの「全ワールド開放」
 var smith_return_level := ""    # 錬成所から もどる先
 var smith_return_bonfire := ""
 
@@ -396,6 +429,41 @@ func toggle_equip(id: String) -> void:
 	equipment_changed.emit()
 
 
+# ---------- ワールド ----------
+## そのステージが 何番目のワールドか（0＝第1ワールド）
+func world_of(path: String) -> int:
+	for i in range(WORLDS.size() - 1, 0, -1):
+		if path.contains(WORLDS[i]["mark"]):
+			return i
+	return 0
+
+
+func world_unlocked(i: int) -> bool:
+	return i <= 0 or dev_all_worlds or defeated_bosses.has(WORLDS[i - 1]["bosses"][-1])
+
+
+## ワールドを選ぶ画面を出す
+func open_world_map() -> void:
+	if get_tree().get_first_node_in_group("world_map") != null:
+		return
+	var m := CanvasLayer.new()
+	m.set_script(load("res://scripts/ui/world_map.gd"))
+	get_tree().current_scene.add_child(m)
+
+
+## ワールドへ移る。そのワールドで最後に休んだかがり火（なければ最初のステージ）に出る
+func travel_world(i: int) -> void:
+	var spot: Dictionary = world_spots.get(str(i), {})
+	level_path = str(spot.get("level", WORLDS[i]["first"]))
+	if not ResourceLoader.exists(level_path):
+		level_path = WORLDS[i]["first"]
+	checkpoint_id = str(spot.get("bonfire", ""))
+	arrive_door = ""
+	open_rest_menu = false
+	save_game()
+	reload_level()
+
+
 # ---------- サブ武器と魔法 ----------
 func sub_level(id: String) -> int:
 	return int(subs.get(id, 0))
@@ -515,7 +583,7 @@ func new_game() -> void:
 	checkpoint_id = ""
 	arrive_door = ""
 	gold = 0; materials = {}; owned = []; equipped = {}
-	subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = MAX_MP
+	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = MAX_MP
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -526,6 +594,8 @@ func new_game() -> void:
 func rest_at(bonfire_id: String) -> void:
 	checkpoint_id = bonfire_id
 	arrive_door = ""
+	if level_path != SMITH_ROOM and level_path != DEV_ROOM:
+		world_spots[str(world_of(level_path))] = {"level": level_path, "bonfire": bonfire_id}
 	if not lit_bonfires.has(bonfire_id):
 		lit_bonfires.append(bonfire_id)
 	flasks = flasks_max
@@ -615,7 +685,7 @@ func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
 		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped,
-		"subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_equipped": spell_equipped,
+		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
@@ -650,6 +720,7 @@ func load_game() -> bool:
 	materials = data.get("materials", {})
 	owned = data.get("owned", [])
 	equipped = data.get("equipped", {})
+	world_spots = data.get("world_spots", {})
 	subs = data.get("subs", {})
 	sub_equipped = str(data.get("sub_equipped", ""))
 	spells = data.get("spells", [])

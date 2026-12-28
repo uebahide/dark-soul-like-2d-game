@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_jb65x"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_malu0"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_5c2w5"]
+[ext_resource type="SpriteFrames" path="res://resources/spider_frames.tres" id="4_ho4ux"]
+
+[sub_resource type="Resource" id="Resource_5s4wc"]
+script = ExtResource("2_malu0")
+damage = 14.0
+use_range = 58.0
+total = 0.64
+hit_from = 0.3
+hit_to = 0.46
+hit_offset = Vector2(16, -8)
+hit_size = Vector2(28, 18)
+lunge = 240.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_t7m53"]
+size = Vector2(22, 14)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iejlx"]
+resource_local_to_scene = true
+shader = ExtResource("3_5c2w5")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mtv7m"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W2Eel" type="CharacterBody2D" unique_id=274333147]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_jb65x")
+display_name = "うつぼ"
+max_hp = 60.84000000000001
+souls = 88
+move_speed = 96.0
+sight_range = 170.0
+attack_cooldown = 0.7200000000000001
+attacks = Array[ExtResource("2_malu0")]([SubResource("Resource_5s4wc")])
+tint = Color(0.45, 0.75, 0.5, 1)
+combo_chance = 0.3
+power = 1.5
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1016236015]
+position = Vector2(0, -7)
+shape = SubResource("RectangleShape2D_t7m53")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=977362312]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=481003071]
+material = SubResource("ShaderMaterial_iejlx")
+sprite_frames = ExtResource("4_ho4ux")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(2, -18)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1639416976]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=410183402]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_mtv7m")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1412478871]
+position = Vector2(19, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1192671960]
+position = Vector2(0, -10)
+target_position = Vector2(19, 0)

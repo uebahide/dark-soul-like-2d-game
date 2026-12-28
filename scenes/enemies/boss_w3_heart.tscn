@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_i6ngx"]
+[ext_resource type="PackedScene" path="res://scenes/props/ice_wave.tscn" id="2_l1s0u"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/ghost.tscn" id="3_2hflp"]
+[ext_resource type="PackedScene" path="res://scenes/props/ice_shard.tscn" id="4_kqm8m"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="5_amwtq"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="6_cbuj8"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_first_king_frames.tres" id="7_ijigf"]
+
+[sub_resource type="Resource" id="Resource_usenr"]
+script = ExtResource("5_amwtq")
+anim = "slash"
+damage = 40.0
+use_range = 82.0
+total = 0.83
+hit_from = 0.42
+hit_to = 0.58
+hit_offset = Vector2(48, -48)
+hit_size = Vector2(88, 96)
+lunge = 60.0
+knockback = 230.0
+sfx = "swing_heavy"
+
+[sub_resource type="Resource" id="Resource_mvjee"]
+script = ExtResource("5_amwtq")
+anim = "sweep"
+damage = 32.0
+use_range = 92.0
+total = 0.67
+hit_from = 0.33
+hit_offset = Vector2(30, -40)
+hit_size = Vector2(130, 80)
+lunge = 40.0
+knockback = 210.0
+sfx = "swing_heavy"
+
+[sub_resource type="Resource" id="Resource_o4t2b"]
+script = ExtResource("5_amwtq")
+anim = "thrust"
+damage = 36.0
+use_range = 185.0
+min_range = 70.0
+total = 0.83
+hit_from = 0.42
+hit_to = 0.58
+hit_offset = Vector2(66, -54)
+hit_size = Vector2(104, 26)
+lunge = 540.0
+knockback = 250.0
+sfx = "swing_heavy"
+
+[sub_resource type="Resource" id="Resource_fmna7"]
+script = ExtResource("5_amwtq")
+anim = "cast"
+damage = 22.0
+use_range = 420.0
+min_range = 110.0
+total = 0.9
+hit_from = 0.5
+hit_to = 0.53
+ranged = true
+sfx = "arrow"
+
+[sub_resource type="Resource" id="Resource_hkm8m"]
+script = ExtResource("5_amwtq")
+anim = "leap"
+damage = 0.0
+use_range = 420.0
+min_range = 120.0
+total = 3.0
+hit_from = 9.0
+hit_to = 9.0
+sfx = ""
+
+[sub_resource type="Resource" id="Resource_fexah"]
+script = ExtResource("5_amwtq")
+anim = "slam"
+damage = 42.0
+use_range = 0.0
+total = 0.7
+hit_from = 0.0
+hit_to = 0.14
+hit_offset = Vector2(26, -24)
+hit_size = Vector2(120, 48)
+knockback = 270.0
+unblockable = true
+sfx = "slam"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j5y25"]
+size = Vector2(26, 64)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_x66du"]
+resource_local_to_scene = true
+shader = ExtResource("6_cbuj8")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_24g17"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="BossW3Heart" type="CharacterBody2D" unique_id=1314644106]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_i6ngx")
+boss_id = "heart_of_tree"
+shockwave = ExtResource("2_l1s0u")
+death_text = "大樹は 静かに眠りについた"
+phase3_ratio = 0.28
+volley = 3
+summon = ExtResource("3_2hflp")
+rain = ExtResource("4_kqm8m")
+rain_count = 5
+display_name = "大樹の心臓"
+max_hp = 3000.0
+souls = 21599
+move_speed = 46.0
+poise_max = 16.0
+sight_range = 600.0
+sight_height = 300.0
+leash = 2000.0
+attack_cooldown = 0.95
+attacks = Array[ExtResource("5_amwtq")]([SubResource("Resource_usenr"), SubResource("Resource_mvjee"), SubResource("Resource_o4t2b"), SubResource("Resource_fmna7"), SubResource("Resource_hkm8m"), SubResource("Resource_fexah")])
+projectile = ExtResource("4_kqm8m")
+tint = Color(0.7, 1.2, 0.6, 1)
+power = 2.1
+counter = 0.3
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1074131692]
+position = Vector2(0, -32)
+shape = SubResource("RectangleShape2D_j5y25")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=163750367]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1500340387]
+material = SubResource("ShaderMaterial_x66du")
+sprite_frames = ExtResource("7_ijigf")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -90)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1898156594]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=653640711]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_24g17")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1278013321]
+position = Vector2(21, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1907258613]
+position = Vector2(0, -10)
+target_position = Vector2(21, 0)

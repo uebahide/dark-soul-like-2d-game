@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/bell.png" id="1_1vjd8"]
 
-[node name="Bell" type="Sprite2D" unique_id=538286984]
+[node name="Bell" type="Sprite2D" unique_id=1479540041]
 z_index = -5
 texture = ExtResource("1_1vjd8")
 offset = Vector2(0, 22)
