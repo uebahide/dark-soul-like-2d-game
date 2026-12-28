@@ -29,7 +29,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Archer" type="CharacterBody2D" unique_id=1811065855]
+[node name="Archer" type="CharacterBody2D" unique_id=4024462]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -45,32 +45,32 @@ attacks = Array[ExtResource("2_cvuhk")]([SubResource("Resource_tbpob")])
 keep_distance = 120.0
 projectile = ExtResource("3_10vut")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1217815040]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1937216613]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_ahal5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1498414149]
+[node name="Visuals" type="Node2D" parent="." unique_id=1684033904]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=530444290]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2040564536]
 material = SubResource("ShaderMaterial_rw8c1")
 sprite_frames = ExtResource("5_8iu36")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1925498678]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=939120286]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1626335928]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1107228775]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_0p6qt")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=207944701]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=407072901]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=240043719]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1501638552]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)

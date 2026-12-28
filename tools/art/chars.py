@@ -527,6 +527,8 @@ da=dict(idle=(4,1,[dict(dst),dict(dst,dy=.5,neck=.1,wing=.15),dict(dst,dy=.5,nec
  attack2=(8,0,[dict(dst,neck=-.4,wing=.4),dict(dst,neck=-.9,mouth=1,wing=.8),dict(dst,neck=-1.1,mouth=1,wing=1),dict(dst,neck=-1.1,mouth=2,wing=1),dict(dst,neck=.5,mouth=2,fire=.5,wing=.6),dict(dst,neck=.6,mouth=2,fire=1,wing=.5),dict(dst,neck=.6,mouth=2,fire=1,wing=.5),dict(dst,neck=.6,mouth=2,fire=.7,wing=.4),dict(dst,neck=.3,mouth=1),dict(dst)]),
  hurt=(8,0,[dict(legs=(-20,-30,20,10),pitch=-8,neck=-.8,mouth=1,wing=.8),dict(dst,pitch=-3)]),death=(6,0,dd+[dd[-1]]))
 dsheet('dragon',2.0,200,120,112,da)
+# 氷の竜（火竜の色ちがい：赤と青を入れかえる）
+_d=Image.open(O+'dragon.png').convert('RGBA');_r,_g,_b,_a=_d.split();Image.merge('RGBA',(_b,_g,_r,_a)).save(O+'dragon_ice.png');meta['dragon_ice']=meta['dragon']
 json.dump(meta,open(os.path.expanduser('~/work/meta.json'),'w'))
 # 確認用
 def prev(n,k,out):

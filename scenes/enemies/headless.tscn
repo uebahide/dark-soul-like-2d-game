@@ -44,7 +44,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Headless" type="CharacterBody2D" unique_id=1967284933]
+[node name="Headless" type="CharacterBody2D" unique_id=232171635]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -60,32 +60,32 @@ attacks = Array[ExtResource("2_k3ty4")]([SubResource("Resource_2ue34"), SubResou
 front_guard = 0.6
 combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=441357479]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=991108284]
 position = Vector2(0, -19)
 shape = SubResource("RectangleShape2D_d123p")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1008556605]
+[node name="Visuals" type="Node2D" parent="." unique_id=420938058]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1859660411]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=666064888]
 material = SubResource("ShaderMaterial_7gbgq")
 sprite_frames = ExtResource("4_hqwiv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -44)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=931371760]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1405498520]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1377627254]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1206557397]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_nlaur")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=17786797]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=60203757]
 position = Vector2(16, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=625429522]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1336880568]
 position = Vector2(0, -10)
 target_position = Vector2(16, 0)

@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_8jhlf"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_crqtx"]
+[ext_resource type="PackedScene" path="res://scenes/props/ice_shard.tscn" id="3_r7nnv"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_jsx2a"]
+[ext_resource type="SpriteFrames" path="res://resources/dragon_ice_frames.tres" id="5_8iiwx"]
+
+[sub_resource type="Resource" id="Resource_tpky6"]
+script = ExtResource("2_crqtx")
+damage = 38.0
+use_range = 84.0
+hit_from = 0.4
+hit_to = 0.56
+hit_offset = Vector2(60, -30)
+hit_size = Vector2(60, 50)
+lunge = 90.0
+knockback = 240.0
+sfx = "swing_heavy"
+
+[sub_resource type="Resource" id="Resource_kjkyx"]
+script = ExtResource("2_crqtx")
+anim = "attack2"
+damage = 24.0
+use_range = 230.0
+min_range = 70.0
+total = 1.25
+hit_from = 0.5
+hit_to = 0.52
+ranged = true
+sfx = "roar"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_met0v"]
+size = Vector2(56, 34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wojpx"]
+resource_local_to_scene = true
+shader = ExtResource("4_jsx2a")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_321qx"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="IceDragon" type="CharacterBody2D" unique_id=1194940331]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_8jhlf")
+display_name = "氷の竜"
+max_hp = 780.0
+souls = 1200
+move_speed = 36.0
+poise_max = 10.0
+sight_range = 260.0
+sight_height = 90.0
+attack_cooldown = 0.8800000000000001
+attacks = Array[ExtResource("2_crqtx")]([SubResource("Resource_tpky6"), SubResource("Resource_kjkyx")])
+projectile = ExtResource("3_r7nnv")
+shot_offset = Vector2(64, -44)
+combo_chance = 0.3
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=811299751]
+position = Vector2(0, -17)
+shape = SubResource("RectangleShape2D_met0v")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=696445948]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=696580370]
+material = SubResource("ShaderMaterial_wojpx")
+sprite_frames = ExtResource("5_8iiwx")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(12, -52)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=259852368]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=570915487]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_321qx")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=779724725]
+position = Vector2(36, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=96657000]
+position = Vector2(0, -10)
+target_position = Vector2(36, 0)

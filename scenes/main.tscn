@@ -5,29 +5,29 @@
 [ext_resource type="Texture2D" path="res://assets/background/castle_far.png" id="3_tefeu"]
 [ext_resource type="Texture2D" path="res://assets/background/castle_near.png" id="4_o6xl0"]
 
-[node name="Title" type="Control" unique_id=2065822791]
+[node name="Title" type="Control" unique_id=326039282]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_jyhfs")
 
-[node name="CastleSky" type="TextureRect" parent="." unique_id=1324325531]
+[node name="CastleSky" type="TextureRect" parent="." unique_id=1196079663]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("2_tbgi4")
 
-[node name="CastleFar" type="TextureRect" parent="." unique_id=818901109]
+[node name="CastleFar" type="TextureRect" parent="." unique_id=1282697223]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("3_tefeu")
 
-[node name="CastleNear" type="TextureRect" parent="." unique_id=72565452]
+[node name="CastleNear" type="TextureRect" parent="." unique_id=1729902602]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("4_o6xl0")
 
-[node name="Shade" type="ColorRect" parent="." unique_id=1080876715]
+[node name="Shade" type="ColorRect" parent="." unique_id=2106072048]
 layout_mode = 0
 offset_right = 480.0
 offset_bottom = 270.0

@@ -5,7 +5,7 @@
 [sub_resource type="Gradient" id="Gradient_x5ttv"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 0.3, 0.2, 0)
 
-[node name="HitSpark" type="CPUParticles2D" unique_id=502629835]
+[node name="HitSpark" type="CPUParticles2D" unique_id=1721368149]
 z_index = 20
 emitting = false
 amount = 12

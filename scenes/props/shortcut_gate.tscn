@@ -9,22 +9,22 @@ size = Vector2(56, 48)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1uglg"]
 size = Vector2(12, 48)
 
-[node name="ShortcutGate" type="Area2D" unique_id=557493190]
+[node name="ShortcutGate" type="Area2D" unique_id=1982214920]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_od18b")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1443615349]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=989382151]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_qss0e")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=1162002884]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1662811381]
 texture = ExtResource("2_kfjh5")
 offset = Vector2(0, -24)
 
-[node name="Wall" type="StaticBody2D" parent="." unique_id=631208051]
+[node name="Wall" type="StaticBody2D" parent="." unique_id=1745191098]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape2D" parent="Wall" unique_id=852805383]
+[node name="Shape" type="CollisionShape2D" parent="Wall" unique_id=1069092220]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_1uglg")

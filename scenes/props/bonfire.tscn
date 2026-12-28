@@ -7,30 +7,30 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vysxm"]
 size = Vector2(44, 40)
 
-[node name="Bonfire" type="Area2D" unique_id=226680135]
+[node name="Bonfire" type="Area2D" unique_id=447137300]
 z_index = -2
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_5kr3f")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=532961043]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=568694184]
 position = Vector2(0, -20)
 shape = SubResource("RectangleShape2D_vysxm")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=2112871347]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=849171303]
 sprite_frames = ExtResource("2_n1s2i")
 animation = &"unlit"
 autoplay = "unlit"
 offset = Vector2(0, -24)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=463038250]
+[node name="Light" type="PointLight2D" parent="." unique_id=491510159]
 visible = false
 position = Vector2(0, -16)
 color = Color(1, 0.6, 0.28, 1)
 texture = ExtResource("3_2aufq")
 texture_scale = 1.7
 
-[node name="Embers" type="CPUParticles2D" parent="." unique_id=1745753414]
+[node name="Embers" type="CPUParticles2D" parent="." unique_id=390433948]
 position = Vector2(0, -12)
 emitting = false
 amount = 10

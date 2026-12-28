@@ -7,21 +7,21 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_65ee1"]
 size = Vector2(28, 44)
 
-[node name="Passage" type="Area2D" unique_id=525297097]
+[node name="Passage" type="Area2D" unique_id=676651951]
 z_index = -4
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_gfd57")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1851527756]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=903108229]
 position = Vector2(0, -22)
 shape = SubResource("RectangleShape2D_65ee1")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=491363798]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=101565452]
 texture = ExtResource("2_i6q4o")
 offset = Vector2(0, -25)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=138693257]
+[node name="Light" type="PointLight2D" parent="." unique_id=1468437352]
 position = Vector2(0, -22)
 color = Color(0.6, 0.8, 1, 1)
 texture = ExtResource("3_52g6v")

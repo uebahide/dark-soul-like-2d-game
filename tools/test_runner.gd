@@ -459,8 +459,8 @@ func walk() -> void:
 ## 各ステージのボス戦：始まる・形態が変わる・倒すと技を覚える・出口で次へ進む
 func bosses() -> void:
 	var args := OS.get_cmdline_user_args()
-	var gates := [470, 350, 24, 300, 300, 300]
-	var floors := [38, 22, 119, 24, 28, 27]
+	var gates := [470, 70, 24, 70, 70, 30]
+	var floors := [38, 65, 119, 22, 20, 117]
 	for n in STAGE_FILES.size():
 		if args.size() > 1 and int(args[1]) != n + 1:
 			continue
@@ -750,4 +750,135 @@ func rework() -> void:
 	await wait(1.5)
 	print("back: ", Game.level_path, " cell=", (player().global_position / 16.0).round())
 	print("REWORK DONE")
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- とべる距離をはかる／お城（塔）の確認
+func _leap(kind: int) -> float:
+	var p := player()
+	await tele(8, 120.9)
+	await wait(0.4)
+	var x0 := p.global_position.x
+	Input.action_press("move_right")
+	await wait(0.25)
+	x0 = p.global_position.x
+	await tap("jump", 0.3)
+	if kind >= 1:
+		await wait(0.12)
+		await tap("jump", 0.3)
+	if kind >= 2:
+		await wait(0.2)
+		await tap("roll")
+	for k in 200:
+		await wait(0.02)
+		if p.is_on_floor():
+			break
+	var d := p.global_position.x - x0
+	Input.action_release("move_right")
+	await wait(0.3)
+	return d / 16.0
+
+
+func castle() -> void:
+	await load_stage(1, 3)
+	var p := player()
+	p._invincible = 9999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.global_position.y > 110 * 16 and e.global_position.x < 60 * 16:
+			e.queue_free()
+	await wait(0.3)
+	print("leap tiles: single=%.1f double=%.1f double+dash=%.1f" % [await _leap(0), await _leap(1), await _leap(2)])
+	Game.skills = ["double_jump"]
+	# 塔の足場（5マス上）へ
+	await tele(93, 120.9)
+	await tap("jump", 0.3)
+	await wait(0.1)
+	await tap("jump", 0.3)
+	await wait(1.2)
+	print("tower step: cell y=", p.global_position.y / 16.0, " (116 なら成功)")
+	# とげの大穴（7マス）
+	await tele(59, 92.9)
+	Input.action_press("move_left")
+	await wait(0.16)
+	await tap("jump", 0.3)
+	await wait(0.12)
+	await tap("jump", 0.3)
+	await wait(1.2)
+	Input.action_release("move_left")
+	print("pit: cell=", p.global_position / 16.0, " hp=", p.hp, " (x<50, y=93 なら成功)")
+	for s in [["c_hall", 60, 120.9], ["c_f2", 60, 92.9], ["c_f3", 46, 64.9], ["c_spire", 16, 45], ["c_cellar", 46, 127.9]]:
+		await tele(s[1], s[2])
+		await wait(1.0)
+		await shot(s[0])
+	print("CASTLE DONE")
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 大聖堂・鍛冶場・王墓の仕掛けの確認
+func late() -> void:
+	await load_stage(3, 3)
+	var p := player()
+	p._invincible = 9999.0
+	await tele(41, 112.9)
+	Input.action_press("move_right")
+	await wait(0.2)
+	await tap("jump", 0.3)
+	await wait(0.12)
+	await tap("jump", 0.3)
+	await wait(0.2)
+	await tap("roll")
+	await wait(1.2)
+	Input.action_release("move_right")
+	print("cathedral dash pit: cell=", (p.global_position / 16.0).round(), " (x>=54, y=113 なら成功)")
+	await tele(45, 84.9)
+	await tap("jump")
+	await wait(0.25)
+	await tap("heavy")
+	await wait(1.5)
+	print("cathedral cracked: cell=", (p.global_position / 16.0).round(), " (y=91 なら床下)")
+	for s in [["k_nave", 30, 112.9], ["k_f2", 60, 84.9], ["k_tunnel", 40, 90.9], ["k_f3", 34, 56.9], ["k_roof", 80, 21.9], ["k_crypt", 72, 118.9]]:
+		await tele(s[1], s[2])
+		await wait(1.0)
+		await shot(s[0])
+	# 鍛冶場
+	await load_stage(4, 4)
+	p = player()
+	p._invincible = 9999.0
+	await tele(25, 20.9)
+	Input.action_press("move_right")
+	await wait(0.1)
+	Input.action_release("move_right")
+	await wait(0.3)
+	await tap("attack")
+	await wait(0.8)
+	print("forge gate after sword: ", Game.collected)
+	await tap("skill")
+	await wait(1.5)
+	print("forge gate after light blade: ", Game.collected, " gates left=", get_tree().get_nodes_in_group("switch_gates").size())
+	await shot("g_gate")
+	for s in [["g_f2", 30, 42.9], ["g_lake", 34, 69], ["g_lake2", 66, 69], ["g_dragon", 88, 40.9], ["g_top", 64, 19.9]]:
+		await tele(s[1], s[2])
+		await wait(1.6)
+		await shot(s[0])
+	# 王墓
+	await load_stage(5, 4)
+	p = player()
+	p._invincible = 9999.0
+	await tele(19.5, 14.9)
+	Input.action_press("move_right")
+	await wait(0.6)
+	Input.action_release("move_right")
+	await tap("heavy")
+	await wait(1.2)
+	print("tomb ice wall without flame: x=", p.global_position.x / 16.0, " ", Game.collected)
+	Game.skills = ALL_SKILLS.slice(0, 5)
+	await tap("heavy")
+	await wait(1.2)
+	print("tomb ice wall with flame: ", Game.collected)
+	await shot("t_ice")
+	for s in [["t_f2", 46, 42.9], ["t_f3", 66, 70.9], ["t_dragon", 78, 98.9], ["t_bottom", 22, 116.9]]:
+		await tele(s[1], s[2])
+		await wait(1.6)
+		await shot(s[0])
+	print("LATE DONE")
 	get_tree().quit()
