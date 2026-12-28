@@ -364,7 +364,7 @@ func _enemy_paths() -> Array:
 func _refresh() -> void:
 	for id in _skill_boxes:
 		_skill_boxes[id].set_pressed_no_signal(Game.has_skill(id))
-	_info.text = "HP %d／ST %d\n攻撃 ×%.1f／びん %d\n無敵：%s" % [Game.max_hp(), Game.max_stamina(), Game.damage_mult(), Game.flasks_max, "ON" if Game.dev_invincible else "OFF"]
+	_info.text = "HP %d／ST %d\n攻撃 %d／びん %d\n無敵：%s" % [Game.max_hp(), Game.max_stamina(), Game.attack_power(), Game.flasks_max, "ON" if Game.dev_invincible else "OFF"]
 
 
 func _spawn(scene: PackedScene) -> void:

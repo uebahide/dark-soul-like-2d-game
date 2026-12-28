@@ -154,6 +154,12 @@ func max_stamina() -> float:
 func damage_mult() -> float:
 	return (1.0 + strength * 0.08) * (1.0 + equip("atk"))
 
+## 画面に出す「攻撃力」の数字（弱攻撃1発ぶんのダメージ）。基本の値は主人公の base_damage
+func attack_power() -> int:
+	var p := get_tree().get_first_node_in_group("player")
+	var base: float = p.base_damage if p != null else 20.0
+	return roundi(base * damage_mult())
+
 func player_level() -> int:
 	return 1 + vitality + endurance + strength
 
@@ -182,9 +188,9 @@ func drop_loot(pos: Vector2, drop: String, count: int, money: int) -> void:
 	var scene := get_tree().current_scene
 	var direct := {}
 	var direct_money := 0
-	if money > 0 and not LootDrop.spawn(scene, pos, "gold", money, -22.0):
+	if money > 0 and not LootDrop.spawn(scene, pos, "gold", money):
 		direct_money = money
-	if drop != "" and count > 0 and MATERIALS.has(drop) and not LootDrop.spawn(scene, pos, drop, count, 22.0):
+	if drop != "" and count > 0 and MATERIALS.has(drop) and not LootDrop.spawn(scene, pos, drop, count):
 		direct[drop] = count
 	give_loot(direct, direct_money)
 

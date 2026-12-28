@@ -17,8 +17,8 @@ var _floor_y := 0.0
 var _landed := false
 
 
-## 敵の位置から、ぽんと飛び出して地面に落ちる。地面が無い場所（穴の上）では false を返す
-static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int, push: float) -> bool:
+## 敵のいた場所から、まっすぐ下の地面に落ちる（横には動かない）。地面が無い場所（穴の上）では false を返す
+static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int) -> bool:
 	var space := (parent as Node2D).get_world_2d().direct_space_state
 	var q := PhysicsRayQueryParameters2D.create(pos + Vector2(0, -6), pos + Vector2(0, 400), 1 | 8)
 	var hit := space.intersect_ray(q)
@@ -37,7 +37,6 @@ static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int, push:
 	shape.position = Vector2(0, -12)
 	d.add_child(shape)
 	d._floor_y = hit["position"].y
-	d._vel = Vector2(push, -110.0)
 	parent.add_child(d)
 	d.global_position = Vector2(pos.x, minf(pos.y - 8.0, d._floor_y))
 	return true
@@ -90,6 +89,8 @@ func interact(_player: Player) -> void:
 			money += d.amount
 		else:
 			mats[d.kind] = int(mats.get(d.kind, 0)) + d.amount
+		d._landed = false          # もう拾えない物として止める（消えるまでの間に、また相手にならないように）
+		d.set_physics_process(false)
 		d.release()
 		d.remove_from_group("loot")
 		d.queue_free()
@@ -102,7 +103,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if not _landed:
 		_vel.y += 500.0 * delta
-		position += _vel * delta
+		position.y += _vel.y * delta
 		if position.y >= _floor_y:
 			position.y = _floor_y
 			_landed = true
@@ -127,6 +128,8 @@ func _physics_process(_delta: float) -> void:
 func _draw() -> void:
 	var c: Color = COLORS.get(kind, Color.WHITE)
 	var y := -6.0 + (sin(_t * 4.0) * 1.5 if _landed else 0.0)
+	if kind != "gold":
+		y -= 11.0    # 素材は お金の少し上に浮かべて、重なっても両方見えるようにする
 	draw_circle(Vector2(0, y), 7.0 + sin(_t * 5.0), Color(c.r, c.g, c.b, 0.16))
 	var dark := c.darkened(0.45)
 	match kind:

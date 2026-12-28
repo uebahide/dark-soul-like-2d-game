@@ -1035,6 +1035,10 @@ func smith() -> void:
 		await wait(0.3)
 	await wait(0.8)
 	print("on ground: ", get_tree().get_nodes_in_group("loot").size(), " gold still=", Game.gold)
+	var xs := []
+	for d in get_tree().get_nodes_in_group("loot"):
+		xs.append(int(d.global_position.x - p.global_position.x))
+	print("loot dx from player (enemies died at +60): ", xs)
 	await shot("s_loot")
 	for k in 8:
 		if get_tree().get_nodes_in_group("loot").is_empty():
@@ -1047,14 +1051,33 @@ func smith() -> void:
 		await tap("interact")
 		await wait(0.3)
 	print("loot: gold=", Game.gold, " materials=", Game.materials, " left=", get_tree().get_nodes_in_group("loot").size())
-	Game.owned = ["bone_sword", "steel_helm", "ash_cape"]
-	Game.equipped = {"weapon": "bone_sword"}
+	Game.owned = ["bone_sword", "steel_sword", "steel_helm", "wind_shoes", "steel_armor", "bone_shield", "ash_cape", "dragon_charm"]
+	Game.equipped = {"weapon": "bone_sword", "armor": "steel_armor"}
 	await tap("inventory")
 	await wait(0.3)
-	await tap("ui_down")
+	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	await tap("ui_right")
+	await wait(0.1)
+	await shot("s_inv_weapon")
+	inv.switch_tab(1)
+	await tap("ui_right")
+	await tap("ui_right")
+	await tap("ui_right")
+	await wait(0.1)
+	await shot("s_inv_armor")
 	await tap("interact")
-	await wait(0.2)
-	await shot("s_inv")
+	await wait(0.1)
+	await shot("s_inv_armor2")
+	inv.switch_tab(1)
+	await tap("ui_right")
+	await wait(0.1)
+	await shot("s_inv_acc")
+	inv.switch_tab(1)
+	await tap("ui_right")
+	await tap("ui_right")
+	await tap("ui_right")
+	await wait(0.1)
+	await shot("s_inv_mat")
 	print("inv open=", get_tree().get_nodes_in_group("inventory_menu").size(), " equipped=", Game.equipped)
 	await tap("inventory")
 	await wait(0.3)
