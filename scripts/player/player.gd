@@ -86,6 +86,12 @@ var _flash := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	# 装備に合わせて見た目の色を変える（シェーダーは assets/shaders/player_look.gdshader）
+	var look := sprite.material as ShaderMaterial
+	if look != null:
+		look.shader = load("res://assets/shaders/player_look.gdshader")
+		Game.apply_look(look)
+		Game.equipment_changed.connect(func() -> void: Game.apply_look(look))
 	hp = Game.max_hp()
 	stamina = Game.max_stamina()
 	last_safe_pos = global_position

@@ -1146,3 +1146,27 @@ func smith() -> void:
 	print("back: ", Game.level_path.get_file(), " cell=", (p.global_position / 16.0).round())
 	print("SMITH DONE")
 	get_tree().quit()
+
+
+
+# ---------------------------------------------------------------- 装備の見た目
+func look() -> void:
+	await load_stage(0, 0)
+	var p := player()
+	p._invincible = 9999.0
+	var sets := [{}, {"weapon": "bone_sword", "armor": "leather_armor", "helmet": "bone_helm", "shield": "bone_shield", "shoes": "wolf_shoes", "accessory": "ash_cape"},
+		{"weapon": "steel_sword", "armor": "steel_armor", "helmet": "steel_helm", "shield": "steel_shield", "shoes": "wind_shoes", "accessory": "gold_ring"},
+		{"weapon": "dragon_sword", "armor": "dragon_armor", "helmet": "magic_crown", "shield": "steel_shield", "shoes": "wind_shoes", "accessory": "dragon_charm"}]
+	for i in sets.size():
+		Game.equipped = sets[i]
+		Game.owned = sets[i].values()
+		Game.equipment_changed.emit()
+		print("set ", i, " swaps=", Game.look_colors()[0].size())
+		await tap("guard", 0.5)
+		await shot("look_%d" % i)
+		await wait(0.3)
+	await tap("inventory")
+	await wait(0.3)
+	await shot("look_menu")
+	print("LOOK DONE")
+	get_tree().quit()

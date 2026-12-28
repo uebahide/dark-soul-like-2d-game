@@ -6,6 +6,7 @@ signal souls_changed
 signal stats_changed
 signal banner(text: String, sub: String, color: Color)
 signal skill_learned(id: String)
+signal equipment_changed            # 装備を変えたとき（主人公の見た目を変える）
 signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
 
 const SAVE_PATH := "user://save.json"
@@ -49,6 +50,27 @@ const EQUIPMENT := {
 	"ember_ring": {"slot": "accessory", "name": "残り火の指輪", "desc": "もらえる残り火＋25％", "souls_up": 0.25, "gold": 400, "souls": 500, "mats": {"magic": 5}},
 	"gold_ring": {"slot": "accessory", "name": "金運の指輪", "desc": "もらえるお金＋50％", "gold_up": 0.5, "gold": 300, "mats": {"bone": 8, "iron": 4}},
 	"dragon_charm": {"slot": "accessory", "name": "竜の護符", "desc": "攻撃力＋15％、受けるダメージ−10％", "atk": 0.15, "def": 0.1, "gold": 1000, "souls": 1200, "mats": {"scale": 2, "magic": 6}},
+}
+## 装備したときの見た目。主人公の絵の「部分」ごとに、暗い色・ふつうの色・明るい色（0〜255）を決める。
+## 部分の名前：blade 刃／armor よろい／helm かぶと／plume かぶとの羽／shield 盾／boot くつ／cape マント／cloth 服／trim 金のかざり
+const LOOKS := {
+	"bone_sword": {"blade": [[150, 140, 110], [226, 218, 190], [255, 250, 230]]},
+	"steel_sword": {"blade": [[80, 112, 170], [160, 196, 244], [236, 248, 255]]},
+	"dragon_sword": {"blade": [[20, 110, 90], [60, 200, 160], [190, 255, 230]]},
+	"leather_armor": {"armor": [[70, 44, 26], [140, 92, 54], [196, 146, 96]]},
+	"steel_armor": {"armor": [[56, 78, 124], [116, 150, 204], [210, 228, 250]]},
+	"dragon_armor": {"armor": [[16, 84, 70], [44, 150, 120], [130, 226, 190]]},
+	"bone_shield": {"shield": [[130, 120, 96], [200, 192, 164], [244, 238, 214]]},
+	"steel_shield": {"shield": [[56, 78, 124], [116, 150, 204], [210, 228, 250]]},
+	"bone_helm": {"helm": [[130, 120, 96], [206, 198, 170], [246, 240, 216]]},
+	"steel_helm": {"helm": [[56, 78, 124], [116, 150, 204], [210, 228, 250]], "plume": [[20, 50, 120], [50, 100, 200], [110, 170, 250]]},
+	"magic_crown": {"helm": [[130, 90, 30], [220, 170, 60], [255, 230, 140]], "plume": [[70, 30, 120], [140, 80, 210], [200, 150, 255]]},
+	"wolf_shoes": {"boot": [[60, 50, 42], [120, 104, 90], [176, 160, 144]]},
+	"wind_shoes": {"boot": [[30, 110, 130], [80, 190, 210], [190, 245, 250]]},
+	"ash_cape": {"cape": [[50, 50, 58], [110, 108, 120], [170, 168, 180]]},
+	"ember_ring": {"trim": [[160, 70, 20], [240, 130, 50], [255, 200, 120]]},
+	"gold_ring": {"trim": [[170, 130, 40], [255, 220, 90], [255, 245, 180]]},
+	"dragon_charm": {"cloth": [[16, 70, 60], [36, 120, 100], [80, 180, 150]]},
 }
 const SMITH_ROOM := "res://scenes/levels/smith_room.tscn"
 const TITLE_SCENE := "res://scenes/main.tscn"
@@ -234,6 +256,7 @@ func craft(id: String) -> bool:
 	souls_changed.emit()
 	stats_changed.emit()
 	save_game()
+	equipment_changed.emit()
 	return true
 
 
@@ -248,6 +271,7 @@ func toggle_equip(id: String) -> void:
 		equipped[slot] = id
 	stats_changed.emit()
 	save_game()
+	equipment_changed.emit()
 
 
 func has_skill(id: String) -> bool:
@@ -450,3 +474,59 @@ func load_game() -> bool:
 	drop_level = str(data.get("drop_level", ""))
 	open_rest_menu = false
 	return true
+
+
+# ---------------------------------------------------------------- 装備の見た目
+var _look_parts: Dictionary = {}     # 主人公の絵の、部分ごとの色（assets/sprites/player_parts.json）
+
+
+func _lum(c: Array) -> float:
+	return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+
+## いまの装備に合わせた「色の置きかえ表」。[もとの色のならび, 新しい色のならび]（どちらも 0〜1）
+func look_colors(equip_set: Dictionary = equipped) -> Array:
+	if _look_parts.is_empty():
+		var f := FileAccess.open("res://assets/sprites/player_parts.json", FileAccess.READ)
+		if f != null:
+			_look_parts = JSON.parse_string(f.get_as_text())
+	var src := PackedVector3Array()
+	var dst := PackedVector3Array()
+	for slot in equip_set:
+		var look: Dictionary = LOOKS.get(equip_set[slot], {})
+		for part in look:
+			if not _look_parts.has(part):
+				continue
+			var base: Array = _look_parts[part]["ramp"]     # もとの 暗・中・明
+			var to: Array = look[part]
+			var d := Vector3(to[0][0], to[0][1], to[0][2])
+			var m := Vector3(to[1][0], to[1][1], to[1][2])
+			var h := Vector3(to[2][0], to[2][1], to[2][2])
+			for c in _look_parts[part]["colors"]:
+				# もとの色の明るさが 暗〜中〜明 のどこにあるかを調べ、新しい色の同じ場所の色にする
+				var l := _lum(c)
+				var out := Vector3.ZERO
+				if l < _lum(base[0]):
+					out = d * (l / _lum(base[0]))
+				elif l < _lum(base[1]):
+					out = d.lerp(m, (l - _lum(base[0])) / (_lum(base[1]) - _lum(base[0])))
+				else:
+					out = m.lerp(h, clampf((l - _lum(base[1])) / (_lum(base[2]) - _lum(base[1])), 0.0, 1.0))
+				src.append(Vector3(c[0], c[1], c[2]) / 255.0)
+				dst.append(out / 255.0)
+	return [src, dst]
+
+
+## 主人公の絵（スプライトや メニューの絵）に、装備の見た目をつける
+func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> void:
+	if material == null:
+		return
+	var pair := look_colors(equip_set)
+	var src: PackedVector3Array = pair[0]
+	var dst: PackedVector3Array = pair[1]
+	var n := mini(src.size(), 32)
+	src.resize(32)
+	dst.resize(32)
+	material.set_shader_parameter("swap_count", n)
+	material.set_shader_parameter("src", src)
+	material.set_shader_parameter("dst", dst)

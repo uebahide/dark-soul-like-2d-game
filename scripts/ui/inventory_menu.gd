@@ -130,6 +130,9 @@ func _build_status() -> void:
 	_portrait.stretch_mode = TextureRect.STRETCH_SCALE
 	_portrait.size = Vector2(96, 72) * 2.5
 	_portrait.position = Vector2(70, 112) - Vector2(48, 68) * 2.5     # 足もとを わくの下に合わせる
+	var look := ShaderMaterial.new()
+	look.shader = load("res://assets/shaders/player_look.gdshader")
+	_portrait.material = look
 	frame.add_child(_portrait)
 	for i in 6:
 		var l := _label(Vector2(162, 28 + i * 18), Vector2(310, 20))
@@ -160,6 +163,7 @@ func _process(delta: float) -> void:
 
 
 func _refresh_status() -> void:
+	Game.apply_look(_portrait.material as ShaderMaterial)
 	var p := get_tree().get_first_node_in_group("player") as Player
 	var st := _status(Game.equipped)
 	_st_rows[0].text = "レベル %d" % Game.player_level()
