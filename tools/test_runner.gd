@@ -964,6 +964,16 @@ func dev() -> void:
 func back() -> void:
 	for n in range(1, 6):
 		await load_stage(n, n)
+		Game.defeated_bosses = []
+		var p0 := player()
+		for d in get_tree().get_nodes_in_group("passages"):
+			if d.get("door_id") == "back":
+				p0.global_position = d.global_position
+		await wait(0.5)
+		var pr0: String = p0.interact_target.get_prompt() if p0.interact_target else "none"
+		await tap("interact")
+		await wait(1.0)
+		print("stage %d sealed: [%s] still in %s" % [n + 1, pr0, Game.level_path.get_file()])
 		Game.defeated_bosses = ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant"]
 		var p := player()
 		var door: Node = null

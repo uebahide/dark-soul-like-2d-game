@@ -68,6 +68,8 @@ func _place_player() -> void:
 	if Game.arrive_door != "":
 		for d in get_tree().get_nodes_in_group("passages"):
 			if d.door_id == Game.arrive_door:
+				if d is Interactable and not d.can_interact():
+					break    # まだ開いていない出口（ボスが生きている）には出さない。入口から始める
 				player.global_position = d.global_position + Vector2(0, -1)
 				player.last_safe_pos = player.global_position
 				player.camera.reset_smoothing()

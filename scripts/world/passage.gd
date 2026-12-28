@@ -9,6 +9,20 @@ extends Interactable
 @export var need_skill := ""                    ## この技を覚えていないと通れない（空なら だれでも通れる）
 @export var glow := Color(0.6, 0.8, 1.0)
 
+## ボス部屋の出口（boss_exit）へ出る門は、そのステージのボスを倒すまで開かない。
+## （別の道から先に来て、倒していないボスの後ろに出てしまうのを防ぐ）
+const STAGE_BOSS := {
+	"stage1_forest": "grave_wolf", "stage2_castle": "ash_king", "stage3_dungeon": "drowned_warden",
+	"stage4_cathedral": "bell_bishop", "stage5_forge": "forge_giant", "stage6_tomb": "first_king",
+}
+
+
+func _sealed() -> bool:
+	if target_door != "boss_exit":
+		return false
+	var boss: String = STAGE_BOSS.get(target_level.get_file().get_basename(), "")
+	return boss != "" and not Game.defeated_bosses.has(boss)
+
 
 func _ready() -> void:
 	super._ready()
@@ -18,12 +32,17 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
+	if _sealed():
+		return "門は閉ざされている（むこうの主を倒すと開く）"
 	if need_skill != "" and not Game.has_skill(need_skill):
 		return "「%s」を覚えていないと通れない" % Game.SKILLS[need_skill]["name"]
 	return label
 
 
 func interact(_player: Player) -> void:
+	if _sealed():
+		Game.sfx("ui", -4.0)
+		return
 	if need_skill != "" and not Game.has_skill(need_skill):
 		Game.sfx("ui", -4.0)
 		return
