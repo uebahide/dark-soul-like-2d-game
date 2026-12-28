@@ -530,3 +530,35 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 	material.set_shader_parameter("swap_count", n)
 	material.set_shader_parameter("src", src)
 	material.set_shader_parameter("dst", dst)
+
+
+# ---------------------------------------------------------------- 装備の形
+## 形を重ねる順（あとの物ほど手前）。絵は assets/sprites/hero/（描くプログラムは tools/art/hero_parts.py）
+const SHAPE_ORDER := ["accessory", "armor", "shoes", "helmet", "shield", "weapon"]
+var _hero_tex: ImageTexture = null
+var _hero_key := "?"
+
+
+## いまの装備の形を重ねた、主人公の絵（全コマが入った1枚）
+func hero_texture(equip_set: Dictionary = equipped) -> Texture2D:
+	var key := ""
+	for slot in SHAPE_ORDER:
+		key += str(equip_set.get(slot, "")) + "/"
+	if key == _hero_key and _hero_tex != null:
+		return _hero_tex
+	var base_tex: Texture2D = load("res://assets/sprites/player.png")
+	var img: Image = base_tex.get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	var rect := Rect2i(Vector2i.ZERO, img.get_size())
+	for slot in SHAPE_ORDER:
+		var path := "res://assets/sprites/hero/%s.png" % str(equip_set.get(slot, ""))
+		if not ResourceLoader.exists(path):
+			continue
+		var patch: Image = (load(path) as Texture2D).get_image()
+		var mask: Image = (load(path.replace(".png", "_m.png")) as Texture2D).get_image()
+		patch.convert(Image.FORMAT_RGBA8)
+		mask.convert(Image.FORMAT_RGBA8)
+		img.blit_rect_mask(patch, mask, rect, Vector2i.ZERO)     # mask のある所だけ、絵を置きかえる
+	_hero_tex = ImageTexture.create_from_image(img)
+	_hero_key = key
+	return _hero_tex

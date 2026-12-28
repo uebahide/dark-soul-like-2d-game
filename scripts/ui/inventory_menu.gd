@@ -164,6 +164,7 @@ func _process(delta: float) -> void:
 
 func _refresh_status() -> void:
 	Game.apply_look(_portrait.material as ShaderMaterial)
+	_portrait_tex.atlas = Game.hero_texture()
 	var p := get_tree().get_first_node_in_group("player") as Player
 	var st := _status(Game.equipped)
 	_st_rows[0].text = "レベル %d" % Game.player_level()

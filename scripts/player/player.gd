@@ -90,8 +90,8 @@ func _ready() -> void:
 	var look := sprite.material as ShaderMaterial
 	if look != null:
 		look.shader = load("res://assets/shaders/player_look.gdshader")
-		Game.apply_look(look)
-		Game.equipment_changed.connect(func() -> void: Game.apply_look(look))
+		_apply_equipment_look()
+		Game.equipment_changed.connect(_apply_equipment_look)
 	hp = Game.max_hp()
 	stamina = Game.max_stamina()
 	last_safe_pos = global_position
@@ -532,3 +532,16 @@ func _update_flash(delta: float) -> void:
 	m.set_shader_parameter("flash", _flash)
 	# 無敵時間中は点滅させる
 	sprite.modulate.a = 0.55 if _invincible > 0.0 and fmod(_invincible, 0.12) < 0.06 else 1.0
+
+
+
+## 装備の形（絵の重ね）と色を、主人公の絵につける
+func _apply_equipment_look() -> void:
+	Game.apply_look(sprite.material as ShaderMaterial)
+	var tex := Game.hero_texture()
+	var frames := sprite.sprite_frames
+	for anim in frames.get_animation_names():
+		for i in frames.get_frame_count(anim):
+			var at := frames.get_frame_texture(anim, i) as AtlasTexture
+			if at != null:
+				at.atlas = tex

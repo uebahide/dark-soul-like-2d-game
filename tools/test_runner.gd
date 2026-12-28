@@ -1165,8 +1165,29 @@ func look() -> void:
 		await tap("guard", 0.5)
 		await shot("look_%d" % i)
 		await wait(0.3)
+	Game.equipped = {"helmet": "steel_helm"}
+	Game.equipment_changed.emit()
+	await tap("inventory")
+	await wait(0.3)
+	await shot("look_menu2")
+	await tap("inventory")
+	await wait(0.3)
+	Game.equipped = sets[3]
+	Game.equipment_changed.emit()
 	await tap("inventory")
 	await wait(0.3)
 	await shot("look_menu")
+	var hi: Image = Game.hero_texture().get_image()
+	var cnt := {}
+	for y in range(0, 72):
+		for x in range(0, 96):
+			var c := hi.get_pixel(x, y)
+			if c.a > 0.5:
+				var k := "%d,%d,%d" % [c.r8, c.g8, c.b8]
+				cnt[k] = int(cnt.get(k, 0)) + 1
+	print("hero frame0 colors: ", cnt)
+	var pr := Game.look_colors()
+	for i in pr[0].size():
+		print("swap ", (pr[0][i] * 255.0).round(), " -> ", (pr[1][i] * 255.0).round())
 	print("LOOK DONE")
 	get_tree().quit()
