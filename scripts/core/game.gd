@@ -37,12 +37,6 @@ const RARITY := {
 }
 
 
-## レア度を「★★★☆☆」の形にする
-func rarity_stars(id: String) -> String:
-	var n: int = RARITY.get(id, 1)
-	return "★".repeat(n) + "☆".repeat(5 - n)
-
-## 装備の場所（1か所に1つだけ装備できる）
 const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "ヘルメット", "shoes": "シューズ", "accessory": "アクセサリー"}
 ## 錬成できる装備。gold=お金、souls=残り火、mats=素材。
 ## 効果：atk=攻撃力＋割合、def=受けるダメージ−割合、hp=最大HP＋、stamina=最大スタミナ＋、

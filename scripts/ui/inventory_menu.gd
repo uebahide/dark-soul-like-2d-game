@@ -42,6 +42,7 @@ var _head: Label
 var _stats: Array[Label] = []
 var _action: Label
 var _foot: Label
+var _stars: Array[Polygon2D] = []
 var _more: Label
 var _grid_nodes: Array[Control] = []      # ステータスのタブでは かくす物
 var _status_nodes: Array[Control] = []    # ステータスのタブだけで 見せる物
@@ -98,6 +99,17 @@ func _ready() -> void:
 	_desc = _label(Vector2(px, 48), Vector2(306, 46))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_desc.add_theme_constant_override("line_spacing", -2)
+	for i in 5:
+		var star := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for k in 10:
+			var r := 6.5 if k % 2 == 0 else 2.8
+			pts.append(Vector2(sin(k * PI / 5.0), -cos(k * PI / 5.0)) * r)
+		star.polygon = pts
+		star.position = Vector2(px + 62 + i * 15, 60)
+		star.visible = false
+		add_child(star)
+		_stars.append(star)
 	_head = _label(Vector2(px, 94), Vector2(312, 20), C_GOLD)
 	for i in 5:
 		_stats.append(_label(Vector2(px + 8, 113 + i * 18), Vector2(304, 20)))
@@ -237,6 +249,7 @@ func _is_material_tab() -> bool:
 
 
 func _refresh() -> void:
+	_show_stars(0)
 	for i in TABS.size():
 		_tab_labels[i].add_theme_color_override("font_color", C_GOLD if i == _tab else C_DIM)
 		_tab_labels[i].text = ("［%s］" if i == _tab else "　%s　") % TABS[i]["name"]
@@ -269,6 +282,7 @@ func _refresh() -> void:
 	_cursor.position = GRID + Vector2(_index % COLS, _index / COLS - _scroll) * CELL - Vector2(1, 1)
 	for s in _stats:
 		s.text = ""
+	_show_stars(0)
 	_head.text = ""
 	_action.text = ""
 	if _ids.is_empty():
@@ -277,8 +291,9 @@ func _refresh() -> void:
 		return
 	var id: String = _ids[_index]
 	if _is_material_tab():
+		_show_stars(int(Game.RARITY.get(id, 0)))
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
-		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度 %s\n%s" % [Game.rarity_stars(id), MATERIAL_INFO.get(id, "")])
+		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, ""))
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]
 	var on: bool = Game.equipped.get(item["slot"], "") == id
@@ -320,6 +335,13 @@ func _show_cell(cell_i: int, i: int) -> void:
 	elif Game.equipped.get(Game.EQUIPMENT[_ids[i]]["slot"], "") == _ids[i]:
 		_marks[cell_i].visible = true
 		_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+
+
+## レア度の星を n 個、金色にする（0 なら星をかくす）。星は文字ではなく絵で描く（ブラウザ版の文字に ★ が無いため）
+func _show_stars(n: int) -> void:
+	for i in _stars.size():
+		_stars[i].visible = n > 0
+		_stars[i].color = C_GOLD if i < n else Color(0.28, 0.26, 0.32)
 
 
 func _item_name(id: String) -> String:
