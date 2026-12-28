@@ -255,10 +255,7 @@ func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	_pause.visible = value
 	if value:
-		var bag := ""
-		for m in Game.MATERIALS:
-			bag += "%s %d　" % [Game.MATERIALS[m], Game.material_count(m)]
-		_bag_label.text = bag
+		_bag_label.text = "お金 %d　　持ち物と装備は I（または Tab）" % Game.gold
 		var lines := ""
 		for id in Game.skills:
 			if Game.SKILLS.has(id):

@@ -526,15 +526,6 @@ func attack(d: Dictionary) -> AttackData:
 	return a
 
 
-## どの敵が、どの素材を落とすか（ここに無い敵は骨片、ボスは竜のうろこ）
-const DROPS := {
-	"wolf": "fang", "spider": "fang", "crawler": "fang", "crow": "fang", "bat": "fang", "ember_bat": "fang", "fishman": "fang", "hand": "fang", "bloated": "fang", "orc": "fang",
-	"soldier": "iron", "archer": "iron", "heavy_knight": "iron", "jailer": "iron", "paladin": "iron", "smith": "iron", "forge_guard": "iron", "spearman": "iron", "ice_knight": "iron", "headless": "iron",
-	"priest": "magic", "ghost": "magic", "gazer": "magic", "reaper": "magic", "ooze": "magic",
-	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
-}
-
-
 func make_enemy(file: String, frames: String, script: String, sprite_offset: Vector2, body: Vector2, props: Dictionary, attacks: Array) -> void:
 	var e := CharacterBody2D.new()
 	e.name = file.capitalize().replace(" ", "")
@@ -571,7 +562,6 @@ func make_enemy(file: String, frames: String, script: String, sprite_offset: Vec
 	v.add_child(wc)
 	for k in props:
 		e.set(k, props[k])
-	e.set("drop", DROPS.get(file, "scale" if script.ends_with("boss.gd") else "bone"))
 	# ふつうの敵は、全体に少し強くしてある（倍率はここで変えられる）
 	var strong := not script.ends_with("boss.gd")
 	if strong:

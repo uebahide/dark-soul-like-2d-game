@@ -6,6 +6,7 @@ extends Interactable
 const COLORS := {
 	"gold": Color(1.0, 0.82, 0.3), "bone": Color(0.92, 0.9, 0.82), "fang": Color(1.0, 0.96, 0.85),
 	"iron": Color(0.6, 0.64, 0.72), "magic": Color(0.72, 0.45, 1.0), "scale": Color(0.3, 0.85, 0.65),
+	"hide": Color(0.7, 0.5, 0.3), "silk": Color(0.85, 0.82, 0.95), "steel": Color(0.5, 0.65, 0.9), "spirit": Color(0.5, 0.95, 0.85), "ember": Color(1.0, 0.55, 0.2),
 }
 const NEAR := 30.0     ## この距離までの落とし物は まとめて拾う
 
@@ -126,30 +127,14 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var c: Color = COLORS.get(kind, Color.WHITE)
-	var y := -6.0 + (sin(_t * 4.0) * 1.5 if _landed else 0.0)
+	# 絵は持ち物メニューと同じアイコン（assets/icons/）
+	var c: Color = COLORS.get(kind, Color(0.8, 0.8, 0.9))
+	var y := -7.0 + (sin(_t * 4.0) * 1.5 if _landed else 0.0)
 	if kind != "gold":
 		y -= 11.0    # 素材は お金の少し上に浮かべて、重なっても両方見えるようにする
-	draw_circle(Vector2(0, y), 7.0 + sin(_t * 5.0), Color(c.r, c.g, c.b, 0.16))
-	var dark := c.darkened(0.45)
-	match kind:
-		"gold":
-			for o in [Vector2(-3, 2), Vector2(3, 2), Vector2(0, -2)]:
-				draw_circle(Vector2(0, y) + o, 3.0, dark)
-				draw_circle(Vector2(0, y) + o, 2.0, c)
-		"bone":
-			draw_line(Vector2(-4, y + 3), Vector2(4, y - 3), c, 2.0)
-			for o in [Vector2(-5, 2), Vector2(-3, 4), Vector2(3, -4), Vector2(5, -2)]:
-				draw_circle(Vector2(0, y) + o, 1.5, c)
-		"fang":
-			draw_colored_polygon(PackedVector2Array([Vector2(-3, y - 4), Vector2(3, y - 4), Vector2(1, y + 5)]), c)
-			draw_line(Vector2(-3, y - 4), Vector2(3, y - 4), dark, 1.0)
-		"iron":
-			draw_rect(Rect2(-4, y - 3, 8, 6), dark)
-			draw_rect(Rect2(-3, y - 2, 6, 3), c)
-		"magic":
-			draw_colored_polygon(PackedVector2Array([Vector2(0, y - 5), Vector2(4, y), Vector2(0, y + 5), Vector2(-4, y)]), c)
-			draw_line(Vector2(0, y - 5), Vector2(0, y + 5), Color(1, 1, 1, 0.6), 1.0)
-		_:
-			draw_colored_polygon(PackedVector2Array([Vector2(0, y - 5), Vector2(5, y - 1), Vector2(0, y + 5), Vector2(-5, y - 1)]), dark)
-			draw_colored_polygon(PackedVector2Array([Vector2(0, y - 4), Vector2(3, y - 1), Vector2(0, y + 3), Vector2(-3, y - 1)]), c)
+	draw_circle(Vector2(0, y), 8.0 + sin(_t * 5.0), Color(c.r, c.g, c.b, 0.16))
+	var path := "res://assets/icons/%s.png" % kind
+	if ResourceLoader.exists(path):
+		draw_texture_rect(load(path), Rect2(-8, y - 8, 16, 16), false)
+	else:
+		draw_circle(Vector2(0, y), 3.0, c)

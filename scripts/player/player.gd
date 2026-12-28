@@ -537,6 +537,7 @@ func _update_flash(delta: float) -> void:
 
 ## 装備の形（絵の重ね）と色を、主人公の絵につける
 func _apply_equipment_look() -> void:
+	hitbox.scale = Vector2(Game.reach(), 1.0)      # 長い剣ほど、攻撃が遠くまで届く
 	Game.apply_look(sprite.material as ShaderMaterial)
 	var tex := Game.hero_texture()
 	var frames := sprite.sprite_frames

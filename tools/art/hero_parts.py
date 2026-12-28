@@ -28,20 +28,57 @@ def crowned(c, h, s, p, R):         # 魔石のかんむり：王冠と宝石
     knight(c, h, s, p, R); x, y = h
     c.part([('poly', [(x - 3.6 * s, y - 2.6 * s), (x - 4.4 * s, y - 7.4 * s), (x - 2.2 * s, y - 5 * s), (x - .6 * s, y - 8.6 * s), (x + .8 * s, y - 5 * s), (x + 3.2 * s, y - 7.4 * s), (x + 3.4 * s, y - 2.6 * s)])], GOLD)
     c.part([('ell', (x - .4 * s, y - 4.4 * s), 1.1 * s, 1.1 * s)], GEM)
+def hooded(c, h, s, p, R):          # 皮のずきん：とがった ずきん（羽かざりなし）
+    x, y = h
+    c.part([('ell', (x + .4 * s, y + .3 * s), 3 * s, 3.6 * s)], ((8, 6, 12),) * 3, False)
+    c.part([('poly', [(x - 4.4 * s, y + 4 * s), (x - 4.6 * s, y - 1 * s), (x - 2.4 * s, y - 5.6 * s), (x + 1.6 * s, y - 5.2 * s), (x + 3.8 * s, y - 2.4 * s), (x + 1 * s, y - 2.2 * s), (x - .4 * s, y + 1 * s), (x + .6 * s, y + 4.4 * s)])], R['helm'])
+    c.px(x + 2.2 * s, y - .2 * s, (255, 214, 140))
+def flat(c, h, s, p, R):            # 鉄のかぶと：頭の平らな、がんじょうなかぶと
+    x, y = h
+    c.part([('poly', [(x - 3.8 * s, y + 4 * s), (x - 4 * s, y - 3.8 * s), (x - 1 * s, y - 5 * s), (x + 3.4 * s, y - 4.4 * s), (x + 4.4 * s, y + .4 * s), (x + 3.2 * s, y + 4 * s)])], R['helm'])
+    c.part([('limb', (x + .4 * s, y - .6 * s), (x + 4 * s, y - .6 * s), .9 * s, .9 * s)], ((10, 8, 14),) * 3, False)
+    c.part([('limb', (x + 2.2 * s, y - 3.8 * s), (x + 2.4 * s, y + 3 * s), .8 * s, .8 * s)], R['trim'], False)
+    c.px(x + 3.2 * s, y - .6 * s, (255, 214, 140))
+def masked(c, h, s, p, R):          # 霊の仮面：白い仮面と、うしろへ流れる羽
+    x, y = h
+    c.part([('poly', [(x - 1 * s, y - 3 * s), (x - 6 * s, y - 7 * s), (x - 10 * s - p['cape'] * .05, y - 4 * s), (x - 5 * s, y - 1 * s)])], R['plume'])
+    c.part([('ell', (x, y - .3 * s), 3.9 * s, 4.2 * s), ('poly', [(x - 3 * s, y), (x + 3.6 * s, y), (x + 2.8 * s, y + 4 * s), (x - 2.4 * s, y + 4 * s)])], R['helm'])
+    c.part([('ell', (x + 1.8 * s, y + .4 * s), 2.3 * s, 3.4 * s)], ((150, 160, 170), (226, 234, 240), (255, 255, 255)))
+    c.px(x + 1.6 * s, y - .4 * s, (20, 16, 26)); c.px(x + 3.2 * s, y - .4 * s, (20, 16, 26))
+def dragonhead(c, h, s, p, R):      # 竜のかぶと：うしろ向きの大きな角と、背びれ
+    x, y = h
+    c.part([('poly', [(x - 1 * s, y - 4 * s), (x - 4 * s, y - 8 * s), (x - 8 * s, y - 6 * s), (x - 9 * s, y - 1 * s), (x - 5 * s, y - 2 * s)])], R['plume'])
+    knight(c, h, s, p, R)
+    c.part([('poly', [(x - 2 * s, y - 3 * s), (x - 9 * s, y - 9.5 * s), (x - 3.6 * s, y - 1 * s)])], HORN)
+    c.part([('poly', [(x + 1 * s, y - 3.8 * s), (x - 3 * s, y - 10.5 * s), (x + 3 * s, y - 3 * s)])], HORN)
 def ch(**k):
     d = dict(PL); d.update(k); return d
+# 名前は、装備の "form"（scripts/core/game.gd の EQUIPMENT）に書く名前。剣の len は、装備の reach と合わせる
 SHAPES = {
-    'bone_sword': ch(weapon=dict(kind='sword', len=18, w=3.4, guard=2.0)),
-    'steel_sword': ch(weapon=dict(kind='sword', len=21, w=3.0, guard=3.6)),
-    'dragon_sword': ch(weapon=dict(kind='sword', len=24, w=4.2, guard=3.8), fuller=1, fullercol=(120, 255, 210)),
+    'fang_dagger': ch(weapon=dict(kind='sword', len=12, w=2.6, guard=1.8)),
+    'bone_sword': ch(weapon=dict(kind='sword', len=17, w=3.4, guard=2.0)),
+    'iron_sword': ch(weapon=dict(kind='sword', len=18.5, w=2.8, guard=3.0)),
+    'steel_sword': ch(weapon=dict(kind='sword', len=20.5, w=3.0, guard=3.6)),
+    'silk_rapier': ch(weapon=dict(kind='sword', len=23, w=1.7, guard=1.6)),
+    'magic_sword': ch(weapon=dict(kind='sword', len=19.5, w=3.2, guard=3.0), fuller=1, fullercol=(230, 190, 255)),
+    'spirit_blade': ch(weapon=dict(kind='sword', len=22, w=2.2, guard=1.4), fuller=1, fullercol=(230, 255, 250)),
+    'knight_sword': ch(weapon=dict(kind='sword', len=24, w=4.2, guard=4.0)),
+    'ember_sword': ch(weapon=dict(kind='sword', len=25, w=4.8, guard=3.4), fuller=1, fullercol=(255, 230, 120)),
+    'dragon_sword': ch(weapon=dict(kind='sword', len=26, w=4.4, guard=3.8), fuller=1, fullercol=(120, 255, 210)),
     'leather_armor': ch(pauldron=1.9, bulk=.92, skirt=1.35),
+    'robe': ch(pauldron=1.5, bulk=.94, skirt=1.9),
     'steel_armor': ch(pauldron=3.5, bulk=1.08),
     'dragon_armor': ch(pauldron=4.2, bulk=1.14, skirt=1.2),
     'bone_shield': ch(shield=1.2),
-    'steel_shield': ch(shield=1.55),
+    'iron_shield': ch(shield=1.38),
+    'steel_shield': ch(shield=1.6),
     'bone_helm': ch(head=horned),
     'steel_helm': ch(head=crested),
     'magic_crown': ch(head=crowned),
+    'hide_hood': ch(head=hooded),
+    'iron_helm': ch(head=flat),
+    'spirit_mask': ch(head=masked),
+    'dragon_helm': ch(head=dragonhead),
     'ash_cape': ch(capeL=23, capeW=9),
 }
 sheet(PL, pl, 96, 72, 66, '/tmp/hero_base.png'); base = np.array(Image.open('/tmp/hero_base.png').convert('RGBA'))

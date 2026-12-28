@@ -14,6 +14,7 @@ var _ids: Array = []
 var _index := 0
 var _top := 0
 var _rows: Array[Label] = []
+var _row_icons: Array[TextureRect] = []
 var _name: Label
 var _desc: Label
 var _costs: Array[Label] = []
@@ -45,9 +46,16 @@ func _build() -> void:
 	bg.color = Color(0.04, 0.03, 0.05, 0.93)
 	bg.size = Vector2(480, 270)
 	add_child(bg)
-	_label(Vector2(8, 2), Vector2(464, 20), C_GOLD).text = "錬成所　　↑↓：選ぶ　E：錬成／装備　D：とじる"
+	_label(Vector2(8, 2), Vector2(464, 20), C_GOLD).text = "錬成所　↑↓選ぶ　Q・W種類　E錬成/装備　Dとじる"
 	for i in ROWS:
-		_rows.append(_label(Vector2(8, 26 + i * 22), Vector2(214, 22)))
+		_rows.append(_label(Vector2(8, 26 + i * 22), Vector2(188, 22)))
+		var ic := TextureRect.new()
+		ic.position = Vector2(200, 24 + i * 22)
+		ic.size = Vector2(24, 24)
+		ic.scale = Vector2(0.85, 0.85)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(ic)
+		_row_icons.append(ic)
 	_name = _label(Vector2(230, 26), Vector2(244, 22), C_GOLD)
 	_desc = _label(Vector2(230, 46), Vector2(246, 60))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -66,6 +74,7 @@ func _refresh() -> void:
 		var k := _top + i
 		if k >= _ids.size():
 			_rows[i].text = ""
+			_row_icons[i].texture = null
 			continue
 		var id: String = _ids[k]
 		var item: Dictionary = Game.EQUIPMENT[id]
@@ -75,6 +84,7 @@ func _refresh() -> void:
 		elif Game.owned.has(id):
 			mark = "持"
 		_rows[i].text = "%s%s %s" % ["＞" if k == _index else "　", mark, item["name"]]
+		_row_icons[i].texture = load("res://assets/icons/%s.png" % id) if ResourceLoader.exists("res://assets/icons/%s.png" % id) else null
 		var color := C_TEXT if (Game.owned.has(id) or Game.can_craft(id)) else C_DIM
 		_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else color)
 
@@ -102,16 +112,18 @@ func _refresh() -> void:
 		_state.text = "E：錬成する"
 	else:
 		_state.text = "素材かお金が足りない"
-	var bag := "お金 %d　残り火 %d\n" % [Game.gold, Game.souls]
-	for m in Game.MATERIALS:
-		bag += "%s %d　" % [Game.MATERIALS[m], Game.material_count(m)]
-	_bag.text = bag
+	_bag.text = "お金 %d　残り火 %d\n%d／%d こ 持っている（素材は I の持ち物で見られる）" % [Game.gold, Game.souls, Game.owned.size(), _ids.size()]
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse or not event.is_pressed():
 		return
 	get_viewport().set_input_as_handled()
+	var key := (event as InputEventKey).physical_keycode if event is InputEventKey else KEY_NONE
+	if key == KEY_W or key == KEY_Q or key == KEY_TAB:
+		_jump(-1 if key == KEY_Q else 1)
+		_refresh()
+		return
 	if event.is_action_pressed("ui_down", true) or event.is_action_pressed("menu_down", true):
 		_index = (_index + 1) % _ids.size()
 		Game.sfx("ui", -10.0)
@@ -142,3 +154,24 @@ func _fix_player() -> void:
 	if p != null:
 		p.hp = minf(p.hp, Game.max_hp())
 		p.stamina = minf(p.stamina, Game.max_stamina())
+
+
+## 次（dir=+1）／前（-1）の種類（剣→よろい→盾…）の先頭へとぶ
+func _jump(dir: int) -> void:
+	var slot: String = Game.EQUIPMENT[_ids[_index]]["slot"]
+	var i := _index
+	if dir > 0:
+		while i < _ids.size() and Game.EQUIPMENT[_ids[i]]["slot"] == slot:
+			i += 1
+		_index = 0 if i >= _ids.size() else i
+	else:
+		while i > 0 and Game.EQUIPMENT[_ids[i - 1]]["slot"] == slot:
+			i -= 1                                  # いまの種類の先頭
+		if i == _index:                             # もう先頭にいたら、前の種類の先頭へ
+			i = (i - 1 + _ids.size()) % _ids.size()
+			var prev: String = Game.EQUIPMENT[_ids[i]]["slot"]
+			while i > 0 and Game.EQUIPMENT[_ids[i - 1]]["slot"] == prev:
+				i -= 1
+		_index = i
+	_top = _index
+	Game.sfx("ui", -8.0)

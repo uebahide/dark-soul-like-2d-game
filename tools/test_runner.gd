@@ -1121,14 +1121,24 @@ func smith() -> void:
 		await tap("ui_down")
 		await wait(0.05)
 	await shot("s_menu_long")
-	for k in 5:
+	for k in 37:                   # 49こを一周して先頭へ
 		await tap("ui_down")
-		await wait(0.05)
 	await tap("interact")          # 骨の剣を錬成
 	await wait(0.2)
-	for k in 9:
+	var ev := InputEventKey.new()  # W：次の種類（防具）へとぶ
+	ev.physical_keycode = KEY_W
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait(0.2)
+	await shot("s_menu_jump")
+	ev = InputEventKey.new()       # Q：前の種類へもどる
+	ev.physical_keycode = KEY_Q
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait(0.2)
+	for k in 28:
 		await tap("ui_down")
-		await wait(0.05)
+		await wait(0.03)
 	await tap("interact")          # 鋼のかぶと
 	await wait(0.3)
 	await shot("s_menu2")
@@ -1154,9 +1164,9 @@ func look() -> void:
 	await load_stage(0, 0)
 	var p := player()
 	p._invincible = 9999.0
-	var sets := [{}, {"weapon": "bone_sword", "armor": "leather_armor", "helmet": "bone_helm", "shield": "bone_shield", "shoes": "wolf_shoes", "accessory": "ash_cape"},
-		{"weapon": "steel_sword", "armor": "steel_armor", "helmet": "steel_helm", "shield": "steel_shield", "shoes": "wind_shoes", "accessory": "gold_ring"},
-		{"weapon": "dragon_sword", "armor": "dragon_armor", "helmet": "magic_crown", "shield": "steel_shield", "shoes": "wind_shoes", "accessory": "dragon_charm"}]
+	var sets := [{}, {"weapon": "fang_dagger", "armor": "leather_armor", "helmet": "hide_hood", "shield": "hide_shield", "shoes": "wolf_shoes", "accessory": "ash_cape"},
+		{"weapon": "ember_sword", "armor": "magic_robe", "helmet": "spirit_mask", "shield": "iron_shield", "shoes": "ember_boots", "accessory": "silk_cape"},
+		{"weapon": "dragon_sword", "armor": "dragon_armor", "helmet": "dragon_helm", "shield": "dragon_shield", "shoes": "dragon_boots", "accessory": "dragon_charm"}]
 	for i in sets.size():
 		Game.equipped = sets[i]
 		Game.owned = sets[i].values()
@@ -1165,11 +1175,25 @@ func look() -> void:
 		await tap("guard", 0.5)
 		await shot("look_%d" % i)
 		await wait(0.3)
-	Game.equipped = {"helmet": "steel_helm"}
+	print("reach=", Game.reach(), " hitbox scale=", p.hitbox.scale)
+	Game.owned = Game.EQUIPMENT.keys()
+	Game.equipped = {"helmet": "steel_helm", "weapon": "silk_rapier", "armor": "silk_robe"}
 	Game.equipment_changed.emit()
 	await tap("inventory")
 	await wait(0.3)
 	await shot("look_menu2")
+	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	inv.switch_tab(1)
+	inv.switch_tab(1)
+	for k in 5:
+		await tap("ui_down")
+	await tap("ui_right")
+	await wait(0.1)
+	await shot("look_grid")
+	inv.switch_tab(1)
+	inv.switch_tab(1)
+	await wait(0.1)
+	await shot("look_mats")
 	await tap("inventory")
 	await wait(0.3)
 	Game.equipped = sets[3]

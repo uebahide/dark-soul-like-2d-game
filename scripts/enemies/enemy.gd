@@ -40,7 +40,7 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var tint := Color.WHITE         ## 体の色あい
 @export var combo_chance := 0.0         ## 攻撃のあと、休まずにもう一撃くり出す確率（0〜1）
 @export var bar_height := 0.0           ## HPバーを出す高さ（0なら体の大きさから自動）。体より絵が大きい敵（竜など）で使う
-@export var drop := ""                  ## 倒すと落とす素材（Game.MATERIALS のキー。空なら落とさない）
+@export var drop := ""   ## （いまは使っていない。落とす素材は scripts/core/game.gd の DROPS で決まる）                  ## 倒すと落とす素材（Game.MATERIALS のキー。空なら落とさない）
 @export var drop_chance := 0.6          ## 素材を落とす確率（強敵とボスは必ず落とす）
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
@@ -392,7 +392,8 @@ func _finish_death(dir: float) -> void:
 		var count := 0
 		if sure or randf() < drop_chance:
 			count = 3 if self is Boss else (2 if elite else 1)
-		Game.drop_loot(global_position, drop, count, int(ceil(souls * 0.4)))
+		var what: String = Game.DROPS.get(scene_file_path.get_file().get_basename(), "scale" if self is Boss else "bone")
+		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
 	died.emit(self)
 
 

@@ -40,7 +40,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Spearman" type="CharacterBody2D" unique_id=901333767]
+[node name="Spearman" type="CharacterBody2D" unique_id=457779694]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -53,34 +53,33 @@ poise_max = 2.0
 attack_cooldown = 0.7200000000000001
 attacks = Array[ExtResource("2_lidj4")]([SubResource("Resource_485x5"), SubResource("Resource_i1hel")])
 combo_chance = 0.3
-drop = "iron"
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1469784701]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=55997465]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_7y1vr")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1488297680]
+[node name="Visuals" type="Node2D" parent="." unique_id=724056362]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1304920686]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1420033911]
 material = SubResource("ShaderMaterial_g1g5g")
 sprite_frames = ExtResource("4_bxher")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1696026181]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=989253038]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1189047795]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2086791518]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_ma32l")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1993356739]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1557425040]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1797658446]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2101935410]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)

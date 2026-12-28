@@ -7,7 +7,7 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2uh7d"]
 size = Vector2(8, 8)
 
-[node name="Orb" type="Area2D" unique_id=987772988]
+[node name="Orb" type="Area2D" unique_id=2098996390]
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("1_8f4a6")
@@ -17,13 +17,13 @@ knockback = 90.0
 rotate_to_aim = false
 homing = 1.1
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1424999855]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1951488389]
 shape = SubResource("RectangleShape2D_2uh7d")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=841904818]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1945456651]
 texture = ExtResource("2_q41pu")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1244247675]
+[node name="Light" type="PointLight2D" parent="." unique_id=1972403529]
 color = Color(0.75, 0.5, 1, 1)
 energy = 0.8
 texture = ExtResource("3_nqsdq")

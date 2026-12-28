@@ -12,8 +12,10 @@ const TABS := [
 	{"name": "素材", "slots": []},
 ]
 const MATERIAL_INFO := {
-	"bone": "骸骨などが落とす", "fang": "狼・蜘蛛など けものが落とす", "iron": "兵士や騎士が落とす",
-	"magic": "司祭・亡霊・死神などが落とす", "scale": "竜・トロール・ボスが落とす",
+	"bone": "骸骨や 墓の手が落とす", "fang": "狼・こうもり・カラスなどが落とす", "hide": "オーク・魚人などが落とす",
+	"silk": "蜘蛛が落とす", "iron": "兵士・弓兵・槍兵などが落とす", "steel": "重い騎士や聖騎士が落とす",
+	"magic": "司祭・目玉・どろどろが落とす", "spirit": "亡霊や死神が落とす", "ember": "火のこうもり・鍛冶屋が落とす",
+	"scale": "竜・トロール・ボスが落とす",
 }
 const COLS := 5
 const ROWS := 4
@@ -27,6 +29,7 @@ const C_DOWN := Color(0.9, 0.5, 0.45)
 
 var _tab := 0
 var _index := 0
+var _scroll := 0             # 格子を何行ぶん 下へ送っているか（物が多いタブ用）
 var _ids: Array = []          # いまのタブに並んでいる物
 var _tab_labels: Array[Label] = []
 var _cells: Array[Panel] = []
@@ -39,6 +42,7 @@ var _head: Label
 var _stats: Array[Label] = []
 var _action: Label
 var _foot: Label
+var _more: Label
 var _grid_nodes: Array[Control] = []      # ステータスのタブでは かくす物
 var _status_nodes: Array[Control] = []    # ステータスのタブだけで 見せる物
 var _portrait: TextureRect
@@ -99,7 +103,9 @@ func _ready() -> void:
 		_stats.append(_label(Vector2(px + 8, 113 + i * 18), Vector2(304, 20)))
 	_action = _label(Vector2(px, 208), Vector2(312, 20), C_GOLD)
 	_foot = _label(Vector2(268, 250), Vector2(208, 20), C_DIM)
-	for row in [[146, "矢印キー：選ぶ"], [164, "金のしるし＝装備中"]]:
+	_more = _label(Vector2(10, 142), Vector2(146, 20), C_DIM)
+	_grid_nodes.append(_more)
+	for row in [[176, "矢印キー：選ぶ"], [194, "金のしるし＝装備中"]]:
 		var hint := _label(Vector2(10, row[0]), Vector2(146, 20), C_DIM)
 		hint.text = row[1]
 		_grid_nodes.append(hint)
@@ -172,7 +178,7 @@ func _refresh_status() -> void:
 	_st_rows[1].text = "HP　%d／%d" % [roundi(p.hp) if p != null else roundi(st[0][1]), roundi(st[0][1])]
 	_st_rows[2].text = "スタミナ　%d" % roundi(st[1][1])
 	_st_rows[3].text = "攻撃力　%d　　　ダメージ軽減　%d％" % [roundi(st[2][1]), roundi(st[3][1])]
-	_st_rows[4].text = "足の速さ　%d％" % roundi(st[4][1])
+	_st_rows[4].text = "足の速さ　%d％　　リーチ　%d％" % [roundi(st[4][1]), roundi(Game.reach() * 100.0)]
 	_st_rows[5].text = "生命力 %d　持久力 %d　筋力 %d" % [Game.vitality, Game.endurance, Game.strength]
 	_st_rows[5].add_theme_color_override("font_color", C_DIM)
 	var i := 0
@@ -217,6 +223,7 @@ func _icon(id: String) -> Texture2D:
 func switch_tab(dir: int) -> void:
 	_tab = (_tab + dir + TABS.size()) % TABS.size()
 	_index = 0
+	_scroll = 0
 	Game.sfx("ui", -8.0)
 	_refresh()
 
@@ -249,20 +256,14 @@ func _refresh() -> void:
 			if Game.owned.has(id) and TABS[_tab]["slots"].has(Game.EQUIPMENT[id]["slot"]):
 				_ids.append(id)
 	_index = clampi(_index, 0, maxi(0, _ids.size() - 1))
-	for i in _cells.size():
-		_icons[i].texture = _icon(_ids[i]) if i < _ids.size() else null
-		_icons[i].modulate = Color.WHITE
-		_cells[i].add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
-		_marks[i].visible = false
-		if i < _ids.size():
-			if _is_material_tab():
-				if _count(_ids[i]) <= 0:
-					_icons[i].modulate = Color(0.35, 0.35, 0.4, 0.7)
-			elif Game.equipped.get(Game.EQUIPMENT[_ids[i]]["slot"], "") == _ids[i]:
-				_marks[i].visible = true
-				_cells[i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+	_scroll = clampi(_scroll, maxi(0, _index / COLS - ROWS + 1), _index / COLS)
+	var first := _scroll * COLS
+	for cell_i in _cells.size():
+		var i := first + cell_i
+		_show_cell(cell_i, i)
+	_more.text = "▼ つづきあり" if _ids.size() > first + COLS * ROWS else ("▲ 上にもある" if _scroll > 0 else "")
 	_cursor.visible = not _ids.is_empty()
-	_cursor.position = GRID + Vector2(_index % COLS, _index / COLS) * CELL - Vector2(1, 1)
+	_cursor.position = GRID + Vector2(_index % COLS, _index / COLS - _scroll) * CELL - Vector2(1, 1)
 	for s in _stats:
 		s.text = ""
 	_head.text = ""
@@ -302,6 +303,22 @@ func _refresh() -> void:
 			_stats[i].add_theme_color_override("font_color", C_UP if b > a else C_DOWN)
 
 
+## 格子の cell_i 番目のマスに、ならびの i 番目の物を出す
+func _show_cell(cell_i: int, i: int) -> void:
+	_icons[cell_i].texture = _icon(_ids[i]) if i < _ids.size() else null
+	_icons[cell_i].modulate = Color.WHITE
+	_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
+	_marks[cell_i].visible = false
+	if i >= _ids.size():
+		return
+	if _is_material_tab():
+		if _count(_ids[i]) <= 0:
+			_icons[cell_i].modulate = Color(0.35, 0.35, 0.4, 0.7)
+	elif Game.equipped.get(Game.EQUIPMENT[_ids[i]]["slot"], "") == _ids[i]:
+		_marks[cell_i].visible = true
+		_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+
+
 func _item_name(id: String) -> String:
 	return {"gold": "お金", "souls": "残り火"}.get(id, Game.MATERIALS.get(id, id))
 
@@ -333,7 +350,7 @@ func _move(dx: int, dy: int) -> void:
 	if _ids.is_empty():
 		return
 	var col := clampi(_index % COLS + dx, 0, COLS - 1)
-	var row := clampi(_index / COLS + dy, 0, ROWS - 1)
+	var row := clampi(_index / COLS + dy, 0, maxi(0, (_ids.size() - 1) / COLS))
 	_index = mini(row * COLS + col, _ids.size() - 1)
 	Game.sfx("ui", -10.0)
 

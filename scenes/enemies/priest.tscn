@@ -29,7 +29,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Priest" type="CharacterBody2D" unique_id=581312770]
+[node name="Priest" type="CharacterBody2D" unique_id=73973733]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -44,34 +44,33 @@ attack_cooldown = 1.6
 attacks = Array[ExtResource("2_vgort")]([SubResource("Resource_s045n")])
 keep_distance = 110.0
 projectile = ExtResource("3_u14i5")
-drop = "magic"
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=721471435]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=925677820]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_bx7d3")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=878054505]
+[node name="Visuals" type="Node2D" parent="." unique_id=2124383682]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1782190411]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2105984996]
 material = SubResource("ShaderMaterial_76j4e")
 sprite_frames = ExtResource("5_c0xfw")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=108865836]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=2032676643]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=978801989]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1320998194]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_mvfj6")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=24872739]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=947183652]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1314606625]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1168685]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)
