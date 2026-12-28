@@ -20,6 +20,9 @@ const SKILLS := {
 	"flame_sword": {"name": "炎の剣", "how": "強攻撃（S）が炎をまとう", "key": "Sが強化"},
 	"frost_step": {"name": "氷渡り", "how": "氷の上ですべらない", "key": "氷で安定"},
 }
+## 開発者用の機能（F1＝開発者の部屋へ、F2＝開発パネル）。人に配るときは false にする
+const DEV_MODE := true
+const DEV_ROOM := "res://scenes/levels/dev_room.tscn"
 const TITLE_SCENE := "res://scenes/main.tscn"
 
 # ---- 成長（かがり火で上げる） ----
@@ -52,6 +55,9 @@ var drop_level := ""
 
 # 再読み込みのあとで、かがり火メニューを開くかどうか
 var open_rest_menu := false
+var dev_invincible := false        # 開発パネルの「無敵」
+var dev_pick_on_load := false      # ステージに入ったら、場所選びを始める
+var dev_panel: CanvasLayer
 
 var _sfx_cache := {}
 var _players: Array[AudioStreamPlayer] = []
@@ -69,6 +75,27 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -9.0
 	add_child(_music)
+	if DEV_MODE:
+		dev_panel = CanvasLayer.new()
+		dev_panel.set_script(load("res://scripts/ui/dev_panel.gd"))
+		add_child(dev_panel)
+
+
+func _input(event: InputEvent) -> void:
+	if DEV_MODE and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F1, KEY_1]:
+		get_viewport().set_input_as_handled()
+		go_dev_room()
+
+
+## 開発者の部屋へ行く（どこからでも）
+func go_dev_room() -> void:
+	if dev_panel != null and dev_panel.is_open():
+		dev_panel.close()
+	get_tree().paused = false
+	level_path = DEV_ROOM
+	checkpoint_id = ""
+	arrive_door = ""
+	reload_level()
 
 
 func _process(delta: float) -> void:

@@ -882,3 +882,79 @@ func late() -> void:
 		await shot(s[0])
 	print("LATE DONE")
 	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 開発者の部屋と開発パネル
+func dev() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	print("dev room: ", Game.level_path, " cell=", (p.global_position / 16.0).round())
+	await shot("v_room")
+	var panel = Game.dev_panel
+	panel.open()
+	await wait(0.3)
+	await shot("v_panel")
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_F3
+	k.pressed = true
+	Input.parse_input_event(k)
+	await wait(0.3)
+	print("F3 picking=", panel._picking)
+	await shot("v_f3")
+	panel._end_pick()
+	var paths: Array = panel._enemy_paths()
+	print("enemy kinds: ", paths.size())
+	panel.close()
+	# 全部の敵を1体ずつ呼んでみる（エラーが出ないか）
+	Game.dev_invincible = true
+	for path in paths:
+		panel._spawn_at(p.global_position + Vector2(90, -20), load(path))
+		await wait(0.5)
+	await wait(2.0)
+	await shot("v_all")
+	print("spawned: ", get_tree().get_nodes_in_group("enemies").size(), " hp=", p.hp)
+	panel._clear_enemies()
+	await wait(0.3)
+	# 能力と技
+	panel.open()
+	panel._stat("vitality", 5)
+	panel._stat("strength", 5)
+	panel._set_skill(true, "double_jump")
+	panel.close()
+	print("stats: hp=", Game.max_hp(), " player.hp=", p.hp, " dmg=", Game.damage_mult(), " skills=", Game.skills)
+	# マップで場所を選んでワープ
+	panel._start_pick(panel._warp, "テスト")
+	await wait(0.3)
+	Input.action_press("ui_right")
+	await wait(1.0)
+	Input.action_release("ui_right")
+	await shot("v_pick")
+	panel._confirm_pick(panel._cam.global_position)
+	await wait(0.6)
+	print("warped: cell=", (p.global_position / 16.0).round(), " paused=", get_tree().paused, " on_floor=", p.is_on_floor())
+	# ステージへ行って場所を選ぶ
+	panel._go_stage(2)
+	await wait(1.5)
+	p = player()
+	print("stage: ", Game.level_path, " picking=", panel._picking)
+	panel._cam.global_position = Vector2(60 * 16, 36 * 16)
+	await wait(0.2)
+	await shot("v_stagepick")
+	panel._confirm_pick(panel._cam.global_position)
+	await wait(0.8)
+	print("landed: cell=", (p.global_position / 16.0).round(), " on_floor=", p.is_on_floor())
+	# 扉
+	Game.go_dev_room()
+	await wait(1.0)
+	p = player()
+	await tele(12.3, 27.9)
+	await wait(0.4)
+	print("door prompt: ", p.interact_target.get_prompt() if p.interact_target else "none")
+	await tap("interact")
+	await wait(1.2)
+	print("door leads to: ", Game.level_path)
+	print("DEV DONE")
+	get_tree().quit()

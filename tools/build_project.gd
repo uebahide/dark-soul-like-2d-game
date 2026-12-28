@@ -41,6 +41,8 @@ func _ready() -> void:
 		for stage in STAGES:
 			if only == "" or only == stage:
 				call("build_level_" + stage)
+		if only == "" or only == "dev":
+			build_level_dev()
 	print("BUILD OK: ", what)
 	get_tree().quit()
 
@@ -2254,3 +2256,37 @@ func build_level_tomb() -> void:
 	check_route(Vector2i(5, 14), {"bonfire2": Vector2i(66, 42), "bonfire3": Vector2i(22, 70), "past pit": Vector2i(100, 70), "bonfire4": Vector2i(104, 98),
 		"bonfire5": Vector2i(22, 116), "gate": Vector2i(31, 116), "flask": Vector2i(12, 42)}, 6, 11)
 	end_level("stage6_tomb", 5, 12)
+
+
+# ================================================================ 開発者の部屋（チート用）
+## F1 で来られる。全ステージへの扉・広い闘技場・とぶ練習の足場がある。F2 で開発パネル
+func build_level_dev() -> void:
+	begin_level("DevRoom", "dev", "castle", "開発者の部屋", "なんでも試せる場所", "music_castle", Color(0.95, 0.95, 1.0))
+	level_bottom = 39
+	fill(0, 0, 129, level_bottom)
+	room(2, 8, 127, 27)
+	# とぶ練習：幅5・8・12マスの穴（落ちても もどれる）
+	carve(88, 28, 92, 30)
+	carve(98, 28, 105, 30)
+	carve(111, 28, 122, 30)
+	finish_terrain()
+	# 高さ3・6マスの足場
+	plat(72, 76, 25)
+	plat(78, 82, 22)
+	plat(84, 86, 16)
+	for x in range(8, 126, 10):
+		torches([[x, 23]])
+		pillar(x + 3, 8, 27)
+	var names := ["枯れ森と墓地", "暗いお城", "地下牢と水路", "灰の大聖堂", "溶鉱の鍛冶場", "凍った王墓"]
+	for i in STAGES.size():
+		passage(6 + i * 6, 26, "dev_%d" % (i + 1), STAGES[i], "", "第%dステージ「%s」へ" % [i + 1, names[i]], Color.from_hsv(i / 6.0, 0.5, 1.0))
+		hint(6.0 + i * 6, 21, "%d" % (i + 1))
+	bonfire_at(46, 26, "dev_room", true)
+	hint(46.0, 15, "2：開発パネル\n3：マップワープ\n1：この部屋にもどる")
+	hint(20.0, 18, "↓ 各ステージへの扉（E）")
+	hint(60.0, 21, "→ ここで敵と戦う")
+	hint(79.0, 12, "高さ 3マス・6マス")
+	hint(90.0, 22, "幅5")
+	hint(101.5, 22, "幅8")
+	hint(116.5, 22, "幅12")
+	end_level("dev_room", 42, 26)
