@@ -3,14 +3,14 @@
 [ext_resource type="Texture2D" path="res://assets/props/crystal.png" id="1_2rqry"]
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="2_y6lft"]
 
-[node name="Crystal" type="Node2D" unique_id=556206484]
+[node name="Crystal" type="Node2D" unique_id=1912893383]
 z_index = -3
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=1500749651]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=978937421]
 texture = ExtResource("1_2rqry")
 offset = Vector2(0, -14)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1456948609]
+[node name="Light" type="PointLight2D" parent="." unique_id=899982535]
 position = Vector2(0, -14)
 color = Color(0.5, 0.85, 1, 1)
 energy = 0.9

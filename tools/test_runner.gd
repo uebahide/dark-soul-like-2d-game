@@ -1222,3 +1222,106 @@ func look() -> void:
 		print("swap ", (pr[0][i] * 255.0).round(), " -> ", (pr[1][i] * 255.0).round())
 	print("LOOK DONE")
 	get_tree().quit()
+
+
+## サブ武器と魔法：開発者の部屋で全部を1回ずつ使い、敵のHPがへるか・絵が出るかを見る
+func tools() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	Game.dev_invincible = true
+	# 宝箱を1つ開ける・魔法の本を1つ読む
+	await tele(50.5, 26)
+	await tap("interact")
+	await wait(0.3)
+	await tele(65.5, 26)
+	await tap("interact")
+	await wait(0.3)
+	print("chest: subs=", Game.subs, " spells=", Game.spells, " equipped=", Game.sub_equipped, "/", Game.current_spell())
+	await shot("w_chest")
+	Game.dev_panel._all_tools()
+	Game.skills.append("light_blade")
+	Game.gold = 99999
+	for m in Game.MATERIALS:
+		Game.materials[m] = 99
+	var orc: PackedScene = load("res://scenes/enemies/troll.tscn")
+	await tele(70, 26)
+	p._set_facing(1)
+	var foe: Node2D = null
+	for id in Game.SUBWEAPONS:
+		for lv in [3]:
+			if foe == null or not is_instance_valid(foe) or foe.hp <= 0.0:
+				foe = orc.instantiate()
+				get_tree().current_scene.add_child(foe)
+			foe.global_position = p.global_position + Vector2(52, 0)
+			foe.hp = 9999.0
+			foe.set_physics_process(false)
+			Game.subs[id] = lv
+			Game.sub_equipped = id
+			p.stamina = 100.0
+			p.tools._cool = 0.0
+			p.global_position = Vector2(70 * 16, 26 * 16)
+			p._set_facing(1)
+			await wait(0.35)
+			tap("sub")
+			await wait(0.24)
+			if id in ["bow", "whip", "torch", "hammer", "boomerang"]:
+				await shot("w_sub_" + id)
+			await wait(0.9 if id in ["bomb", "boomerang", "hookshot"] else 0.5)
+			print("sub ", id, " Lv", lv, " damage=", snappedf(9999.0 - foe.hp, 0.1), " player x=", snappedf(p.global_position.x / 16.0, 0.1))
+	# フックショット：敵のいない所で、かべへ飛ぶ
+	foe.global_position = Vector2(0, 0)
+	Game.sub_equipped = "hookshot"
+	await tele(120, 26)
+	p._set_facing(1)
+	p.tools._cool = 0.0
+	var x0 := p.global_position.x
+	tap("sub")
+	await wait(0.3)
+	await shot("w_sub_hook")
+	await wait(0.6)
+	print("hook to wall: moved ", snappedf((p.global_position.x - x0) / 16.0, 0.1), " マス")
+	await tele(70, 26)
+	print("upgrade bow: ", Game.upgrade_sub("bow"), " (Lv3 なので false が正しい)")
+	Game.subs["bow"] = 1
+	print("upgrade bow Lv1→2: ", Game.upgrade_sub("bow"), " lv=", Game.sub_level("bow"))
+	for id in Game.known_spells():
+		foe.global_position = p.global_position + Vector2(60, 0)
+		foe.hp = 9999.0
+		Game.spell_equipped = id
+		Game.mp = Game.MAX_MP
+		p.hp = 40.0
+		p.global_position = Vector2(70 * 16, 26 * 16)
+		p._set_facing(1)
+		await wait(0.1)
+		tap("skill")
+		await wait(0.3)
+		if id in ["fire_ball", "thunder", "wind_blade", "barrier"]:
+			await shot("w_spell_" + id)
+		await wait(0.5)
+		print("spell ", id, " damage=", snappedf(9999.0 - foe.hp, 0.1), " mp=", snappedf(Game.mp, 0.1), " hp=", p.hp, " barrier=", snappedf(p.tools.barrier, 0.1))
+	# バリアが1回防ぐか
+	Game.dev_invincible = false
+	var hp0 := p.hp
+	print("barrier blocks: ", p.take_hit(30.0, p.global_position.x + 20.0), " hp ", hp0, "→", p.hp, " barrier=", p.tools.barrier)
+	Game.dev_invincible = true
+	foe.queue_free()
+	await wait(0.2)
+	await tap("inventory")
+	await wait(0.2)
+	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	inv.switch_tab(-1)
+	await wait(0.1)
+	await shot("w_inv_spell")
+	inv.switch_tab(-1)
+	for k in 3:
+		await tap("ui_right")
+	await wait(0.1)
+	await shot("w_inv_sub")
+	await tap("roll")
+	await wait(0.2)
+	await shot("w_hud")
+	print("TOOLS DONE")
+	get_tree().quit()

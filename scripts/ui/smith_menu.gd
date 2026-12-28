@@ -26,6 +26,8 @@ func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ids = Game.EQUIPMENT.keys()
+	for id in Game.SUBWEAPONS:      # サブ武器の改造（「up:弓の名前」の形でならべる）
+		_ids.append("up:" + id)
 	_build()
 	_refresh()
 	get_tree().paused = true
@@ -77,8 +79,14 @@ func _refresh() -> void:
 			_row_icons[i].texture = null
 			continue
 		var id: String = _ids[k]
-		var item: Dictionary = Game.EQUIPMENT[id]
+		var item: Dictionary = _item(id)
 		var mark := "　"
+		if id.begins_with("up:"):
+			var lv := Game.sub_level(id.substr(3))
+			_rows[i].text = "%s　 %s%s" % ["＞" if k == _index else "　", item["name"], "" if lv <= 0 else " Lv%d" % lv]
+			_row_icons[i].texture = load("res://assets/icons/sub_%s.png" % id.substr(3))
+			_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else (C_TEXT if lv > 0 else C_DIM))
+			continue
 		if Game.equipped.get(item["slot"], "") == id:
 			mark = "装"
 		elif Game.owned.has(id):
@@ -89,6 +97,10 @@ func _refresh() -> void:
 		_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else color)
 
 	var sel: String = _ids[_index]
+	_bag.text = "お金 %d　残り火 %d\n%d／%d こ 持っている（素材は I の持ち物で見られる）" % [Game.gold, Game.souls, Game.owned.size(), Game.EQUIPMENT.size()]
+	if sel.begins_with("up:"):
+		_refresh_upgrade(sel.substr(3))
+		return
 	var it: Dictionary = Game.EQUIPMENT[sel]
 	_name.text = "%s（%s）" % [it["name"], Game.SLOTS[it["slot"]]]
 	_desc.text = "効果：" + it["desc"]
@@ -112,7 +124,6 @@ func _refresh() -> void:
 		_state.text = "E：錬成する"
 	else:
 		_state.text = "素材かお金が足りない"
-	_bag.text = "お金 %d　残り火 %d\n%d／%d こ 持っている（素材は I の持ち物で見られる）" % [Game.gold, Game.souls, Game.owned.size(), _ids.size()]
 
 
 func _input(event: InputEvent) -> void:
@@ -132,7 +143,13 @@ func _input(event: InputEvent) -> void:
 		Game.sfx("ui", -10.0)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
 		var id: String = _ids[_index]
-		if Game.owned.has(id):
+		if id.begins_with("up:"):
+			if Game.upgrade_sub(id.substr(3)):
+				Game.sfx("clang", -2.0, 0.0)
+				Game.sfx("skill", -6.0)
+			else:
+				Game.sfx("ui", -4.0, 0.0)
+		elif Game.owned.has(id):
 			Game.toggle_equip(id)
 			Game.sfx("ui", -4.0)
 		elif Game.craft(id):
@@ -158,20 +175,53 @@ func _fix_player() -> void:
 
 ## 次（dir=+1）／前（-1）の種類（剣→よろい→盾…）の先頭へとぶ
 func _jump(dir: int) -> void:
-	var slot: String = Game.EQUIPMENT[_ids[_index]]["slot"]
+	var slot: String = _item(_ids[_index])["slot"]
 	var i := _index
 	if dir > 0:
-		while i < _ids.size() and Game.EQUIPMENT[_ids[i]]["slot"] == slot:
+		while i < _ids.size() and _item(_ids[i])["slot"] == slot:
 			i += 1
 		_index = 0 if i >= _ids.size() else i
 	else:
-		while i > 0 and Game.EQUIPMENT[_ids[i - 1]]["slot"] == slot:
+		while i > 0 and _item(_ids[i - 1])["slot"] == slot:
 			i -= 1                                  # いまの種類の先頭
 		if i == _index:                             # もう先頭にいたら、前の種類の先頭へ
 			i = (i - 1 + _ids.size()) % _ids.size()
-			var prev: String = Game.EQUIPMENT[_ids[i]]["slot"]
-			while i > 0 and Game.EQUIPMENT[_ids[i - 1]]["slot"] == prev:
+			var prev: String = _item(_ids[i])["slot"]
+			while i > 0 and _item(_ids[i - 1])["slot"] == prev:
 				i -= 1
 		_index = i
 	_top = _index
 	Game.sfx("ui", -8.0)
+
+
+## 一覧の1行ぶんの情報。装備は EQUIPMENT、サブ武器の改造（up:◯◯）は SUBWEAPONS から作る
+func _item(id: String) -> Dictionary:
+	if id.begins_with("up:"):
+		return {"slot": "sub", "name": Game.SUBWEAPONS[id.substr(3)]["name"]}
+	return Game.EQUIPMENT[id]
+
+
+## サブ武器の改造の、右がわの表示
+func _refresh_upgrade(id: String) -> void:
+	var info: Dictionary = Game.SUBWEAPONS[id]
+	var lv := Game.sub_level(id)
+	_name.text = "%s（サブ武器の改造）" % info["name"]
+	for c in _costs:
+		c.text = ""
+	if lv <= 0:
+		_desc.text = info["desc"]
+		_state.text = "まだ持っていない（宝箱にある）"
+		return
+	if lv >= 3:
+		_desc.text = "Lv3（最大）。これ以上は改造できない"
+		_state.text = "改造は終わっている"
+		return
+	_desc.text = "Lv%d → Lv%d：%s" % [lv, lv + 1, info["up"][lv - 1]]
+	var cost := Game.upgrade_cost(id)
+	var lines := [["お金 %d（今 %d）" % [cost.get("gold", 0), Game.gold], Game.gold >= int(cost.get("gold", 0))]]
+	for m in cost.get("mats", {}):
+		lines.append(["%s %d（今 %d）" % [Game.MATERIALS[m], cost["mats"][m], Game.material_count(m)], Game.material_count(m) >= int(cost["mats"][m])])
+	for i in lines.size():
+		_costs[i].text = lines[i][0]
+		_costs[i].add_theme_color_override("font_color", C_OK if lines[i][1] else C_BAD)
+	_state.text = "E：改造する" if Game.can_upgrade(id) else "素材かお金が足りない"

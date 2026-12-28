@@ -45,6 +45,7 @@ const ATTACKS := {
 	"attack3": {"time": 0.46, "hit_from": 0.19, "hit_to": 0.32, "power": 1.35, "stamina": 17.0, "push": 150.0, "poise": 1.6, "next": "", "sfx": "swing"},
 	# ---- 覚えた技 ----
 	"plunge": {"time": 9.0, "hit_from": 0.0, "hit_to": 9.0, "power": 1.8, "stamina": 18.0, "push": 0.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
+	"use": {"time": 0.34, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 0.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},   # サブ武器・魔法をふる動き
 	"cast": {"time": 0.42, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 24.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},
 	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 30.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 }
@@ -64,6 +65,10 @@ var _air_dash := true        # 空中ダッシュをまだ使えるか
 var _dash_t := 0.0
 var _landed_t := -1.0        # 落下斬りで着地してからの時間
 var _cast_done := false
+var _cast_kind := ""         # いまふっているのは "sub"（サブ武器）か "spell"（魔法）か
+var _hook_to := Vector2.ZERO # フックショットで飛んでいく先
+var _hook_t := 0.0
+var tools: PlayerTools       # サブ武器と魔法の中身（scripts/player/player_tools.gd）
 
 var _t := 0.0                # いまの状態になってからの時間
 var _attack := ""            # いま出している攻撃
@@ -86,6 +91,9 @@ var _flash := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
+	tools = PlayerTools.new()
+	tools.name = "Tools"
+	add_child(tools)
 	# 装備に合わせて見た目の色を変える（シェーダーは assets/shaders/player_look.gdshader）
 	var look := sprite.material as ShaderMaterial
 	if look != null:
@@ -123,6 +131,21 @@ func _physics_process(delta: float) -> void:
 		_air_jump = true
 		_air_dash = true
 
+	# フックショットで引っぱられている間は、ほかの動きをしない
+	if _hook_t > 0.0:
+		_hook_t -= delta
+		var to := _hook_to - (global_position + Vector2(0, -16))
+		if to.length() < 14.0 or _hook_t <= 0.0 or (_hook_t < 0.52 and (is_on_wall() or is_on_ceiling())):
+			_hook_t = 0.0
+			velocity = Vector2(facing * 50.0, -160.0)   # 着いたら、ふちに乗れるよう少しはねる
+			_air_jump = true
+			_air_dash = true
+		else:
+			velocity = to.normalized() * 400.0
+			_play("dash")
+			move_and_slide()
+			return
+
 	match state:
 		State.FREE: _state_free(delta)
 		State.ROLL: _state_roll(delta)
@@ -154,7 +177,7 @@ func _physics_process(delta: float) -> void:
 func _read_buffered_input() -> void:
 	if not controllable or state == State.DEAD or state == State.REST:
 		return
-	for action in ["attack", "heavy", "roll", "jump", "heal", "skill"]:
+	for action in ["attack", "heavy", "roll", "jump", "heal", "skill", "sub"]:
 		if Input.is_action_just_pressed(action):
 			_queued = action
 			_queued_time = 0.22
@@ -247,11 +270,19 @@ func _state_free(delta: float) -> void:
 				_invincible = maxf(_invincible, air_dash_time)
 				Game.sfx("roll", -4.0)
 		"skill":
-			if stamina > 0.0 and Game.has_skill("light_blade") and light_blade != null:
-				# 技：光の刃
-				_take_queued()
+			# 魔法（F）。中身は player_tools.gd
+			_take_queued()
+			if tools.can_spell():
 				_cast_done = false
-				_start_attack("cast")
+				_cast_kind = "spell"
+				_start_attack("use")
+		"sub":
+			# サブ武器（G）
+			_take_queued()
+			if tools.can_sub():
+				_cast_done = false
+				_cast_kind = "sub"
+				_start_attack("use")
 		"attack":
 			if stamina > 0.0:
 				_take_queued()
@@ -307,7 +338,7 @@ func _start_attack(attack_name: String) -> void:
 	_attack = attack_name
 	_hit_done.clear()
 	_enter(State.ATTACK)
-	sprite.play("attack2" if attack_name == "cast" else attack_name)
+	sprite.play("attack2" if attack_name in ["cast", "use"] else attack_name)
 	sprite.frame = 0
 	# 技「炎の剣」：強攻撃と落下斬りが炎の色になる
 	var flame: bool = Game.has_skill("flame_sword") and attack_name in ["heavy", "plunge"]
@@ -319,13 +350,12 @@ func _state_attack(delta: float) -> void:
 	if _attack == "plunge":
 		_state_plunge(delta, a)
 		return
-	if _attack == "cast" and not _cast_done and _t >= 0.14:
+	if _attack == "use" and not _cast_done and _t >= 0.14:
 		_cast_done = true
-		var b := light_blade.instantiate()
-		get_parent().add_child(b)
-		b.global_position = global_position + Vector2(facing * 14.0, -16.0)
-		b.launch(Vector2(facing, 0), base_damage * 0.9 * Game.damage_mult())
-		Game.sfx("arrow", -2.0)
+		if _cast_kind == "sub":
+			tools.fire_sub()
+		else:
+			tools.fire_spell()
 	var active: bool = _t >= a["hit_from"] and _t <= a["hit_to"]
 	if is_on_floor():
 		var target_speed: float = facing * a["push"] if active else 0.0
@@ -427,6 +457,10 @@ func _state_hurt(delta: float) -> void:
 func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := false) -> bool:
 	if state == State.DEAD or state == State.REST or _invincible > 0.0 or is_roll_invincible():
 		return false
+	if tools.absorb_hit():       # 魔法のバリア
+		_invincible = 0.5
+		return true
+	_hook_t = 0.0
 	var push_dir := 1.0 if global_position.x >= from_x else -1.0
 
 	# 盾で受ける：正面からの攻撃だけ防げる。スタミナが足りないと崩される
@@ -459,6 +493,13 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 		_enter(State.HURT)
 		sprite.play("hurt")
 	return true
+
+
+## フックショットが かべに刺さった。そこへ一気に飛ぶ
+func start_hook(point: Vector2) -> void:
+	_hook_to = point
+	_hook_t = 0.6
+	velocity = Vector2.ZERO
 
 
 ## 穴に落ちたときなど、すぐにやられる

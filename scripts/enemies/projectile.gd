@@ -14,10 +14,24 @@ extends Area2D
 var _dir := Vector2.RIGHT
 var _damage := 10.0
 var _stuck := false
+var reflected := false   ## 鏡の盾ではね返された弾（敵に当たるようになる）
 
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
+	add_to_group("enemy_shots")
+
+
+## 鏡の盾ではね返す。向きを逆にして、敵に当たる弾にする
+func reflect(power := 1.5) -> void:
+	reflected = true
+	_dir = -_dir
+	_damage *= power
+	homing = 0.0
+	life_time = maxf(life_time, 1.5)
+	collision_mask = 5
+	if rotate_to_aim:
+		rotation = _dir.angle()
 
 
 func launch(dir: Vector2, damage: float) -> void:
@@ -59,6 +73,14 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	if _stuck:
 		return
+	if reflected:
+		if body is Player:
+			return
+		if body.has_method("take_hit"):
+			body.take_hit(_damage, global_position.x - _dir.x * 8.0, 1.5, 80.0)
+			Game.sfx("hit", -4.0)
+			queue_free()
+			return
 	if body is Player:
 		if body.take_hit(_damage, global_position.x - _dir.x * 8.0, knockback, unblockable):
 			queue_free()

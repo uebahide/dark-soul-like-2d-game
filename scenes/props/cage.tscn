@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/cage.png" id="1_og1uy"]
 
-[node name="Cage" type="Sprite2D" unique_id=190592514]
+[node name="Cage" type="Sprite2D" unique_id=76318426]
 z_index = -5
 texture = ExtResource("1_og1uy")
 offset = Vector2(0, 24)

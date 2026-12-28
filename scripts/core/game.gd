@@ -134,6 +134,47 @@ const DROPS := {
 	"ember_bat": "ember", "smith": "ember",
 	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
 }
+## ---------- サブ武器（G キー）----------
+## 宝箱から手に入る。1つだけ装備して G で使う。鍛冶屋で Lv3 まで改造できる。
+## cool＝次に使えるまでの秒数、stamina＝使うスタミナ、power＝ダメージ倍率（攻撃力にかける）
+## up＝Lv2・Lv3 の説明、cost＝Lv2・Lv3 への改造の値段。動きの中身は scripts/player/player_tools.gd
+const SUBWEAPONS := {
+	"bow": {"name": "弓", "desc": "矢をまっすぐ飛ばす。遠くの的も撃てる", "cool": 0.45, "stamina": 10.0, "power": 0.7,
+		"up": ["矢が2本になる", "火の矢になる（威力アップ）"], "cost": [{"gold": 300, "mats": {"fang": 6, "hide": 4}}, {"gold": 900, "mats": {"ember": 5, "steel": 4}}]},
+	"boomerang": {"name": "ブーメラン", "desc": "飛んで戻ってくる。落とし物も持ち帰る", "cool": 0.9, "stamina": 12.0, "power": 0.6,
+		"up": ["もっと遠くまで飛ぶ", "威力アップ"], "cost": [{"gold": 300, "mats": {"bone": 8, "silk": 3}}, {"gold": 900, "mats": {"steel": 5, "spirit": 3}}]},
+	"whip": {"name": "むち", "desc": "剣よりずっと遠くまで届く", "cool": 0.4, "stamina": 12.0, "power": 0.8,
+		"up": ["もっと長くなる", "威力アップ"], "cost": [{"gold": 300, "mats": {"hide": 8}}, {"gold": 900, "mats": {"silk": 6, "scale": 1}}]},
+	"gun": {"name": "銃", "desc": "とても強い弾。次に撃てるまでが長い", "cool": 1.3, "stamina": 16.0, "power": 2.2,
+		"up": ["早く撃てるようになる", "敵をつらぬく"], "cost": [{"gold": 500, "mats": {"iron": 8, "ember": 3}}, {"gold": 1400, "mats": {"steel": 8, "scale": 2}}]},
+	"hookshot": {"name": "フックショット", "desc": "かべに引っかけて一気に移動（ジャンプを押しながらで ななめ上）", "cool": 0.7, "stamina": 14.0, "power": 0.5,
+		"up": ["もっと遠くまで届く", "さらに遠くまで届く"], "cost": [{"gold": 400, "mats": {"iron": 8, "silk": 4}}, {"gold": 1200, "mats": {"steel": 6, "spirit": 3}}]},
+	"bomb": {"name": "ばくだん", "desc": "投げるとばくはつ。ひびのかべもこわせる", "cool": 1.2, "stamina": 16.0, "power": 2.0,
+		"up": ["ばくはつが広くなる", "威力アップ"], "cost": [{"gold": 400, "mats": {"ember": 4, "iron": 5}}, {"gold": 1200, "mats": {"ember": 8, "magic": 4}}]},
+	"knife": {"name": "投げナイフ", "desc": "すばやく投げられる小さな刃", "cool": 0.2, "stamina": 6.0, "power": 0.4,
+		"up": ["3本いっぺんに投げる", "威力アップ"], "cost": [{"gold": 300, "mats": {"iron": 6, "fang": 4}}, {"gold": 900, "mats": {"steel": 6}}]},
+	"torch": {"name": "たいまつ", "desc": "火でなぎはらう。つたを焼き、暗い所を照らす", "cool": 0.45, "stamina": 10.0, "power": 0.7,
+		"up": ["火が大きくなる", "威力アップ"], "cost": [{"gold": 300, "mats": {"bone": 6, "ember": 2}}, {"gold": 900, "mats": {"ember": 8}}]},
+	"hammer": {"name": "ハンマー", "desc": "重い一撃。盾ごとたたき、岩もくだく", "cool": 1.0, "stamina": 26.0, "power": 2.6,
+		"up": ["威力アップ", "しょうげきが広がる"], "cost": [{"gold": 400, "mats": {"iron": 10}}, {"gold": 1200, "mats": {"steel": 10, "scale": 1}}]},
+	"mirror": {"name": "鏡の盾", "desc": "かまえている間、飛んでくる弾や魔法をはね返す", "cool": 1.0, "stamina": 14.0, "power": 1.5,
+		"up": ["はね返せる時間がのびる", "はね返した弾が強くなる"], "cost": [{"gold": 400, "mats": {"steel": 4, "magic": 4}}, {"gold": 1200, "mats": {"spirit": 5, "scale": 2}}]},
+}
+
+## ---------- 魔法（F キー）----------
+## 魔法の本（宝箱）で覚える。1つ選んで F で使う。mp＝使うMP、power＝ダメージ倍率
+const SPELLS := {
+	"light_blade": {"name": "光の刃", "desc": "敵をつらぬく光。光の水晶を光らせる", "mp": 6.0, "power": 0.9},
+	"fire_ball": {"name": "火の玉", "desc": "当たるとはじける火の玉", "mp": 12.0, "power": 1.6},
+	"ice_spear": {"name": "氷のやり", "desc": "速くて、何体もつらぬく", "mp": 10.0, "power": 1.1},
+	"thunder": {"name": "いなずま", "desc": "前にいる敵の頭上に雷を落とす", "mp": 18.0, "power": 2.2},
+	"heal": {"name": "いやしの光", "desc": "HPを3わり回復する", "mp": 25.0, "power": 0.0},
+	"barrier": {"name": "バリア", "desc": "次に受ける攻撃を1回だけ防ぐ（20秒）", "mp": 20.0, "power": 0.0},
+	"wind_blade": {"name": "風の刃", "desc": "大きな風の刃。敵を押しもどす", "mp": 8.0, "power": 0.8},
+}
+const MAX_MP := 60.0
+const MP_REGEN := 2.0      ## 1秒あたりのMP回復
+
 const SMITH_ROOM := "res://scenes/levels/smith_room.tscn"
 const TITLE_SCENE := "res://scenes/main.tscn"
 
@@ -150,6 +191,12 @@ var gold := 0           # お金。敵を倒すと手に入る。錬成に使う
 var materials := {}     # 素材の数 {"bone": 3, …}
 var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
 var equipped := {}      # 装備中 {"weapon": "bone_sword", …}
+var subs := {}              # 持っているサブ武器とレベル {"bow": 1, …}
+var sub_equipped := ""      # いま装備しているサブ武器
+var spells: Array = []      # 覚えた魔法（SPELLS のキー。光の刃は技として覚える）
+var spell_equipped := ""    # いま F で出る魔法
+var mp := MAX_MP
+var magic_hit := false      # いま当たった攻撃が魔法かどうか（魔法しか効かない敵が見る）
 var smith_return_level := ""    # 錬成所から もどる先
 var smith_return_bonfire := ""
 
@@ -186,6 +233,14 @@ var _hitstop_id := 0
 
 func _ready() -> void:
 	# 持ち物メニューのキー（I と Tab）
+	if not InputMap.has_action("sub"):       # サブ武器のキー（G）
+		InputMap.add_action("sub")
+		var g := InputEventKey.new()
+		g.physical_keycode = KEY_G
+		InputMap.action_add_event("sub", g)
+		var gp := InputEventJoypadButton.new()
+		gp.button_index = JOY_BUTTON_RIGHT_STICK
+		InputMap.action_add_event("sub", gp)
 	if not InputMap.has_action("inventory"):
 		InputMap.add_action("inventory")
 		for code in [KEY_I, KEY_TAB]:
@@ -341,6 +396,79 @@ func toggle_equip(id: String) -> void:
 	equipment_changed.emit()
 
 
+# ---------- サブ武器と魔法 ----------
+func sub_level(id: String) -> int:
+	return int(subs.get(id, 0))
+
+
+## 宝箱から手に入れる
+func give_sub(id: String) -> void:
+	if not SUBWEAPONS.has(id) or sub_level(id) > 0:
+		return
+	subs[id] = 1
+	if sub_equipped == "":
+		sub_equipped = id
+	banner.emit("サブ武器「%s」を手に入れた" % SUBWEAPONS[id]["name"], "G キーで使う。I の持ち物でつけかえる", Color(1.0, 0.85, 0.5))
+	sfx("skill", -2.0)
+	save_game()
+
+
+## 使える魔法のならび（技「光の刃」を覚えていれば、それも魔法として選べる）
+func known_spells() -> Array:
+	var out := []
+	for id in SPELLS:
+		if spells.has(id) or (id == "light_blade" and has_skill("light_blade")):
+			out.append(id)
+	return out
+
+
+func current_spell() -> String:
+	var known := known_spells()
+	if known.has(spell_equipped):
+		return spell_equipped
+	return "" if known.is_empty() else str(known[0])
+
+
+func learn_spell(id: String) -> void:
+	if not SPELLS.has(id) or spells.has(id):
+		return
+	spells.append(id)
+	spell_equipped = id
+	banner.emit("魔法「%s」を覚えた" % SPELLS[id]["name"], "F キーで使う（MPを使う）", Color(0.65, 0.8, 1.0))
+	sfx("skill", -2.0)
+	save_game()
+
+
+## 改造の値段（もう最大なら空）
+func upgrade_cost(id: String) -> Dictionary:
+	var lv := sub_level(id)
+	if lv < 1 or lv >= 3:
+		return {}
+	return SUBWEAPONS[id]["cost"][lv - 1]
+
+
+func can_upgrade(id: String) -> bool:
+	var c := upgrade_cost(id)
+	if c.is_empty() or gold < int(c.get("gold", 0)):
+		return false
+	for m in c.get("mats", {}):
+		if material_count(m) < int(c["mats"][m]):
+			return false
+	return true
+
+
+func upgrade_sub(id: String) -> bool:
+	if not can_upgrade(id):
+		return false
+	var c := upgrade_cost(id)
+	gold -= int(c.get("gold", 0))
+	for m in c.get("mats", {}):
+		materials[m] = material_count(m) - int(c["mats"][m])
+	subs[id] = sub_level(id) + 1
+	save_game()
+	return true
+
+
 func has_skill(id: String) -> bool:
 	return skills.has(id)
 
@@ -387,6 +515,7 @@ func new_game() -> void:
 	checkpoint_id = ""
 	arrive_door = ""
 	gold = 0; materials = {}; owned = []; equipped = {}
+	subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = MAX_MP
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -486,6 +615,7 @@ func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
 		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped,
+		"subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
@@ -520,6 +650,11 @@ func load_game() -> bool:
 	materials = data.get("materials", {})
 	owned = data.get("owned", [])
 	equipped = data.get("equipped", {})
+	subs = data.get("subs", {})
+	sub_equipped = str(data.get("sub_equipped", ""))
+	spells = data.get("spells", [])
+	spell_equipped = str(data.get("spell_equipped", ""))
+	mp = MAX_MP
 	smith_return_level = str(data.get("smith_return_level", ""))
 	smith_return_bonfire = str(data.get("smith_return_bonfire", ""))
 	flasks = flasks_max

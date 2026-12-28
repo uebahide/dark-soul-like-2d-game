@@ -63,6 +63,15 @@
   - 色は装備の `"tint"`（`game.gd` の `TINTS` にある色の名前。暗・中・明 の3色）。かぶとの羽の色は `"plume"`
   - 仕組み：`assets/shaders/player_look.gdshader` が、絵の決まった色を別の色に置きかえる。どの色がどの部分かは `assets/sprites/player_parts.json`（`tools/art/parts.py` が作る。主人公の絵を描き直したら実行する）
 
+## サブ武器（G）と魔法（F）
+- サブ武器は10種（弓・ブーメラン・むち・銃・フックショット・ばくだん・投げナイフ・たいまつ・ハンマー・鏡の盾）。宝箱から手に入り、1つ装備して G で使う。持ち物（I）の「サブ」タブでつけかえる
+- 魔法は7種（光の刃・火の玉・氷のやり・いなずま・いやしの光・バリア・風の刃）。魔法の本を読むと覚える（光の刃だけはボスの技）。「魔法」タブで1つ選び、F で使う。青いMPゲージを使い、時間で回復する
+- 一覧・説明・強さ・改造の値段は `scripts/core/game.gd` の `SUBWEAPONS` と `SPELLS`。動きの中身は `scripts/player/player_tools.gd`、飛ぶ物は `player_shot.gd`、見た目は `player_fx.gd`
+- 改造：錬成所の一覧のいちばん下（Q／W でとべる）。素材とお金で Lv3 まで
+- 宝箱と魔法の本は `scripts/world/chest.gd`。置き場所は `tools/build_project.gd` の `chest(x, y, "sub:bow")`。いまは各ステージの宝物と同じ場所に置いてある。開発者の部屋には全部ならんでいる。開発パネルの「サブ武器と魔法 ぜんぶ」でも手に入る
+- 仕かけとのつなぎ方：飛ぶ物や打撃が当たった相手に `arrow_hit()`・`bomb_hit()`・`fire_hit()`・`knife_hit()`・`hammer_hit()`・`hook_hit()`・`ice_hit()` などの関数があれば呼ばれる。的やこわせるかべを作るときは、その関数を書く（まだ専用の仕かけは置いていない）
+- 魔法が当たっている間は `Game.magic_hit` が true。魔法しか効かない敵を作るときに使う
+
 ## 音楽
 - 壮大なファンタジー風（弦・ホルン・合唱・太鼓・笛・ハープ）。メロディはすべて自作で、`tools/art/music3.py` がプログラムで音を合成している
 - 作り直すとき：`python3 tools/art/music3.py`（1曲だけなら `python3 tools/art/music3.py forest`）。Python の numpy と ffmpeg が必要

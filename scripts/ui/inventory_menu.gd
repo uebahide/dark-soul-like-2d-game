@@ -10,6 +10,8 @@ const TABS := [
 	{"name": "防具", "slots": ["armor", "shield", "helmet", "shoes"]},
 	{"name": "アクセサリー", "slots": ["accessory"]},
 	{"name": "素材", "slots": []},
+	{"name": "サブ", "slots": [], "kind": "sub"},      # サブ武器（G）
+	{"name": "魔法", "slots": [], "kind": "spell"},    # 魔法（F）
 ]
 const MATERIAL_INFO := {
 	"bone": "骸骨や 墓の手が落とす", "fang": "狼・こうもり・カラスなどが落とす", "hide": "オーク・魚人などが落とす",
@@ -245,7 +247,12 @@ func _is_status_tab() -> bool:
 
 
 func _is_material_tab() -> bool:
-	return TABS[_tab]["slots"].is_empty() and not _is_status_tab()
+	return TABS[_tab]["slots"].is_empty() and not _is_status_tab() and _kind() == ""
+
+
+## "sub"（サブ武器のタブ）、"spell"（魔法のタブ）、それ以外は ""
+func _kind() -> String:
+	return TABS[_tab].get("kind", "")
 
 
 func _refresh() -> void:
@@ -267,6 +274,12 @@ func _refresh() -> void:
 		for id in ["gold", "souls"] + Game.MATERIALS.keys():
 			if _count(id) > 0:
 				_ids.append(id)
+	elif _kind() == "sub":
+		for id in Game.SUBWEAPONS:
+			if Game.sub_level(id) > 0:
+				_ids.append(id)
+	elif _kind() == "spell":
+		_ids = Game.known_spells()
 	else:
 		for id in Game.EQUIPMENT:
 			if Game.owned.has(id) and TABS[_tab]["slots"].has(Game.EQUIPMENT[id]["slot"]):
@@ -288,6 +301,13 @@ func _refresh() -> void:
 	if _ids.is_empty():
 		_name.text = "まだ何も持っていない"
 		_desc.text = "敵を倒すと、お金や素材を落とす" if _is_material_tab() else "かがり火の横の錬成所で、素材とお金から作れる"
+		if _kind() == "sub":
+			_desc.text = "宝箱の中に入っている。G キーで使う"
+		elif _kind() == "spell":
+			_desc.text = "魔法の本を読むと覚える。F キーで使う"
+		return
+	if _kind() != "":
+		_refresh_tool(_ids[_index])
 		return
 	var id: String = _ids[_index]
 	if _is_material_tab():
@@ -323,18 +343,45 @@ func _refresh() -> void:
 
 ## 格子の cell_i 番目のマスに、ならびの i 番目の物を出す
 func _show_cell(cell_i: int, i: int) -> void:
-	_icons[cell_i].texture = _icon(_ids[i]) if i < _ids.size() else null
+	_icons[cell_i].texture = _icon((_kind() + "_" if _kind() != "" else "") + _ids[i]) if i < _ids.size() else null
 	_icons[cell_i].modulate = Color.WHITE
 	_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
 	_marks[cell_i].visible = false
 	if i >= _ids.size():
 		return
-	if _is_material_tab():
+	if _kind() != "":
+		if _ids[i] == (Game.sub_equipped if _kind() == "sub" else Game.current_spell()):
+			_marks[cell_i].visible = true
+			_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+	elif _is_material_tab():
 		if _count(_ids[i]) <= 0:
 			_icons[cell_i].modulate = Color(0.35, 0.35, 0.4, 0.7)
 	elif Game.equipped.get(Game.EQUIPMENT[_ids[i]]["slot"], "") == _ids[i]:
 		_marks[cell_i].visible = true
 		_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+
+
+## サブ武器・魔法のタブの右がわ
+func _refresh_tool(id: String) -> void:
+	if _kind() == "sub":
+		var info: Dictionary = Game.SUBWEAPONS[id]
+		var lv := Game.sub_level(id)
+		_name.text = "%s　Lv%d" % [info["name"], lv]
+		_desc.text = info["desc"]
+		_head.text = "改造（かがり火の横の錬成所で）"
+		for i in 2:
+			_stats[i].text = "Lv%d：%s" % [i + 2, info["up"][i]]
+			_stats[i].add_theme_color_override("font_color", C_UP if lv >= i + 2 else C_DIM)
+		_stats[3].text = "G キーで使う"
+		_stats[3].add_theme_color_override("font_color", C_DIM)
+		_action.text = "装備中" if Game.sub_equipped == id else "E：装備する"
+	else:
+		var sp: Dictionary = Game.SPELLS[id]
+		_name.text = "%s　MP %d" % [sp["name"], int(sp["mp"])]
+		_desc.text = sp["desc"]
+		_stats[0].text = "F キーで使う（MPは時間で回復する）"
+		_stats[0].add_theme_color_override("font_color", C_DIM)
+		_action.text = "えらんでいる" if Game.current_spell() == id else "E：これにする"
 
 
 ## レア度の星を n 個、金色にする（0 なら星をかくす）。星は文字ではなく絵で描く（ブラウザ版の文字に ★ が無いため）
@@ -400,7 +447,15 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_up", true):
 		_move(0, -1)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
-		if not _ids.is_empty() and not _is_material_tab():
+		if not _ids.is_empty() and _kind() == "sub":
+			Game.sub_equipped = _ids[_index]
+			Game.sfx("ui", -4.0)
+			Game.save_game()
+		elif not _ids.is_empty() and _kind() == "spell":
+			Game.spell_equipped = _ids[_index]
+			Game.sfx("ui", -4.0)
+			Game.save_game()
+		elif not _ids.is_empty() and not _is_material_tab():
 			Game.toggle_equip(_ids[_index])
 			Game.sfx("ui", -4.0)
 			var p := get_tree().get_first_node_in_group("player") as Player

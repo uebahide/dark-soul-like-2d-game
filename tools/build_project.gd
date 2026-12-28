@@ -1437,6 +1437,20 @@ func treasure(kind: String, x: float, y: int, amount := 300) -> void:
 	t.set("amount", amount)
 
 
+## 宝箱（content が "sub:◯◯"）と 魔法の本（"spell:◯◯"）。中身は scripts/world/chest.gd
+func chest(x: float, y: int, content: String) -> void:
+	var c := Area2D.new()
+	c.name = "Chest_" + content.get_slice(":", 1)
+	c.collision_layer = 0
+	c.collision_mask = 2
+	c.set_script(load("res://scripts/world/chest.gd"))
+	c.set("chest_id", "%s_chest_%s" % [level_stage, content.get_slice(":", 1)])
+	c.set("content", content)
+	col(c, rect_shape(Vector2(22, 26)), Vector2(0, -13))
+	c.position = Vector2(x * T + 8.0, floor_at(x, y) * T)
+	points_group.add_child(c, true)
+
+
 func shortcut(x: float, y: int, open_from: int) -> void:
 	var g := put(points_group, "props/shortcut_gate", x, floor_at(x, y))
 	g.set("gate_id", "%s_gate_%d_%d" % [level_stage, int(x), y])
@@ -1633,8 +1647,11 @@ func build_level_forest() -> void:
 	bonfire(462, "forest_4")
 	boss_room(470, S - 2, "boss_grave_wolf", "grave_wolf", "forest", next_path("forest"), false)
 	treasure("flask", 165, 23)
+	chest(165, 23, "sub:bow")
 	treasure("souls", 214, 50, 400)
+	chest(214, 50, "spell:fire_ball")
 	treasure("souls", 404, 28, 300)
+	chest(404, 28, "sub:bomb")
 	# もう二つの出口：地下（墓の奥）と、空（大木の上）
 	passage(206, 50, "forest_under", "dungeon", "dungeon_from_forest", "地下牢へ降りる（難しい道）", Color(0.8, 0.5, 1.0))
 	passage(454, 20, "forest_sky", "cathedral", "cathedral_from_forest", "大聖堂の屋根へ渡る（とても難しい道）", Color(0.5, 0.9, 1.0))
@@ -1744,8 +1761,11 @@ func build_level_castle() -> void:
 	boss_room(70, 65, "boss_ash_king", "ash_king", "castle", next_path("castle"))
 	(points_group.get_node("BonfireBoss") as Node2D).set("bonfire_id", "castle_throne")
 	treasure("flask", 66, 113)
+	chest(66, 113, "sub:knife")
 	treasure("souls", 24, 62, 500)
+	chest(24, 62, "sub:torch")
 	treasure("souls", 47, 126, 500)
+	chest(47, 126, "spell:heal")
 	# もう二つの出口：空（尖塔の上）と、地下（酒蔵。落下斬りで床をくだく）
 	passage(18, 31, "castle_sky", "cathedral", "cathedral_from_castle", "大聖堂の鐘楼へ渡る（難しい道）", Color(0.5, 0.9, 1.0))
 	passage(42, 126, "castle_under", "dungeon", "dungeon_from_castle", "地下牢の水路へ降りる（近道）", Color(0.8, 0.5, 1.0))
@@ -1883,10 +1903,15 @@ func build_level_dungeon() -> void:
 	bonfire_at(19, 116, "dungeon_3")
 	boss_room(24, 119, "boss_warden", "drowned_warden", "dungeon", next_path("dungeon"))
 	treasure("flask", 20, 27)
+	chest(20, 27, "sub:whip")
 	treasure("souls", 82, 61, 500)
+	chest(82, 61, "sub:boomerang")
 	treasure("souls", 77, 87, 400)
+	chest(77, 87, "spell:ice_spear")
 	treasure("souls", 33, 8, 300)
+	chest(33, 8, "spell:wind_blade")
 	treasure("souls", 108, 99, 600)
+	chest(108, 99, "sub:hammer")
 	passage(3, 12, "back", "castle", "boss_exit", "お城へ戻る", Color(0.6, 1.0, 0.6))
 	passage(15, 12, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
 	passage(15, 64, "dungeon_from_castle", "castle", "castle_under", "お城の酒蔵へ戻る", Color(0.6, 1.0, 0.6))
@@ -2008,8 +2033,11 @@ func build_level_cathedral() -> void:
 	bonfire_at(56, 54, "cathedral_3")
 	boss_room(70, 22, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
 	treasure("flask", 22, 105)
+	chest(22, 105, "spell:thunder")
 	treasure("souls", 80, 117, 700)
+	chest(80, 117, "sub:mirror")
 	treasure("souls", 24, 54, 600)
+	chest(24, 54, "sub:hookshot")
 	passage(3, 110, "cathedral_from_forest", "forest", "forest_sky", "森の大木へ戻る", Color(0.6, 1.0, 0.6))
 	passage(7, 110, "cathedral_from_castle", "castle", "castle_sky", "お城の尖塔へ戻る", Color(0.6, 1.0, 0.6))
 	passage(62, 117, "cathedral_under", "tomb", "tomb_from_cathedral", "王墓の深みへ降りる（とても難しい道）", Color(0.8, 0.5, 1.0))
@@ -2137,7 +2165,9 @@ func build_level_forge() -> void:
 	bonfire_at(66, 18, "forge_4")
 	boss_room(70, 20, "boss_giant", "forge_giant", "forge", next_path("forge"))
 	treasure("flask", 55, 64)
+	chest(55, 64, "sub:gun")
 	treasure("souls", 6, 40, 700)
+	chest(6, 40, "spell:barrier")
 	treasure("souls", 96, 68, 700)
 	passage(22, 68, "forge_from_dungeon", "dungeon", "dungeon_under", "地下牢のかくし部屋へ戻る", Color(0.6, 1.0, 0.6))
 
@@ -2310,6 +2340,14 @@ func build_level_dev() -> void:
 		passage(6 + i * 6, 26, "dev_%d" % (i + 1), STAGES[i], "", "第%dステージ「%s」へ" % [i + 1, names[i]], Color.from_hsv(i / 6.0, 0.5, 1.0))
 		hint(6.0 + i * 6, 21, "%d" % (i + 1))
 	bonfire_at(46, 26, "dev_room", true)
+	var all_items := []
+	for id in ["bow", "boomerang", "whip", "gun", "hookshot", "bomb", "knife", "torch", "hammer", "mirror"]:
+		all_items.append("sub:" + id)
+	for id in ["fire_ball", "ice_spear", "thunder", "heal", "barrier", "wind_blade"]:
+		all_items.append("spell:" + id)
+	for i in all_items.size():
+		chest(50.0 + i * 1.5, 26, all_items[i])
+	hint(61.0, 18, "宝箱と魔法の本（E）")
 	hint(46.0, 15, "2：開発パネル\n3：マップワープ\n1：この部屋にもどる")
 	hint(20.0, 18, "↓ 各ステージへの扉（E）")
 	hint(60.0, 21, "→ ここで敵と戦う")

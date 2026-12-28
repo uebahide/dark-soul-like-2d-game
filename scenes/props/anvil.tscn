@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/anvil.png" id="1_q6dyc"]
 
-[node name="Anvil" type="Sprite2D" unique_id=1386132130]
+[node name="Anvil" type="Sprite2D" unique_id=575494939]
 z_index = -3
 texture = ExtResource("1_q6dyc")
 offset = Vector2(0, -9)

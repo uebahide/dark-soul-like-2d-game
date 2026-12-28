@@ -23,6 +23,11 @@ var _hp_bar: ColorRect
 var _hp_back: ColorRect
 var _hp_lag: ColorRect
 var _st_bar: ColorRect
+var _mp_back: ColorRect
+var _mp_bar: ColorRect
+var _tool_icons: Array[TextureRect] = []
+var _tool_keys: Array[Label] = []
+var _tool_shown := ["", ""]
 var _st_back: ColorRect
 var _flask_label: Label
 var _souls_label: Label
@@ -107,10 +112,23 @@ func _build() -> void:
 	_st_back = _rect(root, Vector2(9, 19), Vector2(102, 6), C_BACK)
 	_st_bar = _rect(root, Vector2(10, 20), Vector2(100, 4), C_STAMINA)
 
+	# MP（魔法を1つでも使えるときだけ出す）と、いまのサブ武器・魔法のアイコン
+	_mp_back = _rect(root, Vector2(9, 27), Vector2(62, 5), C_BACK)
+	_mp_bar = _rect(root, Vector2(10, 28), Vector2(60, 3), Color(0.35, 0.6, 1.0))
+	for i in 2:
+		var ic := TextureRect.new()
+		ic.position = Vector2(52 + i * 40, 34)
+		ic.size = Vector2(24, 24)
+		ic.scale = Vector2(0.75, 0.75)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		root.add_child(ic)
+		_tool_icons.append(ic)
+		_tool_keys.append(_label(root, Vector2(71 + i * 40, 34), Vector2(20, 20), "G" if i == 0 else "F", 16, Color(0.7, 0.7, 0.75)))
+
 	# 回復びん（左上・バーの下）
-	_rect(root, Vector2(10, 31), Vector2(8, 10), Color(0.95, 0.6, 0.2))
-	_rect(root, Vector2(12, 29), Vector2(4, 2), Color(0.6, 0.5, 0.4))
-	_flask_label = _label(root, Vector2(22, 26), Vector2(60, 20), "3")
+	_rect(root, Vector2(10, 39), Vector2(8, 10), Color(0.95, 0.6, 0.2))
+	_rect(root, Vector2(12, 37), Vector2(4, 2), Color(0.6, 0.5, 0.4))
+	_flask_label = _label(root, Vector2(22, 34), Vector2(30, 20), "3")
 
 	# 残り火（右下）
 	_souls_label = _label(root, Vector2(330, 244), Vector2(140, 20), "0", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -204,6 +222,19 @@ func _process(delta: float) -> void:
 	_st_bar.size.x = st_w * player.stamina / max_st
 	_st_bar.color = C_STAMINA if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
 	_flask_label.text = "×%d" % Game.flasks
+	var spell := Game.current_spell()
+	_mp_back.visible = spell != ""
+	_mp_bar.visible = spell != ""
+	_mp_bar.size.x = 60.0 * Game.mp / Game.MAX_MP
+	var tool_ids := ["sub_" + Game.sub_equipped if Game.sub_equipped != "" else "", "spell_" + spell if spell != "" else ""]
+	for i in 2:
+		_tool_icons[i].visible = tool_ids[i] != ""
+		_tool_keys[i].visible = tool_ids[i] != ""
+		if tool_ids[i] != "" and _tool_shown[i] != tool_ids[i]:
+			_tool_shown[i] = tool_ids[i]
+			_tool_icons[i].texture = load("res://assets/icons/%s.png" % tool_ids[i])
+	if spell != "":
+		_tool_icons[1].modulate = Color.WHITE if Game.mp >= float(Game.SPELLS[spell]["mp"]) else Color(0.4, 0.4, 0.45)
 
 	# 残り火は、数字がするすると増える
 	_souls_shown = move_toward(_souls_shown, float(Game.souls), maxf(60.0, absf(Game.souls - _souls_shown) * 4.0) * real)

@@ -9,22 +9,22 @@ size = Vector2(48, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_iwo86"]
 size = Vector2(44, 22)
 
-[node name="CrackedFloor" type="StaticBody2D" unique_id=1253231981]
+[node name="CrackedFloor" type="StaticBody2D" unique_id=1348515879]
 collision_mask = 0
 script = ExtResource("1_a3qth")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1847184157]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=920422001]
 position = Vector2(24, 8)
 shape = SubResource("RectangleShape2D_wvu2g")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=885258567]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1843641603]
 texture = ExtResource("2_en5xe")
 centered = false
 
-[node name="Sensor" type="Area2D" parent="." unique_id=932926303]
+[node name="Sensor" type="Area2D" parent="." unique_id=998215957]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Sensor" unique_id=214219430]
+[node name="Shape" type="CollisionShape2D" parent="Sensor" unique_id=1728706758]
 position = Vector2(24, -11)
 shape = SubResource("RectangleShape2D_iwo86")

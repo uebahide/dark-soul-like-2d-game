@@ -19,42 +19,42 @@ shader_parameter/flash_color = null
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_f1ej7"]
 size = Vector2(38, 36)
 
-[node name="Player" type="CharacterBody2D" unique_id=38113446]
+[node name="Player" type="CharacterBody2D" unique_id=2104790654]
 collision_layer = 2
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_tuyoq")
 light_blade = ExtResource("2_fjrip")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1435840356]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1617537454]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_3v2ag")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=754425342]
+[node name="Visuals" type="Node2D" parent="." unique_id=979644314]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=995973664]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1678410182]
 material = SubResource("ShaderMaterial_jej6c")
 sprite_frames = ExtResource("4_ur7pv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1013985977]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=723790032]
 collision_layer = 0
 collision_mask = 4
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=301237750]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2105113350]
 position = Vector2(22, -18)
 shape = SubResource("RectangleShape2D_f1ej7")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=30601392]
+[node name="Light" type="PointLight2D" parent="." unique_id=1248867026]
 position = Vector2(0, -16)
 color = Color(0.8, 0.84, 1, 1)
 energy = 0.5
 texture = ExtResource("5_y4r1p")
 texture_scale = 1.9
 
-[node name="Camera" type="Camera2D" parent="." unique_id=1644775681]
+[node name="Camera" type="Camera2D" parent="." unique_id=176165997]
 offset = Vector2(0, -28)
 position_smoothing_enabled = true
 position_smoothing_speed = 7.0

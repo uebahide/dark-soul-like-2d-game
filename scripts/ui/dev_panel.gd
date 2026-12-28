@@ -269,6 +269,7 @@ func _build() -> void:
 	_button(right, "全回復", _heal)
 	_button(right, "残り火 ＋1000", _souls)
 	_button(right, "お金と素材 ＋", _rich)
+	_button(right, "サブ武器と魔法 ぜんぶ", _all_tools)
 	_button(right, "能力を最初にもどす", _reset_stats)
 	_button(right, "ボスを全員 復活", _revive_bosses)
 	_button(right, "開発者の部屋へ", _go_room)
@@ -446,6 +447,20 @@ func _rich() -> void:
 	for m in Game.MATERIALS:
 		Game.materials[m] = Game.material_count(m) + 20
 	Game.loot.emit("お金＋3000　素材ぜんぶ＋20")
+
+
+func _all_tools() -> void:
+	for id in Game.SUBWEAPONS:
+		if Game.sub_level(id) <= 0:
+			Game.subs[id] = 1
+	if Game.sub_equipped == "":
+		Game.sub_equipped = "bow"
+	for id in Game.SPELLS:
+		if id != "light_blade" and not Game.spells.has(id):
+			Game.spells.append(id)
+	Game.mp = Game.MAX_MP
+	Game.loot.emit("サブ武器と魔法を ぜんぶ手に入れた")
+	Game.save_game()
 
 
 func _reset_stats() -> void:
