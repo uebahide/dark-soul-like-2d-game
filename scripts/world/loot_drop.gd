@@ -16,6 +16,7 @@ var _t := 0.0
 var _vel := Vector2.ZERO
 var _floor_y := 0.0
 var _landed := false
+var _icon: Sprite2D
 
 
 ## 敵のいた場所から、まっすぐ下の地面に落ちる（横には動かない）。地面が無い場所（穴の上）では false を返す
@@ -46,6 +47,14 @@ static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int) -> bo
 func _ready() -> void:
 	super._ready()
 	add_to_group("loot")
+	# 絵は持ち物メニューと同じアイコン（assets/icons/、24×24 を 16×16 に縮めて出す）
+	_icon = Sprite2D.new()
+	var path := "res://assets/icons/%s.png" % kind
+	_icon.texture = load(path) if ResourceLoader.exists(path) else load("res://assets/icons/gold.png")
+	_icon.scale = Vector2(2.0 / 3.0, 2.0 / 3.0)
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_icon.position.y = _icon_y()
+	add_child(_icon)
 
 
 func label() -> String:
@@ -111,6 +120,7 @@ func _process(delta: float) -> void:
 			# 落ちたとき、もう上に立っているプレイヤーにも気づく
 			for b in get_overlapping_bodies():
 				_on_enter(b)
+	_icon.position.y = _icon_y()
 	queue_redraw()
 
 
@@ -127,14 +137,12 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	# 絵は持ち物メニューと同じアイコン（assets/icons/）
+	# うしろの ぼんやりした光だけをここで描く。絵そのものは _icon（Sprite2D）
 	var c: Color = COLORS.get(kind, Color(0.8, 0.8, 0.9))
+	draw_circle(Vector2(0, _icon_y()), 8.0 + sin(_t * 5.0), Color(c.r, c.g, c.b, 0.16))
+
+
+## 絵の高さ。素材は お金の少し上に浮かべて、重なっても両方見えるようにする
+func _icon_y() -> float:
 	var y := -7.0 + (sin(_t * 4.0) * 1.5 if _landed else 0.0)
-	if kind != "gold":
-		y -= 11.0    # 素材は お金の少し上に浮かべて、重なっても両方見えるようにする
-	draw_circle(Vector2(0, y), 8.0 + sin(_t * 5.0), Color(c.r, c.g, c.b, 0.16))
-	var path := "res://assets/icons/%s.png" % kind
-	if ResourceLoader.exists(path):
-		draw_texture_rect(load(path), Rect2(-8, y - 8, 16, 16), false)
-	else:
-		draw_circle(Vector2(0, y), 3.0, c)
+	return y if kind == "gold" else y - 11.0
