@@ -223,8 +223,9 @@ func _build() -> void:
 		var label := str(e.get("display_name"))
 		if e is Boss:
 			label = "ボス：" + label
+		var icon := _icon_of(e)
 		e.free()
-		_button(left, label, _spawn.bind(scene))
+		_button(left, label, _spawn.bind(scene)).icon = icon
 
 	# 中：技
 	var mid := _column(Vector2(180, 24), Vector2(138, 240), "技とワープ")
@@ -295,6 +296,28 @@ func _build() -> void:
 	_pick_label.add_theme_constant_override("line_spacing", -2)
 	_pick_label.add_theme_font_size_override("font_size", 16)
 	_pick_ui.add_child(_pick_label)
+
+
+## 敵の絵（立ち姿の1コマ目）を、まわりの余白を切って 28×24 の小さなアイコンにする
+func _icon_of(enemy: Node) -> Texture2D:
+	var sprite := enemy.get_node_or_null("Visuals/Sprite") as AnimatedSprite2D
+	if sprite == null or sprite.sprite_frames == null or not sprite.sprite_frames.has_animation("idle"):
+		return null
+	var img := sprite.sprite_frames.get_frame_texture("idle", 0).get_image()
+	if img == null:
+		return null
+	var used := img.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return null
+	img = img.get_region(used)
+	img.convert(Image.FORMAT_RGBA8)
+	var k := minf(28.0 / used.size.x, 24.0 / used.size.y)
+	var w := maxi(1, int(used.size.x * k))
+	var h := maxi(1, int(used.size.y * k))
+	img.resize(w, h, Image.INTERPOLATE_NEAREST if k >= 1.0 else Image.INTERPOLATE_BILINEAR)
+	var canvas := Image.create(28, 24, false, Image.FORMAT_RGBA8)
+	canvas.blit_rect(img, Rect2i(0, 0, w, h), Vector2i((28 - w) / 2, 24 - h))
+	return ImageTexture.create_from_image(canvas)
 
 
 func _column(pos: Vector2, size: Vector2, heading: String) -> VBoxContainer:
