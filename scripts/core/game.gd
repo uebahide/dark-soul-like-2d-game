@@ -101,6 +101,13 @@ var _hitstop_id := 0
 
 
 func _ready() -> void:
+	# 持ち物メニューのキー（I と Tab）
+	if not InputMap.has_action("inventory"):
+		InputMap.add_action("inventory")
+		for code in [KEY_I, KEY_TAB]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = code
+			InputMap.action_add_event("inventory", ev)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 10:
 		var p := AudioStreamPlayer.new()
@@ -169,16 +176,30 @@ func material_count(id: String) -> int:
 	return int(materials.get(id, 0))
 
 
-## 敵を倒したときの ごほうび
-func give_loot(drop: String, count: int, money: int) -> void:
+## 敵を倒したとき：お金と素材を、その場の地面に落とす（拾うのは scripts/world/loot_drop.gd）。
+## 穴の上など 地面が無い場所で倒したときは、そのまま手に入る。
+func drop_loot(pos: Vector2, drop: String, count: int, money: int) -> void:
+	var scene := get_tree().current_scene
+	var direct := {}
+	var direct_money := 0
+	if money > 0 and not LootDrop.spawn(scene, pos, "gold", money, -22.0):
+		direct_money = money
+	if drop != "" and count > 0 and MATERIALS.has(drop) and not LootDrop.spawn(scene, pos, drop, count, 22.0):
+		direct[drop] = count
+	give_loot(direct, direct_money)
+
+
+## お金と素材を手に入れる。mats は {素材の名前: 個数}
+func give_loot(mats: Dictionary, money: int) -> void:
 	var parts := []
 	if money > 0:
 		money = int(round(money * (1.0 + equip("gold_up"))))
 		gold += money
 		parts.append("お金＋%d" % money)
-	if drop != "" and count > 0 and MATERIALS.has(drop):
-		materials[drop] = material_count(drop) + count
-		parts.append("%s＋%d" % [MATERIALS[drop], count])
+	for m in mats:
+		if MATERIALS.has(m) and int(mats[m]) > 0:
+			materials[m] = material_count(m) + int(mats[m])
+			parts.append("%s＋%d" % [MATERIALS[m], mats[m]])
 	if not parts.is_empty():
 		loot.emit("　".join(parts))
 

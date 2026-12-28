@@ -392,7 +392,7 @@ func _finish_death(dir: float) -> void:
 		var count := 0
 		if sure or randf() < drop_chance:
 			count = 3 if self is Boss else (2 if elite else 1)
-		Game.give_loot(drop, count, int(ceil(souls * 0.4)))
+		Game.drop_loot(global_position, drop, count, int(ceil(souls * 0.4)))
 	died.emit(self)
 
 

@@ -3,7 +3,7 @@ extends CanvasLayer
 ## ↑↓：選ぶ　E／Enter／A：錬成する（持っている物は 装備する／はずす）　D／Esc：とじる
 ## 装備の一覧と値段は scripts/core/game.gd の EQUIPMENT にある。
 
-const ROWS := 9
+const ROWS := 9  # 一度に見える行数
 const C_TEXT := Color(0.9, 0.88, 0.8)
 const C_GOLD := Color(0.95, 0.78, 0.4)
 const C_DIM := Color(0.55, 0.53, 0.5)
@@ -49,10 +49,12 @@ func _build() -> void:
 	for i in ROWS:
 		_rows.append(_label(Vector2(8, 26 + i * 22), Vector2(214, 22)))
 	_name = _label(Vector2(230, 26), Vector2(244, 22), C_GOLD)
-	_desc = _label(Vector2(230, 48), Vector2(244, 22))
+	_desc = _label(Vector2(230, 46), Vector2(246, 60))
+	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_desc.add_theme_constant_override("line_spacing", -2)
 	for i in 5:
-		_costs.append(_label(Vector2(230, 76 + i * 20), Vector2(244, 20)))
-	_state = _label(Vector2(230, 180), Vector2(244, 44), C_GOLD)
+		_costs.append(_label(Vector2(230, 108 + i * 19), Vector2(246, 20)))
+	_state = _label(Vector2(230, 204), Vector2(246, 22), C_GOLD)
 	_state.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_bag = _label(Vector2(8, 228), Vector2(464, 42))
 	_bag.add_theme_constant_override("line_spacing", -3)
@@ -72,14 +74,14 @@ func _refresh() -> void:
 			mark = "装"
 		elif Game.owned.has(id):
 			mark = "持"
-		_rows[i].text = "%s%s %s：%s" % ["＞" if k == _index else "　", mark, Game.SLOTS[item["slot"]], item["name"]]
+		_rows[i].text = "%s%s %s" % ["＞" if k == _index else "　", mark, item["name"]]
 		var color := C_TEXT if (Game.owned.has(id) or Game.can_craft(id)) else C_DIM
 		_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else color)
 
 	var sel: String = _ids[_index]
 	var it: Dictionary = Game.EQUIPMENT[sel]
 	_name.text = "%s（%s）" % [it["name"], Game.SLOTS[it["slot"]]]
-	_desc.text = it["desc"]
+	_desc.text = "効果：" + it["desc"]
 	var lines := []
 	lines.append(["お金 %d（今 %d）" % [it.get("gold", 0), Game.gold], Game.gold >= int(it.get("gold", 0))])
 	if int(it.get("souls", 0)) > 0:

@@ -1033,8 +1033,34 @@ func smith() -> void:
 		await wait(0.2)
 		e.take_hit(9999.0, p.global_position.x, 9.0, 0.0)
 		await wait(0.3)
-	print("loot: gold=", Game.gold, " materials=", Game.materials, " souls=", Game.souls)
+	await wait(0.8)
+	print("on ground: ", get_tree().get_nodes_in_group("loot").size(), " gold still=", Game.gold)
 	await shot("s_loot")
+	for k in 8:
+		if get_tree().get_nodes_in_group("loot").is_empty():
+			break
+		var d: Node2D = get_tree().get_nodes_in_group("loot")[0]
+		p.global_position = d.global_position + Vector2(4, 0)
+		await wait(0.4)
+		if k == 0:
+			print("pick prompt: ", p.interact_target.get_prompt() if p.interact_target else "none")
+		await tap("interact")
+		await wait(0.3)
+	print("loot: gold=", Game.gold, " materials=", Game.materials, " left=", get_tree().get_nodes_in_group("loot").size())
+	Game.owned = ["bone_sword", "steel_helm", "ash_cape"]
+	Game.equipped = {"weapon": "bone_sword"}
+	await tap("inventory")
+	await wait(0.3)
+	await tap("ui_down")
+	await tap("interact")
+	await wait(0.2)
+	await shot("s_inv")
+	print("inv open=", get_tree().get_nodes_in_group("inventory_menu").size(), " equipped=", Game.equipped)
+	await tap("inventory")
+	await wait(0.3)
+	print("inv closed=", get_tree().get_nodes_in_group("inventory_menu").size(), " paused=", get_tree().paused)
+	Game.owned = []
+	Game.equipped = {}
 	# かがり火の横の扉
 	var fire: Node2D = null
 	for b in get_tree().get_nodes_in_group("bonfires"):
@@ -1062,6 +1088,13 @@ func smith() -> void:
 		Game.materials[m] = 20
 	var hp0 := Game.max_hp()
 	var dmg0 := Game.damage_mult()
+	for k in 12:
+		await tap("ui_down")
+		await wait(0.05)
+	await shot("s_menu_long")
+	for k in 5:
+		await tap("ui_down")
+		await wait(0.05)
 	await tap("interact")          # 骨の剣を錬成
 	await wait(0.2)
 	for k in 9:

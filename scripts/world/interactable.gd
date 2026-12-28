@@ -45,3 +45,11 @@ func release() -> void:
 	if _player_inside != null and _player_inside.interact_target == self:
 		_player_inside.interact_target = null
 	_player_inside = null
+
+
+## となりの物（落とし物など）が消えて「調べる相手」が空いたら、まだ中にいるプレイヤーの相手になる
+func _physics_process(_delta: float) -> void:
+	if _player_inside == null and monitoring and can_interact():
+		for b in get_overlapping_bodies():
+			if b is Player and b.interact_target == null:
+				_on_enter(b)

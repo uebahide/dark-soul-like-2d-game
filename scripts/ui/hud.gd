@@ -165,7 +165,7 @@ func _build() -> void:
 調べる　　E")
 	help.add_theme_constant_override("line_spacing", -5)
 	_bag_label = _label(_pause, Vector2(16, 170), Vector2(410, 20), "", 16, C_TEXT)
-	_label(_pause, Vector2(0, 190), Vector2(432, 20), "Esc・P：もどる　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_pause, Vector2(0, 190), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# クリア画面
 	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
@@ -233,6 +233,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _menu_open:
 		_menu_input(event)
+		return
+	if event.is_action_pressed("inventory") and not get_tree().paused and player != null and player.state != Player.State.DEAD:
+		var inv := CanvasLayer.new()
+		inv.set_script(load("res://scripts/ui/inventory_menu.gd"))
+		add_child(inv)
 		return
 	if event.is_action_pressed("pause") and player != null and player.state != Player.State.DEAD:
 		_set_paused(not get_tree().paused)
