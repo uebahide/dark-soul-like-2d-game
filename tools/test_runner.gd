@@ -1194,6 +1194,13 @@ func look() -> void:
 	inv.switch_tab(1)
 	await wait(0.1)
 	await shot("look_mats")
+	Game.give_loot({"bone": 3, "spirit": 2, "scale": 1}, 50)
+	inv.switch_tab(1)
+	inv.switch_tab(-1)
+	for k in 3:
+		await tap("ui_right")
+	await wait(0.1)
+	await shot("look_mats2")
 	await tap("inventory")
 	await wait(0.3)
 	Game.equipped = sets[3]

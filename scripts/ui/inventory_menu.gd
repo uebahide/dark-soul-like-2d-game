@@ -250,7 +250,10 @@ func _refresh() -> void:
 		_refresh_status()
 		return
 	if _is_material_tab():
-		_ids = ["gold", "souls"] + Game.MATERIALS.keys()
+		# 手に入れた物だけを出す（まだ持っていない素材は見せない）
+		for id in ["gold", "souls"] + Game.MATERIALS.keys():
+			if _count(id) > 0:
+				_ids.append(id)
 	else:
 		for id in Game.EQUIPMENT:
 			if Game.owned.has(id) and TABS[_tab]["slots"].has(Game.EQUIPMENT[id]["slot"]):
@@ -270,12 +273,12 @@ func _refresh() -> void:
 	_action.text = ""
 	if _ids.is_empty():
 		_name.text = "まだ何も持っていない"
-		_desc.text = "かがり火の横の錬成所で、素材とお金から作れる"
+		_desc.text = "敵を倒すと、お金や素材を落とす" if _is_material_tab() else "かがり火の横の錬成所で、素材とお金から作れる"
 		return
 	var id: String = _ids[_index]
 	if _is_material_tab():
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
-		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "%s。錬成の材料" % MATERIAL_INFO.get(id, ""))
+		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度 %s\n%s" % [Game.rarity_stars(id), MATERIAL_INFO.get(id, "")])
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]
 	var on: bool = Game.equipped.get(item["slot"], "") == id

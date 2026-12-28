@@ -30,6 +30,18 @@ const MATERIALS := {
 	"bone": "骨片", "fang": "獣の牙", "hide": "獣の皮", "silk": "蜘蛛の糸", "iron": "鉄くず",
 	"steel": "鋼の板", "magic": "魔石", "spirit": "霊のしずく", "ember": "火の石", "scale": "竜のうろこ",
 }
+## 素材のレア度（1＝よく手に入る 〜 5＝とてもめずらしい）。持ち物の説明に ★ で出る
+const RARITY := {
+	"bone": 1, "fang": 1, "hide": 2, "silk": 2, "iron": 2,
+	"steel": 3, "magic": 3, "spirit": 4, "ember": 4, "scale": 5,
+}
+
+
+## レア度を「★★★☆☆」の形にする
+func rarity_stars(id: String) -> String:
+	var n: int = RARITY.get(id, 1)
+	return "★".repeat(n) + "☆".repeat(5 - n)
+
 ## 装備の場所（1か所に1つだけ装備できる）
 const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "ヘルメット", "shoes": "シューズ", "accessory": "アクセサリー"}
 ## 錬成できる装備。gold=お金、souls=残り火、mats=素材。
