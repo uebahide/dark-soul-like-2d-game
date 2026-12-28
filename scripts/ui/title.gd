@@ -39,7 +39,7 @@ func _build() -> void:
 	_text(self, 108, SUBTITLE, 16, Color(0.93, 0.76, 0.42))
 	for i in _items.size():
 		_labels.append(_text(self, 150 + i * 22, "", 16, Color.WHITE))
-	_text(self, 244, "W・S／↑↓：えらぶ　　E・スペース：決定", 16, Color(0.6, 0.6, 0.66))
+	_text(self, 244, "↑↓：えらぶ　　E・A：決定", 16, Color(0.6, 0.6, 0.66))
 
 	_help = Panel.new()
 	_help.position = Vector2(100, 40)
@@ -53,7 +53,14 @@ func _build() -> void:
 	add_child(_help)
 	var l := Label.new()
 	l.position = Vector2(16, 10)
-	l.text = "移動　　　A・D／←→\nジャンプ　スペース\n攻撃　　　J（3回まで連続）\n強攻撃　　K\n回避　　　L／シフト\n防御　　　I（押している間）\n回復　　　Q\n調べる　　E\n一時停止　Esc"
+	l.text = "移動　　　←→
+ジャンプ　↑／スペース
+攻撃　　　A（3回まで連続）
+強攻撃　　S
+回避　　　D／シフト
+防御　　　W（押している間）
+回復　　　Q
+調べる　　E\n一時停止　Esc"
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
 

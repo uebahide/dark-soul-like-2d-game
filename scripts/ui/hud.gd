@@ -142,7 +142,14 @@ func _build() -> void:
 	_pause = _panel(root, Vector2(100, 28), Vector2(280, 214))
 	_label(_pause, Vector2(0, 8), Vector2(280, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	var help := _label(_pause, Vector2(16, 28), Vector2(250, 150),
-		"移動　　　A・D／←→\nジャンプ　スペース\n攻撃　　　J（3回まで連続）\n強攻撃　　K\n回避　　　L／シフト\n防御　　　I（押している間）\n回復　　　Q\n調べる　　E")
+		"移動　　　←→
+ジャンプ　↑／スペース
+攻撃　　　A（3回まで連続）
+強攻撃　　S
+回避　　　D／シフト
+防御　　　W（押している間）
+回復　　　Q
+調べる　　E")
 	help.add_theme_constant_override("line_spacing", -5)
 	_label(_pause, Vector2(0, 190), Vector2(280, 20), "Esc・P：もどる　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 

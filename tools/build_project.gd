@@ -3,7 +3,8 @@ extends Node
 ## 画像からアニメーション・タイルセット・各シーン・第1ステージを作る。
 ## もう一度動かすと、エディタで直したシーンが上書きされるので注意。
 ## 使い方：godot --headless --path . res://tools/builder.tscn -- [what]
-##   what = all / assets / scenes / level（省略すると all）
+##   what = all / assets / scenes / level / input（省略すると all）
+##   input だけは安全：キーの割り当て（project.godot）だけを書き直す
 
 const T := 16
 var meta := {}
@@ -13,8 +14,9 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var what: String = args[0] if args.size() > 0 else "all"
 	meta = JSON.parse_string(FileAccess.get_file_as_string("res://tools/sprite_meta.json"))
-	if what in ["all", "assets"]:
+	if what in ["all", "assets", "input"]:
 		build_input()
+	if what in ["all", "assets"]:
 		build_font()
 		for n in meta.keys():
 			build_frames(n)
@@ -115,18 +117,19 @@ func axis(a: JoyAxis, v: float) -> InputEventJoypadMotion:
 
 
 func build_input() -> void:
+	# 右手：矢印キーで移動とジャンプ　左手：A・S・D・W・Q・E で行動
 	var map := {
-		"move_left": [key(KEY_A), key(KEY_LEFT), pad(JOY_BUTTON_DPAD_LEFT), axis(JOY_AXIS_LEFT_X, -1.0)],
-		"move_right": [key(KEY_D), key(KEY_RIGHT), pad(JOY_BUTTON_DPAD_RIGHT), axis(JOY_AXIS_LEFT_X, 1.0)],
-		"menu_up": [key(KEY_W), pad(JOY_BUTTON_DPAD_UP)],
-		"menu_down": [key(KEY_S), pad(JOY_BUTTON_DPAD_DOWN)],
-		"jump": [key(KEY_SPACE), pad(JOY_BUTTON_A)],
-		"attack": [key(KEY_J), pad(JOY_BUTTON_X)],
-		"heavy": [key(KEY_K), pad(JOY_BUTTON_RIGHT_SHOULDER)],
-		"roll": [key(KEY_L), key(KEY_SHIFT), pad(JOY_BUTTON_B)],
-		"guard": [key(KEY_I), pad(JOY_BUTTON_LEFT_SHOULDER)],
+		"move_left": [key(KEY_LEFT), pad(JOY_BUTTON_DPAD_LEFT), axis(JOY_AXIS_LEFT_X, -1.0)],
+		"move_right": [key(KEY_RIGHT), pad(JOY_BUTTON_DPAD_RIGHT), axis(JOY_AXIS_LEFT_X, 1.0)],
+		"menu_up": [pad(JOY_BUTTON_DPAD_UP)],
+		"menu_down": [pad(JOY_BUTTON_DPAD_DOWN)],
+		"jump": [key(KEY_UP), key(KEY_SPACE), pad(JOY_BUTTON_A)],
+		"attack": [key(KEY_A), pad(JOY_BUTTON_X)],
+		"heavy": [key(KEY_S), pad(JOY_BUTTON_RIGHT_SHOULDER)],
+		"roll": [key(KEY_D), key(KEY_SHIFT), pad(JOY_BUTTON_B)],
+		"guard": [key(KEY_W), pad(JOY_BUTTON_LEFT_SHOULDER)],
 		"heal": [key(KEY_Q), pad(JOY_BUTTON_Y)],
-		"interact": [key(KEY_E), key(KEY_UP), pad(JOY_BUTTON_DPAD_UP)],
+		"interact": [key(KEY_E), pad(JOY_BUTTON_DPAD_UP)],
 		"pause": [key(KEY_ESCAPE), key(KEY_P), pad(JOY_BUTTON_START)],
 	}
 	for action in map:
@@ -836,7 +839,7 @@ func build_level() -> void:
 	# ======== 操作の案内 ========
 	var hints := group("Hints")
 	hints.z_index = -6
-	for h in [[6.5, "A・D：移動\nスペース：ジャンプ"], [19.0, "J：攻撃（3回まで連続）\nK：強攻撃"], [35.0, "L：回避　I：防御\nQ：回復"]]:
+	for h in [[6.5, "←→：移動\n↑：ジャンプ"], [19.0, "A：攻撃（3回まで連続）\nS：強攻撃"], [35.0, "D：回避　W：防御\nQ：回復"]]:
 		var l := Label.new()
 		l.name = "Hint"
 		l.text = h[1]

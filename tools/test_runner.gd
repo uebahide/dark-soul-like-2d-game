@@ -283,3 +283,76 @@ func ui() -> void:
 	await shot("64_heavy")
 	Input.action_release("move_right")
 	get_tree().quit()
+
+
+func press(code: Key, hold := 0.1) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await wait(hold)
+	var r := InputEventKey.new()
+	r.physical_keycode = code
+	r.keycode = code
+	r.pressed = false
+	Input.parse_input_event(r)
+
+
+func keys() -> void:
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(0.5)
+	Game.new_game()
+	get_tree().change_scene_to_file(Game.FIRST_LEVEL)
+	await wait(1.0)
+	var p := player()
+	var x0 := p.global_position.x
+	await press(KEY_RIGHT, 0.6)
+	print("moved right ", p.global_position.x - x0 > 20)
+	await press(KEY_UP, 0.1)
+	await wait(0.1)
+	print("jump ", not p.is_on_floor())
+	await wait(0.8)
+	await press(KEY_A)
+	print("attack ", p.state == Player.State.ATTACK)
+	await wait(0.6)
+	await press(KEY_S)
+	print("heavy ", p.state == Player.State.ATTACK and p._attack == "heavy")
+	await wait(0.9)
+	await press(KEY_D)
+	print("roll ", p.state == Player.State.ROLL)
+	await wait(0.7)
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_W
+	e.pressed = true
+	Input.parse_input_event(e)
+	await wait(0.2)
+	print("guard ", p.state == Player.State.GUARD)
+	e = InputEventKey.new()
+	e.physical_keycode = KEY_W
+	e.pressed = false
+	Input.parse_input_event(e)
+	await wait(0.2)
+	p.hp = 20
+	await press(KEY_Q)
+	await wait(1.0)
+	print("heal ", p.hp > 20)
+	for en in get_tree().get_nodes_in_group("enemies"):
+		en.queue_free()
+	await wait(0.8)
+	await tele(11.5, 30)
+	await press(KEY_E)
+	await wait(1.5)
+	p = player()
+	print("rest ", p.state == Player.State.REST)
+	await shot("70_menu")
+	await press(KEY_DOWN)
+	await wait(0.2)
+	await shot("71_menu_down")
+	await press(KEY_D)
+	await wait(0.2)
+	print("menu closed ", p.state == Player.State.FREE)
+	await press(KEY_P)
+	await wait(0.2)
+	await shot("72_pause")
+	get_tree().quit()
