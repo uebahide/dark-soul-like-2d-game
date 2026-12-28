@@ -43,6 +43,7 @@ func _ready() -> void:
 				call("build_level_" + stage)
 		if only == "" or only == "dev":
 			build_level_dev()
+			build_level_smith()
 	print("BUILD OK: ", what)
 	get_tree().quit()
 
@@ -356,6 +357,28 @@ func build_props() -> void:
 	em.color = Color(1.0, 0.7, 0.3)
 	em.emitting = false
 	b.add_child(em)
+	# 錬成所への扉（かがり火の右どなり。火がともると現れる）
+	var smd := Area2D.new()
+	smd.name = "SmithDoor"
+	smd.collision_layer = 0
+	smd.collision_mask = 2
+	smd.position = Vector2(40, 0)
+	smd.z_index = -4
+	smd.set_script(load("res://scripts/world/smith_door.gd"))
+	b.add_child(smd)
+	col(smd, rect_shape(Vector2(20, 40)), Vector2(0, -20))
+	var smd_sprite := Sprite2D.new()
+	smd_sprite.name = "Sprite"
+	smd_sprite.texture = load("res://assets/props/passage.png")
+	smd_sprite.offset = Vector2(0, -25)
+	smd_sprite.self_modulate = Color(1.0, 0.6, 0.25)
+	smd.add_child(smd_sprite)
+	var smd_anvil := Sprite2D.new()
+	smd_anvil.name = "Anvil"
+	smd_anvil.texture = load("res://assets/props/anvil.png")
+	smd_anvil.position = Vector2(0, -52)
+	smd_anvil.scale = Vector2(0.6, 0.6)
+	smd.add_child(smd_anvil)
 	save_scene(b, "res://scenes/props/bonfire.tscn")
 
 	# 霧の門
@@ -503,6 +526,15 @@ func attack(d: Dictionary) -> AttackData:
 	return a
 
 
+## どの敵が、どの素材を落とすか（ここに無い敵は骨片、ボスは竜のうろこ）
+const DROPS := {
+	"wolf": "fang", "spider": "fang", "crawler": "fang", "crow": "fang", "bat": "fang", "ember_bat": "fang", "fishman": "fang", "hand": "fang", "bloated": "fang", "orc": "fang",
+	"soldier": "iron", "archer": "iron", "heavy_knight": "iron", "jailer": "iron", "paladin": "iron", "smith": "iron", "forge_guard": "iron", "spearman": "iron", "ice_knight": "iron", "headless": "iron",
+	"priest": "magic", "ghost": "magic", "gazer": "magic", "reaper": "magic", "ooze": "magic",
+	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
+}
+
+
 func make_enemy(file: String, frames: String, script: String, sprite_offset: Vector2, body: Vector2, props: Dictionary, attacks: Array) -> void:
 	var e := CharacterBody2D.new()
 	e.name = file.capitalize().replace(" ", "")
@@ -539,6 +571,7 @@ func make_enemy(file: String, frames: String, script: String, sprite_offset: Vec
 	v.add_child(wc)
 	for k in props:
 		e.set(k, props[k])
+	e.set("drop", DROPS.get(file, "scale" if script.ends_with("boss.gd") else "bone"))
 	# ふつうの敵は、全体に少し強くしてある（倍率はここで変えられる）
 	var strong := not script.ends_with("boss.gd")
 	if strong:
@@ -1865,7 +1898,7 @@ func build_level_dungeon() -> void:
 	treasure("souls", 33, 8, 300)
 	treasure("souls", 108, 99, 600)
 	passage(3, 12, "back", "castle", "boss_exit", "お城へ戻る", Color(0.6, 1.0, 0.6))
-	passage(12, 12, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
+	passage(15, 12, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
 	passage(15, 64, "dungeon_from_castle", "castle", "castle_under", "お城の酒蔵へ戻る", Color(0.6, 1.0, 0.6))
 	passage(100, 99, "dungeon_under", "forge", "forge_from_dungeon", "鍛冶場の底へ降りる（とても難しい道）", Color(1.0, 0.55, 0.3))
 
@@ -2295,3 +2328,54 @@ func build_level_dev() -> void:
 	hint(101.5, 22, "幅8")
 	hint(116.5, 22, "幅12")
 	end_level("dev_room", 42, 26)
+
+
+# ================================================================ 錬成所（かがり火の横の扉から入る）
+func build_level_smith() -> void:
+	begin_level("SmithRoom", "smith", "forge", "錬成所", "素材とお金で 装備を作る", "music_forge", Color(0.95, 0.85, 0.8))
+	level_bottom = 30
+	fill(0, 0, 39, level_bottom)
+	room(4, 12, 35, 21)
+	finish_terrain()
+	for x in [8, 16, 24, 32]:
+		torches([[x, 18]])
+	pillar(12, 12, 21)
+	pillar(28, 12, 21)
+	deco_at("anvil", [[20, 20], [26, 20]])
+	for x in [14, 30]:
+		put(props_group, "props/chain", x, 12)
+	# 出口
+	var ex := Area2D.new()
+	ex.name = "SmithExit"
+	ex.collision_layer = 0
+	ex.collision_mask = 2
+	ex.z_index = -4
+	ex.position = Vector2(7 * T + 8, 22 * T)
+	ex.set_script(load("res://scripts/world/smith_exit.gd"))
+	col(ex, rect_shape(Vector2(28, 44)), Vector2(0, -22))
+	var exs := Sprite2D.new()
+	exs.name = "Sprite"
+	exs.texture = load("res://assets/props/passage.png")
+	exs.offset = Vector2(0, -25)
+	exs.self_modulate = Color(0.6, 1.0, 0.6)
+	ex.add_child(exs)
+	points_group.add_child(ex)
+	# 鍛冶屋
+	var sm := Area2D.new()
+	sm.name = "Blacksmith"
+	sm.collision_layer = 0
+	sm.collision_mask = 2
+	sm.position = Vector2(23 * T + 8, 22 * T)
+	sm.set_script(load("res://scripts/world/blacksmith.gd"))
+	col(sm, rect_shape(Vector2(40, 40)), Vector2(0, -20))
+	var sms := anim_sprite("smith", "idle")
+	sms.offset = Vector2(0, -30)
+	sms.flip_h = true
+	sms.scale = Vector2(1.25, 1.25)
+	sms.modulate = Color(1.3, 1.2, 1.1)
+	sm.add_child(sms)
+	light(sm, Vector2(0, -20), Color(1.0, 0.7, 0.4), 0.9, 1.0)
+	points_group.add_child(sm)
+	hint(23.5, 14, "鍛冶屋")
+	hint(13.0, 14, "敵を倒して 素材とお金を集めよう")
+	end_level("smith_room", 10, 20)

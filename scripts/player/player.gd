@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 	# スタミナの自然回復（防御中は遅い）
 	_regen_wait = maxf(0.0, _regen_wait - delta)
 	if _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK:
-		var rate := stamina_regen * (0.35 if state == State.GUARD else 1.0)
+		var rate := stamina_regen * (0.35 if state == State.GUARD else 1.0) * (1.0 + Game.equip("regen"))
 		stamina = minf(Game.max_stamina(), stamina + rate * delta)
 		stamina_changed.emit()
 
@@ -183,7 +183,7 @@ func _state_free(delta: float) -> void:
 		if _dash_t <= 0.0:
 			velocity.x = facing * run_speed
 		return
-	velocity.x = move_toward(velocity.x, dir * run_speed * speed_mult, accel * delta)
+	velocity.x = move_toward(velocity.x, dir * run_speed * speed_mult * (1.0 + Game.equip("speed")), accel * delta)
 
 	if is_on_floor():
 		if absf(velocity.x) > 12.0:
@@ -425,7 +425,7 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 
 	# 盾で受ける：正面からの攻撃だけ防げる。スタミナが足りないと崩される
 	if state == State.GUARD and not unblockable and push_dir != float(facing):
-		var cost := damage * 1.1
+		var cost := damage * 1.1 * (1.0 - Game.equip("guard"))
 		if stamina >= cost:
 			_use_stamina(cost)
 			velocity.x = push_dir * knockback * 0.5
@@ -436,6 +436,7 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 		damage *= 0.5
 		Game.sfx("clang", -3.0)
 
+	damage *= 1.0 - minf(Game.equip("def"), 0.8)   # 防具
 	hp = maxf(0.0, hp - damage)
 	hp_changed.emit()
 	Game.sfx("hurt", -2.0)

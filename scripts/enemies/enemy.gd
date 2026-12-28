@@ -40,6 +40,8 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var tint := Color.WHITE         ## 体の色あい
 @export var combo_chance := 0.0         ## 攻撃のあと、休まずにもう一撃くり出す確率（0〜1）
 @export var bar_height := 0.0           ## HPバーを出す高さ（0なら体の大きさから自動）。体より絵が大きい敵（竜など）で使う
+@export var drop := ""                  ## 倒すと落とす素材（Game.MATERIALS のキー。空なら落とさない）
+@export var drop_chance := 0.6          ## 素材を落とす確率（強敵とボスは必ず落とす）
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
 var hp := 0.0
@@ -383,7 +385,14 @@ func _finish_death(dir: float) -> void:
 	sprite.play("death")
 	set_deferred("collision_layer", 0)
 	Game.sfx("enemy_death", -4.0)
-	Game.add_souls(souls)
+	Game.add_souls(int(round(souls * (1.0 + Game.equip("souls_up")))))
+	if souls > 0:
+		# 素材とお金。強敵は2つ、ボスは3つ、必ず落とす
+		var sure: bool = elite or self is Boss
+		var count := 0
+		if sure or randf() < drop_chance:
+			count = 3 if self is Boss else (2 if elite else 1)
+		Game.give_loot(drop, count, int(ceil(souls * 0.4)))
 	died.emit(self)
 
 

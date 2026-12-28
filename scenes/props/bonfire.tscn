@@ -1,36 +1,42 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/bonfire.gd" id="1_5kr3f"]
-[ext_resource type="SpriteFrames" path="res://resources/bonfire_frames.tres" id="2_n1s2i"]
-[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_2aufq"]
+[ext_resource type="Script" path="res://scripts/world/bonfire.gd" id="1_vysxm"]
+[ext_resource type="SpriteFrames" path="res://resources/bonfire_frames.tres" id="2_6u8k6"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_cp8i5"]
+[ext_resource type="Script" path="res://scripts/world/smith_door.gd" id="4_07tkp"]
+[ext_resource type="Texture2D" path="res://assets/props/passage.png" id="5_3lun7"]
+[ext_resource type="Texture2D" path="res://assets/props/anvil.png" id="6_85pak"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_vysxm"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_im464"]
 size = Vector2(44, 40)
 
-[node name="Bonfire" type="Area2D" unique_id=1334915935]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_d3o0y"]
+size = Vector2(20, 40)
+
+[node name="Bonfire" type="Area2D" unique_id=1399124639]
 z_index = -2
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("1_5kr3f")
+script = ExtResource("1_vysxm")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1555240499]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1989695783]
 position = Vector2(0, -20)
-shape = SubResource("RectangleShape2D_vysxm")
+shape = SubResource("RectangleShape2D_im464")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=540113513]
-sprite_frames = ExtResource("2_n1s2i")
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1812810392]
+sprite_frames = ExtResource("2_6u8k6")
 animation = &"unlit"
 autoplay = "unlit"
 offset = Vector2(0, -24)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1085191617]
+[node name="Light" type="PointLight2D" parent="." unique_id=420282635]
 visible = false
 position = Vector2(0, -16)
 color = Color(1, 0.6, 0.28, 1)
-texture = ExtResource("3_2aufq")
+texture = ExtResource("3_cp8i5")
 texture_scale = 1.7
 
-[node name="Embers" type="CPUParticles2D" parent="." unique_id=1770870654]
+[node name="Embers" type="CPUParticles2D" parent="." unique_id=1138199711]
 position = Vector2(0, -12)
 emitting = false
 amount = 10
@@ -43,3 +49,24 @@ gravity = Vector2(0, -30)
 initial_velocity_min = 8.0
 initial_velocity_max = 24.0
 color = Color(1, 0.7, 0.3, 1)
+
+[node name="SmithDoor" type="Area2D" parent="." unique_id=403420245]
+z_index = -4
+position = Vector2(40, 0)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("4_07tkp")
+
+[node name="Shape" type="CollisionShape2D" parent="SmithDoor" unique_id=172022923]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_d3o0y")
+
+[node name="Sprite" type="Sprite2D" parent="SmithDoor" unique_id=480280650]
+self_modulate = Color(1, 0.6, 0.25, 1)
+texture = ExtResource("5_3lun7")
+offset = Vector2(0, -25)
+
+[node name="Anvil" type="Sprite2D" parent="SmithDoor" unique_id=375316847]
+position = Vector2(0, -52)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("6_85pak")

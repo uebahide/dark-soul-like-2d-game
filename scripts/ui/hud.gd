@@ -26,6 +26,10 @@ var _st_bar: ColorRect
 var _st_back: ColorRect
 var _flask_label: Label
 var _souls_label: Label
+var _gold_label: Label
+var _toast: Label
+var _toast_time := 0.0
+var _bag_label: Label
 var _prompt: Label
 var _banner: Label
 var _banner_sub: Label
@@ -55,6 +59,7 @@ func _ready() -> void:
 	layer = 10
 	_build()
 	Game.banner.connect(show_banner)
+	Game.loot.connect(_show_loot)
 	Game.souls_changed.connect(func(): pass)
 	_souls_shown = Game.souls
 
@@ -110,6 +115,10 @@ func _build() -> void:
 	# 残り火（右下）
 	_souls_label = _label(root, Vector2(330, 244), Vector2(140, 20), "0", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 
+	# お金（残り火の上）と、手に入れた物の知らせ（左下）
+	_gold_label = _label(root, Vector2(330, 228), Vector2(140, 20), "0", 16, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_toast = _label(root, Vector2(10, 244), Vector2(300, 20), "", 16, C_GOLD)
+
 	# 「E：休む」などの案内（下の中央）
 	_prompt = _label(root, Vector2(90, 196), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -155,6 +164,7 @@ func _build() -> void:
 回復　　　Q
 調べる　　E")
 	help.add_theme_constant_override("line_spacing", -5)
+	_bag_label = _label(_pause, Vector2(16, 170), Vector2(410, 20), "", 16, C_TEXT)
 	_label(_pause, Vector2(0, 190), Vector2(432, 20), "Esc・P：もどる　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# クリア画面
@@ -198,6 +208,9 @@ func _process(delta: float) -> void:
 	# 残り火は、数字がするすると増える
 	_souls_shown = move_toward(_souls_shown, float(Game.souls), maxf(60.0, absf(Game.souls - _souls_shown) * 4.0) * real)
 	_souls_label.text = "残り火 %d" % int(round(_souls_shown))
+	_gold_label.text = "お金 %d" % Game.gold
+	_toast_time = maxf(0.0, _toast_time - real)
+	_toast.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
 
 	# 調べる案内
 	var target := player.interact_target
@@ -228,10 +241,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.go_to_title()
 
 
+func _show_loot(text: String) -> void:
+	_toast.text = text
+	_toast_time = 2.2
+
+
 func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	_pause.visible = value
 	if value:
+		var bag := ""
+		for m in Game.MATERIALS:
+			bag += "%s %d　" % [Game.MATERIALS[m], Game.material_count(m)]
+		_bag_label.text = bag
 		var lines := ""
 		for id in Game.skills:
 			if Game.SKILLS.has(id):

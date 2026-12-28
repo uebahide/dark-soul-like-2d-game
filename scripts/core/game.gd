@@ -6,6 +6,7 @@ signal souls_changed
 signal stats_changed
 signal banner(text: String, sub: String, color: Color)
 signal skill_learned(id: String)
+signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
 
 const SAVE_PATH := "user://save.json"
 const FIRST_LEVEL := "res://scenes/levels/stage1_forest.tscn"
@@ -23,6 +24,33 @@ const SKILLS := {
 ## 開発者用の機能（F1＝開発者の部屋へ、F2＝開発パネル）。人に配るときは false にする
 const DEV_MODE := true
 const DEV_ROOM := "res://scenes/levels/dev_room.tscn"
+## 素材。敵を倒すと手に入る（どの敵が何を落とすかは、敵の「Drop」）
+const MATERIALS := {"bone": "骨片", "fang": "獣の牙", "iron": "鉄くず", "magic": "魔石", "scale": "竜のうろこ"}
+## 装備の場所（1か所に1つだけ装備できる）
+const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "ヘルメット", "shoes": "シューズ", "accessory": "アクセサリー"}
+## 錬成できる装備。gold=お金、souls=残り火、mats=素材。
+## 効果：atk=攻撃力＋割合、def=受けるダメージ−割合、hp=最大HP＋、stamina=最大スタミナ＋、
+## guard=防御のスタミナ消費−割合、speed=足の速さ＋割合、regen=スタミナ回復＋割合、souls=もらえる残り火＋割合、gold=もらえるお金＋割合
+const EQUIPMENT := {
+	"bone_sword": {"slot": "weapon", "name": "骨の剣", "desc": "攻撃力＋15％", "atk": 0.15, "gold": 100, "mats": {"bone": 5}},
+	"steel_sword": {"slot": "weapon", "name": "鋼の剣", "desc": "攻撃力＋35％", "atk": 0.35, "gold": 400, "mats": {"iron": 8, "fang": 4}},
+	"dragon_sword": {"slot": "weapon", "name": "竜牙の剣", "desc": "攻撃力＋70％", "atk": 0.7, "gold": 1200, "souls": 1500, "mats": {"scale": 3, "iron": 10}},
+	"leather_armor": {"slot": "armor", "name": "革のよろい", "desc": "受けるダメージ−10％", "def": 0.1, "gold": 120, "mats": {"fang": 5}},
+	"steel_armor": {"slot": "armor", "name": "鋼のよろい", "desc": "受けるダメージ−22％", "def": 0.22, "gold": 500, "mats": {"iron": 10}},
+	"dragon_armor": {"slot": "armor", "name": "竜鱗のよろい", "desc": "受けるダメージ−38％", "def": 0.38, "gold": 1400, "souls": 1500, "mats": {"scale": 4, "iron": 8}},
+	"bone_shield": {"slot": "shield", "name": "骨の盾", "desc": "防御のスタミナ消費−25％", "guard": 0.25, "gold": 100, "mats": {"bone": 6}},
+	"steel_shield": {"slot": "shield", "name": "鋼の大盾", "desc": "防御のスタミナ消費−50％", "guard": 0.5, "gold": 450, "mats": {"iron": 10}},
+	"bone_helm": {"slot": "helmet", "name": "骨のかぶと", "desc": "最大HP＋20", "hp": 20.0, "gold": 100, "mats": {"bone": 5}},
+	"steel_helm": {"slot": "helmet", "name": "鋼のかぶと", "desc": "最大HP＋50", "hp": 50.0, "gold": 400, "mats": {"iron": 8}},
+	"magic_crown": {"slot": "helmet", "name": "魔石のかんむり", "desc": "最大HP＋40、スタミナ＋30", "hp": 40.0, "stamina": 30.0, "gold": 700, "souls": 800, "mats": {"magic": 6}},
+	"wolf_shoes": {"slot": "shoes", "name": "狼皮のくつ", "desc": "足の速さ＋10％", "speed": 0.1, "gold": 150, "mats": {"fang": 6}},
+	"wind_shoes": {"slot": "shoes", "name": "疾風のくつ", "desc": "足の速さ＋20％、スタミナ回復＋20％", "speed": 0.2, "regen": 0.2, "gold": 600, "souls": 600, "mats": {"fang": 8, "magic": 4}},
+	"ash_cape": {"slot": "accessory", "name": "灰のマント", "desc": "スタミナ回復＋35％", "regen": 0.35, "gold": 300, "mats": {"fang": 4, "magic": 3}},
+	"ember_ring": {"slot": "accessory", "name": "残り火の指輪", "desc": "もらえる残り火＋25％", "souls_up": 0.25, "gold": 400, "souls": 500, "mats": {"magic": 5}},
+	"gold_ring": {"slot": "accessory", "name": "金運の指輪", "desc": "もらえるお金＋50％", "gold_up": 0.5, "gold": 300, "mats": {"bone": 8, "iron": 4}},
+	"dragon_charm": {"slot": "accessory", "name": "竜の護符", "desc": "攻撃力＋15％、受けるダメージ−10％", "atk": 0.15, "def": 0.1, "gold": 1000, "souls": 1200, "mats": {"scale": 2, "magic": 6}},
+}
+const SMITH_ROOM := "res://scenes/levels/smith_room.tscn"
 const TITLE_SCENE := "res://scenes/main.tscn"
 
 # ---- 成長（かがり火で上げる） ----
@@ -34,6 +62,12 @@ var strength := 0   # 筋力：攻撃力が増える
 var souls := 0          # 敵を倒すと手に入る「残り火」
 var flasks_max := 3     # 回復びんの最大数
 var flasks := 3
+var gold := 0           # お金。敵を倒すと手に入る。錬成に使う
+var materials := {}     # 素材の数 {"bone": 3, …}
+var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
+var equipped := {}      # 装備中 {"weapon": "bone_sword", …}
+var smith_return_level := ""    # 錬成所から もどる先
+var smith_return_bonfire := ""
 
 # ---- 進み具合 ----
 var level_path := FIRST_LEVEL
@@ -105,13 +139,13 @@ func _process(delta: float) -> void:
 
 # ---------- 能力の計算 ----------
 func max_hp() -> float:
-	return 100.0 + vitality * 15.0
+	return 100.0 + vitality * 15.0 + equip("hp")
 
 func max_stamina() -> float:
-	return 100.0 + endurance * 10.0
+	return 100.0 + endurance * 10.0 + equip("stamina")
 
 func damage_mult() -> float:
-	return 1.0 + strength * 0.08
+	return (1.0 + strength * 0.08) * (1.0 + equip("atk"))
 
 func player_level() -> int:
 	return 1 + vitality + endurance + strength
@@ -119,6 +153,74 @@ func player_level() -> int:
 ## 次のレベルアップに必要な残り火
 func level_cost() -> int:
 	return 80 + (vitality + endurance + strength) * 45
+
+
+# ---------- 素材・お金・装備 ----------
+## 装備している物の効果を合計する（例：equip("atk")）
+func equip(key: String) -> float:
+	var total := 0.0
+	for slot in equipped:
+		var item: Dictionary = EQUIPMENT.get(equipped[slot], {})
+		total += float(item.get(key, 0.0))
+	return total
+
+
+func material_count(id: String) -> int:
+	return int(materials.get(id, 0))
+
+
+## 敵を倒したときの ごほうび
+func give_loot(drop: String, count: int, money: int) -> void:
+	var parts := []
+	if money > 0:
+		money = int(round(money * (1.0 + equip("gold_up"))))
+		gold += money
+		parts.append("お金＋%d" % money)
+	if drop != "" and count > 0 and MATERIALS.has(drop):
+		materials[drop] = material_count(drop) + count
+		parts.append("%s＋%d" % [MATERIALS[drop], count])
+	if not parts.is_empty():
+		loot.emit("　".join(parts))
+
+
+func can_craft(id: String) -> bool:
+	var item: Dictionary = EQUIPMENT[id]
+	if owned.has(id) or gold < int(item.get("gold", 0)) or souls < int(item.get("souls", 0)):
+		return false
+	for m in item.get("mats", {}):
+		if material_count(m) < int(item["mats"][m]):
+			return false
+	return true
+
+
+## 錬成する：お金・残り火・素材をはらって手に入れ、そのまま装備する
+func craft(id: String) -> bool:
+	if not can_craft(id):
+		return false
+	var item: Dictionary = EQUIPMENT[id]
+	gold -= int(item.get("gold", 0))
+	souls -= int(item.get("souls", 0))
+	for m in item.get("mats", {}):
+		materials[m] = material_count(m) - int(item["mats"][m])
+	owned.append(id)
+	equipped[item["slot"]] = id
+	souls_changed.emit()
+	stats_changed.emit()
+	save_game()
+	return true
+
+
+## 装備する／はずす（持っている物だけ）
+func toggle_equip(id: String) -> void:
+	if not owned.has(id):
+		return
+	var slot: String = EQUIPMENT[id]["slot"]
+	if equipped.get(slot, "") == id:
+		equipped.erase(slot)
+	else:
+		equipped[slot] = id
+	stats_changed.emit()
+	save_game()
 
 
 func has_skill(id: String) -> bool:
@@ -166,6 +268,7 @@ func new_game() -> void:
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
 	arrive_door = ""
+	gold = 0; materials = {}; owned = []; equipped = {}
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -264,7 +367,8 @@ func hitstop(seconds := 0.06) -> void:
 func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
-		"souls": souls, "flasks_max": flasks_max,
+		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped,
+		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
 		"seen_intro": seen_intro, "skills": skills, "collected": collected, "deaths": deaths, "play_time": play_time,
@@ -294,6 +398,12 @@ func load_game() -> bool:
 	strength = int(data.get("strength", 0))
 	souls = int(data.get("souls", 0))
 	flasks_max = int(data.get("flasks_max", 3))
+	gold = int(data.get("gold", 0))
+	materials = data.get("materials", {})
+	owned = data.get("owned", [])
+	equipped = data.get("equipped", {})
+	smith_return_level = str(data.get("smith_return_level", ""))
+	smith_return_bonfire = str(data.get("smith_return_bonfire", ""))
 	flasks = flasks_max
 	level_path = str(data.get("level_path", FIRST_LEVEL))
 	if not ResourceLoader.exists(level_path):

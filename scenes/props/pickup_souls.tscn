@@ -7,22 +7,22 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_yyuj6"]
 size = Vector2(18, 26)
 
-[node name="Pickup" type="Area2D" unique_id=1200693346]
+[node name="Pickup" type="Area2D" unique_id=868996603]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_7dyfd")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=324600154]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=364495048]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_yyuj6")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=147694593]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=158741463]
 modulate = Color(1, 0.9, 0.5, 1)
 position = Vector2(0, -10)
 sprite_frames = ExtResource("2_7xs45")
 autoplay = "default"
 
-[node name="Light" type="PointLight2D" parent="." unique_id=165588850]
+[node name="Light" type="PointLight2D" parent="." unique_id=261659740]
 position = Vector2(0, -10)
 color = Color(1, 0.8, 0.4, 1)
 energy = 0.9

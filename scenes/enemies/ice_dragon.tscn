@@ -43,7 +43,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="IceDragon" type="CharacterBody2D" unique_id=181707923]
+[node name="IceDragon" type="CharacterBody2D" unique_id=2089858422]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -61,33 +61,34 @@ projectile = ExtResource("3_r7nnv")
 shot_offset = Vector2(64, -44)
 combo_chance = 0.3
 bar_height = 104.0
+drop = "scale"
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=674600842]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=142105483]
 position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_met0v")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1291210592]
+[node name="Visuals" type="Node2D" parent="." unique_id=896501790]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=329499763]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1878639035]
 material = SubResource("ShaderMaterial_wojpx")
 sprite_frames = ExtResource("5_8iiwx")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(12, -52)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=616593821]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1581571940]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=482120841]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1628350389]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_321qx")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=995309830]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1725912207]
 position = Vector2(36, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=968658378]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=102249689]
 position = Vector2(0, -10)
 target_position = Vector2(36, 0)

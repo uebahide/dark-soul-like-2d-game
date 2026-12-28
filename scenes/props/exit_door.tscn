@@ -5,11 +5,11 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_kdfwc"]
 size = Vector2(32, 48)
 
-[node name="ExitDoor" type="Area2D" unique_id=1039576209]
+[node name="ExitDoor" type="Area2D" unique_id=1019507314]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_rhlfs")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1377554434]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=455301673]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_kdfwc")

@@ -268,6 +268,7 @@ func _build() -> void:
 	_button(right, "無敵 切りかえ", _toggle_invincible)
 	_button(right, "全回復", _heal)
 	_button(right, "残り火 ＋1000", _souls)
+	_button(right, "お金と素材 ＋", _rich)
 	_button(right, "能力を最初にもどす", _reset_stats)
 	_button(right, "ボスを全員 復活", _revive_bosses)
 	_button(right, "開発者の部屋へ", _go_room)
@@ -438,6 +439,13 @@ func _heal() -> void:
 
 func _souls() -> void:
 	Game.add_souls(1000)
+
+
+func _rich() -> void:
+	Game.gold += 3000
+	for m in Game.MATERIALS:
+		Game.materials[m] = Game.material_count(m) + 20
+	Game.loot.emit("お金＋3000　素材ぜんぶ＋20")
 
 
 func _reset_stats() -> void:

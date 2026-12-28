@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/dead_tree.png" id="1_8kd72"]
 
-[node name="DeadTree" type="Sprite2D" unique_id=1808935139]
+[node name="DeadTree" type="Sprite2D" unique_id=1857937500]
 z_index = -6
 texture = ExtResource("1_8kd72")
 offset = Vector2(0, -32)

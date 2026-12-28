@@ -6,15 +6,15 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ggiot"]
 size = Vector2(48, 8)
 
-[node name="MovingPlatform" type="AnimatableBody2D" unique_id=1025375925]
+[node name="MovingPlatform" type="AnimatableBody2D" unique_id=168181668]
 collision_mask = 0
 script = ExtResource("1_wjq2s")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=998758983]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1232701022]
 position = Vector2(0, 4)
 shape = SubResource("RectangleShape2D_ggiot")
 one_way_collision = true
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=944977403]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1717375635]
 texture = ExtResource("2_3m5r2")
 offset = Vector2(0, 6)

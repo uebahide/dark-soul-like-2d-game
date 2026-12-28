@@ -1006,3 +1006,71 @@ func bars() -> void:
 	await wait(0.3)
 	await shot("bars")
 	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 素材・錬成所・装備
+func smith() -> void:
+	await load_stage(0, 0)
+	var p := player()
+	p._invincible = 9999.0
+	# 敵を倒して素材とお金
+	for n in ["skeleton", "wolf", "soldier", "priest", "troll"]:
+		var e: Node2D = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+		get_tree().current_scene.get_node("Enemies").add_child(e)
+		e.global_position = p.global_position + Vector2(60, -4)
+		e.set("drop_chance", 1.0)
+		e.set("revives", 0)
+		await wait(0.2)
+		e.take_hit(9999.0, p.global_position.x, 9.0, 0.0)
+		await wait(0.3)
+	print("loot: gold=", Game.gold, " materials=", Game.materials, " souls=", Game.souls)
+	await shot("s_loot")
+	# かがり火の横の扉
+	var fire: Node2D = null
+	for b in get_tree().get_nodes_in_group("bonfires"):
+		if b.bonfire_id == "forest_1":
+			fire = b
+	p.global_position = fire.global_position + Vector2(40, 0)
+	await wait(0.6)
+	await shot("s_door")
+	print("door prompt: ", p.interact_target.get_prompt() if p.interact_target else "none")
+	await tap("interact")
+	await wait(1.3)
+	p = player()
+	print("in: ", Game.level_path.get_file(), " return=", Game.smith_return_level.get_file(), "/", Game.smith_return_bonfire)
+	var smith := get_tree().current_scene.find_child("Blacksmith", true, false) as Node2D
+	p.global_position = smith.global_position + Vector2(-24, 0)
+	await wait(0.6)
+	await shot("s_room")
+	print("smith prompt: ", p.interact_target.get_prompt() if p.interact_target else "none")
+	await tap("interact")
+	await wait(0.4)
+	await shot("s_menu1")
+	Game.gold += 3000
+	Game.souls += 5000
+	for m in Game.MATERIALS:
+		Game.materials[m] = 20
+	var hp0 := Game.max_hp()
+	var dmg0 := Game.damage_mult()
+	await tap("interact")          # 骨の剣を錬成
+	await wait(0.2)
+	for k in 9:
+		await tap("ui_down")
+		await wait(0.05)
+	await tap("interact")          # 鋼のかぶと
+	await wait(0.3)
+	await shot("s_menu2")
+	print("owned=", Game.owned, " equipped=", Game.equipped)
+	print("dmg %.2f -> %.2f, hp %d -> %d, gold=%d" % [dmg0, Game.damage_mult(), hp0, Game.max_hp(), Game.gold])
+	await tap("roll")
+	await wait(0.4)
+	print("menu closed paused=", get_tree().paused)
+	var ex := get_tree().current_scene.find_child("SmithExit", true, false) as Node2D
+	p.global_position = ex.global_position
+	await wait(0.6)
+	await tap("interact")
+	await wait(1.3)
+	p = player()
+	print("back: ", Game.level_path.get_file(), " cell=", (p.global_position / 16.0).round())
+	print("SMITH DONE")
+	get_tree().quit()
