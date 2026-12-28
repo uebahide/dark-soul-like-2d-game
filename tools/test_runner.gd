@@ -958,3 +958,32 @@ func dev() -> void:
 	print("door leads to: ", Game.level_path)
 	print("DEV DONE")
 	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 戻る門と、カメラの下の余白
+func back() -> void:
+	for n in range(1, 6):
+		await load_stage(n, n)
+		Game.defeated_bosses = ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant"]
+		var p := player()
+		var door: Node = null
+		for d in get_tree().get_nodes_in_group("passages"):
+			if d.get("door_id") == "back":
+				door = d
+		p.global_position = door.global_position
+		await wait(0.5)
+		var prompt: String = p.interact_target.get_prompt() if p.interact_target else "none"
+		await tap("interact")
+		await wait(1.3)
+		p = player()
+		var near := ""
+		for d in get_tree().get_nodes_in_group("passages"):
+			if d.get("door_id") == "boss_exit":
+				near = "exit door dist=%.0f" % p.global_position.distance_to(d.global_position)
+		print("stage %d back: [%s] -> %s %s boss_alive=%s" % [n + 1, prompt, Game.level_path.get_file(), near, get_tree().get_first_node_in_group("boss") != null])
+	await load_stage(1, 2)
+	await tele(46, 127.9)
+	await wait(0.8)
+	await shot("back_cellar")
+	print("BACK DONE")
+	get_tree().quit()

@@ -1662,7 +1662,7 @@ func build_level_forest() -> void:
 # ================================================================ 第2ステージ：暗いお城
 func build_level_castle() -> void:
 	begin_level("Stage2Castle", "castle", "castle", stage_title("castle"), "暗いお城", "music_castle", Color(0.7, 0.7, 0.86))
-	level_bottom = 128
+	level_bottom = 134   # いちばん下の部屋より6マス深く（カメラが床まで映るように）
 	fill(0, 0, 125, level_bottom)
 	# 1階：大広間（左 → 右）
 	room(2, 112, 100, 120)
@@ -1756,6 +1756,7 @@ func build_level_castle() -> void:
 	check_route(Vector2i(5, 120), {"bonfire2": Vector2i(88, 92), "flask": Vector2i(66, 114), "bonfire3": Vector2i(62, 64), "gate": Vector2i(70, 64),
 		"sky door": Vector2i(18, 32), "cellar door": Vector2i(42, 127), "back up from cellar": Vector2i(48, 120)}, 6, 7)
 	check_route(Vector2i(5, 120), {"!bonfire2": Vector2i(88, 92)})
+	passage(3, 118, "back", "forest", "boss_exit", "枯れ森へ戻る", Color(0.6, 1.0, 0.6))
 	end_level("stage2_castle", 5, 118)
 
 
@@ -1863,7 +1864,8 @@ func build_level_dungeon() -> void:
 	treasure("souls", 77, 87, 400)
 	treasure("souls", 33, 8, 300)
 	treasure("souls", 108, 99, 600)
-	passage(3, 12, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
+	passage(3, 12, "back", "castle", "boss_exit", "お城へ戻る", Color(0.6, 1.0, 0.6))
+	passage(12, 12, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
 	passage(15, 64, "dungeon_from_castle", "castle", "castle_under", "お城の酒蔵へ戻る", Color(0.6, 1.0, 0.6))
 	passage(100, 99, "dungeon_under", "forge", "forge_from_dungeon", "鍛冶場の底へ降りる（とても難しい道）", Color(1.0, 0.55, 0.3))
 
@@ -1915,11 +1917,11 @@ func build_level_dungeon() -> void:
 # ================================================================ 第4ステージ：灰の大聖堂
 func build_level_cathedral() -> void:
 	begin_level("Stage4Cathedral", "cathedral", "cathedral", stage_title("cathedral"), "灰の大聖堂", "music_cathedral", Color(0.74, 0.7, 0.84))
-	level_bottom = 119
+	level_bottom = 125
 	fill(0, 0, 125, level_bottom)
 	# 1階：身廊（左 → 右）。空中ダッシュでしか こえられない大穴
 	room(2, 104, 100, 112)
-	carve(44, 113, 53, 119)       # 底なしの穴（落ちると やられる）
+	carve(44, 113, 53, 125)       # 底なしの穴（落ちると やられる）
 	# 地下墓所（ひびの床の下）：王墓への出口
 	room(60, 116, 84, 118)
 	carve(70, 113, 72, 115)
@@ -2020,6 +2022,7 @@ func build_level_cathedral() -> void:
 	check_route(Vector2i(5, 112), {"bonfire2": Vector2i(88, 84), "past wall": Vector2i(30, 84), "bonfire3": Vector2i(56, 56), "roof gate": Vector2i(71, 21),
 		"flask": Vector2i(22, 106), "crypt door": Vector2i(62, 118), "back up from crypt": Vector2i(74, 112)}, 6, 11)
 	check_route(Vector2i(5, 112), {"!bonfire2": Vector2i(88, 84)}, 6, 8)
+	passage(17, 110, "back", "dungeon", "boss_exit", "地下牢へ戻る", Color(0.6, 1.0, 0.6))
 	end_level("stage4_cathedral", 5, 110)
 
 
@@ -2143,6 +2146,7 @@ func build_level_forge() -> void:
 	print("forge:")
 	check_route(Vector2i(5, 20), {"shaft A": Vector2i(46, 42), "bonfire2": Vector2i(16, 70), "far shore": Vector2i(98, 70), "bonfire3": Vector2i(98, 40),
 		"bonfire4": Vector2i(66, 19), "gate": Vector2i(71, 19), "flask": Vector2i(55, 65), "dungeon door": Vector2i(22, 70)}, 6, 11)
+	passage(3, 18, "back", "cathedral", "boss_exit", "大聖堂へ戻る", Color(0.6, 1.0, 0.6))
 	end_level("stage5_forge", 5, 18)
 
 
@@ -2150,7 +2154,7 @@ func build_level_forge() -> void:
 ## 氷の墓を、底へ底へと降りていく
 func build_level_tomb() -> void:
 	begin_level("Stage6Tomb", "tomb", "tomb", stage_title("tomb"), "凍った王墓", "music_tomb", Color(0.7, 0.8, 0.94), true)
-	level_bottom = 119
+	level_bottom = 124
 	fill(0, 0, 125, level_bottom)
 	# 1階（左 → 右）。氷の壁
 	room(2, 6, 80, 14)
@@ -2255,6 +2259,7 @@ func build_level_tomb() -> void:
 	print("tomb:")
 	check_route(Vector2i(5, 14), {"bonfire2": Vector2i(66, 42), "bonfire3": Vector2i(22, 70), "past pit": Vector2i(100, 70), "bonfire4": Vector2i(104, 98),
 		"bonfire5": Vector2i(22, 116), "gate": Vector2i(31, 116), "flask": Vector2i(12, 42)}, 6, 11)
+	passage(3, 12, "back", "forge", "boss_exit", "鍛冶場へ戻る", Color(0.6, 1.0, 0.6))
 	end_level("stage6_tomb", 5, 12)
 
 
