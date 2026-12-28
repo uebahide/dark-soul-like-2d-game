@@ -55,6 +55,11 @@
 - 装備の一覧・値段・効果は `scripts/core/game.gd` の `EQUIPMENT`。行を足せば装備が増える
 - いまは、装備しても主人公の見た目は変わらない
 
+## 音楽
+- 壮大なファンタジー風（弦・ホルン・合唱・太鼓・笛・ハープ）。メロディはすべて自作で、`tools/art/music3.py` がプログラムで音を合成している
+- 作り直すとき：`python3 tools/art/music3.py`（1曲だけなら `python3 tools/art/music3.py forest`）。Python の numpy と ffmpeg が必要
+- 曲を差しかえるだけなら、`assets/audio/music_◯◯.ogg` を同じ名前で置きかえればよい
+
 ## 開発者用の機能（チート）
 `scripts/core/game.gd` の `DEV_MODE` が `true` の間だけ使えます。人に配るときは `false` にしてください。
 キーは F1・F2・F3 のほか、数字の 1・2・3 でも同じです（Mac では数字が楽です）。

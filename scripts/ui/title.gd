@@ -11,7 +11,7 @@ var _help: Panel
 
 
 func _ready() -> void:
-	Game.play_music("")
+	Game.play_music("music_castle")
 	_items = [{"id": "new", "label": "はじめから"}]
 	if Game.has_save():
 		_items.insert(0, {"id": "continue", "label": "つづきから"})
