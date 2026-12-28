@@ -5,9 +5,21 @@ extends Node
 signal souls_changed
 signal stats_changed
 signal banner(text: String, sub: String, color: Color)
+signal skill_learned(id: String)
 
 const SAVE_PATH := "user://save.json"
-const FIRST_LEVEL := "res://scenes/levels/stage1_castle.tscn"
+const FIRST_LEVEL := "res://scenes/levels/stage1_forest.tscn"
+
+## 覚えられる技の一覧。ボスを倒す（または石碑を調べる）と1つずつ覚える。
+## name=名前、how=使い方（覚えたときに出る説明）、key=一時停止の画面に出る短い説明
+const SKILLS := {
+	"double_jump": {"name": "二段ジャンプ", "how": "空中でもう一度 ↑", "key": "空中で↑"},
+	"plunge": {"name": "落下斬り", "how": "空中で S", "key": "空中でS"},
+	"air_dash": {"name": "空中ダッシュ", "how": "空中で D", "key": "空中でD"},
+	"light_blade": {"name": "光の刃", "how": "F で光を飛ばす", "key": "F"},
+	"flame_sword": {"name": "炎の剣", "how": "強攻撃（S）が炎をまとう", "key": "Sが強化"},
+	"frost_step": {"name": "氷渡り", "how": "氷の上ですべらない", "key": "氷で安定"},
+}
 const TITLE_SCENE := "res://scenes/main.tscn"
 
 # ---- 成長（かがり火で上げる） ----
@@ -26,6 +38,7 @@ var checkpoint_id := ""            # 最後に休んだかがり火
 var lit_bonfires: Array = []       # 火をともしたかがり火
 var defeated_bosses: Array = []    # 倒したボス
 var seen_intro: Array = []         # ステージ名を表示済みのステージ
+var skills: Array = []             # 覚えた技（SKILLS のキー）
 var deaths := 0
 var play_time := 0.0
 
@@ -79,6 +92,24 @@ func level_cost() -> int:
 	return 80 + (vitality + endurance + strength) * 45
 
 
+func has_skill(id: String) -> bool:
+	return skills.has(id)
+
+
+## 技を覚える。はじめて覚えたときだけ画面に知らせる
+func learn_skill(id: String, delay := 0.0) -> void:
+	if id == "" or skills.has(id) or not SKILLS.has(id):
+		return
+	skills.append(id)
+	save_game()
+	# ボスを倒した言葉が消えてから知らせる
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+	sfx("bonfire", -4.0, 0.0)
+	skill_learned.emit(id)
+	banner.emit("技を覚えた：" + SKILLS[id]["name"], SKILLS[id]["how"], Color(0.6, 0.95, 1.0))
+
+
 func add_souls(amount: int) -> void:
 	souls += amount
 	souls_changed.emit()
@@ -105,7 +136,7 @@ func new_game() -> void:
 	souls = 0; flasks_max = 3; flasks = 3
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
-	lit_bonfires = []; defeated_bosses = []; seen_intro = []
+	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
 	open_rest_menu = false
@@ -205,7 +236,7 @@ func save_game() -> void:
 		"souls": souls, "flasks_max": flasks_max,
 		"level_path": level_path, "checkpoint_id": checkpoint_id,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
-		"seen_intro": seen_intro, "deaths": deaths, "play_time": play_time,
+		"seen_intro": seen_intro, "skills": skills, "deaths": deaths, "play_time": play_time,
 		"has_drop": has_drop, "drop_amount": drop_amount,
 		"drop_x": drop_pos.x, "drop_y": drop_pos.y, "drop_level": drop_level,
 	}
@@ -240,6 +271,7 @@ func load_game() -> bool:
 	lit_bonfires = data.get("lit_bonfires", [])
 	defeated_bosses = data.get("defeated_bosses", [])
 	seen_intro = data.get("seen_intro", [])
+	skills = data.get("skills", [])
 	deaths = int(data.get("deaths", 0))
 	play_time = float(data.get("play_time", 0.0))
 	has_drop = bool(data.get("has_drop", false))

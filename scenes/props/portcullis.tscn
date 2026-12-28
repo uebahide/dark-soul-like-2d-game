@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/portcullis.png" id="1_0012k"]
 
-[node name="Portcullis" type="Sprite2D" unique_id=720069407]
+[node name="Portcullis" type="Sprite2D" unique_id=1006706572]
 z_index = -5
 texture = ExtResource("1_0012k")
 offset = Vector2(0, -40)

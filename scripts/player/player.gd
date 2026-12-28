@@ -23,6 +23,13 @@ enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
 @export var roll_cost := 20.0
 @export var jump_cost := 0.0
 
+@export_group("覚えた技")
+@export var air_dash_speed := 250.0
+@export var air_dash_time := 0.17
+@export var plunge_speed := 430.0
+@export var light_blade: PackedScene     ## 「光の刃」で飛ばすもの
+@export var flame_power := 1.4           ## 「炎の剣」の強攻撃の倍率
+
 @export_group("戦い")
 @export var base_damage := 20.0
 @export var hurt_invincible_time := 0.7  ## 攻撃を受けたあとの無敵時間
@@ -36,6 +43,9 @@ const ATTACKS := {
 	"attack1": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.0, "stamina": 14.0, "push": 60.0, "poise": 1.0, "next": "attack2", "sfx": "swing"},
 	"attack2": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.05, "stamina": 14.0, "push": 60.0, "poise": 1.0, "next": "attack3", "sfx": "swing"},
 	"attack3": {"time": 0.46, "hit_from": 0.19, "hit_to": 0.32, "power": 1.35, "stamina": 17.0, "push": 150.0, "poise": 1.6, "next": "", "sfx": "swing"},
+	# ---- 覚えた技 ----
+	"plunge": {"time": 9.0, "hit_from": 0.0, "hit_to": 9.0, "power": 1.8, "stamina": 18.0, "push": 0.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
+	"cast": {"time": 0.42, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 24.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},
 	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 30.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 }
 
@@ -46,6 +56,14 @@ var state := State.FREE
 var interact_target: Node = null   # 近くにある「調べられるもの」
 var last_safe_pos := Vector2.ZERO  # 最後に地面に立っていた場所
 var controllable := true
+var speed_mult := 1.0              # 水の中などで遅くなるとき、1より小さくする
+var slippery := false              # 氷の上ですべるとき true（ステージが決める）
+
+var _air_jump := true        # 二段ジャンプをまだ使えるか
+var _air_dash := true        # 空中ダッシュをまだ使えるか
+var _dash_t := 0.0
+var _landed_t := -1.0        # 落下斬りで着地してからの時間
+var _cast_done := false
 
 var _t := 0.0                # いまの状態になってからの時間
 var _attack := ""            # いま出している攻撃
@@ -96,6 +114,8 @@ func _physics_process(delta: float) -> void:
 		_coyote = maxf(0.0, _coyote - delta)
 	else:
 		_coyote = 0.1
+		_air_jump = true
+		_air_dash = true
 
 	match state:
 		State.FREE: _state_free(delta)
@@ -128,7 +148,7 @@ func _physics_process(delta: float) -> void:
 func _read_buffered_input() -> void:
 	if not controllable or state == State.DEAD or state == State.REST:
 		return
-	for action in ["attack", "heavy", "roll", "jump", "heal"]:
+	for action in ["attack", "heavy", "roll", "jump", "heal", "skill"]:
 		if Input.is_action_just_pressed(action):
 			_queued = action
 			_queued_time = 0.22
@@ -153,7 +173,17 @@ func _state_free(delta: float) -> void:
 	if dir != 0.0:
 		_set_facing(1 if dir > 0.0 else -1)
 	var accel := 900.0 if is_on_floor() else 520.0
-	velocity.x = move_toward(velocity.x, dir * run_speed, accel * delta)
+	if slippery and is_on_floor() and not Game.has_skill("frost_step"):
+		accel = 170.0   # 氷：なかなか止まれない
+	# 空中ダッシュ中は、重力を無視してまっすぐ進む
+	if _dash_t > 0.0:
+		_dash_t -= delta
+		velocity = Vector2(facing * air_dash_speed, 0.0)
+		_play("dash")
+		if _dash_t <= 0.0:
+			velocity.x = facing * run_speed
+		return
+	velocity.x = move_toward(velocity.x, dir * run_speed * speed_mult, accel * delta)
 
 	if is_on_floor():
 		if absf(velocity.x) > 12.0:
@@ -185,13 +215,37 @@ func _state_free(delta: float) -> void:
 		"jump":
 			if _coyote > 0.0:
 				_take_queued()
-				velocity.y = -jump_speed
+				velocity.y = -jump_speed * (0.85 if speed_mult < 1.0 else 1.0)
 				_coyote = 0.0
 				Game.sfx("jump", -10.0)
+			elif _air_jump and Game.has_skill("double_jump"):
+				# 技：二段ジャンプ
+				_take_queued()
+				_air_jump = false
+				velocity.y = -jump_speed * 0.92
+				Game.sfx("jump", -8.0)
+				_flash_color(Color(0.8, 0.9, 1.0), 0.5)
 		"roll":
 			if is_on_floor() and stamina > 0.0:
 				_take_queued()
 				_start_roll()
+			elif not is_on_floor() and _air_dash and stamina > 0.0 and Game.has_skill("air_dash"):
+				# 技：空中ダッシュ
+				_take_queued()
+				_air_dash = false
+				_use_stamina(14.0)
+				var d := _move_input()
+				if d != 0.0:
+					_set_facing(1 if d > 0.0 else -1)
+				_dash_t = air_dash_time
+				_invincible = maxf(_invincible, air_dash_time)
+				Game.sfx("roll", -4.0)
+		"skill":
+			if stamina > 0.0 and Game.has_skill("light_blade") and light_blade != null:
+				# 技：光の刃
+				_take_queued()
+				_cast_done = false
+				_start_attack("cast")
 		"attack":
 			if stamina > 0.0:
 				_take_queued()
@@ -200,6 +254,11 @@ func _state_free(delta: float) -> void:
 			if stamina > 0.0 and is_on_floor():
 				_take_queued()
 				_start_attack("heavy")
+			elif stamina > 0.0 and not is_on_floor() and Game.has_skill("plunge"):
+				# 技：落下斬り
+				_take_queued()
+				_landed_t = -1.0
+				_start_attack("plunge")
 		"heal":
 			_take_queued()
 			if is_on_floor() and Game.flasks > 0 and hp < Game.max_hp():
@@ -215,6 +274,7 @@ func _start_roll() -> void:
 	var dir := _move_input()
 	if dir != 0.0:
 		_set_facing(1 if dir > 0.0 else -1)
+	sprite.self_modulate = Color.WHITE
 	_enter(State.ROLL)
 	_play("roll")
 	Game.sfx("roll", -4.0)
@@ -241,12 +301,25 @@ func _start_attack(attack_name: String) -> void:
 	_attack = attack_name
 	_hit_done.clear()
 	_enter(State.ATTACK)
-	sprite.play(attack_name)
+	sprite.play("attack2" if attack_name == "cast" else attack_name)
 	sprite.frame = 0
+	# 技「炎の剣」：強攻撃と落下斬りが炎の色になる
+	var flame: bool = Game.has_skill("flame_sword") and attack_name in ["heavy", "plunge"]
+	sprite.self_modulate = Color(1.6, 1.0, 0.6) if flame else Color.WHITE
 
 
 func _state_attack(delta: float) -> void:
 	var a: Dictionary = ATTACKS[_attack]
+	if _attack == "plunge":
+		_state_plunge(delta, a)
+		return
+	if _attack == "cast" and not _cast_done and _t >= 0.14:
+		_cast_done = true
+		var b := light_blade.instantiate()
+		get_parent().add_child(b)
+		b.global_position = global_position + Vector2(facing * 14.0, -16.0)
+		b.launch(Vector2(facing, 0), base_damage * 0.9 * Game.damage_mult())
+		Game.sfx("arrow", -2.0)
 	var active: bool = _t >= a["hit_from"] and _t <= a["hit_to"]
 	if is_on_floor():
 		var target_speed: float = facing * a["push"] if active else 0.0
@@ -267,7 +340,32 @@ func _state_attack(delta: float) -> void:
 			_start_roll()
 			return
 	if _t >= a["time"]:
-		_enter(State.FREE)
+		_end_attack()
+
+
+## 技：落下斬り。まっすぐ落ちて、着地するまで当たり判定が出つづける
+func _state_plunge(delta: float, a: Dictionary) -> void:
+	if _landed_t < 0.0:
+		velocity = Vector2(0.0, plunge_speed)
+		_check_hits(a)
+		if is_on_floor():
+			_landed_t = 0.0
+			_hit_done.clear()
+			_check_hits(a)
+			Game.sfx("slam", -8.0)
+			shake(4.0)
+	else:
+		_landed_t += delta
+		velocity.x = 0.0
+		if _landed_t < 0.1:
+			_check_hits(a)
+		if _landed_t >= 0.28:
+			_end_attack()
+
+
+func _end_attack() -> void:
+	sprite.self_modulate = Color.WHITE
+	_enter(State.FREE)
 
 
 func _check_hits(a: Dictionary) -> void:
@@ -276,6 +374,8 @@ func _check_hits(a: Dictionary) -> void:
 			continue
 		_hit_done.append(body)
 		var dmg: float = base_damage * a["power"] * Game.damage_mult()
+		if Game.has_skill("flame_sword") and _attack in ["heavy", "plunge"]:
+			dmg *= flame_power
 		if body.take_hit(dmg, global_position.x, a["poise"], 90.0):
 			Game.sfx("hit", -2.0)
 			Game.hitstop(0.09 if _attack == "heavy" else 0.05)
@@ -343,6 +443,8 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 	Game.hitstop(0.08)
 	_flash_color(Color(1.0, 0.3, 0.3), 0.9)
 	velocity = Vector2(push_dir * knockback, -90.0)
+	sprite.self_modulate = Color.WHITE
+	_dash_t = 0.0
 	if hp <= 0.0:
 		_die()
 	else:

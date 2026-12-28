@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsj6mwouqgqc6"
-path="res://.godot/imported/near_castle.png-f6bfe1d27f9716f261254788e7fc998a.ctex"
+uid="uid://c7fses1ra423o"
+path="res://.godot/imported/falling_floor.png-e26d12cd595c52939cfcf51ff04aa619.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/background/near_castle.png"
-dest_files=["res://.godot/imported/near_castle.png-f6bfe1d27f9716f261254788e7fc998a.ctex"]
+source_file="res://assets/props/falling_floor.png"
+dest_files=["res://.godot/imported/falling_floor.png-e26d12cd595c52939cfcf51ff04aa619.ctex"]
 
 [params]
 

@@ -10,6 +10,8 @@ extends Node2D
 @export var boss_music := "music_boss"
 ## 画面を暗くする色（白に近いほど明るい）
 @export var darkness := Color(0.7, 0.7, 0.86)
+## 氷のステージなら true。床がすべる（技「氷渡り」を覚えるとすべらない）
+@export var slippery := false
 
 var boss_fight := false
 
@@ -29,6 +31,7 @@ func _ready() -> void:
 	var ts := ground.tile_set.tile_size
 	_bounds = Rect2(Vector2(used.position * ts), Vector2(used.size * ts))
 	player.camera.set_limits(_bounds)
+	player.slippery = slippery
 	player.died.connect(_on_player_died)
 	hud.setup(player)
 
@@ -106,7 +109,12 @@ func _on_boss_died(_enemy: Enemy) -> void:
 	Game.sfx("victory", 0.0, 0.0)
 	Game.hitstop(0.25)
 	hud.hide_boss()
-	Game.banner.emit("王は灰に還った", "", Color(1.0, 0.85, 0.5))
+	Game.banner.emit(_boss.death_text, "", Color(1.0, 0.85, 0.5))
+	Game.learn_skill(_boss.reward_skill, 3.8)
 	player.camera.set_limits(_bounds)
 	get_tree().call_group("boss_gates", "open")
 	get_tree().call_group("boss_rewards", "appear")
+	# 手下が残っていたら消す
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != _boss and e.get("souls") == 0 and e.has_method("take_hit"):
+			e.take_hit(99999.0, e.global_position.x, 0.0, 0.0)

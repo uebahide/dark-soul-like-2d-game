@@ -39,6 +39,7 @@ var _menu: Panel
 var _menu_labels: Array[Label] = []
 var _menu_info: Label
 var _pause: Panel
+var _skill_list: Label
 var _clear: Panel
 
 var _menu_open := false
@@ -139,8 +140,11 @@ func _build() -> void:
 	_menu_info = _label(_menu, Vector2(8, 122), Vector2(216, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 一時停止
-	_pause = _panel(root, Vector2(100, 28), Vector2(280, 214))
-	_label(_pause, Vector2(0, 8), Vector2(280, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_pause = _panel(root, Vector2(24, 28), Vector2(432, 214))
+	_label(_pause, Vector2(0, 8), Vector2(432, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_pause, Vector2(232, 28), Vector2(190, 20), "覚えた技", 16, C_GOLD)
+	_skill_list = _label(_pause, Vector2(232, 46), Vector2(196, 140), "")
+	_skill_list.add_theme_constant_override("line_spacing", -5)
 	var help := _label(_pause, Vector2(16, 28), Vector2(250, 150),
 		"移動　　　←→
 ジャンプ　↑／スペース
@@ -151,7 +155,7 @@ func _build() -> void:
 回復　　　Q
 調べる　　E")
 	help.add_theme_constant_override("line_spacing", -5)
-	_label(_pause, Vector2(0, 190), Vector2(280, 20), "Esc・P：もどる　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_pause, Vector2(0, 190), Vector2(432, 20), "Esc・P：もどる　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# クリア画面
 	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
@@ -227,6 +231,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	_pause.visible = value
+	if value:
+		var lines := ""
+		for id in Game.skills:
+			if Game.SKILLS.has(id):
+				lines += "%s　%s\n" % [Game.SKILLS[id]["name"], Game.SKILLS[id]["key"]]
+		_skill_list.text = lines if lines != "" else "まだない\nボスを倒すと覚える"
 
 
 # ---------- メッセージ ----------
@@ -275,10 +285,10 @@ func show_clear() -> void:
 		c.queue_free()
 	var minutes := int(Game.play_time) / 60
 	var seconds := int(Game.play_time) % 60
-	_label(_clear, Vector2(0, 12), Vector2(300, 20), "第1ステージ クリア", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 38), Vector2(300, 40), "暗いお城を越えた", 32, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 12), Vector2(300, 20), "全ステージ クリア", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 38), Vector2(300, 40), "最初の王は眠りについた", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_label(_clear, Vector2(0, 86), Vector2(300, 20), "時間 %d分%02d秒　　倒れた回数 %d" % [minutes, seconds, Game.deaths], 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 108), Vector2(300, 20), "次のステージは準備中です", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 108), Vector2(300, 20), "遊んでくれて、ありがとう", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_label(_clear, Vector2(0, 140), Vector2(300, 20), "E：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_clear.visible = true
 

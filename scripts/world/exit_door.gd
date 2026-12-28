@@ -12,7 +12,7 @@ func _ready() -> void:
 
 
 func can_interact() -> bool:
-	return Game.defeated_bosses.has(boss_id)
+	return boss_id == "" or Game.defeated_bosses.has(boss_id)
 
 
 func _on_enter(body: Node) -> void:

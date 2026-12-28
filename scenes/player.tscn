@@ -1,59 +1,61 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_qlg0r"]
-[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_tuyoq"]
-[ext_resource type="SpriteFrames" path="res://resources/player_frames.tres" id="3_fjrip"]
-[ext_resource type="Texture2D" path="res://assets/props/light.png" id="4_smehm"]
-[ext_resource type="Script" path="res://scripts/player/camera.gd" id="5_ur7pv"]
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_tuyoq"]
+[ext_resource type="PackedScene" path="res://scenes/props/light_blade.tscn" id="2_fjrip"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_smehm"]
+[ext_resource type="SpriteFrames" path="res://resources/player_frames.tres" id="4_ur7pv"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="5_y4r1p"]
+[ext_resource type="Script" path="res://scripts/player/camera.gd" id="6_d2wvv"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_y4r1p"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3v2ag"]
 size = Vector2(10, 26)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_d2wvv"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jej6c"]
 resource_local_to_scene = true
-shader = ExtResource("2_tuyoq")
+shader = ExtResource("3_smehm")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_3v2ag"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f1ej7"]
 size = Vector2(38, 36)
 
-[node name="Player" type="CharacterBody2D" unique_id=901779985]
+[node name="Player" type="CharacterBody2D" unique_id=1109265740]
 collision_layer = 2
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_qlg0r")
+script = ExtResource("1_tuyoq")
+light_blade = ExtResource("2_fjrip")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=72351846]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=259087893]
 position = Vector2(0, -13)
-shape = SubResource("RectangleShape2D_y4r1p")
+shape = SubResource("RectangleShape2D_3v2ag")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1955733667]
+[node name="Visuals" type="Node2D" parent="." unique_id=14503949]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=23746849]
-material = SubResource("ShaderMaterial_d2wvv")
-sprite_frames = ExtResource("3_fjrip")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=961808002]
+material = SubResource("ShaderMaterial_jej6c")
+sprite_frames = ExtResource("4_ur7pv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1521231930]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=296938609]
 collision_layer = 0
 collision_mask = 4
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=591313771]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=723861171]
 position = Vector2(22, -18)
-shape = SubResource("RectangleShape2D_3v2ag")
+shape = SubResource("RectangleShape2D_f1ej7")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=309154201]
+[node name="Light" type="PointLight2D" parent="." unique_id=496623250]
 position = Vector2(0, -16)
 color = Color(0.8, 0.84, 1, 1)
 energy = 0.5
-texture = ExtResource("4_smehm")
+texture = ExtResource("5_y4r1p")
 texture_scale = 1.9
 
-[node name="Camera" type="Camera2D" parent="." unique_id=1943505824]
+[node name="Camera" type="Camera2D" parent="." unique_id=146521576]
 offset = Vector2(0, -28)
 position_smoothing_enabled = true
 position_smoothing_speed = 7.0
-script = ExtResource("5_ur7pv")
+script = ExtResource("6_d2wvv")

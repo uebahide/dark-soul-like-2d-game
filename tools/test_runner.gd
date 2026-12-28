@@ -356,3 +356,316 @@ func keys() -> void:
 	await wait(0.2)
 	await shot("72_pause")
 	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 全ステージの確認
+const STAGE_FILES := ["stage1_forest", "stage2_castle", "stage3_dungeon", "stage4_cathedral", "stage5_forge", "stage6_tomb"]
+const ALL_SKILLS := ["double_jump", "plunge", "air_dash", "light_blade", "flame_sword", "frost_step"]
+
+
+func load_stage(n: int, skills: int) -> void:
+	Game.new_game()
+	Game.skills = ALL_SKILLS.slice(0, skills)
+	Game.seen_intro = ["forest", "castle", "dungeon", "cathedral", "forge", "tomb"]
+	Game.level_path = "res://scenes/levels/%s.tscn" % STAGE_FILES[n]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(0.8)
+
+
+## 各ステージの見た目を画像にする
+func stages() -> void:
+	var args := OS.get_cmdline_user_args()
+	var spots := [
+		[[12, 30], [60, 30], [110, 25], [200, 24], [240, 30], [296, 29], [330, 29]],
+		[[12, 30]],
+		[[12, 30], [60, 31], [95, 28], [145, 25], [204, 27], [262, 31], [330, 30]],
+		[[12, 30], [30, 23], [70, 27], [133, 23], [194, 30], [230, 20], [330, 24]],
+		[[12, 30], [42, 28], [56, 30], [72, 28], [176, 24], [224, 26], [330, 28]],
+		[[12, 30], [46, 30], [86, 28], [126, 26], [155, 27], [234, 24], [330, 27]],
+	]
+	for n in STAGE_FILES.size():
+		if args.size() > 1 and int(args[1]) != n + 1:
+			continue
+		await load_stage(n, n)
+		var k := 0
+		for s in spots[n]:
+			var p := player()
+			p._invincible = 9999.0
+			await tele(s[0], s[1] - 0.2)
+			await wait(0.7)
+			await shot("s%d_%d" % [n + 1, k])
+			k += 1
+	get_tree().quit()
+
+
+## 右へ走りつづけて、最後まで行けるかを調べる（穴や段差で止まる場所を見つける）
+func walk() -> void:
+	var args := OS.get_cmdline_user_args()
+	for n in STAGE_FILES.size():
+		if args.size() > 1 and int(args[1]) != n + 1:
+			continue
+		await load_stage(n, n)
+		var p := player()
+		var goal := 298.0 * 16.0 if n != 1 else 348.0 * 16.0
+		var best := p.global_position.x
+		var stall := 0.0
+		var stuck: Array = []
+		var time := 0.0
+		var space := p.get_world_2d().direct_space_state
+		Input.action_press("move_right")
+		while p.global_position.x < goal and time < 400.0:
+			await get_tree().physics_frame
+			time += 1.0 / 60.0
+			p = player()
+			if p == null:
+				await wait(0.5)
+				continue
+			p._invincible = 9999.0
+			p.hp = 999.0
+			p.stamina = 100.0
+			var pos := p.global_position
+			# 前の足元に床があるか
+			var q := PhysicsRayQueryParameters2D.create(pos + Vector2(14, -4), pos + Vector2(14, 44), 9)
+			var ahead := not space.intersect_ray(q).is_empty()
+			var q2 := PhysicsRayQueryParameters2D.create(pos + Vector2(0, -12), pos + Vector2(12, -12), 1)
+			var wall := not space.intersect_ray(q2).is_empty()
+			var want_jump := false
+			if p.is_on_floor() and (not ahead or wall):
+				want_jump = true
+			elif not p.is_on_floor() and p.velocity.y > 60.0 and p._air_jump and Game.has_skill("double_jump"):
+				var q3 := PhysicsRayQueryParameters2D.create(pos, pos + Vector2(0, 60), 9)
+				if space.intersect_ray(q3).is_empty() or wall:
+					want_jump = true
+			if want_jump:
+				p._queued = "jump"
+				p._queued_time = 0.1
+			if pos.x > best + 2.0:
+				best = pos.x
+				stall = 0.0
+			else:
+				stall += 1.0 / 60.0
+			if stall > 7.0:
+				stuck.append(int(best / 16.0))
+				# 先へ運んで、つづきを調べる
+				p.global_position = Vector2(best + 8 * 16.0, pos.y - 80.0)
+				p.velocity = Vector2.ZERO
+				best = p.global_position.x
+				stall = 0.0
+		Input.action_release("move_right")
+		print("WALK stage%d reached=%d time=%.0fs stuck_at=%s" % [n + 1, int(best / 16.0), time, str(stuck)])
+	get_tree().quit()
+
+
+## 各ステージのボス戦：始まる・形態が変わる・倒すと技を覚える・出口で次へ進む
+func bosses() -> void:
+	var args := OS.get_cmdline_user_args()
+	var gates := [300, 350, 300, 300, 300, 300]
+	var floors := [29, 22, 30, 24, 28, 27]
+	for n in STAGE_FILES.size():
+		if args.size() > 1 and int(args[1]) != n + 1:
+			continue
+		await load_stage(n, n)
+		var p := player()
+		var level := get_tree().current_scene as Level
+		var b := get_tree().get_first_node_in_group("boss") as Boss
+		var gate := get_tree().get_first_node_in_group("boss_gates")
+		await tele(gates[n] - 1, floors[n] - 0.2)
+		await wait(0.5)
+		gate.interact(p)
+		await wait(2.0)
+		await shot("b%d_start" % (n + 1))
+		var seen_phase := 1
+		var time := 0.0
+		var took := 0.0
+		p.hp = 100.0
+		# 30秒ほど、なにもせず立って受ける（ボスの攻撃が当たるか）
+		while time < 14.0 and is_instance_valid(b):
+			await wait(0.5)
+			time += 0.5
+			if p.state == Player.State.DEAD:
+				break
+			took += 100.0 - p.hp
+			p.hp = 100.0
+		print("BOSS %d %s: damage taken in 14s = %.0f" % [n + 1, b.display_name, took])
+		p._invincible = 9999.0
+		# 削っていく
+		var shot_done := false
+		while is_instance_valid(b) and b.state != Enemy.State.DEAD and time < 120.0:
+			b.take_hit(b.max_hp * 0.06, p.global_position.x, 0.5, 0.0)
+			await wait(0.7)
+			time += 0.7
+			seen_phase = maxi(seen_phase, b.phase)
+			if b.phase >= 2 and not shot_done and b.state != Enemy.State.SPECIAL:
+				shot_done = true
+				await wait(1.2)
+				await shot("b%d_phase2" % (n + 1))
+		await wait(5.0)
+		var id: String = ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant", "first_king"][n]
+		print("BOSS %d dead=%s phase_seen=%d skills=%s" % [n + 1, str(Game.defeated_bosses.has(id)), seen_phase, str(Game.skills)])
+		await shot("b%d_after" % (n + 1))
+		# 出口
+		var door := level.get_node("Checkpoints/ExitDoor")
+		await tele(gates[n] + 46.5, floors[n] - 0.2)
+		print("  door can_interact=", door.can_interact(), " next=", door.next_level)
+		door.interact(player())
+		await wait(1.0)
+		print("  after door: level=", Game.level_path.get_file(), " clear_visible=", (get_tree().current_scene as Level).hud._clear.visible)
+		get_tree().paused = false
+	get_tree().quit()
+
+
+## 技の確認
+func skills() -> void:
+	await load_stage(0, 6)
+	var p := player()
+	p._invincible = 9999.0
+	await tele(20, 29.8)
+	var y0 := p.global_position.y
+	await tap("jump")
+	var top := y0
+	for k in 20:
+		await wait(0.02)
+		top = minf(top, p.global_position.y)
+	var single := y0 - top
+	await wait(1.0)
+	await tap("jump")
+	await wait(0.3)
+	await tap("jump")
+	top = y0
+	for k in 40:
+		await wait(0.02)
+		top = minf(top, p.global_position.y)
+	print("jump height single=%.0f double=%.0f" % [single, y0 - top])
+	await wait(1.0)
+	# 空中ダッシュ
+	var x0 := p.global_position.x
+	await tap("jump")
+	await wait(0.25)
+	Input.action_press("move_right")
+	await tap("roll")
+	await wait(0.1)
+	await shot("k_dash")
+	await wait(0.2)
+	Input.action_release("move_right")
+	print("air dash moved=%.0f" % (p.global_position.x - x0))
+	await wait(1.0)
+	# 落下斬り：狼の上から
+	var w := get_tree().current_scene.get_node("Enemies").get_child(3) as Enemy
+	w.global_position = p.global_position + Vector2(16, 0)
+	var hp0 := w.hp
+	await tap("jump")
+	await wait(0.3)
+	await tap("heavy")
+	await wait(0.12)
+	await shot("k_plunge")
+	await wait(0.8)
+	print("plunge: %s hp %.0f -> %.0f, state=%d" % [w.display_name, hp0, w.hp if is_instance_valid(w) else -1.0, p.state])
+	# 骸骨：倒す → 起き上がる → もう一度倒して追い打ち
+	var sk := get_tree().current_scene.get_node("Enemies").get_child(12) as Enemy
+	sk.global_position = p.global_position + Vector2(200, 0)
+	sk.take_hit(999.0, p.global_position.x)
+	var souls0 := Game.souls
+	await wait(1.0)
+	print("skeleton down: state=%d down=%s souls+%d" % [sk.state, str(sk._down), Game.souls - souls0])
+	await wait(3.5)
+	print("skeleton after wait: state=%d hp=%.0f" % [sk.state, sk.hp])
+	sk.take_hit(999.0, p.global_position.x)
+	await wait(0.3)
+	print("skeleton killed again: state=%d (5=dead) souls+%d" % [sk.state, Game.souls - souls0])
+	# 光の刃
+	var s := get_tree().current_scene.get_node("Enemies").get_child(14) as Enemy
+	s.global_position = p.global_position + Vector2(70 * p.facing, 0)
+	s.home = s.global_position
+	var hp1 := s.hp
+	await tap("skill")
+	await wait(0.25)
+	await shot("k_blade")
+	await wait(0.6)
+	print("light blade: enemy hp %.0f -> %.0f" % [hp1, s.hp if is_instance_valid(s) else -1.0])
+	# 一時停止の技一覧
+	await tap("pause")
+	await wait(0.2)
+	await shot("k_pause")
+	get_tree().quit()
+
+
+## 仕掛けの確認：水・くずれる床・昇降機・溶岩・炎・氷
+func hazards() -> void:
+	await load_stage(2, 2)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(40, 29.9)
+	Input.action_press("move_right")
+	await wait(1.0)
+	var v_land := p.velocity.x
+	await tele(56, 30.9)
+	await wait(1.0)
+	print("water: speed on land=%.0f in water=%.0f mult=%.2f" % [v_land, p.velocity.x, p.speed_mult])
+	Input.action_release("move_right")
+	p.global_position = Vector2(94 * 16, 479)
+	p.velocity = Vector2.ZERO
+	await wait(0.25)
+	var on := p.is_on_floor()
+	await wait(1.2)
+	print("falling floor: stood=%s, then fell=%s (y=%.0f)" % [str(on), str(not p.is_on_floor() or p.global_position.y > 31 * 16), p.global_position.y])
+	# 大聖堂の昇降機
+	await load_stage(3, 3)
+	p = player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(197, 29.9)
+	var top := p.global_position.y
+	for k in 70:
+		await wait(0.1)
+		top = minf(top, p.global_position.y)
+	print("elevator: start y=%d highest y=%d (upper floor is %d)" % [30 * 16, int(top), 20 * 16])
+	# 鍛冶場：溶岩と炎
+	await load_stage(4, 4)
+	p = player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	p.hp = 999.0
+	await tele(41.5, 29.5)
+	await wait(0.2)
+	print("lava: damage=%.0f" % (999.0 - p.hp))
+	await tele(52, 29.9)
+	p.hp = 100.0
+	p._invincible = 0.0
+	await wait(3.2)
+	print("flame jet: hp=%.0f" % p.hp)
+	await tele(74, 28.9)
+	await wait(0.1)
+	p.hp = 100.0
+	p._invincible = 0.0
+	var ride := 0
+	for k in 40:
+		await wait(0.1)
+		if p.is_on_floor() and p.global_position.y < 29.5 * 16:
+			ride += 1
+	print("moving platform over lava: frames riding=%d/40, hp=%.0f" % [ride, p.hp])
+	# 王墓：氷
+	await load_stage(5, 5)
+	p = player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(20, 29.9)
+	Input.action_press("move_right")
+	await wait(1.5)
+	Input.action_release("move_right")
+	var x0 := p.global_position.x
+	await wait(1.5)
+	var slide := p.global_position.x - x0
+	var stone := get_tree().current_scene.get_node("Checkpoints/SkillStone")
+	await tele(46, 29.9)
+	await tap("interact")
+	await wait(0.6)
+	await shot("h_stone")
+	await tele(20, 29.9)
+	Input.action_press("move_right")
+	await wait(1.5)
+	Input.action_release("move_right")
+	x0 = p.global_position.x
+	await wait(1.5)
+	print("ice: slide before=%.0fpx after frost_step=%.0fpx skills=%s" % [slide, p.global_position.x - x0, str(Game.skills)])
+	get_tree().quit()

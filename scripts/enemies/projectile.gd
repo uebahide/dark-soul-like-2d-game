@@ -7,6 +7,9 @@ extends Area2D
 @export var stop_on_wall := true    ## 壁に当たると消える
 @export var rotate_to_aim := true   ## 飛ぶ方向に絵を回す
 @export var unblockable := false
+@export var fall := 0.0             ## 下向きに引っぱる力（火の玉のように落ちる弾）
+@export var homing := 0.0           ## プレイヤーのほうへ曲がる強さ（魔法の弾）
+@export var spin := 0.0             ## 絵を回す速さ
 
 var _dir := Vector2.RIGHT
 var _damage := 10.0
@@ -34,6 +37,19 @@ func _physics_process(delta: float) -> void:
 	if _stuck:
 		modulate.a = minf(1.0, life_time * 2.0)
 		return
+	if fall > 0.0:
+		var v := _dir * speed + Vector2(0, fall * delta)
+		speed = v.length()
+		_dir = v.normalized()
+	if homing > 0.0:
+		var p := get_tree().get_first_node_in_group("player") as Node2D
+		if p != null:
+			var want := (p.global_position + Vector2(0, -14) - global_position).normalized()
+			_dir = _dir.slerp(want, clampf(homing * delta, 0.0, 1.0)).normalized()
+	if spin != 0.0:
+		rotation += spin * delta
+	elif rotate_to_aim and (fall > 0.0 or homing > 0.0):
+		rotation = _dir.angle()
 	position += _dir * speed * delta
 	# 転がりで通りぬけた直後にも当たるように、重なっている間は調べつづける
 	for body in get_overlapping_bodies():

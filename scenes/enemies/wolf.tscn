@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_g1eps"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_dp6w4"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_16i6k"]
+[ext_resource type="SpriteFrames" path="res://resources/wolf_frames.tres" id="4_l7xny"]
+
+[sub_resource type="Resource" id="Resource_fd10i"]
+script = ExtResource("2_dp6w4")
+damage = 14.0
+use_range = 62.0
+total = 0.66
+hit_from = 0.3
+hit_to = 0.48
+hit_offset = Vector2(14, -10)
+hit_size = Vector2(26, 20)
+lunge = 250.0
+knockback = 150.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vrget"]
+size = Vector2(20, 14)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ei744"]
+resource_local_to_scene = true
+shader = ExtResource("3_16i6k")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_85kwl"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="Wolf" type="CharacterBody2D" unique_id=1553383436]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_g1eps")
+display_name = "飢えた狼"
+max_hp = 36.0
+souls = 45
+move_speed = 92.0
+sight_range = 170.0
+attack_cooldown = 1.2
+attacks = Array[ExtResource("2_dp6w4")]([SubResource("Resource_fd10i")])
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1126202125]
+position = Vector2(0, -7)
+shape = SubResource("RectangleShape2D_vrget")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=543723801]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1620573865]
+material = SubResource("ShaderMaterial_ei744")
+sprite_frames = ExtResource("4_l7xny")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -18)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1118830776]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=668477292]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_85kwl")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1121775714]
+position = Vector2(18, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1440292484]
+position = Vector2(0, -10)
+target_position = Vector2(18, 0)

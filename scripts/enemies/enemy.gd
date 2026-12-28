@@ -30,6 +30,13 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 
 @export_group("飛行")
 @export var flying := false             ## 空を飛ぶ敵なら true（コウモリ用）
+@export var ghost := false              ## 壁をすり抜ける（亡霊用）。flying といっしょに使う
+
+@export_group("特別な力")
+@export var revives := 0                ## 倒れても、この回数だけ起き上がる（骸骨用）。倒れている間に攻撃すると砕ける
+@export var revive_time := 3.2          ## 起き上がるまでの秒数
+@export var front_guard := 0.0          ## 正面からの攻撃をこの割合だけ防ぐ（盾持ち用。0.8で8割カット）。強い攻撃や背後からは防げない
+@export var tint := Color.WHITE         ## 体の色あい
 
 var hp := 0.0
 var facing := -1
@@ -47,6 +54,7 @@ var _shot := false
 var _flash := 0.0
 var _bar_time := 0.0
 var _swoop_dir := Vector2.ZERO
+var _down := false          # 倒れて、起き上がりを待っている
 
 @onready var visuals: Node2D = $Visuals
 @onready var sprite: AnimatedSprite2D = $Visuals/Sprite
@@ -64,6 +72,9 @@ func _ready() -> void:
 	sprite.play("idle")
 	sprite.frame = randi() % 3
 	_set_facing(facing)
+	modulate = tint
+	if ghost:
+		collision_mask = 0
 
 
 func _physics_process(delta: float) -> void:
@@ -91,6 +102,26 @@ func _ai(delta: float) -> void:
 		State.RECOVER: _state_recover(delta)
 		State.HURT: _state_hurt(delta)
 		State.DEAD: _state_dead(delta)
+		State.SPECIAL: _state_down(delta)
+
+
+## 骸骨：倒れている。時間がたつと起き上がる
+func _state_down(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+	if not _down:
+		return
+	# 起き上がる少し前に、ふるえて知らせる
+	if _t > revive_time - 0.8:
+		visuals.position.x = sin(_t * 60.0) * 1.0
+	if _t >= revive_time:
+		_down = false
+		visuals.position.x = 0.0
+		hp = max_hp * 0.6
+		hp_changed.emit()
+		sprite.play_backwards("death")
+		Game.sfx("clang", -10.0)
+		_cooldown = 0.7
+		_enter(State.RECOVER)
 
 
 # ---------- 状態 ----------
@@ -259,6 +290,22 @@ func _state_dead(delta: float) -> void:
 func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90.0) -> bool:
 	if state == State.DEAD:
 		return false
+	if _down:
+		# 倒れている骸骨に追い打ち：砕けて、もう起き上がらない
+		_down = false
+		revives = 0
+		visuals.position.x = 0.0
+		_flash = 1.0
+		_spawn_spark()
+		_finish_death(1.0 if global_position.x >= from_x else -1.0)
+		return true
+	# 盾持ち：正面からの弱い攻撃は、ほとんど防ぐ
+	if front_guard > 0.0 and state != State.ATTACK and state != State.HURT and poise_damage < 2.5:
+		var from_front := (from_x - global_position.x) * facing > 0.0
+		if from_front:
+			damage *= 1.0 - front_guard
+			poise_damage = 0.0
+			Game.sfx("clang", -6.0)
 	hp = maxf(0.0, hp - damage)
 	_flash = 1.0
 	_bar_time = 4.0
@@ -287,6 +334,19 @@ func _on_stagger(dir: float, knockback: float) -> void:
 
 
 func _die(dir: float) -> void:
+	if revives > 0:
+		# 骸骨：いったん崩れるが、放っておくと起き上がる
+		revives -= 1
+		_down = true
+		_enter(State.SPECIAL)
+		velocity = Vector2(dir * 50.0, -40.0)
+		sprite.play("death")
+		Game.sfx("enemy_death", -8.0)
+		return
+	_finish_death(dir)
+
+
+func _finish_death(dir: float) -> void:
 	_enter(State.DEAD)
 	velocity = Vector2(dir * 70.0, -60.0 if not flying else 0.0)
 	sprite.play("death")
@@ -381,7 +441,7 @@ func _bar_height() -> float:
 
 
 func _draw() -> void:
-	if _bar_time <= 0.0 or state == State.DEAD or max_hp >= 400.0:
+	if _bar_time <= 0.0 or state == State.DEAD or _down or self is Boss:
 		return
 	var w := 26.0
 	var y := -_bar_height()

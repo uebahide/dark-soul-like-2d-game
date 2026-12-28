@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/projectile.gd" id="1_ujgjl"]
+[ext_resource type="SpriteFrames" path="res://resources/shockwave_frames.tres" id="2_xwef8"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_86q3e"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vky0w"]
+size = Vector2(14, 20)
+
+[node name="Shockwave" type="Area2D" unique_id=1080616830]
+modulate = Color(0.7, 1.1, 1.5, 1)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_ujgjl")
+speed = 150.0
+life_time = 1.5
+knockback = 180.0
+stop_on_wall = false
+rotate_to_aim = false
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1844028292]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_vky0w")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1658934511]
+sprite_frames = ExtResource("2_xwef8")
+autoplay = "default"
+offset = Vector2(0, -16)
+
+[node name="Light" type="PointLight2D" parent="." unique_id=624225769]
+position = Vector2(0, -10)
+color = Color(0.4, 0.8, 1, 1)
+energy = 0.8
+texture = ExtResource("3_86q3e")
+texture_scale = 0.6

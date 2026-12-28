@@ -7,19 +7,19 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_6dm3t"]
 size = Vector2(20, 28)
 
-[node name="SoulDrop" type="Area2D" unique_id=1470165344]
+[node name="SoulDrop" type="Area2D" unique_id=477783196]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_mva8y")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1455088351]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1648340373]
 shape = SubResource("RectangleShape2D_6dm3t")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1645708228]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1979249906]
 sprite_frames = ExtResource("2_r04au")
 autoplay = "default"
 
-[node name="Light" type="PointLight2D" parent="." unique_id=707352994]
+[node name="Light" type="PointLight2D" parent="." unique_id=1947780436]
 color = Color(0.5, 1, 0.85, 1)
 energy = 0.9
 texture = ExtResource("3_t7kay")
