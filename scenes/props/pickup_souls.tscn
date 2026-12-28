@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/pickup.gd" id="1_7dyfd"]
+[ext_resource type="SpriteFrames" path="res://resources/soul_frames.tres" id="2_7xs45"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_7rrvu"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_yyuj6"]
+size = Vector2(18, 26)
+
+[node name="Pickup" type="Area2D" unique_id=1100160389]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_7dyfd")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1452027592]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_yyuj6")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=777621718]
+modulate = Color(1, 0.9, 0.5, 1)
+position = Vector2(0, -10)
+sprite_frames = ExtResource("2_7xs45")
+autoplay = "default"
+
+[node name="Light" type="PointLight2D" parent="." unique_id=1653689437]
+position = Vector2(0, -10)
+color = Color(1, 0.8, 0.4, 1)
+energy = 0.9
+texture = ExtResource("3_7rrvu")
+texture_scale = 0.8

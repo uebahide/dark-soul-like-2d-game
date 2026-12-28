@@ -6,14 +6,14 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vt5hd"]
 size = Vector2(10, 3)
 
-[node name="Arrow" type="Area2D" unique_id=939380546]
+[node name="Arrow" type="Area2D" unique_id=219199063]
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("1_coq1b")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1280505156]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1254089084]
 position = Vector2(4, 0)
 shape = SubResource("RectangleShape2D_vt5hd")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=435588956]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1700279190]
 texture = ExtResource("2_icyut")

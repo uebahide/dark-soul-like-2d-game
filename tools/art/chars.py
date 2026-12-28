@@ -296,8 +296,239 @@ def ghost(f,atk=0,fade=0):
 fr=[ghost(i) for i in range(4)]+[ghost(0,1),ghost(1,1)]+[ghost(0,0,.5)]+[ghost(1,0,1),ghost(2,0,2)]
 im=Image.new('RGBA',(48*9,56));[im.paste(f,(i*48,0)) for i,f in enumerate(fr)];im.save(O+'ghost.png')
 meta['ghost']=dict(meta['bat'],h=56,anims=dict(meta['bat']['anims'],idle=dict(start=0,n=4,fps=6,loop=1),walk=dict(start=0,n=4,fps=7,loop=1)))
+
+# ================= 追加2：禍々しい敵 =================
+def strip(name,W,H,anims):
+    fr=[];idx={}
+    for n,(fps,loop,ims) in anims.items():
+        idx[n]=dict(start=len(fr),n=len(ims),fps=fps,loop=loop);fr+=ims
+    cols=8;rows=(len(fr)+cols-1)//cols;im=Image.new('RGBA',(W*cols,H*rows))
+    for k,f in enumerate(fr): im.paste(f,(k%cols*W,k//cols*H))
+    im.save(O+name+'.png');meta[name]=dict(w=W,h=H,cols=cols,anims=idx)
+FL=((96,40,52),(160,80,88),(214,140,136));FD=((60,24,36),(104,44,58),(150,80,90))
+def eye(c,x,y,r,look=0,shut=0):
+    if shut: c.part([('limb',(x-r,y),(x+r,y),1,1)],((30,10,16),)*3,False);return
+    c.part([('ell',(x,y),r,r)],((190,180,150),(236,230,200),(255,255,240)))
+    c.part([('ell',(x+look,y),r*.5,r*.5)],((150,20,20),)*3,False);c.px(x+look,y,(10,0,0))
+# --- 見つめる肉塊（飛ぶ・目玉だらけ） ---
+def gazer(f,atk=0,dead=0,hurt=0):
+    c=Canvas(56,56);x,y=28,24+[0,1,2,1][f%4]+dead*10
+    for k in range(5):   # たれさがる触手
+        tx=x-8+k*4;sw=math.sin(f*1.6+k)*2.5
+        c.part([('limb',(tx,y+8),(tx+sw*.5,y+15),2.2,1.6),('limb',(tx+sw*.5,y+15),(tx+sw,y+21+(k%2)*3-dead*4),1.6,.8)],FD)
+    c.part([('ell',(x,y),12,10+hurt),('ell',(x-7,y-5),6,5),('ell',(x+7,y-4),6,6),('ell',(x+2,y+6),8,5)],FL)
+    c.part([('ell',(x-9,y+3),3,2),('ell',(x+9,y+5),2.4,2)],FD)
+    eye(c,x+1,y-1,5+atk,2 if not dead else 0,dead)
+    for ex,ey,r in((-8,-5,2.4),(8,-5,2.6),(-5,6,2),(7,4,1.8),(-1,-8,1.6)): eye(c,x+ex,y+ey,r,1,dead or (hurt and r<2.5))
+    if atk>1: c.part([('ell',(x+1,y-1),3,3)],((200,120,255),)*3,False)
+    c.outline();return c.img()
+strip('gazer',56,56,dict(idle=(6,1,[gazer(k) for k in range(4)]),walk=(8,1,[gazer(k) for k in range(4)]),attack=(8,0,[gazer(0,1),gazer(1,1),gazer(2,2),gazer(3,2),gazer(0,2),gazer(1,1),gazer(2)]),hurt=(8,0,[gazer(0,0,0,1)]),death=(8,0,[gazer(0,0,.3,1),gazer(1,0,.7),gazer(2,0,1)])))
+# --- 這いずる屍（四つんばい・腕が長い） ---
+PALE=((90,96,84),(150,156,130),(204,208,176));PD=((56,60,56),(96,100,90),(140,144,124))
+def crawler(ph=0,lunge=0,dead=0,hurt=0,up=0):
+    c=Canvas(72,44);g=40;x=34+lunge*5;y=g-9-up*3+dead*5
+    a=math.sin(ph)*26;b=math.sin(ph+math.pi)*26
+    def arm(sx,sy,ang,L,r):
+        e=add((sx,sy),V(ang,L));h=add(e,V(ang-50,L));h=(h[0],min(h[1],g-1));c.part([('limb',(sx,sy),e,2.4,1.8),('limb',e,h,1.8,1.3)],r)
+        for k in(-1,0,1): c.px(h[0]+2,h[1]+k,(220,220,190))
+    arm(x-8,y+1,-20+b*.6,6,PD);arm(x+8,y-2,60+b-lunge*40,9,PD)
+    c.part([('limb',(x-11,y+2),(x+8,y-3-up*2),7,8.6)],PALE)
+    for k in range(4): c.part([('limb',(x-8+k*4,y-5-up*.5*k),(x-9+k*4,y-8-up*.5*k),1.2,.6)],((200,200,170),)*3,False)   # 背骨のとげ
+    c.part([('limb',(x-10,y+1),(x-19,y+5+dead),4,2.4)],PD)
+    arm(x-7,y+2,-10+a*.6,6,PALE);arm(x+9,y-1,50+a-lunge*50,9,PALE)
+    hx,hy=x+13+lunge*2,y-6-up*3+hurt*2+dead*6
+    c.part([('ell',(hx,hy),4.4,4.6)],PALE)
+    c.part([('poly',[(hx,hy+1),(hx+5,hy+1+lunge),(hx+4,hy+5+lunge*3),(hx-1,hy+4)])],PD)   # たれた あご
+    c.part([('ell',(hx+1.6,hy-.6),1.4,1.6)],((10,6,10),)*3,False)
+    if not dead: c.px(hx+2,hy-1,(255,60,40))
+    for k in range(3): c.px(hx+1+k*1.4,hy+3,(240,240,210))
+    c.outline();return c.img()
+strip('crawler',72,44,dict(idle=(4,1,[crawler(0),crawler(0,up=.3),crawler(0,up=.5),crawler(0,up=.3)]),walk=(10,1,[crawler(k*math.pi/3) for k in range(6)]),
+ attack=(11,0,[crawler(0,-.6,up=1),crawler(0,-.8,up=1.6),crawler(0,-.8,up=1.6),crawler(1,1.4),crawler(1.2,1.8),crawler(1,1),crawler(0)]),hurt=(8,0,[crawler(0,-1,hurt=1),crawler(0,-.4)]),death=(8,0,[crawler(0,-.5,.3,1),crawler(0,0,.7),crawler(0,0,1),crawler(0,0,1.2)])))
+# --- 墓蜘蛛 ---
+def spider(ph=0,rear=0,dead=0,lunge=0):
+    c=Canvas(64,44);g=40;x=30+lunge*6;y=g-12-rear*3+dead*6
+    r=((30,22,40),(64,46,80),(110,84,130));r2=((20,14,28),(44,30,56),(80,58,96))
+    for side,rr in((0,r2),(1,r)):
+        for k in range(4):
+            sw=math.sin(ph+k*1.6+side*math.pi)*3*(1-dead)
+            bx=x-6+k*4.4;kx=bx+(k-1.5)*5+sw;ky=y-8-(k%2)*2+dead*8-rear*(3 if k>1 else 0)
+            fx=kx+(k-1.5)*4+sw;fy_=g-1-(rear*9 if k>1 else 0) if not dead else y+2
+            c.part([('limb',(bx,y),(kx,ky),1.6,1.2),('limb',(kx,ky),(fx,fy_),1.2,.7)],rr)
+    c.part([('ell',(x-7,y-1),9,7.4)],r);c.part([('ell',(x+6,y+1-rear*2),5.4,4.6)],r)
+    for k in range(3): c.part([('ell',(x-11+k*4,y-3),1.3,1.6)],((170,40,60),)*3,False)   # 背中のもよう（顔のよう）
+    c.part([('limb',(x-10,y+1),(x-3,y+1),.7,.7)],((170,40,60),)*3,False)
+    for ex,ey in((8,-1),(10,0),(8,2),(6,-2)): c.px(x+ex,y+ey-rear*2,(255,70,50) if not dead else (60,30,40))
+    c.part([('limb',(x+10,y+2-rear*2),(x+13+lunge*2,y+5-rear*2),1.2,.6),('limb',(x+9,y+3-rear*2),(x+11+lunge*2,y+6-rear*2),1.2,.6)],((220,220,200),)*3,False)
+    c.outline();return c.img().rotate(180) if dead>=1 else c.img()
+strip('spider',64,44,dict(idle=(5,1,[spider(0),spider(.5),spider(1),spider(.5)]),walk=(14,1,[spider(k*1.05) for k in range(6)]),
+ attack=(11,0,[spider(0,1),spider(0,1.6),spider(0,1.6),spider(1,0,0,1.5),spider(2,0,0,1.8),spider(1,0,0,.8),spider(0)]),hurt=(8,0,[spider(0,1.2)]),death=(8,0,[spider(0,1,.4),spider(0,0,.8),spider(0,0,1)])))
+# --- つかむ手（地面や水から生える） ---
+def hand(h=1,open_=1,grab=0,sway=0):
+    c=Canvas(40,64);g=60;x=20+sway;L=34*h
+    r=((70,84,70),(118,136,110),(170,186,150))
+    top=(x+sway+grab*8,g-L+grab*10)
+    c.part([('limb',(20,g),(20+sway*.5,g-L*.5),4.4,3.6),('limb',(20+sway*.5,g-L*.5),top,3.6,3)],r)
+    for k in range(5):
+        a=(k-2)*26*open_+90*0-grab*10;base=add(top,((k-2)*1.6,0));tip=add(base,V(180+a*-1,8*h*(1 if k!=0 and k!=4 else .8)))
+        mid=add(base,V(180+a*-1,4.5*h));tip2=add(mid,V(180+a*-1+grab*70*(1 if k>1 else -1),4*h))
+        c.part([('limb',base,mid,1.4,1.2),('limb',mid,tip2,1.2,.8)],r);c.px(tip2[0],tip2[1],(230,230,200))
+    eye(c,top[0],top[1]+1,2.6,0,h<.5)
+    for k in range(3): c.part([('ell',(17+k*3,g-4-k*5*h),1.6,1.2)],((60,24,36),)*3,False)
+    c.outline();return c.img()
+strip('hand',40,64,dict(idle=(5,1,[hand(.35,0),hand(.38,0,0,.5),hand(.35,0),hand(.38,0,0,-.5)]),walk=(5,1,[hand(.35,0),hand(.38,0)]),
+ attack=(10,0,[hand(.6,.5),hand(1,1),hand(1.05,1.2),hand(1.05,1.2),hand(1,1,1),hand(.9,.6,1.6),hand(.9,.4,1.6),hand(.7,.4,.8),hand(.45,0)]),hurt=(8,0,[hand(.8,1.4,0,-2)]),death=(8,0,[hand(.8,1.4,0,-2),hand(.5,.6),hand(.25,0),hand(.12,0)])))
+# --- 溶けた者（どろどろのかたまり） ---
+def ooze(f=0,reach=0,dead=0,hurt=0):
+    c=Canvas(64,52);g=48;x=30
+    r=((70,30,20),(150,60,24),(240,130,40));hot=((200,90,20),(255,170,50),(255,236,150))
+    sq=[0,1.5,3,1.5][f%4]*(1-dead);hh=20-sq-dead*14+hurt*2;ww=17+sq+dead*8
+    c.part([('ell',(x,g-hh*.5),ww,hh*.5+1),('ell',(x-8,g-3),ww*.6,4),('ell',(x+9,g-3),ww*.6,4)],r)
+    c.part([('ell',(x-2,g-hh*.62),ww*.55,hh*.26)],hot)
+    if reach: c.part([('limb',(x+8,g-hh*.6),(x+16+reach*9,g-hh*.6-4+reach*5),4,2.6)],r);c.part([('ell',(x+17+reach*9,g-hh*.6-4+reach*5),3,3)],hot)
+    # 中に浮かぶ頭蓋骨
+    sx,sy=x+2,g-hh*.66
+    if dead<1:
+        c.part([('ell',(sx,sy),4.4,4.2),('poly',[(sx-2,sy+2),(sx+3,sy+2),(sx+2.4,sy+5.4),(sx-1.4,sy+5.4)])],((120,110,90),(190,180,150),(236,230,200)))
+        c.part([('ell',(sx-1.4,sy),1.2,1.4),('ell',(sx+2,sy),1.2,1.4)],((20,8,8),)*3,False);c.px(sx+2,sy,(255,220,90));c.px(sx-1.4,sy,(255,220,90))
+    for k in range(3): c.px(x-10+k*9+f%2,g-hh-2-k%2*3,(255,200,90))
+    c.outline();return c.img()
+strip('ooze',64,52,dict(idle=(5,1,[ooze(k) for k in range(4)]),walk=(7,1,[ooze(k) for k in range(4)]),
+ attack=(10,0,[ooze(2),ooze(2,0,0,1),ooze(2,0,0,1.5),ooze(2,0,0,1.5),ooze(0,.6),ooze(0,1.4),ooze(0,1.4),ooze(1,.6),ooze(1)]),hurt=(8,0,[ooze(0,0,0,-2)]),death=(8,0,[ooze(0,0,.3),ooze(0,0,.6),ooze(0,0,.9),ooze(0,0,1)])))
+# --- 首なしの騎士・膨れ屍（人型） ---
+def nohead(c,h,s,p,R):
+    x,y=h
+    c.part([('ell',(x,y+3.4*s),2.4*s,1.6*s)],((40,10,16),(90,20,30),(150,40,50)))
+    for k,(dx,hh) in enumerate(((-1.6,5),(0,8),(1.6,6))):
+        c.part([('poly',[(x+dx*s-1*s,y+3*s),(x+dx*s+(k-1)*s*.8,y+(3-hh)*s),(x+dx*s+1*s,y+3*s)])],((40,20,90),(110,60,200),(200,160,255)),False)
+HL=recol(HK,armor=((30,28,40),(60,56,76),(112,106,130)),helm=((30,28,40),(60,56,76),(112,106,130)),boot=((26,24,34),(50,46,62),(90,84,104)),cloth=((60,14,24),(110,24,36),(160,50,56)),cape=((50,10,20),(96,20,32),(146,44,50)),trim=((90,60,140),(140,100,200),(200,170,250)),shield=((34,30,46),(64,58,82),(112,104,134)),blade=((90,70,130),(150,120,200),(220,200,255)))
+HL.update(head=nohead,slashcol=((140,90,230),(236,220,255)));bright(HL,1.2)
+meta['headless']=sheet(HL,hk,144,104,96,O+'headless.png')
+def bloat_head(c,h,s,p,R):
+    x,y=h
+    c.part([('ell',(x,y+1*s),3.4*s,3.6*s)],R['skin'])
+    c.part([('ell',(x+1.6*s,y+.4*s),1.3*s,1.5*s)],((230,230,170),)*3,False);c.px(x+2*s,y+.4*s,(20,10,10))
+    c.part([('limb',(x+.6*s,y+3*s),(x+3*s,y+3.2*s),.6*s,.6*s)],((30,10,14),)*3,False)
+    c.part([('ell',(x-2.4*s,y-1.6*s),1.6*s,1.4*s),('ell',(x+.4*s,y-3*s),1.2*s,1*s)],((120,130,60),(170,180,90),(214,220,130)))
+BL=recol(SO,skin=((70,90,60),(120,146,96),(176,196,140)),armor=((80,100,66),(132,156,104),(186,204,150)),helm=((70,90,60),(120,146,96),(176,196,140)),boot=((56,66,50),(96,110,84),(140,154,120)),cloth=((60,50,40),(100,84,64),(144,124,96)),blade=((80,76,70),(130,124,110),(184,176,156)))
+BL.update(head=bloat_head,bulk=1.9,torso=10,pauldron=3.4,skirt=1.2,weapon=dict(kind='hammer',len=11,w=2.2),slashcol=((170,200,90),(240,250,190)))
+meta['bloated']=sheet(BL,so,96,72,66,O+'bloated.png')
+
+# ================= 追加3：死神・オーク・トロール・竜 =================
+def reaper(f=0,sw=0,dead=0,hurt=0):
+    # sw: 鎌の角度（0=かまえ、1=ふりかぶり、2=ふりぬき）
+    c=Canvas(96,88);x,y=44,34+[0,1,2,1][f%4]+dead*14
+    R=((16,14,26),(38,34,56),(76,70,104));Bn=((130,126,110),(196,190,166),(240,236,214))
+    wv=[0,1.5,0,-1.5][f%4]
+    pts=[(x-7,y-8),(x-11,y+8),(x-13+wv,y+30),(x-8+wv,y+25),(x-4-wv,y+34),(x+1+wv,y+26),(x+6-wv,y+32),(x+10,y+10),(x+7,y-8)]
+    c.part([('poly',pts)],R)
+    ang=[-30,-150,60][sw] if not dead else 100
+    hd=(x+12,y+4);
+    tip=add(hd,V(ang+180,-26));butt=add(hd,V(ang+180,14))
+    c.part([('limb',butt,tip,1.2,1.2)],((60,44,30),(104,78,52),(150,116,80)),False)
+    bd=V(ang+180+78,22);bt=add(tip,bd);mid=add(tip,V(ang+180+50,13))
+    c.part([('poly',[tip,add(tip,V(ang+180,-4)),mid,bt,add(mid,V(ang+180,3))])],((120,130,150),(200,210,222),(250,252,255)),True,.3)
+    c.part([('limb',(x+4,y-2),hd,3,2.2)],R);c.part([('ell',hd,2,2)],Bn)
+    c.part([('limb',(x-4,y-1),(x-10,y+8),3,2.2)],R)
+    for k in(-1,0,1): c.part([('limb',(x-10,y+8),(x-12+k*2,y+13),.7,.5)],Bn,False)
+    c.part([('poly',[(x-8,y-6),(x-9,y-16),(x-2,y-23),(x+7,y-20),(x+10,y-10),(x+6,y-5)])],R)
+    if dead<1:
+        c.part([('ell',(x+2,y-12),4.6,5.2),('poly',[(x,y-9),(x+6,y-9),(x+5,y-4),(x+1,y-4)])],Bn)
+        c.part([('ell',(x+1,y-13),1.4,1.7),('ell',(x+5,y-13),1.3,1.6)],((8,4,10),)*3,False)
+        c.px(x+1,y-13,(120,255,200));c.px(x+5,y-13,(120,255,200))
+        for k in range(3): c.px(x+1.5+k*1.6,y-6,(30,20,30))
+    c.outline()
+    if sw==2 and not dead: c.slash((x+12,y+2),-60,110,18,34,((120,255,210),(230,255,245)))
+    a=c.a.copy()
+    if dead: a[...,3]=(a[...,3]*(1-dead*.35)).astype(np.uint8)
+    return Image.fromarray(a,'RGBA')
+strip('reaper',96,88,dict(idle=(6,1,[reaper(k) for k in range(4)]),walk=(8,1,[reaper(k) for k in range(4)]),
+ attack=(10,0,[reaper(0,1),reaper(1,1),reaper(2,1),reaper(3,1),reaper(0,2),reaper(1,2),reaper(2,0),reaper(3,0)]),hurt=(8,0,[reaper(0,1,0,1)]),death=(7,0,[reaper(0,0,.3),reaper(1,0,.8),reaper(2,0,1.4),reaper(3,0,2)])))
+def orc_head(c,h,s,p,R):
+    x,y=h
+    c.part([('ell',(x,y),3.8*s,4*s),('poly',[(x-1*s,y+1*s),(x+4.6*s,y+1.4*s),(x+4*s,y+4.6*s),(x-1*s,y+4.4*s)])],R['skin'])
+    c.part([('poly',[(x-3*s,y-1*s),(x-7*s,y-3*s),(x-3.4*s,y+1.4*s)])],R['skin'])   # とがった耳
+    c.part([('limb',(x+.6*s,y-1.2*s),(x+3.6*s,y-.6*s),.8*s,.6*s)],((20,12,10),)*3,False);c.px(x+2.4*s,y-.6*s,(255,200,60))
+    for dx in(1.4,3.6): c.part([('poly',[(x+dx*s-.6*s,y+3.4*s),(x+dx*s,y+.8*s),(x+dx*s+.6*s,y+3.4*s)])],((200,196,170),(240,236,214),(255,255,240)),False)   # きば
+    c.part([('poly',[(x-3.6*s,y-2*s),(x-2*s,y-5*s),(x+2.6*s,y-4.6*s),(x+3.4*s,y-2.4*s)])],R['helm'])
+GS=((40,80,40),(70,128,60),(120,180,90))
+OR=recol(SO,skin=GS,armor=((70,50,36),(116,84,56),(164,124,84)),helm=((60,60,66),(104,104,112),(160,160,170)),boot=((50,36,28),(84,60,44),(124,92,66)),cloth=((80,30,24),(130,50,36),(180,84,60)),blade=((90,90,96),(150,150,158),(210,210,216)),trim=((120,100,50),(170,146,76),(220,196,116)))
+OR.update(s=1.25,head=orc_head,bulk=1.25,pauldron=3.2,weapon=dict(kind='hammer',len=12,w=3),slashcol=((200,220,140),(250,255,220)))
+meta['orc']=sheet(OR,so,120,90,84,O+'orc.png')
+def troll_head(c,h,s,p,R):
+    x,y=h;y+=1.5*s;x+=1.5*s
+    c.part([('ell',(x,y),4.4*s,3.8*s),('poly',[(x-1*s,y+1*s),(x+5.4*s,y+1.6*s),(x+4.6*s,y+5.6*s),(x-1.6*s,y+5*s)])],R['skin'])
+    c.part([('ell',(x+3.6*s,y+.6*s),1.8*s,1.5*s)],R['skin'])   # 大きな鼻
+    c.part([('ell',(x+1.2*s,y-1*s),.9*s,.9*s)],((240,220,120),)*3,False);c.px(x+1.4*s,y-1*s,(20,10,0))
+    c.part([('limb',(x+.6*s,y+3.6*s),(x+4*s,y+3.8*s),.7*s,.7*s)],((30,14,14),)*3,False)
+    for dx in(1,3.4): c.part([('poly',[(x+dx*s-.5*s,y+3.8*s),(x+dx*s,y+1.8*s),(x+dx*s+.5*s,y+3.8*s)])],((220,216,190),)*3,False)
+    for k in range(3): c.part([('ell',(x-3*s+k*1.6*s,y-3.4*s+(k%2)*s*.6),1*s,.9*s)],R['wart'])
+TR=recol(HK,skin=((60,76,84),(100,124,130),(150,176,176)),wart=((80,60,90),(124,96,134),(170,140,176)),armor=((60,76,84),(100,124,130),(150,176,176)),helm=((60,76,84),(100,124,130),(150,176,176)),boot=((50,62,70),(84,104,110),(126,150,150)),cloth=((70,50,34),(112,82,54),(156,120,84)),cape=((60,44,30),(100,74,50),(140,110,76)),trim=((90,70,50),(134,106,74),(180,150,110)),blade=((70,50,34),(116,84,56),(164,124,84)),wood=((60,42,28),(100,72,48),(144,108,74)))
+TR.update(s=2.0,head=troll_head,bulk=1.5,arm=7.5,leg=6,pauldron=3.4,shield=0,weapon=dict(kind='hammer',len=16,w=3.6),slashcol=((190,170,130),(250,240,210)))
+TB=lambda **k:P(**{**dict(lean=20,armF=16,elF=20,armB=30,elB=30,wep=40,legF=22,knF=-26,legB=-18,knB=-22,cape=8,head=1),**k})
+tk=dict(idle=(4,1,cyc([TB(),TB(lean=23,dy=.6)],4)),walk=(6,1,cyc([TB(legF=32,knF=-18,legB=-28,knB=-24),TB(legF=6,legB=0,knB=-50),TB(legF=-28,knF=-24,legB=32,knB=-18),TB(legF=0,knF=-50,legB=6)],6)),
+ attack=(10,0,[TB(armF=140,wep=200),TB(lean=4,armF=172,wep=240),TB(lean=0,armF=178,wep=246),TB(lean=0,armF=178,wep=246),TB(lean=0,armF=178,wep=248),TB(lean=30,armF=95,elF=8,wep=100,slash=(246,100),**lun),TB(lean=40,armF=52,elF=8,wep=44,slash=(160,44),**lun),TB(lean=40,armF=50,elF=8,wep=42,**lun),TB(lean=34,armF=48,elF=8,wep=42,**lun),TB()]),
+ attack2=(10,0,[TB(armF=-10,wep=-30,lean=24),TB(armF=-30,wep=-70,lean=28),TB(armF=-34,wep=-76,lean=28),TB(armF=-34,wep=-76,lean=28),TB(lean=22,armF=70,elF=6,wep=84,slash=(-70,84),**lun),TB(lean=12,armF=118,elF=8,wep=150,slash=(30,150),**lun),TB(lean=12,armF=120,wep=152,**lun),TB(armF=60,wep=90)]),
+ hurt=(10,0,[TB(lean=-6,head=-1,armF=60,wep=100,legF=34,knF=-6),TB(lean=8,armF=50,wep=80)]),death=(7,0,deaths()))
+bright(TR,1.15)
+meta['troll']=sheet(TR,tk,200,150,140,O+'troll.png')
+# ---- 竜（四つ足・首が長い・火をはく） ----
+def dragon(s,W,H,g,legs=(0,0,0,0),pitch=0,neck=0,mouth=0,dy=0,lie=0,wing=0,fire=0,tail=20,ox=0):
+    c=Canvas(W,H);cx=W/2-6*s+ox*s;by=g-12*s+dy*s+lie*7*s
+    r=((90,28,30),(160,52,44),(222,100,70));r2=((60,18,24),(110,34,34),(160,64,52));bl=((150,110,60),(214,170,96),(250,224,150))
+    pr=math.radians(pitch)
+    def T(x,y):
+        X=x*math.cos(pr)-y*math.sin(pr);Y=x*math.sin(pr)+y*math.cos(pr);return (cx+X*s,by+Y*s)
+    def leg(x,y,a,rr,L=6):
+        hp=T(x,y);k=add(hp,V(a,L*s*(1-lie*.6)));f=add(k,V(a*.3-14,L*s*(1-lie*.6)));f=(f[0],min(f[1],g-1))
+        c.part([('limb',hp,k,3.6*s,2.6*s),('limb',k,f,2.6*s,1.8*s)],rr)
+        for q in(0,1.4,2.8): c.px(f[0]+q*s,f[1],(240,236,210))
+    def wingp(rr,off):
+        sh=T(1,-6);el=add(sh,V(200-wing*50+off,11*s));tp=add(el,V(250-wing*70+off,13*s))
+        c.part([('poly',[sh,el,tp,add(el,V(160-wing*20,9*s)),add(sh,V(150,10*s)),T(-4,-4)])],rr)
+        c.part([('limb',sh,el,1.6*s,1.2*s),('limb',el,tp,1.2*s,.6*s)],bl,False)
+    wingp(r2,-14)
+    leg(-7,2,legs[2],r2);leg(8,2,legs[0],r2)
+    tb=T(-10,0);t1=add(tb,V(-90-tail,9*s));t2=add(t1,V(-90-tail*.3,9*s))
+    c.part([('limb',tb,t1,4.4*s,2.6*s),('limb',t1,t2,2.6*s,.8*s)],r);c.part([('poly',[t2,add(t2,(-3*s,-3*s)),add(t2,(-4*s,1*s))])],bl)
+    c.part([('limb',T(-7,0),T(8,-1),6.2*s*1.9,6.8*s*1.9)],r)
+    c.part([('limb',T(-5,5),T(8,4.6),2.4*s,2.6*s)],bl)   # 腹
+    for k in range(6): c.part([('poly',[T(7-k*3,-6.4),T(5.8-k*3,-9.4),T(4.6-k*3,-6.2)])],bl)   # 背びれ
+    leg(-7,2,legs[3],r);leg(8,2,legs[1],r)
+    wingp(r,0)
+    nb=T(10,-4);nm=add(nb,V(140-neck*30,8*s));hd=add(nm,V(110-neck*60,7*s))
+    c.part([('limb',nb,nm,5.4*s,3.8*s),('limb',nm,hd,3.8*s,3.4*s)],r)
+    sn=add(hd,(7.4*s,1.6*s-mouth*1.4*s))
+    c.part([('limb',hd,sn,3.8*s,2.6*s)],r)
+    c.part([('limb',add(hd,(1*s,2.4*s)),add(hd,(6.6*s,2.8*s+mouth*2*s)),2*s,1.4*s)],r2)
+    for q in(2.4,4.2,6): c.px(hd[0]+q*s,hd[1]+2.2*s-mouth*.6*s,(250,250,230))
+    for d in(0,1): c.part([('poly',[add(hd,(-1*s,-2*s)),add(hd,(-6*s-d*s,-5.4*s+d*2*s)),add(hd,(-2.4*s,-.4*s))])],bl)   # 角
+    e=add(hd,(1.8*s,-1*s))
+    if lie<1: c.part([('ell',e,1*s,.8*s)],((255,220,70),)*3,False);c.px(e[0],e[1],(20,0,0))
+    c.outline()
+    if fire:
+        m=add(sn,(1*s,1.6*s))
+        for k in range(int(8*fire)):
+            rr=(1.5+k*.7)*s*.6;cc=add(m,(k*2.6*s*.6,k*.5*s))
+            c.part([('ell',cc,rr,rr*.8)],((230,80,20),(255,160,40),(255,236,150)),True,.4)
+    return c.img()
+def dsheet(name,s,W,H,g,anims,cols=8):
+    fr=[];idx={}
+    for n,(fps,loop,ps) in anims.items():
+        idx[n]=dict(start=len(fr),n=len(ps),fps=fps,loop=loop);fr+=[dragon(s,W,H,g,**p) for p in ps]
+    rows=(len(fr)+cols-1)//cols;im=Image.new('RGBA',(W*cols,H*rows))
+    for k,f in enumerate(fr): im.paste(f,(k%cols*W,k//cols*H))
+    im.save(O+name+'.png');meta[name]=dict(w=W,h=H,cols=cols,anims=idx)
+dst=dict(legs=(8,-8,8,-8))
+dwalk=[dict(legs=(30,-20,-30,20),dy=-.5,wing=.1),dict(legs=(10,-30,-10,30),dy=-1,wing=.2),dict(legs=(-20,-10,20,10),wing=.1),dict(legs=(-30,20,30,-20),dy=-.5),dict(legs=(-10,30,10,-30),dy=-1,wing=.2),dict(legs=(20,10,-20,-10),wing=.1)]
+dd=[dict(legs=(30,20,-30,-20),pitch=-8,neck=-.6,mouth=2,wing=1),dict(legs=(60,50,-60,-50),dy=3,lie=.4,neck=.6,wing=.4),dict(legs=(80,70,-70,-80),dy=3,lie=.8,neck=1.2),dict(legs=(85,80,-80,-85),dy=3,lie=1,neck=1.5,tail=5)]
+da=dict(idle=(4,1,[dict(dst),dict(dst,dy=.5,neck=.1,wing=.15),dict(dst,dy=.5,neck=.1,wing=.2),dict(dst)]),walk=(8,1,dwalk),
+ attack=(10,0,[dict(dst,neck=-.5),dict(dst,neck=-.9,mouth=1),dict(dst,neck=-1,mouth=2),dict(dst,neck=-1,mouth=2),dict(legs=(30,20,-20,-10),neck=1.1,mouth=2,ox=3,pitch=6),dict(legs=(30,20,-20,-10),neck=1.3,mouth=0,ox=4,pitch=8),dict(dst,neck=.6,ox=2),dict(dst)]),
+ attack2=(8,0,[dict(dst,neck=-.4,wing=.4),dict(dst,neck=-.9,mouth=1,wing=.8),dict(dst,neck=-1.1,mouth=1,wing=1),dict(dst,neck=-1.1,mouth=2,wing=1),dict(dst,neck=.5,mouth=2,fire=.5,wing=.6),dict(dst,neck=.6,mouth=2,fire=1,wing=.5),dict(dst,neck=.6,mouth=2,fire=1,wing=.5),dict(dst,neck=.6,mouth=2,fire=.7,wing=.4),dict(dst,neck=.3,mouth=1),dict(dst)]),
+ hurt=(8,0,[dict(legs=(-20,-30,20,10),pitch=-8,neck=-.8,mouth=1,wing=.8),dict(dst,pitch=-3)]),death=(6,0,dd+[dd[-1]]))
+dsheet('dragon',2.0,200,120,112,da)
 json.dump(meta,open(os.path.expanduser('~/work/meta.json'),'w'))
 # 確認用
 def prev(n,k,out):
     im=Image.open(O+n+'.png');bg=Image.new('RGBA',im.size,(70,72,92,255));bg.alpha_composite(im);bg.resize((im.width*k,im.height*k),0).save(out)
-prev('player',2,'/tmp/p.png');[prev(n,1,'/tmp/n_%s.png'%n) for n in ('skeleton','fishman','spearman','smith','priest','paladin','jailer','boss_warden','boss_bishop','boss_giant','boss_first_king')];[prev(n,2,'/tmp/n_%s.png'%n) for n in ('wolf','crow','ghost')];prev('boss_wolf',1,'/tmp/n_boss_wolf.png');prev('soldier',2,'/tmp/s.png');prev('archer',2,'/tmp/a.png');prev('heavy',1,'/tmp/h.png');prev('boss',1,'/tmp/b.png')
+prev('player',2,'/tmp/p.png');[prev(n,1,'/tmp/n_%s.png'%n) for n in ('skeleton','fishman','spearman','smith','priest','paladin','jailer','boss_warden','boss_bishop','boss_giant','boss_first_king')];[prev(n,2,'/tmp/n_%s.png'%n) for n in ('wolf','crow','ghost')];prev('boss_wolf',1,'/tmp/n_boss_wolf.png');[prev(n,3,'/tmp/n_%s.png'%n) for n in ('gazer','crawler','spider','hand','ooze')];[prev(n,2,'/tmp/n_%s.png'%n) for n in ('headless','bloated','reaper','orc')];[prev(n,1,'/tmp/n_%s.png'%n) for n in ('troll','dragon')];prev('soldier',2,'/tmp/s.png');prev('archer',2,'/tmp/a.png');prev('heavy',1,'/tmp/h.png');prev('boss',1,'/tmp/b.png')

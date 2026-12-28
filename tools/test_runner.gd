@@ -459,8 +459,8 @@ func walk() -> void:
 ## 各ステージのボス戦：始まる・形態が変わる・倒すと技を覚える・出口で次へ進む
 func bosses() -> void:
 	var args := OS.get_cmdline_user_args()
-	var gates := [300, 350, 300, 300, 300, 300]
-	var floors := [29, 22, 30, 24, 28, 27]
+	var gates := [470, 350, 24, 300, 300, 300]
+	var floors := [38, 22, 119, 24, 28, 27]
 	for n in STAGE_FILES.size():
 		if args.size() > 1 and int(args[1]) != n + 1:
 			continue
@@ -668,4 +668,86 @@ func hazards() -> void:
 	x0 = p.global_position.x
 	await wait(1.5)
 	print("ice: slide before=%.0fpx after frost_step=%.0fpx skills=%s" % [slide, p.global_position.x - x0, str(Game.skills)])
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 作り直したステージ（森・地下牢）の確認
+func rework() -> void:
+	await load_stage(0, 0)
+	var p := player()
+	p._invincible = 9999.0
+	for s in [["f_start", 10, 39.9], ["f_tree", 140, 25.9], ["f_grave", 244, 39.9], ["f_crypt", 240, 53.9], ["f_orc", 376, 35.9], ["f_troll", 404, 32.9], ["f_sky", 452, 21.9]]:
+		await tele(s[1], s[2])
+		await wait(1.2)
+		await shot(s[0])
+	print("forest enemies: ", get_tree().get_nodes_in_group("enemies").size())
+	# 地下の出口 → 地下牢
+	await tele(206.3, 53.9)
+	await wait(0.6)
+	print("target at under door: ", p.interact_target)
+	await tap("interact")
+	await wait(1.5)
+	p = player()
+	p._invincible = 9999.0
+	print("after passage: ", Game.level_path, " pos cell=", (p.global_position / 16.0).round())
+	await shot("d_arrive")
+	# 二段ジャンプなし：高い段に登れない
+	await tele(23, 14.9)
+	Input.action_press("move_right")
+	await tap("jump")
+	await wait(0.3)
+	await tap("jump")
+	await wait(1.2)
+	Input.action_release("move_right")
+	print("high step without double jump: cell=", (p.global_position / 16.0).round(), " (10行より下なら登れていない)")
+	Game.skills = ["double_jump"]
+	await tele(23, 14.9)
+	Input.action_press("move_right")
+	await tap("jump")
+	await wait(0.28)
+	await tap("jump")
+	await wait(1.2)
+	Input.action_release("move_right")
+	print("high step with double jump: cell=", (p.global_position / 16.0).round())
+	await shot("d_step")
+	# ひびの床：落下斬りなしでは くだけない
+	await tele(8, 40.9)
+	await wait(1.0)
+	await tap("jump")
+	await wait(0.25)
+	await tap("heavy")
+	await wait(1.2)
+	print("cracked without plunge: cell=", (p.global_position / 16.0).round(), " floors=", get_tree().get_nodes_in_group("x").size())
+	await shot("d_crack")
+	Game.skills = ["double_jump", "plunge"]
+	await tele(8, 40.9)
+	await tap("jump")
+	await wait(0.25)
+	await tap("heavy")
+	await wait(1.5)
+	print("cracked with plunge: cell=", (p.global_position / 16.0).round(), " collected=", Game.collected)
+	for s in [["d_floor1", 44, 14.9], ["d_floor2", 60, 40.9], ["d_troll", 98, 66.9], ["d_reaper", 96, 92.9]]:
+		await tele(s[1], s[2])
+		await wait(1.2)
+		await shot(s[0])
+	# かくし部屋：ひびの床をくだいて降り、もどれるか
+	await tele(105, 92.9)
+	await tap("jump")
+	await wait(0.25)
+	await tap("heavy")
+	await wait(1.5)
+	print("secret room: cell=", (p.global_position / 16.0).round())
+	await shot("d_secret")
+	await tele(100.3, 100.9)
+	await wait(0.5)
+	print("target at forge door: ", p.interact_target, " prompt=", p.interact_target.get_prompt() if p.interact_target else "")
+	await tap("interact")
+	await wait(1.5)
+	p = player()
+	print("after forge passage: ", Game.level_path, " cell=", (p.global_position / 16.0).round())
+	await shot("g_arrive")
+	await tap("interact")
+	await wait(1.5)
+	print("back: ", Game.level_path, " cell=", (player().global_position / 16.0).round())
+	print("REWORK DONE")
 	get_tree().quit()

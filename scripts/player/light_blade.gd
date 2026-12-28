@@ -27,6 +27,10 @@ func _physics_process(delta: float) -> void:
 		if body in _hit:
 			continue
 		_hit.append(body)
+		if body.has_method("light_hit"):
+			body.light_hit()   # 光の水晶
+			queue_free()
+			return
 		if body.has_method("take_hit"):
 			if body.take_hit(_damage, global_position.x - _dir.x * 8.0, 1.0, 60.0):
 				Game.sfx("hit", -5.0)

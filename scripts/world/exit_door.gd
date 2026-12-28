@@ -23,6 +23,7 @@ func interact(_player: Player) -> void:
 	if next_level != "" and ResourceLoader.exists(next_level):
 		Game.level_path = next_level
 		Game.checkpoint_id = ""
+		Game.arrive_door = ""
 		Game.save_game()
 		Game.reload_level()
 	else:

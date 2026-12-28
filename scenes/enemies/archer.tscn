@@ -29,48 +29,48 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Archer" type="CharacterBody2D" unique_id=1333452595]
+[node name="Archer" type="CharacterBody2D" unique_id=1811065855]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_h2vbh")
 display_name = "亡者の弓兵"
-max_hp = 34.0
+max_hp = 44.2
 souls = 50
 move_speed = 40.0
 sight_range = 210.0
 sight_height = 90.0
-attack_cooldown = 1.5
+attack_cooldown = 1.2000000000000002
 attacks = Array[ExtResource("2_cvuhk")]([SubResource("Resource_tbpob")])
 keep_distance = 120.0
 projectile = ExtResource("3_10vut")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1673925159]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1217815040]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_ahal5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1617077922]
+[node name="Visuals" type="Node2D" parent="." unique_id=1498414149]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=245486738]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=530444290]
 material = SubResource("ShaderMaterial_rw8c1")
 sprite_frames = ExtResource("5_8iu36")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=859118961]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1925498678]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=829775988]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1626335928]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_0p6qt")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1482167449]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=207944701]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1230870965]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=240043719]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)

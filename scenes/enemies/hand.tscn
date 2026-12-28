@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_ougxb"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_qiib5"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_2whri"]
+[ext_resource type="SpriteFrames" path="res://resources/hand_frames.tres" id="4_xbl66"]
+
+[sub_resource type="Resource" id="Resource_dni16"]
+script = ExtResource("2_qiib5")
+damage = 22.0
+total = 0.9
+hit_from = 0.4
+hit_to = 0.62
+hit_offset = Vector2(14, -22)
+hit_size = Vector2(40, 46)
+knockback = 200.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1wq1e"]
+size = Vector2(10, 22)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0t7gx"]
+resource_local_to_scene = true
+shader = ExtResource("3_2whri")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tmnxh"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="Hand" type="CharacterBody2D" unique_id=382594435]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_ougxb")
+display_name = "つかむ手"
+max_hp = 65.0
+souls = 55
+move_speed = 0.0
+poise_max = 6.0
+sight_range = 70.0
+leash = 10.0
+attack_cooldown = 0.6400000000000001
+attacks = Array[ExtResource("2_qiib5")]([SubResource("Resource_dni16")])
+combo_chance = 0.3
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1812030208]
+position = Vector2(0, -11)
+shape = SubResource("RectangleShape2D_1wq1e")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=2142043436]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=534712196]
+material = SubResource("ShaderMaterial_0t7gx")
+sprite_frames = ExtResource("4_xbl66")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -28)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=786846834]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1383274392]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_tmnxh")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1327013630]
+position = Vector2(13, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1643433378]
+position = Vector2(0, -10)
+target_position = Vector2(13, 0)

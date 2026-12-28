@@ -9,22 +9,22 @@ size = Vector2(32, 8)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2k6tr"]
 size = Vector2(30, 6)
 
-[node name="FallingFloor" type="StaticBody2D" unique_id=1114992720]
+[node name="FallingFloor" type="StaticBody2D" unique_id=719021425]
 collision_mask = 0
 script = ExtResource("1_424f0")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=290852001]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=577192191]
 position = Vector2(0, 4)
 shape = SubResource("RectangleShape2D_it0f0")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=1854533765]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1795821303]
 texture = ExtResource("2_cq8v7")
 offset = Vector2(0, 6)
 
-[node name="Sensor" type="Area2D" parent="." unique_id=698395176]
+[node name="Sensor" type="Area2D" parent="." unique_id=1142772258]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Sensor" unique_id=1863535839]
+[node name="Shape" type="CollisionShape2D" parent="Sensor" unique_id=1428663255]
 position = Vector2(0, -3)
 shape = SubResource("RectangleShape2D_2k6tr")

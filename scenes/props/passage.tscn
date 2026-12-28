@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/passage.gd" id="1_gfd57"]
+[ext_resource type="Texture2D" path="res://assets/props/passage.png" id="2_i6q4o"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_52g6v"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_65ee1"]
+size = Vector2(28, 44)
+
+[node name="Passage" type="Area2D" unique_id=525297097]
+z_index = -4
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_gfd57")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1851527756]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_65ee1")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=491363798]
+texture = ExtResource("2_i6q4o")
+offset = Vector2(0, -25)
+
+[node name="Light" type="PointLight2D" parent="." unique_id=138693257]
+position = Vector2(0, -22)
+color = Color(0.6, 0.8, 1, 1)
+texture = ExtResource("3_52g6v")
+texture_scale = 0.9

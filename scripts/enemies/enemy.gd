@@ -27,6 +27,7 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var attacks: Array[AttackData] = []
 @export var keep_distance := 0.0        ## 0より大きいと、この距離を保とうとする（弓兵用）
 @export var projectile: PackedScene     ## 飛び道具のシーン（弓兵用）
+@export var shot_offset := Vector2(10, -20)   ## 飛び道具が出る位置（右向きのとき）
 
 @export_group("飛行")
 @export var flying := false             ## 空を飛ぶ敵なら true（コウモリ用）
@@ -37,6 +38,8 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var revive_time := 3.2          ## 起き上がるまでの秒数
 @export var front_guard := 0.0          ## 正面からの攻撃をこの割合だけ防ぐ（盾持ち用。0.8で8割カット）。強い攻撃や背後からは防げない
 @export var tint := Color.WHITE         ## 体の色あい
+@export var combo_chance := 0.0         ## 攻撃のあと、休まずにもう一撃くり出す確率（0〜1）
+@export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
 var hp := 0.0
 var facing := -1
@@ -55,6 +58,7 @@ var _flash := 0.0
 var _bar_time := 0.0
 var _swoop_dir := Vector2.ZERO
 var _down := false          # 倒れて、起き上がりを待っている
+var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
 @onready var visuals: Node2D = $Visuals
 @onready var sprite: AnimatedSprite2D = $Visuals/Sprite
@@ -73,6 +77,18 @@ func _ready() -> void:
 	sprite.frame = randi() % 3
 	_set_facing(facing)
 	modulate = tint
+	if elite:
+		max_hp *= 2.6
+		hp = max_hp
+		souls *= 4
+		poise_max += 3.0
+		combo_chance = maxf(combo_chance, 0.6)
+		attack_cooldown *= 0.75
+		sight_range *= 1.3
+		display_name = "古強者の" + display_name
+		_size = 1.3
+		modulate = tint * Color(1.25, 0.8, 0.8)
+		_set_facing(facing)
 	if ghost:
 		collision_mask = 0
 
@@ -231,6 +247,14 @@ func _state_attack(delta: float) -> void:
 	elif active and not _hit_done:
 		_check_hit(a)
 	if _t >= a.total:
+		# 続けてもう一撃（強敵や、combo_chance を上げた敵）
+		if not flying and not a.ranged and randf() < combo_chance and _player_alive():
+			var to := player.global_position - global_position
+			var next := _pick_attack(absf(to.x) * 0.7)
+			if next != null and absf(to.y) < sight_height:
+				_set_facing(1 if to.x >= 0.0 else -1)
+				_start_attack(next)
+				return
 		_cooldown = attack_cooldown * randf_range(0.8, 1.3)
 		_enter(State.RECOVER)
 
@@ -238,7 +262,7 @@ func _state_attack(delta: float) -> void:
 func _check_hit(a: AttackData) -> void:
 	for body in hitbox.get_overlapping_bodies():
 		if body is Player:
-			if body.take_hit(a.damage, global_position.x, a.knockback, a.unblockable):
+			if body.take_hit(a.damage * (1.4 if elite else 1.0), global_position.x, a.knockback, a.unblockable):
 				_hit_done = true
 
 
@@ -247,7 +271,7 @@ func _shoot(a: AttackData) -> void:
 		return
 	var p := projectile.instantiate()
 	get_parent().add_child(p)
-	p.global_position = global_position + Vector2(facing * 10.0, -20.0)
+	p.global_position = global_position + Vector2(facing * shot_offset.x, shot_offset.y) * _size
 	var aim := Vector2(facing, 0.0)
 	if _player_alive():
 		aim = (player.global_position + Vector2(0, -16) - p.global_position).normalized()
@@ -417,7 +441,7 @@ func _set_facing(dir: int) -> void:
 	if dir == 0:
 		return
 	facing = dir
-	visuals.scale.x = dir
+	visuals.scale = Vector2(dir * _size, _size)
 
 
 func _spawn_spark() -> void:
@@ -443,7 +467,7 @@ func _bar_height() -> float:
 func _draw() -> void:
 	if _bar_time <= 0.0 or state == State.DEAD or _down or self is Boss:
 		return
-	var w := 26.0
-	var y := -_bar_height()
+	var w := 26.0 * _size
+	var y := -_bar_height() * _size
 	draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color(0.05, 0.04, 0.08))
 	draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(1.0, 0.35, 0.3))

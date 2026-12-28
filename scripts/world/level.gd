@@ -64,6 +64,14 @@ func _process(_delta: float) -> void:
 
 
 func _place_player() -> void:
+	# 別のステージの通り道から来たときは、その通り道の前に出る
+	if Game.arrive_door != "":
+		for d in get_tree().get_nodes_in_group("passages"):
+			if d.door_id == Game.arrive_door:
+				player.global_position = d.global_position + Vector2(0, -1)
+				player.last_safe_pos = player.global_position
+				player.camera.reset_smoothing()
+				return
 	for b in get_tree().get_nodes_in_group("bonfires"):
 		if b.bonfire_id == Game.checkpoint_id:
 			player.global_position = b.global_position + Vector2(-18, 0)

@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cracked_floor.gd" id="1_a3qth"]
+[ext_resource type="Texture2D" path="res://assets/props/cracked_floor.png" id="2_en5xe"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wvu2g"]
+size = Vector2(48, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_iwo86"]
+size = Vector2(44, 22)
+
+[node name="CrackedFloor" type="StaticBody2D" unique_id=1242847020]
+collision_mask = 0
+script = ExtResource("1_a3qth")
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=496459437]
+position = Vector2(24, 8)
+shape = SubResource("RectangleShape2D_wvu2g")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=839122014]
+texture = ExtResource("2_en5xe")
+centered = false
+
+[node name="Sensor" type="Area2D" parent="." unique_id=1200450236]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Sensor" unique_id=959930755]
+position = Vector2(24, -11)
+shape = SubResource("RectangleShape2D_iwo86")

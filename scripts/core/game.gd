@@ -39,6 +39,8 @@ var lit_bonfires: Array = []       # 火をともしたかがり火
 var defeated_bosses: Array = []    # 倒したボス
 var seen_intro: Array = []         # ステージ名を表示済みのステージ
 var skills: Array = []             # 覚えた技（SKILLS のキー）
+var arrive_door := ""             # 別のステージから来たとき、どの通り道の前に出るか
+var collected: Array = []          # 取った宝物・開けた近道（それぞれの id）
 var deaths := 0
 var play_time := 0.0
 
@@ -136,7 +138,8 @@ func new_game() -> void:
 	souls = 0; flasks_max = 3; flasks = 3
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
-	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []
+	arrive_door = ""
+	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
 	open_rest_menu = false
@@ -145,6 +148,7 @@ func new_game() -> void:
 ## かがり火で休む：回復して、敵を復活させる（ステージを読み直す）
 func rest_at(bonfire_id: String) -> void:
 	checkpoint_id = bonfire_id
+	arrive_door = ""
 	if not lit_bonfires.has(bonfire_id):
 		lit_bonfires.append(bonfire_id)
 	flasks = flasks_max
@@ -234,9 +238,9 @@ func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
 		"souls": souls, "flasks_max": flasks_max,
-		"level_path": level_path, "checkpoint_id": checkpoint_id,
+		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
-		"seen_intro": seen_intro, "skills": skills, "deaths": deaths, "play_time": play_time,
+		"seen_intro": seen_intro, "skills": skills, "collected": collected, "deaths": deaths, "play_time": play_time,
 		"has_drop": has_drop, "drop_amount": drop_amount,
 		"drop_x": drop_pos.x, "drop_y": drop_pos.y, "drop_level": drop_level,
 	}
@@ -268,10 +272,12 @@ func load_game() -> bool:
 	if not ResourceLoader.exists(level_path):
 		level_path = FIRST_LEVEL
 	checkpoint_id = str(data.get("checkpoint_id", ""))
+	arrive_door = str(data.get("arrive_door", ""))
 	lit_bonfires = data.get("lit_bonfires", [])
 	defeated_bosses = data.get("defeated_bosses", [])
 	seen_intro = data.get("seen_intro", [])
 	skills = data.get("skills", [])
+	collected = data.get("collected", [])
 	deaths = int(data.get("deaths", 0))
 	play_time = float(data.get("play_time", 0.0))
 	has_drop = bool(data.get("has_drop", false))
