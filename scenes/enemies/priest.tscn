@@ -29,7 +29,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Priest" type="CharacterBody2D" unique_id=733152861]
+[node name="Priest" type="CharacterBody2D" unique_id=1343652847]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -45,32 +45,32 @@ attacks = Array[ExtResource("2_vgort")]([SubResource("Resource_s045n")])
 keep_distance = 110.0
 projectile = ExtResource("3_u14i5")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1158962474]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=373374777]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_bx7d3")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=350403098]
+[node name="Visuals" type="Node2D" parent="." unique_id=1583236752]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=943097330]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1614165504]
 material = SubResource("ShaderMaterial_76j4e")
 sprite_frames = ExtResource("5_c0xfw")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=514334011]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1004325174]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=567751635]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=265270592]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_mvfj6")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1339220213]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2044402053]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=24055433]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1104842204]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)

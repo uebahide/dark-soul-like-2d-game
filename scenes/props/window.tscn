@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/window.png" id="1_3exs6"]
 
-[node name="Window" type="Sprite2D" unique_id=1201236734]
+[node name="Window" type="Sprite2D" unique_id=20302743]
 z_index = -8
 texture = ExtResource("1_3exs6")
 offset = Vector2(0, -28)

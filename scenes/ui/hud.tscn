@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_0mwgc"]
 
-[node name="Hud" type="CanvasLayer" unique_id=568560607]
+[node name="Hud" type="CanvasLayer" unique_id=147857490]
 script = ExtResource("1_0mwgc")

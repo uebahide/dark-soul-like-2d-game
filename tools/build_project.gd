@@ -1071,7 +1071,7 @@ func build_enemies3() -> void:
 		[bite.merged({"damage": 12.0, "lunge": 270.0, "use_range": 66.0})])
 	# つかむ手：地面から生えて動かない。近づくと つかみかかる
 	make_enemy("hand", "hand", enemy, Vector2(0, -28), Vector2(10, 22),
-		{"display_name": "つかむ手", "max_hp": 50.0, "souls": 55, "move_speed": 0.0, "poise_max": 6.0, "sight_range": 70.0, "attack_cooldown": 0.8, "leash": 10.0},
+		{"display_name": "つかむ手", "bar_height": 46.0, "max_hp": 50.0, "souls": 55, "move_speed": 0.0, "poise_max": 6.0, "sight_range": 70.0, "attack_cooldown": 0.8, "leash": 10.0},
 		[{"anim": "attack", "damage": 22.0, "use_range": 40.0, "total": 0.9, "hit_from": 0.4, "hit_to": 0.62, "hit_offset": Vector2(14, -22), "hit_size": Vector2(40, 46), "lunge": 0.0, "knockback": 200.0, "sfx": "swing"}])
 	# 溶けた者：鍛冶場のどろどろ。おそいが、しぶとい
 	make_enemy("ooze", "ooze", enemy, Vector2(2, -22), Vector2(30, 18),
@@ -1088,28 +1088,28 @@ func build_enemies3() -> void:
 		 {"anim": "attack2", "damage": 18.0, "use_range": 30.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(20, -20), "hit_size": Vector2(36, 38), "lunge": 40.0}])
 	# 死神：壁をすりぬけて追ってくる。大鎌は広くて痛い
 	make_enemy("reaper", "reaper", enemy, Vector2(4, 0), Vector2(16, 34),
-		fly.merged({"display_name": "死神", "max_hp": 170.0, "souls": 480, "move_speed": 46.0, "poise_max": 4.0, "ghost": true, "sight_range": 210.0, "sight_height": 150.0, "attack_cooldown": 1.5, "leash": 520.0}),
+		fly.merged({"display_name": "死神", "bar_height": 36.0, "max_hp": 170.0, "souls": 480, "move_speed": 46.0, "poise_max": 4.0, "ghost": true, "sight_range": 210.0, "sight_height": 150.0, "attack_cooldown": 1.5, "leash": 520.0}),
 		[{"anim": "attack", "damage": 34.0, "use_range": 70.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.6, "hit_offset": Vector2(16, 4), "hit_size": Vector2(64, 60), "lunge": 150.0, "knockback": 220.0, "sfx": "swing_heavy"}])
 	# オーク：力まかせに連続で なぐってくる
 	make_enemy("orc", "orc", enemy, Vector2(0, -39), Vector2(14, 32),
-		{"display_name": "オークの戦士", "max_hp": 105.0, "souls": 120, "move_speed": 54.0, "poise_max": 2.5, "attack_cooldown": 0.9, "sight_range": 170.0},
+		{"display_name": "オークの戦士", "bar_height": 52.0, "max_hp": 105.0, "souls": 120, "move_speed": 54.0, "poise_max": 2.5, "attack_cooldown": 0.9, "sight_range": 170.0},
 		[{"anim": "attack", "damage": 24.0, "use_range": 42.0, "total": 0.82, "hit_from": 0.36, "hit_to": 0.52, "hit_offset": Vector2(26, -20), "hit_size": Vector2(46, 40), "lunge": 80.0, "knockback": 200.0, "sfx": "swing_heavy"},
 		 {"anim": "attack2", "damage": 18.0, "use_range": 34.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(22, -22), "hit_size": Vector2(40, 42), "lunge": 60.0}])
 	# トロール：大きくて、とても しぶとい。こん棒は防御できない
 	make_enemy("troll", "troll", enemy, Vector2(0, -65), Vector2(30, 56),
-		{"display_name": "洞窟トロール", "max_hp": 360.0, "souls": 600, "move_speed": 30.0, "poise_max": 9.0, "attack_cooldown": 1.2, "sight_range": 200.0, "sight_height": 80.0},
+		{"display_name": "洞窟トロール", "bar_height": 78.0, "max_hp": 360.0, "souls": 600, "move_speed": 30.0, "poise_max": 9.0, "attack_cooldown": 1.2, "sight_range": 200.0, "sight_height": 80.0},
 		[{"anim": "attack", "damage": 46.0, "use_range": 70.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(48, -30), "hit_size": Vector2(72, 64), "lunge": 60.0, "knockback": 280.0, "unblockable": true, "sfx": "slam"},
 		 {"anim": "attack2", "damage": 30.0, "use_range": 60.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(40, -34), "hit_size": Vector2(70, 60), "lunge": 40.0, "knockback": 240.0, "sfx": "swing_heavy"}])
 	# 火竜：かみつきと、火の息
 	make_enemy("dragon", "dragon", enemy, Vector2(12, -52), Vector2(56, 34),
 		{"display_name": "火竜", "max_hp": 520.0, "souls": 1200, "move_speed": 36.0, "poise_max": 10.0, "attack_cooldown": 1.1, "sight_range": 260.0, "sight_height": 90.0,
-		 "projectile": load("res://scenes/props/fireball.tscn"), "shot_offset": Vector2(64, -44)},
+		 "projectile": load("res://scenes/props/fireball.tscn"), "shot_offset": Vector2(64, -44), "bar_height": 104.0},
 		[{"anim": "attack", "damage": 38.0, "use_range": 84.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(60, -30), "hit_size": Vector2(60, 50), "lunge": 90.0, "knockback": 240.0, "sfx": "swing_heavy"},
 		 {"anim": "attack2", "damage": 24.0, "use_range": 230.0, "min_range": 70.0, "total": 1.25, "hit_from": 0.5, "hit_to": 0.52, "ranged": true, "sfx": "roar"}])
 	# 氷の竜：王墓の番人
 	make_enemy("ice_dragon", "dragon_ice", enemy, Vector2(12, -52), Vector2(56, 34),
 		{"display_name": "氷の竜", "max_hp": 600.0, "souls": 1200, "move_speed": 36.0, "poise_max": 10.0, "attack_cooldown": 1.1, "sight_range": 260.0, "sight_height": 90.0,
-		 "projectile": load("res://scenes/props/ice_shard.tscn"), "shot_offset": Vector2(64, -44)},
+		 "projectile": load("res://scenes/props/ice_shard.tscn"), "shot_offset": Vector2(64, -44), "bar_height": 104.0},
 		[{"anim": "attack", "damage": 38.0, "use_range": 84.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(60, -30), "hit_size": Vector2(60, 50), "lunge": 90.0, "knockback": 240.0, "sfx": "swing_heavy"},
 		 {"anim": "attack2", "damage": 24.0, "use_range": 230.0, "min_range": 70.0, "total": 1.25, "hit_from": 0.5, "hit_to": 0.52, "ranged": true, "sfx": "roar"}])
 

@@ -29,7 +29,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Spider" type="CharacterBody2D" unique_id=799842732]
+[node name="Spider" type="CharacterBody2D" unique_id=1165720454]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -42,32 +42,32 @@ attack_cooldown = 0.7200000000000001
 attacks = Array[ExtResource("2_ih1lv")]([SubResource("Resource_5s4wc")])
 combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1069778466]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=362269805]
 position = Vector2(0, -7)
 shape = SubResource("RectangleShape2D_t7m53")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1506834164]
+[node name="Visuals" type="Node2D" parent="." unique_id=663043486]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1645755238]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1693440091]
 material = SubResource("ShaderMaterial_iejlx")
 sprite_frames = ExtResource("4_mf3vg")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(2, -18)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=475084248]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=783559875]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=898339005]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=286392784]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_mtv7m")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1806547476]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1228926851]
 position = Vector2(19, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=86720240]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2030093217]
 position = Vector2(0, -10)
 target_position = Vector2(19, 0)

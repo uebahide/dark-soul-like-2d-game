@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/throne.png" id="1_u23ye"]
 
-[node name="Throne" type="Sprite2D" unique_id=1587291468]
+[node name="Throne" type="Sprite2D" unique_id=697613645]
 z_index = -5
 texture = ExtResource("1_u23ye")
 offset = Vector2(0, -40)

@@ -39,6 +39,7 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var front_guard := 0.0          ## 正面からの攻撃をこの割合だけ防ぐ（盾持ち用。0.8で8割カット）。強い攻撃や背後からは防げない
 @export var tint := Color.WHITE         ## 体の色あい
 @export var combo_chance := 0.0         ## 攻撃のあと、休まずにもう一撃くり出す確率（0〜1）
+@export var bar_height := 0.0           ## HPバーを出す高さ（0なら体の大きさから自動）。体より絵が大きい敵（竜など）で使う
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
 var hp := 0.0
@@ -56,6 +57,7 @@ var _hit_done := false
 var _shot := false
 var _flash := 0.0
 var _bar_time := 0.0
+var _bar: Node2D
 var _swoop_dir := Vector2.ZERO
 var _down := false          # 倒れて、起き上がりを待っている
 var _size := 1.0            # 見た目の大きさ（強敵は大きい）
@@ -70,6 +72,11 @@ var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
 func _ready() -> void:
 	add_to_group("enemies")
+	# HPバーは、絵より手前に出す
+	_bar = Node2D.new()
+	_bar.z_index = 5
+	add_child(_bar)
+	_bar.draw.connect(_draw_bar)
 	hp = max_hp
 	home = global_position
 	_cooldown = randf_range(0.0, 0.4)
@@ -106,7 +113,7 @@ func _physics_process(delta: float) -> void:
 
 	_ai(delta)
 	move_and_slide()
-	queue_redraw()
+	_bar.queue_redraw()
 
 
 ## 状態ごとの動き。ボスはここを上書きする
@@ -448,7 +455,7 @@ func _spawn_spark() -> void:
 	var scene: PackedScene = load("res://scenes/effects/hit_spark.tscn")
 	var s := scene.instantiate()
 	get_parent().add_child(s)
-	s.global_position = global_position + Vector2(0, -_bar_height() * 0.5)
+	s.global_position = global_position + Vector2(0, -minf(_bar_height(), 44.0) * 0.5)
 
 
 func _update_flash(delta: float) -> void:
@@ -461,13 +468,18 @@ func _update_flash(delta: float) -> void:
 
 # ---------- 頭の上のHPバー ----------
 func _bar_height() -> float:
-	return 40.0
+	if bar_height > 0.0:
+		return bar_height
+	var shape := $Shape.shape as RectangleShape2D
+	if shape == null:
+		return 40.0
+	return (shape.size.y * 0.5 if flying else shape.size.y) + 14.0
 
 
-func _draw() -> void:
+func _draw_bar() -> void:
 	if _bar_time <= 0.0 or state == State.DEAD or _down or self is Boss:
 		return
 	var w := 26.0 * _size
 	var y := -_bar_height() * _size
-	draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color(0.05, 0.04, 0.08))
-	draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(1.0, 0.35, 0.3))
+	_bar.draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color(0.05, 0.04, 0.08))
+	_bar.draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(1.0, 0.35, 0.3))

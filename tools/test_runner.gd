@@ -987,3 +987,22 @@ func back() -> void:
 	await shot("back_cellar")
 	print("BACK DONE")
 	get_tree().quit()
+
+
+func bars() -> void:
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	var p := player()
+	Game.dev_invincible = true
+	var i := 0
+	for n in ["ice_dragon", "troll", "reaper", "orc", "soldier", "hand", "gazer", "heavy_knight"]:
+		var e: Node2D = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+		get_tree().current_scene.get_node("Enemies").add_child(e)
+		e.global_position = p.global_position + Vector2(-150 + i * 44, -8 if not e.get("flying") else -70)
+		e.set_physics_process(false)
+		e.take_hit(5.0, p.global_position.x, 0.0, 0.0)
+		i += 1
+	await wait(0.3)
+	await shot("bars")
+	get_tree().quit()
