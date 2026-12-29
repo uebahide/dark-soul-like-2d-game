@@ -64,7 +64,7 @@ func start_fight() -> void:
 	_cooldown = 1.0
 	_enter(State.SPECIAL)
 	sprite.play("roar")
-	Game.sfx("roar", 0.0, 0.0)
+	Game.sfx("roar", -5.0 if EnemyVoice.play(self, "alert", true) else 0.0, 0.0)
 
 
 func _ai(delta: float) -> void:

@@ -583,3 +583,34 @@ func spider_stage() -> void:
 				await wait(0.3)
 				await shot("spider_s%d" % n)
 	get_tree().quit()
+
+
+## 敵の声：全部の敵に4つの声があるか、鳴らす数がうるさくないか（狼と戦って、鳴った声を数える）
+func voices() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var missing := []
+	for f in DirAccess.get_files_at("res://scenes/enemies"):
+		if f.ends_with(".tscn"):
+			var e: Enemy = load("res://scenes/enemies/" + f).instantiate()
+			for s in ["alert", "attack", "hurt", "death"]:
+				if not EnemyVoice.has(e, s):
+					missing.append(f + ":" + s)
+			e.free()
+	p._invincible = 9999.0
+	for x in [90.0, 130.0, -110.0]:
+		var w: Enemy = load("res://scenes/enemies/wolf.tscn").instantiate()
+		w.position = p.global_position + Vector2(x, -4)
+		get_tree().current_scene.add_child(w)
+	var n := 0
+	var last := EnemyVoice._last
+	for k in 600:
+		await wait(1.0 / 60.0)
+		if EnemyVoice._last != last:
+			n += 1
+			last = EnemyVoice._last
+	print("FIEND voices 足りない声=", missing, "  狼3匹で10秒間に鳴った声=", n)
+	get_tree().quit()
