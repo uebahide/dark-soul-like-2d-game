@@ -2199,18 +2199,17 @@ func feel() -> void:
 
 ## 森の地下道の「血ぬれの怨骨」を見に行く
 func fiend() -> void:
-	await load_stage(1, 0)
+	await load_stage(0, 0)
 	var p := player()
-	await tele(261, 49.5)
-	p.hp = 9999.0
-	await wait(1.0)
-	await shot("fiend_1")
-	await wait(2.0)
-	await shot("fiend_2")
-	var n := 0
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Enemy and String(e.scene_file_path).contains("skeleton_fiend"):
-			n += 1
-	print("fiends in forest: ", n)
+	var f: Node2D = get_tree().current_scene.find_child("SkeletonFiend", true, false)
+	print("fiend in forest: ", f != null, " hp=", f.get("hp") if f else 0, " elite=", f.get("elite") if f else "")
+	if f:
+		p.global_position = f.global_position + Vector2(-90, -8)
+		p.camera.reset_smoothing()
+		p.hp = 9999.0
+		await wait(1.0)
+		await shot("fiend_1")
+		await wait(2.5)
+		await shot("fiend_2")
 	print("FIEND DONE")
 	get_tree().quit()
