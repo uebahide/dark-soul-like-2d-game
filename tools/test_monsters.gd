@@ -7448,3 +7448,80 @@ func hut_witch() -> void:
 	await shot("hw_a_dead")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("hut_witch", ok)
+
+
+func ring_guard() -> void:
+	var a: Array = await _w3_spawn("w3_guard", 150.0)
+	var p: Player = a[0]
+	var e: RingGuard = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	e.move_speed = 0.0
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._spin_wait = 99.0
+		e.global_position.x = x0
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(84.0)
+	await wait(0.4)
+	await shot("rg_0_idle")
+	e._cooldown = 0.0
+	await wait(0.34)
+	ok["斧の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.18)
+	await shot("rg_1_chop")
+	await wait(0.1)
+	ok["斧が当たる"] = p.hp < 100.0
+	print("FIEND guard 斧=", 100.0 - p.hp)
+	await wait(0.4)
+	await shot("rg_2_stuck")
+	ok["斧がささる"] = e._mode == "stuck"
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["ささっている間は よく効く"] = is_equal_approx(h - e.hp, 27.0)
+	await wait(1.2)
+	calm.call(40.0)
+	e._start_attack(e.attacks[1])
+	await wait(0.3)
+	await shot("rg_3_bash")
+	await wait(0.1)
+	ok["盾でおす"] = p.hp < 100.0
+	print("FIEND guard 盾=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(60.0)
+	await wait(0.1)
+	h = e.hp
+	for i in 4:
+		e.take_hit(20.0, p.global_position.x)
+	ok["盾は ほとんど止めて、4回で われる"] = h - e.hp < 12.0 and not e.shield_on and e._mode == "snap"
+	await wait(0.12)
+	await shot("rg_4_crack")
+	await wait(0.7)
+	await shot("rg_5_snap")
+	await wait(1.2)
+	calm.call(66.0)
+	await wait(0.2)
+	await shot("rg_6_angry")
+	e._set_mode("spin")
+	await wait(0.4)
+	ok["ふりまわしの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.2)
+	await shot("rg_7_spin")
+	await wait(1.1)
+	ok["ふりまわしが当たる"] = p.hp < 100.0
+	print("FIEND guard ふりまわし=", 100.0 - p.hp)
+	h = e.hp
+	await wait(0.8)
+	calm.call(60.0)
+	e.take_hit(20.0, p.global_position.x)
+	ok["盾なしなら ふつうに効く"] = h - e.hp >= 20.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("rg_8_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("ring_guard", ok)

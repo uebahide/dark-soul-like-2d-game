@@ -722,3 +722,9 @@ func build_unique_enemies() -> void:
 		{"display_name": "小屋を着た大魔女", "boss_id": "forest_witch", "max_hp": 2200.0, "souls": 11000, "power": 1.5, "move_speed": 44.0, "poise_max": 25.0, "attack_cooldown": 1.0, "stagger_time": 2.3,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "魔女は 木の葉になって散った", "reward_skill": "poison_ward", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "kick", "damage": 18.0, "use_range": 96.0, "total": 0.86, "hit_from": 0.3, "hit_to": 0.46, "hit_offset": Vector2(68, -24), "hit_size": Vector2(80, 50), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"}])
+	# ここから第3ワールド・ステージ4（うろ）
+	# 年輪の盾の番兵：斧（地面にささって攻めどき）・盾でおす・盾は4回たたくと われて、怒って ふりまわす
+	make_enemy("w3_guard", "ring_guard", "res://scripts/enemies/ring_guard.gd", Vector2(22, -72), Vector2(38, 46),
+		{"display_name": "年輪の盾の番兵", "bar_height": 134.0, "max_hp": 165.0, "souls": 300, "power": 1.8, "move_speed": 42.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 0.9, "sight_range": 230.0},
+		[{"anim": "chop", "damage": 17.0, "use_range": 92.0, "total": 0.7, "hit_from": 0.43, "hit_to": 0.57, "hit_offset": Vector2(66, -32), "hit_size": Vector2(72, 68), "lunge": 50.0, "knockback": 200.0, "sfx": "swing_heavy"},
+		 {"anim": "bash", "damage": 12.0, "use_range": 46.0, "total": 0.62, "hit_from": 0.26, "hit_to": 0.38, "hit_offset": Vector2(42, -30), "hit_size": Vector2(50, 50), "lunge": 130.0, "knockback": 240.0, "sfx": "clang"}])
