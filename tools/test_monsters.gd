@@ -5880,3 +5880,87 @@ func stone_idol() -> void:
 	await shot("si_b_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("stone_idol", ok)
+
+
+func whale_golem() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: WhaleGolem = load("res://scenes/enemies/w2_golem.tscn").instantiate()
+	e.position = p.global_position + Vector2(260, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._special = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(150.0)
+	await wait(0.4)
+	await shot("wg_0_idle")
+	calm.call(100.0)
+	p._invincible = 0.0
+	e._cooldown = 0.0
+	await wait(0.4)
+	ok["たたきつけの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.2)
+	await shot("wg_1_slam")
+	await wait(0.1)
+	ok["たたきつけが当たる"] = p.hp < 100.0
+	print("FIEND slam=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	e._cooldown = 99.0
+	await wait(0.7)
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._set_mode("cast")
+	await wait(0.35)
+	ok["のびる頭の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.2)
+	await shot("wg_2_cast")
+	await wait(0.1)
+	ok["のびる頭が当たる"] = p.hp < 100.0
+	print("FIEND cast=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	calm.call(240.0)
+	e._set_mode("cast")
+	await wait(1.1)
+	ok["外すと ささる"] = e._mode == "stuck"
+	await shot("wg_3_stuck")
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x)
+	ok["ささっている間は よく効く"] = is_equal_approx(5000.0 - e.hp, 80.0)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._set_mode("ribs")
+	await wait(1.0)
+	await shot("wg_4_ribs")
+	await wait(0.5)
+	ok["あばら骨が当たる"] = p.hp < 100.0
+	print("FIEND ribs=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	calm.call(150.0)
+	e._cooldown = 0.0
+	e._special = 0.0
+	await wait(0.1)
+	ok["ひとりでに使う"] = e._mode in ["cast", "ribs"]
+	calm.call(100.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("wg_5_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("whale_golem", ok)

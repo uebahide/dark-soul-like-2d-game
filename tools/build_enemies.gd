@@ -653,3 +653,8 @@ func build_unique_enemies() -> void:
 		{"display_name": "三つ顔の海神像", "boss_id": "sea_idol", "max_hp": 1600.0, "souls": 6000, "power": 1.4, "move_speed": 34.0, "poise_max": 24.0, "attack_cooldown": 1.15, "stagger_time": 2.4,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "海神像は くずれおちた", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "sweep", "damage": 19.0, "use_range": 104.0, "total": 0.85, "hit_from": 0.38, "hit_to": 0.54, "hit_offset": Vector2(62, -30), "hit_size": Vector2(112, 60), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"}])
+	# ここから第2ワールド・ステージ5（深海のさけ目）
+	# くじら骨のゴーレム：頭の骨の うでで たたきつけ・のばして かみつく（外すと ささる）・床から あばら骨
+	make_enemy("w2_golem", "whale_golem", "res://scripts/enemies/whale_golem.gd", Vector2(30, -90), Vector2(40, 72),
+		{"display_name": "くじら骨のゴーレム", "bar_height": 140.0, "max_hp": 210.0, "souls": 230, "power": 1.5, "move_speed": 30.0, "poise_max": 5.0, "hurt_time": 0.5, "attack_cooldown": 1.6, "sight_range": 240.0, "magic_only": false},
+		[{"anim": "slam", "damage": 18.0, "use_range": 118.0, "total": 0.95, "hit_from": 0.5, "hit_to": 0.64, "hit_offset": Vector2(82, -28), "hit_size": Vector2(130, 60), "knockback": 130.0, "sfx": "slam"}])
