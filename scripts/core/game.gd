@@ -84,6 +84,8 @@ const SPELLS := {
 	"barrier": {"name": "バリア", "desc": "1回防ぎ、割れて敵をはじく", "mp": 20.0, "power": 2.0},
 	"wind_blade": {"name": "風の刃", "desc": "敵を巻き上げて5回当たる", "mp": 10.0, "power": 2.5},
 }
+## 敵の攻撃の重さ。敵から受けるダメージ全部にかける（1.0 でもとの強さ。大きいほどこわい）
+const ENEMY_DAMAGE := 1.25
 const MAX_MP := 60.0
 const MP_REGEN := 2.0      ## 1秒あたりのMP回復
 

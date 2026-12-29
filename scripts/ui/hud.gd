@@ -225,6 +225,8 @@ func _process(delta: float) -> void:
 	_hp_lag.size.x = hp_w * _lag_hp
 	_st_bar.size.x = st_w * player.stamina / max_st
 	_st_bar.color = C_STAMINA if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
+	# HPが3割より少ないと、HPのバーが赤くまたたく（あぶない合図）
+	_hp_bar.modulate = Color(1.6, 0.7, 0.7) if hp_ratio > 0.0 and hp_ratio < 0.3 and fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25 else Color.WHITE
 	_flask_label.text = "×%d" % Game.flasks
 	var spell := Game.current_spell()
 	_mp_back.visible = spell != ""

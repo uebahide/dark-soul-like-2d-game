@@ -2135,3 +2135,63 @@ func music() -> void:
 		print(file, ": stage=", stage_track, " playing=", playing, " | boss ", boss.boss_id, "=", Game._music_name, " playing=", Game._music.playing, " len=", snappedf(Game._music.stream.get_length(), 0.1))
 	print("MUSIC DONE")
 	get_tree().quit()
+
+
+## 戦いの手ごたえ：見切り（ぎりぎりの回避）と反撃、スタミナ、敵の攻撃の重さ
+func feel() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	await tele(60, 25.8)
+	# 敵の攻撃の重さ
+	p.take_hit(16.0, p.global_position.x + 30.0)
+	print("hit 16 -> hp ", p.hp, " (x", Game.ENEMY_DAMAGE, ")")
+	await wait(1.2)
+	p.hp = Game.max_hp()
+	# スタミナ：3連撃
+	for k in 3:
+		await tap("attack", 0.05)
+		await wait(0.3)
+	print("stamina after 3 hits combo: ", snappedf(p.stamina, 0.1))
+	await wait(2.5)
+	# ふつうの一撃
+	var e: Enemy = load("res://scenes/enemies/heavy_knight.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(30, 0)
+	e.set_physics_process(false)
+	await wait(0.2)
+	var hp0 := e.hp
+	await tap("attack", 0.05)
+	await wait(0.5)
+	print("normal hit dealt ", snappedf(hp0 - e.hp, 0.1), " state=", e.state)
+	await wait(1.5)
+	# 見切り：回避の無敵中に攻撃を受ける
+	p.stamina = 50.0
+	hold("move_left", true)
+	await tap("roll", 0.05)
+	hold("move_left", false)
+	await wait(0.1)
+	var got: bool = p.take_hit(30.0, p.global_position.x + 20.0)
+	print("dodged: hit=", got, " counter_t=", snappedf(p._counter_t, 0.01), " stamina=", snappedf(p.stamina, 0.1), " hp=", p.hp)
+	await wait(0.25)
+	await shot("feel_dodge")
+	await wait(0.3)
+	e.global_position = p.global_position + Vector2(30, 0)
+	e.hp = e.max_hp
+	hp0 = e.hp
+	hold("move_right", true)
+	await wait(0.05)
+	hold("move_right", false)
+	await tap("attack", 0.05)
+	await wait(0.22)
+	await shot("feel_counter")
+	await wait(0.3)
+	print("counter hit dealt ", snappedf(hp0 - e.hp, 0.1), " state=", e.state, " (HURT=", Enemy.State.HURT, ") counter_t=", p._counter_t)
+	# 時間切れ
+	p._counter_t = 0.2
+	await wait(0.5)
+	print("window over: ", p._counter_t <= 0.0)
+	print("FEEL DONE")
+	get_tree().quit()

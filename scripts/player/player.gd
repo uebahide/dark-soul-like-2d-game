@@ -18,9 +18,9 @@ enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
 @export var guard_walk_speed := 32.0
 
 @export_group("スタミナ")
-@export var stamina_regen := 48.0        ## 1秒あたりの回復量
-@export var stamina_regen_delay := 0.55  ## 使ってから回復が始まるまでの秒数
-@export var roll_cost := 20.0
+@export var stamina_regen := 44.0        ## 1秒あたりの回復量
+@export var stamina_regen_delay := 0.65  ## 使ってから回復が始まるまでの秒数
+@export var roll_cost := 22.0
 @export var jump_cost := 0.0
 
 @export_group("覚えた技")
@@ -40,14 +40,14 @@ enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
 ## power=ダメージ倍率、stamina=使うスタミナ、push=踏み込む速さ、
 ## poise=敵をひるませる強さ、next=続けて出せる攻撃
 const ATTACKS := {
-	"attack1": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.0, "stamina": 14.0, "push": 60.0, "poise": 1.0, "next": "attack2", "sfx": "swing"},
-	"attack2": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.05, "stamina": 14.0, "push": 60.0, "poise": 1.0, "next": "attack3", "sfx": "swing"},
-	"attack3": {"time": 0.46, "hit_from": 0.19, "hit_to": 0.32, "power": 1.35, "stamina": 17.0, "push": 150.0, "poise": 1.6, "next": "", "sfx": "swing"},
+	"attack1": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.0, "stamina": 16.0, "push": 60.0, "poise": 1.0, "next": "attack2", "sfx": "swing"},
+	"attack2": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.05, "stamina": 16.0, "push": 60.0, "poise": 1.0, "next": "attack3", "sfx": "swing"},
+	"attack3": {"time": 0.46, "hit_from": 0.19, "hit_to": 0.32, "power": 1.35, "stamina": 20.0, "push": 150.0, "poise": 1.6, "next": "", "sfx": "swing"},
 	# ---- 覚えた技 ----
 	"plunge": {"time": 9.0, "hit_from": 0.0, "hit_to": 9.0, "power": 1.8, "stamina": 18.0, "push": 0.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 	"use": {"time": 0.34, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 0.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},   # サブ武器・魔法をふる動き
 	"cast": {"time": 0.42, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 24.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},
-	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 30.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
+	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 32.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 }
 
 var hp := 100.0
@@ -89,6 +89,17 @@ var _wall_t := 0.0           # 壁けりのあと、少しの間は横の入力�
 var _drown_t := 0.0
 var _regen_hp_t := 0.0
 var _breath_bar: Node2D
+## ---- 戦いの手ごたえ ----
+## 見切り：敵の攻撃を、回避（D）の無敵時間でぎりぎりよけると起きる。スタミナが少しもどり、
+## COUNTER_TIME 秒の間、次の剣の一撃が COUNTER_POWER 倍になって、敵を必ずひるませる。
+const COUNTER_TIME := 1.6
+const COUNTER_POWER := 1.6
+const DODGE_REFUND := 24.0   # 見切りでもどるスタミナ
+## 当たった瞬間に止まる長さ（秒）。攻撃ごと。ここに無い攻撃は 0.06
+const HIT_STOP := {"attack3": 0.09, "heavy": 0.13, "plunge": 0.12}
+var _dodged := false         # 今回の回避で、もう見切りが起きたか
+var _counter_t := 0.0        # 見切りのあと、反撃が強くなる残り時間
+var _empowered := false      # いまふっている攻撃が、見切りの反撃か
 const DROP_HOLD := 0.18      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
 var _down_t := 0.0           # ↓ を押しつづけている時間
 var _drop_t := 0.0           # 降りている最中（この間は うすい足場をすり抜ける）
@@ -139,6 +150,10 @@ func _physics_process(delta: float) -> void:
 	_update_flash(delta)
 
 	_wall_t = maxf(0.0, _wall_t - delta)
+	if _counter_t > 0.0:
+		_counter_t -= delta
+		if state != State.ATTACK and fmod(_counter_t, 0.3) < delta:
+			_flash_color(Color(1.0, 0.9, 0.45), 0.45)      # 反撃できる間は、体が金色にまたたく
 	_update_water(delta)
 	if is_swimming() and state != State.DEAD:
 		# 深い水の中：ゆっくり沈む。↑ でひとかき
@@ -405,6 +420,7 @@ func _start_roll() -> void:
 	if dir != 0.0:
 		_set_facing(1 if dir > 0.0 else -1)
 	sprite.self_modulate = Color.WHITE
+	_dodged = false
 	_enter(State.ROLL)
 	_play("roll")
 	Game.sfx("roll", -4.0)
@@ -424,6 +440,7 @@ func is_roll_invincible() -> bool:
 
 func _start_attack(attack_name: String) -> void:
 	var a: Dictionary = ATTACKS[attack_name]
+	_empowered = _counter_t > 0.0 and float(a["power"]) > 0.0      # 見切りのあとの一撃
 	_use_stamina(a["stamina"])
 	var dir := _move_input()
 	if dir != 0.0:
@@ -511,10 +528,27 @@ func _check_hits(a: Dictionary) -> void:
 		var dmg: float = base_damage * a["power"] * Game.damage_mult()
 		if Game.has_skill("flame_sword") and _attack in ["heavy", "plunge"]:
 			dmg *= flame_power
-		if WeaponTraits.strike(self, body, dmg, a["poise"], _attack):     # 武器の個性（weapon_traits.gd）
+		var poise: float = a["poise"]
+		if _empowered:                 # 見切りの反撃：強く、必ずひるませる
+			dmg *= COUNTER_POWER
+			poise = maxf(poise * 2.0, 3.0)
+		if WeaponTraits.strike(self, body, dmg, poise, _attack):     # 武器の個性（weapon_traits.gd）
 			Game.sfx(WeaponTraits.hit_sound(), -2.0)
-			Game.hitstop(0.09 if _attack == "heavy" else 0.05)
-			shake(4.0 if _attack == "heavy" else 2.0)
+			# 手ごたえ：重い攻撃ほど長く止まり、大きくゆれる。とどめと反撃は、さらに強く
+			var stop: float = HIT_STOP.get(_attack, 0.06)
+			var power := 4.0 if _attack in ["heavy", "plunge"] else (3.0 if _attack == "attack3" else 2.0)
+			if body is Enemy and (body as Enemy).hp <= 0.0:
+				stop += 0.05
+				power += 1.5
+			if _empowered:
+				stop += 0.06
+				power += 2.0
+				if _counter_t > 0.0:
+					_counter_t = 0.0
+					Game.sfx("clang", -4.0, 0.0)
+					pop_text("反撃！", Color(1.0, 0.85, 0.4))
+			Game.hitstop(stop)
+			shake(power)
 
 
 func _state_guard(delta: float) -> void:
@@ -554,8 +588,12 @@ func _state_hurt(delta: float) -> void:
 # ---------- ダメージ ----------
 ## 敵の攻撃が当たったときに呼ばれる。当たったら true、かわしたら false を返す
 func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := false) -> bool:
-	if state == State.DEAD or state == State.REST or _invincible > 0.0 or is_roll_invincible():
+	if state == State.DEAD or state == State.REST or _invincible > 0.0:
 		return false
+	if is_roll_invincible():
+		_just_dodge()
+		return false
+	damage *= Game.ENEMY_DAMAGE      # 敵の攻撃の重さ（全体の倍率）
 	if tools.absorb_hit():       # 魔法のバリア
 		_invincible = 0.5
 		return true
@@ -639,6 +677,40 @@ func start_rest() -> void:
 func stop_rest() -> void:
 	if state == State.REST:
 		_enter(State.FREE)
+
+
+## 見切り：回避の無敵時間で敵の攻撃をすり抜けた
+func _just_dodge() -> void:
+	if _dodged:
+		return
+	_dodged = true
+	_counter_t = COUNTER_TIME
+	stamina = minf(Game.max_stamina(), stamina + DODGE_REFUND)
+	stamina_changed.emit()
+	_regen_wait = 0.0
+	Game.sfx("skill", -7.0, 0.0)
+	Game.hitstop(0.1)
+	_flash_color(Color(0.75, 0.9, 1.0), 1.0)
+	pop_text("見切り！", Color(0.75, 0.92, 1.0))
+
+
+## 頭の上に、短い文字を出す（上へのぼって消える）
+func pop_text(text: String, color: Color) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08))
+	l.add_theme_constant_override("outline_size", 4)
+	l.z_index = 50
+	l.size = Vector2(96, 20)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	get_parent().add_child(l)
+	l.global_position = global_position + Vector2(-48, -62)
+	var tw := l.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(l, "position:y", l.position.y - 16.0, 0.7)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.35)
+	tw.tween_callback(l.queue_free)
 
 
 # ---------- 小さな道具 ----------

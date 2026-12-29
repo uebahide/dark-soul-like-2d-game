@@ -1349,7 +1349,7 @@ func build_level_forest() -> void:
 	foes_at("skeleton", [[240, 50], [258, 50], [282, 50]])
 	foes_at("crawler", [[236, 50], [246, 50], [252, 50], [276, 50], [222, 50]])
 	foes_at("hand", [[226, 50], [264, 50]])
-	foes_at("skeleton", [[268, 50]], true)
+	foes_at("skeleton_fiend", [[268, 50]])      # 血ぬれの怨骨（はじめから強いので、強敵のしるしは付けない）
 	foes_at("crawler", [[212, 50]], true)   # 地下牢への出口の番人
 	# 後半：深い森
 	foes("wolf", [320, 324, 360, 366, 436, 442])
