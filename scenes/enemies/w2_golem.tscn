@@ -19,7 +19,7 @@ knockback = 130.0
 sfx = "slam"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_osu13"]
-size = Vector2(40, 72)
+size = Vector2(40, 44)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_7tu66"]
 resource_local_to_scene = true
@@ -31,7 +31,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W2Golem" type="CharacterBody2D" unique_id=210107971]
+[node name="W2Golem" type="CharacterBody2D" unique_id=202432296]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -49,32 +49,32 @@ combo_chance = 0.3
 bar_height = 140.0
 power = 1.5
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=345147924]
-position = Vector2(0, -36)
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1189879766]
+position = Vector2(0, -22)
 shape = SubResource("RectangleShape2D_osu13")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=74211039]
+[node name="Visuals" type="Node2D" parent="." unique_id=1574554155]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1336707756]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1195910994]
 material = SubResource("ShaderMaterial_7tu66")
 sprite_frames = ExtResource("4_vbyrv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(30, -90)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=790834702]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1213942246]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1101243398]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1036103212]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_6hslc")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=350642079]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1921696307]
 position = Vector2(28, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=758042551]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=772407358]
 position = Vector2(0, -10)
 target_position = Vector2(28, 0)
