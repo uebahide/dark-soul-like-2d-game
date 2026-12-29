@@ -79,7 +79,7 @@ func make_enemy(file: String, frames: String, script: String, sprite_offset: Vec
 func build_enemies() -> void:
 	var enemy := "res://scripts/enemies/enemy.gd"
 	make_enemy("soldier", "soldier", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "亡者の兵", "max_hp": 55.0, "souls": 40, "move_speed": 46.0, "poise_max": 1.0},
+		{"display_name": "亡者の兵", "max_hp": 55.0, "souls": 40, "move_speed": 46.0, "poise_max": 2.0},
 		[{"anim": "attack", "damage": 16.0, "use_range": 36.0, "total": 0.82, "hit_from": 0.36, "hit_to": 0.52, "hit_offset": Vector2(22, -17), "hit_size": Vector2(38, 34), "lunge": 60.0},
 		 {"anim": "attack2", "damage": 13.0, "use_range": 30.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(20, -20), "hit_size": Vector2(36, 38), "lunge": 40.0}])
 	make_enemy("archer", "archer", enemy, Vector2(0, -30), Vector2(10, 26),
@@ -135,7 +135,7 @@ func build_enemies2() -> void:
 
 	# ---- 第3ステージ：地下牢と水路 ----
 	make_enemy("fishman", "fishman", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "水路の魚人", "max_hp": 70.0, "souls": 70, "move_speed": 50.0, "poise_max": 1.5},
+		{"display_name": "水路の魚人", "max_hp": 70.0, "souls": 70, "move_speed": 50.0, "poise_max": 2.0},
 		[sword1.merged({"damage": 19.0, "use_range": 44.0, "hit_size": Vector2(48, 34), "hit_offset": Vector2(26, -17)}), sword2.merged({"damage": 15.0, "use_range": 38.0})])
 	make_enemy("jailer", "jailer", enemy, Vector2(0, -44), Vector2(16, 40),
 		{"display_name": "鎖の獄卒", "max_hp": 210.0, "souls": 220, "move_speed": 30.0, "poise_max": 4.0, "attack_cooldown": 1.1, "sight_range": 170.0},

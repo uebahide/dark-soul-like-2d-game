@@ -41,43 +41,44 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Soldier" type="CharacterBody2D" unique_id=1955029588]
+[node name="Soldier" type="CharacterBody2D" unique_id=1251018014]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_j0i43")
 max_hp = 71.5
 move_speed = 46.0
+poise_max = 2.0
 attack_cooldown = 0.7200000000000001
 attacks = Array[ExtResource("2_60p0t")]([SubResource("Resource_fmy7r"), SubResource("Resource_hr1pk")])
 combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1877516737]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1216251289]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_6err7")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=748804973]
+[node name="Visuals" type="Node2D" parent="." unique_id=1235314773]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=129789829]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=597936588]
 material = SubResource("ShaderMaterial_5l71b")
 sprite_frames = ExtResource("4_qcpbb")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1324104123]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1595948124]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1919041364]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=686360203]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_e55ne")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=670460913]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1632358176]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=160986219]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=95295239]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)

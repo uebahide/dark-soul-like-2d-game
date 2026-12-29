@@ -232,3 +232,18 @@ func _state_down(delta: float) -> void:
 		# 組み上がりはじめ：まわりの地面から 骨のとげ（光って知らせてから出る）
 		for x in [-30.0, 30.0, -54.0, 54.0]:
 			BossHazard.make(get_parent(), global_position + Vector2(x, 0), "spike", spike_damage * power, Color(0.85, 0.3, 0.3), {"warn": 0.55, "height": 34.0, "delay": 0.0 if absf(x) < 40.0 else 0.15})
+
+
+# ---------- 攻撃の合図 ----------
+func _tell() -> float:
+	if _hidden:
+		return 0.7 if _phase == "warn" and fmod(_pt, 0.14) < 0.08 else 0.0
+	if _mode == "crouch":
+		return 0.0 if _t < CROUCH_TIME - 0.3 else 0.35 + 0.4 * (_t - CROUCH_TIME + 0.3) / 0.3
+	if is_headless() and _claw_t > 0.3:
+		return 0.5
+	return 0.0 if _mode != "" else super._tell()
+
+
+func _tell_red() -> bool:
+	return _hidden or (_mode == "" and super._tell_red())

@@ -154,7 +154,7 @@ func bone_stage() -> void:
 
 
 ## 「近づいて A を連打」だけで勝てるか。5回戦って、体力がどれだけ減ったかを出す（headless で数秒）
-## 後ろに skeleton_fiend を付けると、強い方で試す
+## 後ろに敵のファイル名（skeleton_fiend・soldier・wolf など）を付けると、その敵で試す
 func bone_mash() -> void:
 	var args := OS.get_cmdline_user_args()
 	var who: String = args[1] if args.size() > 1 else "skeleton"
@@ -165,7 +165,7 @@ func bone_mash() -> void:
 	var p := player()
 	for round_ in 5:
 		p.hp = 1000.0     # とちゅうで倒れないように多くして、減った量を見る
-		var e: SkeletonDigger = load("res://scenes/enemies/%s.tscn" % who).instantiate()
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % who).instantiate()
 		get_tree().current_scene.add_child(e)
 		e.global_position = p.global_position + Vector2(60, -4)
 		var time := 0.0
@@ -177,7 +177,7 @@ func bone_mash() -> void:
 			await tap("attack", 0.05)
 			await wait(0.05)
 			time += 0.1
-		print("MASH ", round_, "  秒=%.1f  受けたダメージ=%d（主人公の体力は100）  骸骨=%s" % [time, 1000 - p.hp, "倒した" if not is_instance_valid(e) or e.state == Enemy.State.DEAD else "生きてる"])
+		print("MASH ", round_, "  秒=%.1f  受けたダメージ=%d（主人公の体力は100）  敵=%s" % [time, 1000 - p.hp, "倒した" if not is_instance_valid(e) or e.state == Enemy.State.DEAD else "生きてる"])
 		if is_instance_valid(e):
 			e.queue_free()
 		await wait(0.3)
@@ -323,4 +323,29 @@ func all_enemies() -> void:
 		n += 1
 		await wait(0.1)
 	print("FIEND all_enemies ", n, "体  動かなかった敵=", still)
+	get_tree().quit()
+
+
+## 攻撃の合図（当たる直前に体が光る）を画像にとる。兵＝黄、トロール＝赤
+func tell_shot() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(3.0)
+	var p := player()
+	p._invincible = 9999.0
+	var base := p.global_position
+	var ok := []
+	for d in [["soldier", 34.0], ["troll", -60.0]]:
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % d[0]).instantiate()
+		get_tree().current_scene.add_child(e)
+		e.global_position = base + Vector2(d[1], -4)
+		await wait(0.1)
+		e._set_facing(-1 if d[1] > 0.0 else 1)
+		e._start_attack(e.attacks[0])
+		await wait(e.attacks[0].hit_from - 0.1)
+		ok.append(e._tell() > 0.0 and e._tell_red() == (d[0] == "troll"))
+		e.set_physics_process(false)
+	await shot("tell")
+	print("FIEND tell ", ok)
 	get_tree().quit()

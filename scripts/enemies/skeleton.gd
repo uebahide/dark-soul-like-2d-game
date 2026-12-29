@@ -131,6 +131,11 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	return super.take_hit(damage, from_x, poise_damage, knockback)
 
 
+## 骸骨の ひるまない時間は brave_time で決める
+func _can_flinch(_poise_damage: float) -> bool:
+	return true
+
+
 func _on_stagger(dir: float, knockback: float) -> void:
 	if is_headless():
 		# 頭がない間は、ふんばれない。ここが攻めどき

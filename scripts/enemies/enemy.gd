@@ -16,12 +16,14 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var move_speed := 45.0
 @export var poise_max := 1.0            ## この値ぶん攻撃を受けるとひるむ（大きいほどひるみにくい）
 @export var hurt_time := 0.35
+@export var steady_time := 1.2          ## ひるんだあと、この秒数は弱い攻撃では ひるまない（連打で止め続けられないように）。強攻撃なら ひるむ
 
 @export_group("感知")
 @export var sight_range := 150.0        ## プレイヤーに気づく距離（横）
 @export var sight_height := 56.0        ## プレイヤーに気づく距離（縦）
 @export var leash := 280.0              ## 持ち場からこれ以上は追いかけない
 @export var attack_cooldown := 0.9      ## 攻撃のあとの休み時間
+@export var tell_time := 0.26           ## 攻撃が当たる何秒前から、体を光らせて知らせるか（黄＝防御できる、赤＝防御できない）
 
 @export_group("攻撃")
 @export var attacks: Array[AttackData] = []
@@ -67,6 +69,8 @@ var _attack: AttackData = null
 var _hit_done := false
 var _shot := false
 var _flash := 0.0
+var _steady := 0.0          # 残りの「弱い攻撃では ひるまない」時間
+var _told := false          # いまの攻撃の合図の音を鳴らしたか
 var _bar_time := 0.0
 var _bar: Node2D
 var _swoop_dir := Vector2.ZERO
@@ -123,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	_hint_wait -= delta
 	_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_steady = maxf(0.0, _steady - delta)
 	_bar_time = maxf(0.0, _bar_time - delta)
 	_update_flash(delta)
 	if player == null or not is_instance_valid(player):
@@ -415,11 +420,20 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		return true
 	if state == State.IDLE:
 		_enter(State.CHASE)
+	if not _can_flinch(poise_damage):
+		return true
 	_poise += poise_damage
 	if _poise >= poise_max:
 		_poise = 0.0
+		_steady = hurt_time + steady_time
 		_on_stagger(dir, knockback)
+		_cooldown = minf(_cooldown, 0.25)      # 立ち直ったら、すぐ反撃してくる
 	return true
+
+
+## いま ひるむことがあるか。骸骨とボスは自分の決まりがあるので上書きしている
+func _can_flinch(poise_damage: float) -> bool:
+	return _steady <= 0.0 or poise_damage >= 2.5
 
 
 ## 主人公の「受け流し」を受けた：攻撃を止めて、長くよろける
@@ -551,7 +565,35 @@ func _update_flash(delta: float) -> void:
 	if m == null:
 		return
 	_flash = maxf(0.0, _flash - delta * 6.0)
-	m.set_shader_parameter("flash", _flash)
+	# 攻撃の合図：当たる少し前に光る。斬られた白い光のほうを優先する
+	var tell := _tell()
+	if tell <= 0.0:
+		_told = false
+	elif not _told:
+		_told = true
+		if player != null and is_instance_valid(player) and global_position.distance_to(player.global_position) < 170.0:
+			Game.sfx("ui", -10.0)
+	if tell > _flash:
+		m.set_shader_parameter("flash_color", Color(1.0, 0.25, 0.2) if _tell_red() else Color(1.0, 0.85, 0.45))
+		m.set_shader_parameter("flash", tell)
+	else:
+		m.set_shader_parameter("flash_color", Color.WHITE)
+		m.set_shader_parameter("flash", _flash)
+
+
+## 攻撃の合図の強さ（0〜1）。当たる tell_time 秒前から光りはじめ、当たる直前が一番明るい
+func _tell() -> float:
+	if state != State.ATTACK or _attack == null or tell_time <= 0.0:
+		return 0.0
+	var left := _attack.hit_from - _t
+	if left <= 0.0 or left > tell_time:
+		return 0.0
+	return 0.35 + 0.4 * (1.0 - left / tell_time)
+
+
+## 防御できない攻撃なら、合図は赤
+func _tell_red() -> bool:
+	return _attack != null and _attack.unblockable
 
 
 # ---------- 頭の上のHPバー ----------

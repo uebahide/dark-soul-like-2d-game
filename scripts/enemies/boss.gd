@@ -222,6 +222,11 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	return result
 
 
+## ボスは ひるみ値（poise_max）が大きいので、いつでもたまる
+func _can_flinch(_poise_damage: float) -> bool:
+	return true
+
+
 func _on_stagger(_dir: float, _knockback: float) -> void:
 	if state == State.HURT or _leaping:
 		return
