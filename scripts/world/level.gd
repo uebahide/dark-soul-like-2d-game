@@ -13,6 +13,18 @@ extends Node2D
 ## 氷のステージなら true。床がすべる（技「氷渡り」を覚えるとすべらない）
 @export var slippery := false
 
+## ボスごとの戦いの曲（ボスのID → assets/audio の曲の名前）。ここに無いボスは、上の boss_music を使う。
+## 曲を作るのは音楽担当（tools/art/music4.py）。
+const BOSS_MUSIC := {
+	"grave_wolf": "music_boss_rush", "ghost_captain": "music_boss_rush", "root_worm": "music_boss_rush",
+	"drowned_warden": "music_boss_fear", "lantern_fish": "music_boss_fear",
+	"forge_giant": "music_boss_might", "great_octopus": "music_boss_might", "swamp_toad": "music_boss_might",
+	"mermaid_witch": "music_boss_witch", "forest_witch": "music_boss_witch", "spore_queen": "music_boss_witch",
+	"bell_bishop": "music_boss_holy", "sea_idol": "music_boss_holy",
+	"hollow_knight": "music_boss_duel",
+	"first_king": "music_boss_king", "sea_king": "music_boss_sea", "heart_of_tree": "music_boss_tree",
+}
+
 var boss_fight := false
 
 @onready var ground: TileMapLayer = $Ground
@@ -107,7 +119,7 @@ func start_boss_fight(arena: Rect2) -> void:
 	_boss.arena_right = arena.end.x - 24.0
 	player.camera.set_limits(arena)
 	hud.show_boss(_boss)
-	Game.play_music(boss_music)
+	Game.play_music(BOSS_MUSIC.get(_boss.boss_id, boss_music))
 	_boss.start_fight()
 
 
