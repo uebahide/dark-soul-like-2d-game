@@ -650,3 +650,155 @@ func reflect_once() -> void:
 		await wait(0.1)
 	print("FIEND reflect_once 減ったHP=", lost, " ", "OK" if lost == [15.0, 15.0] else "NG")
 	get_tree().quit()
+
+
+## 這いずる屍：死んだふり → 目をあける → はい寄る → つかむ → かみつき → 連打でふりほどく → ジャンプでよける → つめがささる → はね起きる
+func torn_corpse() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: TornCorpse = load("res://scenes/enemies/crawler.tscn").instantiate()
+	e.position = Vector2(int((p.global_position.x + 150.0) / 80.0) * 80 + 20, p.global_position.y - 4.0)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	await wait(0.6)
+	ok["死んだふりをする"] = e._mode == "fake" and e.velocity.x == 0.0
+	await shot("corpse_1_fake")
+	# 先に斬ると 2倍
+	var h := e.hp
+	e.take_hit(5.0, p.global_position.x)
+	ok["ふりの間に斬ると2倍で、起きる"] = absf(h - e.hp - 10.0) < 0.1 and e._mode == "wake"
+	e._set_mode("fake", "dead")
+	p.global_position.x = e.global_position.x - 66.0
+	await wait(0.3)
+	ok["近づくと目をあける"] = e._mode == "wake"
+	await shot("corpse_2_wake")
+	p.global_position.x = e.global_position.x - 220.0
+	e.sight_range = 400.0
+	var fastest := 0.0
+	for k in 70:
+		await wait(0.05)
+		fastest = maxf(fastest, absf(e.velocity.x))
+		if e.state == Enemy.State.ATTACK:
+			break
+	ok["はい寄って、最後に速くなる"] = fastest > 100.0 and e.state == Enemy.State.ATTACK
+	await wait(0.4)
+	ok["赤い合図"] = e._tell() > 0.0 and e._tell_red()
+	await shot("corpse_3_wind")
+	await _corpse_calm(e)
+	# つかまって、何もしないと3回かまれる
+	p.hp = 100.0
+	await _corpse_grab(p, e)
+	ok["つかむ"] = e._mode == "hold"
+	var x := p.global_position.x
+	Input.action_press("move_left")
+	var cut := 0
+	var hp0 := p.hp
+	for k in 60:
+		await wait(0.05)
+		if p.hp < hp0 and e._mode == "hold":
+			cut += 1
+			hp0 = p.hp
+			if cut == 1:
+				ok["歩いても はなれない"] = absf(p.global_position.x - x) < 6.0
+				await shot("corpse_4_bite")
+		if e._mode != "hold":
+			break
+	Input.action_release("move_left")
+	print("FIEND つかまって何もしない：減ったHP=", 100.0 - p.hp)
+	ok["かまれて、最後にはなす"] = cut >= 2 and e._mode != "hold" and p.hp > 0.0 and p.hp < 75.0
+	await _corpse_calm(e)
+	# 連打すると、ふりほどける
+	await wait(0.8)
+	p.hp = 100.0
+	await _corpse_grab(p, e)
+	for k in 8:
+		if e._mode != "hold":
+			break
+		await tap("attack", 0.05)
+		await wait(0.05)
+	print("FIEND 連打したとき：減ったHP=", 100.0 - p.hp)
+	ok["連打で ふりほどける"] = e._mode != "hold" and e.state == Enemy.State.HURT and p.hp > 75.0
+	await _corpse_calm(e)
+	await wait(0.8)
+	# ジャンプでよけると、つめがささる
+	p.global_position.x = e.global_position.x - 46.0
+	await wait(0.05)
+	e._set_facing(-1)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_attack(e.attacks[0])
+	await wait(0.38)
+	await tap("jump", 0.3)
+	await wait(0.32)
+	p._invincible = 9999.0
+	ok["ジャンプでよけられる"] = p.hp == 100.0
+	ok["外すと、つめがささる"] = e._mode == "stuck"
+	await shot("corpse_5_stuck")
+	h = e.hp
+	e.take_hit(5.0, p.global_position.x)
+	ok["その間は1.4倍"] = absf(h - e.hp - 7.0) < 0.1
+	# 軽い攻撃で倒すと、一度だけ はね起きる
+	var souls := Game.souls
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.5)
+	ok["倒れたふり（残り火は出ない）"] = e._mode == "fallen" and Game.souls == souls
+	await shot("corpse_6_fallen")
+	await wait(1.6)
+	ok["はね起きる"] = e.hp > 0.0 and not e._down and e.state != Enemy.State.DEAD
+	await wait(1.5)
+	e.take_hit(999.0, p.global_position.x)
+	ok["2回目は起きない"] = e.state == Enemy.State.DEAD and Game.souls > souls
+	# 強攻撃でとどめ／たおれている間に斬る
+	var a: TornCorpse = load("res://scenes/enemies/crawler.tscn").instantiate()
+	var b: TornCorpse = load("res://scenes/enemies/crawler.tscn").instantiate()
+	for c in [a, b]:
+		get_tree().current_scene.add_child(c)
+		c.global_position = p.global_position + Vector2(140, -4)
+	await wait(0.3)
+	a.take_hit(999.0, p.global_position.x, 3.0)
+	ok["強攻撃なら、もう起きない"] = a.state == Enemy.State.DEAD
+	b.take_hit(999.0, p.global_position.x)
+	var early := b.take_hit(5.0, p.global_position.x)
+	await wait(0.5)
+	b.take_hit(5.0, p.global_position.x)
+	ok["たおれている間に斬っても、もう起きない"] = not early and b.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND torn_corpse ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+func _corpse_calm(e: TornCorpse) -> void:
+	player()._invincible = 9999.0
+	e._let_go()
+	e._calm(99.0)
+	await wait(0.1)
+
+
+func _corpse_grab(p: Player, e: TornCorpse) -> void:
+	p.global_position.x = e.global_position.x - 44.0
+	await wait(0.1)
+	e._set_facing(-1)
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	for k in 20:
+		await wait(0.05)
+		if e._mode != "":
+			break
+
+
+## 森の屍が、地面の中に入っていないか
+func corpse_stage() -> void:
+	await load_stage(0, 6)
+	player()._invincible = 9999.0
+	await wait(0.6)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is TornCorpse:
+			print("FIEND ", e.name, " マス=", Vector2i(e.global_position / 16.0), " ", e._mode, " 床=", e.is_on_floor(), " 埋まり=", e.test_move(e.global_transform, Vector2.ZERO), " 強敵=", e.elite)
+	get_tree().quit()

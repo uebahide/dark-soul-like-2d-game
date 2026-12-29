@@ -402,3 +402,7 @@ func build_unique_enemies() -> void:
 		{"display_name": "墓蜘蛛", "max_hp": 46.0, "souls": 45, "move_speed": 60.0, "poise_max": 1.0, "hurt_time": 0.16, "sight_range": 180.0, "leash": 320.0, "attack_cooldown": 0.8, "bar_height": 40.0},
 		[{"anim": "attack", "damage": 14.0, "use_range": 44.0, "total": 1.0, "hit_from": 0.6, "hit_to": 0.74, "hit_offset": Vector2(30, -12), "hit_size": Vector2(36, 26), "lunge": 60.0, "knockback": 140.0, "sfx": "swing"},
 		 {"anim": "spit", "damage": 5.0, "use_range": 165.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.5, "hit_to": 0.54, "ranged": true, "sfx": ""}])
+	# 這いずる屍：死んだふり・足首をつかんで かみつく・外すと つめがささる・倒しても一度だけ はね起きる
+	make_enemy("crawler", "torn_corpse", "res://scripts/enemies/crawler.gd", Vector2(8, -30), Vector2(34, 16),
+		{"display_name": "這いずる屍", "max_hp": 44.0, "souls": 60, "move_speed": 40.0, "poise_max": 2.0, "hurt_time": 0.3, "sight_range": 170.0, "leash": 320.0, "attack_cooldown": 0.9, "bar_height": 40.0},
+		[{"anim": "attack", "damage": 7.0, "use_range": 58.0, "total": 0.86, "hit_from": 0.52, "hit_to": 0.68, "hit_offset": Vector2(38, -6), "hit_size": Vector2(36, 12), "lunge": 130.0, "knockback": 0.0, "unblockable": true, "sfx": "swing"}])
