@@ -4426,3 +4426,91 @@ func hanged_pirate() -> void:
 	await shot("hp_6_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("hanged_pirate", ok)
+
+
+## 人のみ陸ざめ：砂の中・飛びかかり→じたばた・かみつき・もぐる・強攻撃で引きずり出す
+func land_shark() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: LandShark = load("res://scenes/enemies/w2_shark.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.swim_speed = 0.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float, under: bool) -> void:
+		e._calm(99.0)
+		e._under = under
+		e._up_time = 0.0
+		e._play("idle")
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(100.0, true)
+	await wait(0.4)
+	await shot("ls_0_swim")
+	ok["砂の中"] = str(e.sprite.animation) == "swim"
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["砂の中では あまり効かない"] = is_equal_approx(h - e.hp, 6.0)
+	p._invincible = 0.0
+	e._set_mode("warn")
+	await wait(0.4)
+	ok["飛ぶ合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("ls_1_warn")
+	await wait(0.4)
+	await shot("ls_2_leap")
+	await wait(0.65)
+	ok["飛びかかりが当たる"] = p.hp < 100.0
+	print("FIEND leap=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	ok["じたばたする"] = e._mode == "flop"
+	await shot("ls_3_flop")
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["じたばた中は よく効く"] = is_equal_approx(h - e.hp, 28.0)
+	calm.call(60.0, false)
+	await wait(0.2)
+	await shot("ls_4_idle")
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	await wait(0.29)
+	ok["かむ合図"] = e._tell() > 0.0
+	await wait(0.15)
+	await shot("ls_5_bite")
+	await wait(0.1)
+	ok["かみつきが当たる"] = p.hp < 100.0
+	print("FIEND bite=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	e._cooldown = 0.0
+	e._up_time = 99.0
+	calm.call(150.0, false)
+	e._cooldown = 0.2
+	e._up_time = 99.0
+	await wait(0.2)
+	ok["もぐる"] = e._mode == "dive"
+	await wait(0.5)
+	ok["もぐり終わる"] = e._under
+	calm.call(50.0, true)
+	await wait(0.1)
+	e.take_hit(20.0, p.global_position.x, 3.0)
+	ok["強攻撃で引きずり出す"] = not e._under and e._mode == "flop"
+	await wait(0.4)
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x, 3.0)
+	await wait(0.8)
+	await shot("ls_6_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("land_shark", ok)

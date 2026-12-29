@@ -589,3 +589,7 @@ func build_unique_enemies() -> void:
 	make_enemy("w2_pirate", "hanged_pirate", "res://scripts/enemies/hanged_pirate.gd", Vector2(7, -46), Vector2(12, 44),
 		{"display_name": "しばり首の海ぞく", "bar_height": 80.0, "max_hp": 82.0, "souls": 90, "power": 1.5, "move_speed": 54.0, "poise_max": 2.0, "hurt_time": 0.32, "attack_cooldown": 1.0, "sight_range": 200.0},
 		[{"anim": "slash", "damage": 12.0, "use_range": 62.0, "total": 0.98, "hit_from": 0.35, "hit_to": 0.82, "hit_offset": Vector2(38, -26), "hit_size": Vector2(56, 44), "lunge": 60.0, "knockback": 90.0, "sfx": "swing"}])
+	# 人のみ陸ざめ：砂の中を泳ぐ・弧をえがいて飛びかかる・落ちると じたばたする（すき）・人の手ではって かみつく
+	make_enemy("w2_shark", "land_shark", "res://scripts/enemies/land_shark.gd", Vector2(2, -47), Vector2(40, 34),
+		{"display_name": "人のみ陸ざめ", "bar_height": 66.0, "max_hp": 100.0, "souls": 105, "power": 1.5, "move_speed": 46.0, "poise_max": 2.0, "hurt_time": 0.3, "attack_cooldown": 0.8, "sight_range": 210.0, "leash": 340.0},
+		[{"anim": "bite", "damage": 16.0, "use_range": 66.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.5, "hit_offset": Vector2(46, -22), "hit_size": Vector2(44, 30), "lunge": 130.0, "knockback": 140.0, "sfx": "hit"}])
