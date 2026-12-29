@@ -7219,3 +7219,87 @@ func lullaby_flower() -> void:
 	await shot("lf_7_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("lullaby_flower", ok)
+
+
+func doll_witch() -> void:
+	var a: Array = await _w3_spawn("w3_witch", 150.0)
+	var p: Player = a[0]
+	var e: DollWitch = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	e.move_speed = 0.0
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._curse_wait = 99.0
+		e._gone_wait = 99.0
+		e.global_position.x = x0
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(54.0)
+	await wait(0.4)
+	await shot("dw_0_idle")
+	e._cooldown = 0.0
+	await wait(0.34)
+	ok["鎌の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.16)
+	await shot("dw_1_slash")
+	await wait(0.1)
+	ok["鎌が当たる"] = p.hp < 100.0
+	print("FIEND witch 鎌=", 100.0 - p.hp)
+	await wait(0.7)
+	calm.call(140.0)
+	e._cooldown = 0.0
+	await wait(0.75)
+	e._cooldown = 99.0
+	await shot("dw_2_throw")
+	await wait(1.0)
+	ok["投げた鎌が当たる"] = p.hp < 100.0
+	print("FIEND witch 投げ鎌=", 100.0 - p.hp)
+	await wait(0.5)
+	calm.call(140.0)
+	e._set_mode("curse")
+	await wait(0.8)
+	ok["のろいの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("dw_3_curse")
+	await wait(0.25)
+	await shot("dw_4_nail")
+	await wait(1.5)
+	ok["くぎが当たる"] = p.hp < 100.0
+	print("FIEND witch くぎ=", 100.0 - p.hp)
+	ok["のろいのあと つかれる"] = e._mode == "tired"
+	await wait(1.8)
+	calm.call(150.0)
+	e._set_mode("curse")
+	for i in 3:
+		await wait(0.78 if i == 0 else 0.5)
+		await tap("roll", 0.05)
+		await wait(0.05)
+	await wait(0.3)
+	ok["ころがれば よけられる"] = p.hp == 100.0
+	print("FIEND witch ころがる ", 100.0 - p.hp)
+	await wait(1.8)
+	calm.call(60.0)
+	e._set_mode("curse")
+	await wait(0.4)
+	e.take_hit(20.0, p.global_position.x)
+	await wait(0.2)
+	await shot("dw_5_broken")
+	await wait(1.0)
+	ok["斬れば のろいがとまる"] = p.hp == 100.0
+	await wait(0.8)
+	calm.call(40.0)
+	e._gone_wait = 0.0
+	await wait(0.22)
+	await shot("dw_6_gone")
+	await wait(0.8)
+	await shot("dw_7_back")
+	ok["うしろへ回る"] = e.global_position.x < p.global_position.x and e.visuals.visible
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.35)
+	await shot("dw_8_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("doll_witch", ok)

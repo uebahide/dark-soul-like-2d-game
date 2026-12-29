@@ -713,3 +713,7 @@ func build_unique_enemies() -> void:
 	make_enemy("w3_flower", "lullaby_flower", "res://scripts/enemies/lullaby_flower.gd", Vector2(24, -76), Vector2(44, 46),
 		{"display_name": "子守り花の口", "bar_height": 124.0, "max_hp": 150.0, "souls": 260, "power": 1.8, "move_speed": 0.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 1.0, "sight_range": 250.0},
 		[{"anim": "bite", "damage": 15.0, "use_range": 112.0, "total": 0.62, "hit_from": 0.38, "hit_to": 0.5, "hit_offset": Vector2(82, -30), "hit_size": Vector2(84, 58), "knockback": 170.0, "sfx": "swing_heavy"}])
+	# わら人形の魔女：鎌・鎌を投げる・わら人形に くぎを打つ（ころがってよける。斬れば とまる）・木の葉になって うしろへ
+	make_enemy("w3_witch", "doll_witch", "res://scripts/enemies/doll_witch.gd", Vector2(6, -64), Vector2(28, 46),
+		{"display_name": "わら人形の魔女", "bar_height": 134.0, "max_hp": 115.0, "souls": 270, "power": 1.8, "move_speed": 40.0, "poise_max": 3.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 230.0},
+		[{"anim": "slash", "damage": 14.0, "use_range": 62.0, "total": 0.85, "hit_from": 0.43, "hit_to": 0.57, "hit_offset": Vector2(42, -28), "hit_size": Vector2(66, 56), "lunge": 60.0, "knockback": 140.0, "sfx": "swing"}])
