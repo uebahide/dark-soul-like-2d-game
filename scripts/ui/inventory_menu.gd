@@ -373,7 +373,7 @@ func _refresh_tool(id: String) -> void:
 		var info: Dictionary = Game.SUBWEAPONS[id]
 		var lv := Game.sub_level(id)
 		_name.text = "%s　Lv%d" % [info["name"], lv]
-		_desc.text = info["desc"]
+		_desc.text = info["more"]
 		_head.text = "改造（かがり火の横の錬成所で）"
 		for i in 2:
 			_stats[i].text = "Lv%d：%s" % [i + 2, info["up"][i]]

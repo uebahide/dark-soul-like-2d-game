@@ -448,7 +448,8 @@ func _start_attack(attack_name: String) -> void:
 	_attack = attack_name
 	_hit_done.clear()
 	_enter(State.ATTACK)
-	sprite.play("attack2" if attack_name in ["cast", "use"] else attack_name)
+	# サブ武器ごとの構えと、手に持つ道具の絵（subs.gd）。魔法は attack2 のまま
+	sprite.play(Subs.begin(self, _cast_kind) if attack_name == "use" else ("attack2" if attack_name == "cast" else attack_name))
 	sprite.frame = 0
 	# 技「炎の剣」：強攻撃と落下斬りが炎の色になる
 	var flame: bool = Game.has_skill("flame_sword") and attack_name in ["heavy", "plunge"]

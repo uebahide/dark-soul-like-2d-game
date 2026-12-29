@@ -61,7 +61,9 @@ static func pace(id: String) -> Array:
 
 ## ふりの速さ。落下斬りと、サブ武器・魔法の動きは変えない
 static func speed(attack: String) -> float:
-	return 1.0 if attack in ["plunge", "use", "cast"] else pace(weapon())[1]
+	if attack == "use":
+		return Subs.speed()       # サブ武器ごとの速さ（魔法は1.0）
+	return 1.0 if attack in ["plunge", "cast"] else pace(weapon())[1]
 
 
 static func _sound(kind: String, normal: String) -> String:
@@ -137,10 +139,13 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 	var marked := marks != null and marks._mark > 0.0
 	if marked:
 		damage *= Spells.MARK_POWER
+	# サブ武器「投げナイフ」が刺さっていたら、いっぺんに抜けて その分のダメージ
+	var knives := marks._knives if marks != null else 0
+	damage += p.base_damage * Game.damage_mult() * Subs.KNIFE_BURST * knives
 	if id == "":
 		var hit: bool = e.take_hit(damage, p.global_position.x, poise, 90.0)
 		if hit:
-			_magic_back(e, marks if marked else null)
+			_magic_back(e, marks)
 		return hit
 	var heavy := attack in ["heavy", "plunge"]
 	var third := attack == "attack3"
@@ -164,7 +169,7 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 		e.front_guard = guard
 	if not ok:
 		return false
-	_magic_back(e, marks if marked else null)
+	_magic_back(e, marks)
 
 	var d := _base(p)
 	var c := center(e)
@@ -215,7 +220,13 @@ static func center(e: Enemy) -> Vector2:
 ## 剣が当たった：MPが少し戻る。光のしるしが付いていたら はじける
 static func _magic_back(e: Enemy, marks: WeaponStatus) -> void:
 	Game.mp = minf(Game.max_mp(), Game.mp + Spells.HIT_MP)
-	if marks != null and marks.use_mark():
+	if marks == null:
+		return
+	var knives := marks.pull_knives()
+	if knives > 0:
+		SubFx.put(e.get_parent(), center(e), "knives_out", {"life": 0.4, "seed": knives})
+		Subs.sound("knife", "hit", 0.0)
+	if marks.use_mark():
 		SpellFx.cast(e.get_parent(), center(e), "light_blade_hit", {"spell": "light_blade", "life": 0.4})
 		Spells.sound("light_blade", "hit", -2.0)
 

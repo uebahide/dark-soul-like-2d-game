@@ -19,6 +19,7 @@ var spell := "light_blade"
 var links: Array = []        ## いなずまが とびうつる先（この場所から見た位置）
 var tags: Array = []         ## 仕かけに知らせる印（例：つたのかべの fire_hit）
 var center := Vector2.ZERO   ## 当たる四角の中心（この場所から見た位置）
+var magic := true           ## 魔法の当たりか（サブ武器は false。魔法しか効かない敵が見る）
 var solid := false           ## かべに当たると終わるか
 var again := 0.0             ## 0より大きいと、この秒数ごとに同じ敵へ何度も当たる
 var times := 5               ## again のとき、1体に当たる最大の回数
@@ -102,7 +103,7 @@ func _touch() -> void:
 			return
 		if used or not body.has_method("take_hit"):
 			continue
-		Game.magic_hit = true
+		Game.magic_hit = magic
 		var ok: bool = body.take_hit(damage, global_position.x - float(dir) * 8.0, poise, knock)
 		Game.magic_hit = false
 		if ok:

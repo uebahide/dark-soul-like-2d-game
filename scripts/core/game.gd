@@ -48,28 +48,29 @@ const BOSS_DROPS := Items.BOSS_DROPS
 ## ---------- サブ武器（G キー）----------
 ## 宝箱から手に入る。1つだけ装備して G で使う。鍛冶屋で Lv3 まで改造できる。
 ## cool＝次に使えるまでの秒数、stamina＝使うスタミナ、power＝ダメージ倍率（攻撃力にかける）
-## up＝Lv2・Lv3 の説明、cost＝Lv2・Lv3 への改造の値段。動きの中身は scripts/player/player_tools.gd
+## up＝Lv2・Lv3 の説明、cost＝Lv2・Lv3 への改造の値段。動きの中身は scripts/player/subs.gd
+## desc は14文字まで（えらぶ輪で1行）。more＝持ち物メニューと錬成所に出す、くわしい説明（34文字まで）
 const SUBWEAPONS := {
-	"bow": {"name": "弓", "desc": "矢をまっすぐ飛ばす。遠くの的も撃てる", "cool": 0.45, "stamina": 10.0, "power": 0.7,
-		"up": ["矢が2本になる", "火の矢になる（威力アップ）"], "cost": [{"gold": 300, "mats": {"fang": 6, "hide": 4}}, {"gold": 900, "mats": {"ember": 5, "steel": 4}}]},
-	"boomerang": {"name": "ブーメラン", "desc": "飛んで戻ってくる。落とし物も持ち帰る", "cool": 0.9, "stamina": 12.0, "power": 0.6,
-		"up": ["もっと遠くまで飛ぶ", "威力アップ"], "cost": [{"gold": 300, "mats": {"bone": 8, "silk": 3}}, {"gold": 900, "mats": {"steel": 5, "spirit": 3}}]},
-	"whip": {"name": "むち", "desc": "剣よりずっと遠くまで届く", "cool": 0.4, "stamina": 12.0, "power": 0.8,
-		"up": ["もっと長くなる", "威力アップ"], "cost": [{"gold": 300, "mats": {"hide": 8}}, {"gold": 900, "mats": {"silk": 6, "scale": 1}}]},
-	"gun": {"name": "銃", "desc": "とても強い弾。次に撃てるまでが長い", "cool": 1.3, "stamina": 16.0, "power": 2.2,
-		"up": ["早く撃てるようになる", "敵をつらぬく"], "cost": [{"gold": 500, "mats": {"iron": 8, "ember": 3}}, {"gold": 1400, "mats": {"steel": 8, "scale": 2}}]},
-	"hookshot": {"name": "フックショット", "desc": "かべに引っかけて一気に移動（ジャンプを押しながらで ななめ上）", "cool": 0.7, "stamina": 14.0, "power": 0.5,
+	"bow": {"name": "弓", "desc": "遠くの敵ほど強くささる", "more": "矢を飛ばす。遠くの敵ほど強く当たる。的も撃てる", "cool": 0.5, "stamina": 10.0, "power": 1.0,
+		"up": ["矢が2本になる", "火の矢。当たると燃えつづける"], "cost": [{"gold": 300, "mats": {"fang": 6, "hide": 4}}, {"gold": 900, "mats": {"ember": 5, "steel": 4}}]},
+	"boomerang": {"name": "ブーメラン", "desc": "行きと帰りで2回切る", "more": "行きと帰りで切る。落とし物も持ち帰る", "cool": 0.9, "stamina": 12.0, "power": 0.65,
+		"up": ["先で回って、何度も切る", "2枚いっぺんに投げる"], "cost": [{"gold": 300, "mats": {"bone": 8, "silk": 3}}, {"gold": 900, "mats": {"steel": 5, "spirit": 3}}]},
+	"whip": {"name": "むち", "desc": "先っぽが当たると強い", "more": "先っぽが当たると大ダメージ。つたも切れる", "cool": 0.42, "stamina": 12.0, "power": 0.75,
+		"up": ["もっと長くなる", "先っぽで、敵の足が遅くなる"], "cost": [{"gold": 300, "mats": {"hide": 8}}, {"gold": 900, "mats": {"silk": 6, "scale": 1}}]},
+	"gun": {"name": "銃", "desc": "盾もくだく強い弾", "more": "盾ごとふきとばす強い弾。次に撃てるまでが長い", "cool": 1.3, "stamina": 16.0, "power": 2.4,
+		"up": ["早く撃てるようになる", "敵を4体までつらぬく"], "cost": [{"gold": 500, "mats": {"iron": 8, "ember": 3}}, {"gold": 1400, "mats": {"steel": 8, "scale": 2}}]},
+	"hookshot": {"name": "フックショット", "desc": "かべへ飛ぶ、敵を引く", "more": "かべへ飛ぶ（ジャンプを押すと ななめ上）。軽い敵は引きよせる", "cool": 0.7, "stamina": 14.0, "power": 0.8,
 		"up": ["もっと遠くまで届く", "さらに遠くまで届く"], "cost": [{"gold": 400, "mats": {"iron": 8, "silk": 4}}, {"gold": 1200, "mats": {"steel": 6, "spirit": 3}}]},
-	"bomb": {"name": "ばくだん", "desc": "投げるとばくはつ。ひびのかべもこわせる", "cool": 1.2, "stamina": 16.0, "power": 2.0,
-		"up": ["ばくはつが広くなる", "威力アップ"], "cost": [{"gold": 400, "mats": {"ember": 4, "iron": 5}}, {"gold": 1200, "mats": {"ember": 8, "magic": 4}}]},
-	"knife": {"name": "投げナイフ", "desc": "すばやく投げられる小さな刃", "cool": 0.2, "stamina": 6.0, "power": 0.4,
-		"up": ["3本いっぺんに投げる", "威力アップ"], "cost": [{"gold": 300, "mats": {"iron": 6, "fang": 4}}, {"gold": 900, "mats": {"steel": 6}}]},
-	"torch": {"name": "たいまつ", "desc": "火でなぎはらう。つたを焼き、暗い所を照らす", "cool": 0.45, "stamina": 10.0, "power": 0.7,
-		"up": ["火が大きくなる", "威力アップ"], "cost": [{"gold": 300, "mats": {"bone": 6, "ember": 2}}, {"gold": 900, "mats": {"ember": 8}}]},
-	"hammer": {"name": "ハンマー", "desc": "重い一撃。盾ごとたたき、岩もくだく", "cool": 1.0, "stamina": 26.0, "power": 2.6,
-		"up": ["威力アップ", "しょうげきが広がる"], "cost": [{"gold": 400, "mats": {"iron": 10}}, {"gold": 1200, "mats": {"steel": 10, "scale": 1}}]},
-	"mirror": {"name": "鏡の盾", "desc": "かまえている間、飛んでくる弾や魔法をはね返す", "cool": 1.0, "stamina": 14.0, "power": 1.5,
-		"up": ["はね返せる時間がのびる", "はね返した弾が強くなる"], "cost": [{"gold": 400, "mats": {"steel": 4, "magic": 4}}, {"gold": 1200, "mats": {"spirit": 5, "scale": 2}}]},
+	"bomb": {"name": "ばくだん", "desc": "転がって大ばくはつ", "more": "転がって、敵にふれると大ばくはつ。ひびのかべもこわせる", "cool": 1.3, "stamina": 16.0, "power": 2.4,
+		"up": ["ばくはつが広くなる", "小さいばくだんが3つ飛びちる"], "cost": [{"gold": 400, "mats": {"ember": 4, "iron": 5}}, {"gold": 1200, "mats": {"ember": 8, "magic": 4}}]},
+	"knife": {"name": "投げナイフ", "desc": "刺して剣で斬ると強い", "more": "敵に5本まで刺さる。剣で斬ると全部抜けて大ダメージ", "cool": 0.2, "stamina": 6.0, "power": 0.4,
+		"up": ["3本いっぺんに投げる", "毒のナイフになる"], "cost": [{"gold": 300, "mats": {"iron": 6, "fang": 4}}, {"gold": 900, "mats": {"steel": 6}}]},
+	"torch": {"name": "たいまつ", "desc": "火をつけて焼く", "more": "火でなぎはらい、敵を燃やす。つたを焼き、暗い所を照らす", "cool": 0.45, "stamina": 10.0, "power": 0.8,
+		"up": ["火が大きくなる", "火の波が前へ走る"], "cost": [{"gold": 300, "mats": {"bone": 6, "ember": 2}}, {"gold": 900, "mats": {"ember": 8}}]},
+	"hammer": {"name": "ハンマー", "desc": "敵を打ち上げる一撃", "more": "地面をたたいて敵を打ち上げる。盾ごとたたき、岩もくだく", "cool": 1.0, "stamina": 26.0, "power": 2.4,
+		"up": ["しょうげき波が左右に走る", "岩のとげが前へ走る"], "cost": [{"gold": 400, "mats": {"iron": 10}}, {"gold": 1200, "mats": {"steel": 10, "scale": 1}}]},
+	"mirror": {"name": "鏡の盾", "desc": "弾を返す、目をくらます", "more": "光で前の敵をひるませ、飛んでくる弾や魔法をはね返す", "cool": 1.0, "stamina": 14.0, "power": 0.6,
+		"up": ["かまえる時間がのびる", "返すとき、光の矢も3本出る"], "cost": [{"gold": 400, "mats": {"steel": 4, "magic": 4}}, {"gold": 1200, "mats": {"spirit": 5, "scale": 2}}]},
 }
 
 ## ---------- 魔法（F キー）----------

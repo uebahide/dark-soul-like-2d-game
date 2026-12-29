@@ -72,7 +72,7 @@
 ## サブ武器（G）と魔法（F）
 - サブ武器は10種（弓・ブーメラン・むち・銃・フックショット・ばくだん・投げナイフ・たいまつ・ハンマー・鏡の盾）。宝箱から手に入り、1つ装備して G で使う。持ち物（I）の「サブ」タブでつけかえる
 - 魔法は7種（光の刃・火の玉・氷のやり・いなずま・いやしの光・バリア・風の刃）。魔法の本を読むと覚える（光の刃だけはボスの技）。「魔法」タブで1つ選び、F で使う。青いMPゲージを使い、時間で回復する
-- 一覧・説明・強さ・改造の値段は `scripts/core/game.gd` の `SUBWEAPONS` と `SPELLS`。動きの中身は `scripts/player/player_tools.gd`、飛ぶ物は `player_shot.gd`、見た目は `player_fx.gd`
+- 一覧・説明・強さ・改造の値段は `scripts/core/game.gd` の `SUBWEAPONS` と `SPELLS`。サブ武器の動きと Lv ごとの変化は `scripts/player/subs.gd`、絵は `sub_fx.gd`、音は `tools/art/sub_sounds.py`（使いはじめる所は `player_tools.gd`）
 - 改造：錬成所の「サブ武器」タブ。素材とお金で Lv3 まで
 - 宝箱と魔法の本は `scripts/world/chest.gd`。置き場所は `tools/build_project.gd` の `chest(x, y, "sub:bow")`。いまは各ステージの宝物と同じ場所に置いてある。開発者の部屋には全部ならんでいる。開発パネルの「サブ武器と魔法 ぜんぶ」でも手に入る
 - 仕かけとのつなぎ方：飛ぶ物や打撃が当たった相手に `arrow_hit()`・`bomb_hit()`・`fire_hit()`・`knife_hit()`・`hammer_hit()`・`hook_hit()`・`ice_hit()` などの関数があれば呼ばれる。的やこわせるかべを作るときは、その関数を書く（まだ専用の仕かけは置いていない）
@@ -105,7 +105,7 @@
 | --- | --- |
 | 本体 | ステージ・仕掛け（`tools/build_project.gd`、`scripts/world/`、`scenes/levels/`、`scenes/props/`）、主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新 |
 | モンスター担当 | 敵とボスの見た目・動き：`scripts/enemies/`、`tools/build_enemies.gd`、`scenes/enemies/`、`tools/art/chars.py`・`worlds_chars.py`、`assets/sprites/` の敵の絵、`tools/sprite_meta.json` の敵の行、`tools/test_monsters.gd` |
-| 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/core/weapon_traits.gd`・`weapon_status.gd`・`weapon_fx.gd`（武器の個性・残る効果・光）、`tools/art/weapon_sounds.py` と `assets/audio/weapon_*`、魔法の `scripts/player/spells.gd`・`spell_fx.gd`・`game.gd` の `SPELLS`、`tools/art/spell_sounds.py` と `assets/audio/spell_*`、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`・`hero_weapons.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
+| 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/core/weapon_traits.gd`・`weapon_status.gd`・`weapon_fx.gd`（武器の個性・残る効果・光）、`tools/art/weapon_sounds.py` と `assets/audio/weapon_*`、サブ武器の `scripts/player/subs.gd`・`sub_fx.gd`・`game.gd` の `SUBWEAPONS`、`tools/art/sub_sounds.py` と `assets/audio/sub_*`、魔法の `scripts/player/spells.gd`・`spell_fx.gd`・`game.gd` の `SPELLS`、`tools/art/spell_sounds.py` と `assets/audio/spell_*`、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`・`hero_weapons.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
 | 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`audio.py`・`audio2.py` |
 
 決まり：

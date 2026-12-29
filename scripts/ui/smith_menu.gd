@@ -271,7 +271,7 @@ func _refresh_upgrade(id: String) -> void:
 	_name.text = "%s（改造）" % info["name"]
 	_show_cost({})
 	if lv <= 0:
-		_desc.text = info["desc"]
+		_desc.text = info["more"]
 		_state.text = "まだ持っていない（宝箱にある）"
 		return
 	if lv >= 3:

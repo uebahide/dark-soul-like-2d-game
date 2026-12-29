@@ -23,6 +23,9 @@ var _bite := 0.0
 var _magic := false          # 火が魔法のものか（魔法しか効かない敵にも効く）
 var _mark := 0.0            # 光のしるしの残り時間
 var _mark_fx: SpellFx
+var _knives := 0            # 刺さっている投げナイフの数
+var _knife_time := 0.0
+var _knife_fx: SubFx
 var _chill := 0             # 氷のやりが当たった数
 var _chill_time := 0.0
 var _bite_damage := 0.0
@@ -84,6 +87,24 @@ func use_mark() -> bool:
 	if is_instance_valid(_mark_fx):
 		_mark_fx.queue_free()
 	return true
+
+
+## サブ武器「投げナイフ」が刺さった。剣で斬ると、いっぺんに抜けて大ダメージ（weapon_traits.gd の strike）
+func add_knife() -> void:
+	_knives = mini(_knives + 1, Subs.KNIFE_MAX)
+	_knife_time = 6.0
+	if not is_instance_valid(_knife_fx):
+		_knife_fx = SubFx.put(enemy, WeaponTraits.center(enemy) - enemy.global_position, "knives_stuck", {"life": 99.0})
+	_knife_fx.seed = _knives
+
+
+## 刺さったナイフを全部ぬいて、数を返す
+func pull_knives() -> int:
+	var n := _knives
+	_knives = 0
+	if is_instance_valid(_knife_fx):
+		_knife_fx.queue_free()
+	return n
 
 
 ## 氷のやりが当たった。3本たまったら true
@@ -153,6 +174,10 @@ func _physics_process(delta: float) -> void:
 		_mark -= delta
 		if _mark <= 0.0 and is_instance_valid(_mark_fx):
 			_mark_fx.queue_free()
+	if _knives > 0:
+		_knife_time -= delta
+		if _knife_time <= 0.0:
+			pull_knives()
 	_chill_time -= delta
 	if _chill_time <= 0.0:
 		_chill = 0
@@ -177,7 +202,7 @@ func _physics_process(delta: float) -> void:
 			Game.magic_hit = _magic and _burn > 0.0
 			quiet_hit(enemy, damage)
 			Game.magic_hit = false
-	elif _slow <= 0.0 and _freeze <= 0.0 and _freeze_wait <= 0.0 and _thorns == 0 and _bite <= 0.0 and _mark <= 0.0 and _chill == 0:
+	elif _slow <= 0.0 and _freeze <= 0.0 and _freeze_wait <= 0.0 and _thorns == 0 and _bite <= 0.0 and _mark <= 0.0 and _chill == 0 and _knives == 0:
 		queue_free()
 
 
@@ -190,6 +215,7 @@ func _unfreeze() -> void:
 func _release() -> void:
 	if is_instance_valid(_mark_fx):
 		_mark_fx.queue_free()
+	pull_knives()
 	if _slow > 0.0:
 		_slow = 0.0
 		enemy.move_speed = _speed

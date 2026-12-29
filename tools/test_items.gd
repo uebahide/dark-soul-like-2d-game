@@ -525,7 +525,24 @@ func spell_menu() -> void:
 	Game.spells = Game.SPELLS.keys()
 	Game.skills.append("light_blade")
 	Game.spell_equipped = "barrier"
-	if "ring" in OS.get_cmdline_user_args():
+	for id in Game.SUBWEAPONS:
+		Game.subs[id] = 1
+	Game.sub_equipped = "hookshot"
+	if "sub" in OS.get_cmdline_user_args():      # サブ武器のほう
+		hold("ring_sub", true)
+		await wait(0.6)
+		await shot("sub_ring")
+		hold("ring_sub", false)
+		await wait(0.3)
+		await tap("inventory")
+		await wait(0.2)
+		var menu: Node = get_tree().get_first_node_in_group("inventory_menu")
+		menu.switch_tab(-2)
+		menu._index = menu._ids.find("hookshot")
+		menu._refresh()
+		await wait(0.1)
+		await shot("sub_inv")
+	elif "ring" in OS.get_cmdline_user_args():
 		hold("ring_spell", true)
 		await wait(0.6)
 		await shot("spell_ring")
@@ -535,4 +552,257 @@ func spell_menu() -> void:
 		get_tree().get_first_node_in_group("inventory_menu").switch_tab(-1)
 		await wait(0.1)
 		await shot("spell_inv")
+	get_tree().quit()
+
+
+## サブ武器を本当に使って、1コマずつ写真にする（15コマ／秒）。`-- sub_movie bow,whip 1 n 6,8,10`＝武器・Lv・名前の頭・写すコマ（省くと全部）
+func sub_movie() -> void:
+	var args := OS.get_cmdline_user_args()
+	var lv := int(args[2]) if args.size() > 2 else 1
+	var head: String = args[3] if args.size() > 3 else "n"
+	var only := Array(args[4].split(",")) if args.size() > 4 else []
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	for l in get_tree().current_scene.find_children("*", "Label", true, false):
+		l.visible = false
+	var p := player()
+	var sv := SubViewport.new()
+	sv.size = Vector2i(196, 104)
+	sv.world_2d = get_viewport().world_2d
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sv)
+	get_viewport().canvas_cull_mask = 0
+	var x0 := p.global_position - Vector2(75, 0)
+	for id: String in args[1].split(","):
+		p.global_position = x0
+		p._set_facing(1)
+		await wait(0.3)
+		var ground: Vector2 = p.global_position
+		sv.canvas_transform = Transform2D(0.0, Vector2(40, 90) - ground.round())
+		var near: bool = id in ["torch", "hammer", "mirror"]
+		var e := dummy(36.0 if near else (62.0 if id == "whip" else 92.0))
+		var e2 := dummy(e.global_position.x - ground.x + 34.0)
+		for d in [e, e2]:
+			d.poise_max = 40.0
+		await wait(0.2)
+		Game.subs = {id: lv}
+		Game.sub_equipped = id
+		for i in 36:
+			if i == 2 or (id == "knife" and i in [9, 16]):
+				p.stamina = 100.0
+				p.tools._cool = 0.0
+				tap("sub", 0.05)
+			if id == "mirror" and i == 1:
+				var shot: Node2D = load("res://scenes/props/arrow.tscn").instantiate()
+				p.get_parent().add_child(shot)
+				shot.global_position = ground + Vector2(110, -16)
+				shot.launch(Vector2(-1, 0), 10.0)
+			for k in 4:
+				await get_tree().physics_frame
+			if not only.is_empty() and str(i) not in only:
+				continue
+			RenderingServer.render_loop_enabled = true
+			await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
+			sv.get_texture().get_image().save_png(out + "%s_%s_%02d.png" % [head, id, i])
+		await wait(0.8)
+		for d in [e, e2]:
+			if is_instance_valid(d):
+				d.free()
+	get_tree().quit()
+
+
+func use_sub(id: String, lv: int, sec: float) -> void:
+	var p := player()
+	Game.subs[id] = lv
+	Game.sub_equipped = id
+	p.stamina = 100.0
+	p.tools._cool = 0.0
+	await tap("sub", 0.05)
+	await wait(sec)
+
+
+## サブ武器10種：Lv1〜3の威力（弱攻撃1発＝1.0）と効果。`-- subs 1` で右向き、-1 で左向き
+func subs() -> void:
+	var side := int(OS.get_cmdline_user_args()[1])
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var x0 := p.global_position - Vector2(75, 0) + Vector2(0 if side == 1 else 130, 0)
+	for id: String in Game.SUBWEAPONS:
+		var row := []
+		for lv in [1, 2, 3]:
+			p.global_position = x0
+			p.velocity = Vector2.ZERO
+			p._set_facing(side)
+			await wait(0.25)
+			var gap: float = {"torch": 30.0, "hammer": 34.0, "mirror": 36.0, "whip": 76.0 if lv == 1 else 98.0}.get(id, 80.0)
+			var e := dummy(gap * side)
+			var e2 := dummy((gap + (30.0 if id != "whip" else -45.0)) * side)
+			await wait(0.1)
+			await use_sub(id, lv, 1.2)
+			var st := e.get_node_or_null("WeaponStatus") as WeaponStatus
+			var tag := ""
+			if st != null:
+				tag = "火" if st._burn > 0.0 else ("毒" if st._poison > 0.0 else "") + ("遅" if st._slow > 0.0 else "") + ("ナイフ%d" % st._knives if st._knives > 0 else "")
+			await wait(2.6)
+			row.append([snappedf((100000.0 - e.hp) / 20.0, 0.01), snappedf((100000.0 - e2.hp) / 20.0, 0.01), tag])
+			e.free()
+			e2.free()
+		print("SUB ", side, " ", id, " ", row, " ポーズ=", p.sprite.animation)
+	get_tree().quit()
+
+
+## サブ武器の仕かけ・動き：的・つた・ひび・フック・ナイフと剣・鏡・ブーメランの落とし物・倒したとき
+func subs_world() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var x0 := p.global_position - Vector2(75, 0)
+	var home := func() -> void:
+		p.global_position = x0
+		p.velocity = Vector2.ZERO
+		p._set_facing(1)
+		await wait(0.25)
+	await home.call()
+	# 仕かけ
+	for c in [["vines", "torch", true], ["vines", "knife", true], ["vines", "boomerang", true], ["vines", "whip", true], ["vines", "gun", false], ["crack", "bomb", true], ["crack", "hammer", true], ["crack", "bow", false]]:
+		await home.call()
+		Game.collected.clear()
+		var wall := Barrier.new()
+		wall.kind = c[0]
+		wall.barrier_id = "t"
+		var cs := CollisionShape2D.new()
+		cs.shape = RectangleShape2D.new()
+		cs.shape.size = Vector2(32, 48)
+		cs.position = Vector2(0, -24)
+		wall.add_child(cs)
+		wall.position = x0 + Vector2(52, 0)
+		get_tree().current_scene.add_child(wall)
+		var behind := dummy(92.0)
+		await wait(0.1)
+		await use_sub(c[1], 1, 1.3)
+		print("SUBW ", c[0], " に ", c[1], " ", "OK" if (not is_instance_valid(wall)) == c[2] else "NG", " 奥の敵=", (100000.0 - behind.hp) / 20.0)
+		if is_instance_valid(wall):
+			wall.free()
+		behind.free()
+	for id in ["bow", "boomerang", "gun", "knife"]:
+		await home.call()
+		Game.collected.clear()
+		var t := ShotTarget.new()
+		t.collision_layer = 16
+		t.collision_mask = 0
+		t.link = "tt"
+		var cs := CollisionShape2D.new()
+		cs.shape = CircleShape2D.new()
+		cs.shape.radius = 9.0
+		t.add_child(cs)
+		t.position = x0 + Vector2(90, -17)
+		get_tree().current_scene.add_child(t)
+		await wait(0.1)
+		await use_sub(id, 1, 0.9)
+		print("SUBW 的に ", id, " ", "OK" if t._on else "NG")
+		t.free()
+	# フック：軽い敵は手前に来る、重い敵には飛びこむ
+	await home.call()
+	var a := dummy(100.0)
+	a.poise_max = 2.0
+	await wait(0.1)
+	await use_sub("hookshot", 1, 0.7)
+	print("SUBW フック：軽い敵との間 ", snappedf(a.global_position.x - p.global_position.x, 0.1), "（はじめ100）")
+	a.free()
+	await home.call()
+	a = dummy(100.0)
+	await wait(0.1)
+	await use_sub("hookshot", 1, 0.7)
+	print("SUBW フック：重い敵へ飛んだ ", snappedf(p.global_position.x - x0.x, 0.1))
+	a.free()
+	# フック：かべへ飛ぶ（まっすぐと、ななめ上）
+	for up in [false, true]:
+		await home.call()
+		var block := StaticBody2D.new()
+		var bs := CollisionShape2D.new()
+		bs.shape = RectangleShape2D.new()
+		bs.shape.size = Vector2(16, 200)
+		block.add_child(bs)
+		block.position = x0 + Vector2(90, -60)
+		get_tree().current_scene.add_child(block)
+		await wait(0.1)
+		var y0 := p.global_position.y
+		hold("jump", up)
+		await use_sub("hookshot", 1, 0.0)
+		var far := 0.0
+		var high := 0.0
+		for i in 40:
+			await wait(0.02)
+			far = maxf(far, p.global_position.x - x0.x)
+			high = maxf(high, y0 - p.global_position.y)
+		hold("jump", false)
+		print("SUBW フックで かべへ ", "ななめ " if up else "まっすぐ ", snappedf(far, 0.1), " 高さ ", snappedf(high, 0.1))
+		block.free()
+		await wait(0.5)
+	# ナイフ5本 → 剣
+	await home.call()
+	a = dummy(40.0)
+	for i in 6:
+		await use_sub("knife", 1, 0.25)
+	var n: int = WeaponStatus.on(a)._knives
+	var h := a.hp
+	WeaponTraits.strike(p, a, 20.0, 1.0, "attack1")
+	print("SUBW 刺さったナイフ ", n, " 剣の威力 ", (h - a.hp) / 20.0, " のこり ", WeaponStatus.on(a)._knives)
+	a.free()
+	# 鏡：矢を返す（Lv1 と Lv3）
+	for lv in [1, 3]:
+		await home.call()
+		a = dummy(100.0)
+		await use_sub("mirror", lv, 0.0)
+		await wait(0.2)
+		var s: Node2D = load("res://scenes/props/arrow.tscn").instantiate()
+		p.get_parent().add_child(s)
+		s.global_position = x0 + Vector2(70, -16)
+		s.launch(Vector2(-1, 0), 10.0)
+		p.hp = 100.0
+		await wait(0.9)
+		print("SUBW 鏡 Lv", lv, " 主人公HP=", p.hp, " 敵へ=", (100000.0 - a.hp) / 20.0)
+		a.free()
+	# ブーメランが落とし物を持ち帰る
+	await home.call()
+	Game.drop_loot(x0 + Vector2(80, -4), "", 0, 5)
+	await wait(0.6)
+	await use_sub("boomerang", 1, 1.4)
+	for l in get_tree().get_nodes_in_group("loot"):
+		print("SUBW 落とし物までの距離 ", snappedf(absf(l.global_position.x - p.global_position.x), 0.1), "（はじめ80）")
+	# 弱い敵を倒してもこわれない
+	for id: String in Game.SUBWEAPONS:
+		await home.call()
+		a = dummy(34.0 if id in ["torch", "hammer", "mirror"] else 60.0, 1.0)
+		await use_sub(id, 3, 1.3)
+		if is_instance_valid(a) and a.state != Enemy.State.DEAD:
+			print("SUBW 倒せていない ", id, " hp=", a.hp)
+	# ボスを打ち上げない
+	var b: Boss = load("res://scenes/enemies/boss_bishop.tscn").instantiate()
+	get_tree().current_scene.add_child(b)
+	b.global_position = x0 + Vector2(40, -1)
+	await wait(0.3)
+	b.hp = 99999.0
+	b.max_hp = 99999.0
+	b.active = true
+	Game.dev_invincible = true
+	for id: String in Game.SUBWEAPONS:
+		await home.call()
+		b.global_position = x0 + Vector2(40, -1)
+		var top := 0.0
+		h = b.hp
+		use_sub(id, 3, 1.0)
+		for i in 50:
+			await wait(0.02)
+			top = maxf(top, x0.y - b.global_position.y)
+		print("SUBW ボス ", id, " ", snappedf((h - b.hp) / 20.0, 0.01), " 浮いた高さ=", snappedf(top, 0.1))
 	get_tree().quit()
