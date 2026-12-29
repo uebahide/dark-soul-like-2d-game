@@ -642,3 +642,9 @@ func build_unique_enemies() -> void:
 		{"display_name": "百の喉の魔女", "boss_id": "mermaid_witch", "max_hp": 1560.0, "souls": 5300, "power": 1.4, "move_speed": 46.0, "poise_max": 18.0, "attack_cooldown": 1.25, "stagger_time": 2.3,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "魔女の歌が やんだ", "reward_skill": "mermaid_breath", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "claw", "damage": 19.0, "use_range": 104.0, "total": 0.85, "hit_from": 0.38, "hit_to": 0.54, "hit_offset": Vector2(66, -42), "hit_size": Vector2(100, 80), "lunge": 130.0, "knockback": 200.0, "sfx": "swing_heavy"}])
+	# ここから第2ワールド・ステージ4（海底の神殿）
+	# 双頭の輪へび：前と後ろの頭で かみつく・輪になって転がる（とびこえる。かべで はねかえり、目が回る）
+	make_enemy("w2_serpent", "twin_serpent", "res://scripts/enemies/twin_serpent.gd", Vector2(0, -54), Vector2(54, 44),
+		{"display_name": "双頭の輪へび", "bar_height": 86.0, "max_hp": 150.0, "souls": 170, "power": 1.5, "move_speed": 44.0, "poise_max": 3.5, "hurt_time": 0.3, "attack_cooldown": 0.95, "sight_range": 230.0},
+		[{"anim": "bite", "damage": 16.0, "use_range": 96.0, "total": 0.75, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(72, -28), "hit_size": Vector2(76, 40), "knockback": 150.0, "sfx": "swing"},
+		 {"anim": "back", "damage": 16.0, "use_range": 0.0, "total": 0.75, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(-72, -28), "hit_size": Vector2(76, 40), "knockback": 150.0, "sfx": "swing"}])

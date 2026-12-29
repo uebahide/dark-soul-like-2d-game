@@ -5622,3 +5622,98 @@ func throat_witch() -> void:
 	await shot("tw_c_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("throat_witch", ok)
+
+
+func twin_serpent() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: TwinSerpent = load("res://scenes/enemies/w2_serpent.tscn").instantiate()
+	e.position = p.global_position + Vector2(240, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._wheel_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(80.0)
+	await wait(0.4)
+	await shot("ts_0_idle")
+	for side: float in [1.0, -1.0]:
+		calm.call(80.0 * side)
+		p._invincible = 0.0
+		e._cooldown = 0.0
+		if side < 0.0:
+			p.global_position.x = x0 + 55.0      # 近くで うしろへ回られた（ふりむかない）
+		await wait(0.33)
+		var n := "前" if side > 0.0 else "うしろ"
+		ok[n + "の合図"] = e._tell() > 0.0 and not e._tell_red()
+		await wait(0.18)
+		await shot("ts_1_bite" if side > 0.0 else "ts_2_back")
+		await wait(0.1)
+		ok[n + "の頭が当たる"] = p.hp < 100.0 and e.facing == -1
+		print("FIEND bite=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		e._cooldown = 99.0
+		await wait(0.6)
+	# 車輪
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._set_mode("curl")
+	await wait(0.45)
+	ok["車輪の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.5)
+	await shot("ts_3_wheel")
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x)
+	ok["車輪は斬れない"] = e.hp == 5000.0
+	await wait(0.6)
+	ok["車輪が当たる"] = p.hp < 100.0
+	print("FIEND wheel=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	for i in 40:
+		await wait(0.1)
+		if e._mode == "dizzy":
+			break
+	ok["目が回る"] = e._mode == "dizzy"
+	await wait(0.4)
+	await shot("ts_4_dizzy")
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x)
+	ok["目が回っている間は よく効く"] = 5000.0 - e.hp >= 75.0
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._set_mode("curl")
+	for i in 120:
+		await get_tree().physics_frame
+		if e._mode == "wheel" and absf(e.global_position.x - p.global_position.x) < 78.0:
+			break
+	press(KEY_UP)
+	await wait(0.7)
+	ok["車輪は とびこえられる"] = p.hp == 100.0
+	p._invincible = 9999.0
+	calm.call(130.0)
+	e._cooldown = 0.0
+	e._wheel_wait = 0.0
+	await wait(0.1)
+	ok["ひとりでに転がる"] = e._mode == "curl"
+	calm.call(70.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("ts_5_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("twin_serpent", ok)
