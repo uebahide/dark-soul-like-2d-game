@@ -53,14 +53,13 @@ func _build() -> void:
 	add_child(_help)
 	var l := Label.new()
 	l.position = Vector2(16, 10)
-	l.text = "移動　　　←→
+	l.text = "移動　　　左右キー
 ジャンプ　↑／スペース
-攻撃　　　A（3回まで連続）
-強攻撃　　S
+降りる　　↓ 長押し
+攻撃 A　　強攻撃 S
 回避　　　D／シフト
 防御　　　W（押している間）
-回復　　　Q
-調べる　　E\n一時停止　Esc"
+回復 Q　　調べる E\n一時停止　Esc"
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
 

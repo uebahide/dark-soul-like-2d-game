@@ -313,7 +313,7 @@ func _refresh() -> void:
 	if _is_material_tab():
 		_show_stars(int(Game.RARITY.get(id, 0)))
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
-		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, _world_info(id)))
+		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, "錬成所の「素材」タブで作る" if Game.REFINED.has(id) else _world_info(id)))
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]
 	var on: bool = Game.equipped.get(item["slot"], "") == id

@@ -89,6 +89,10 @@ var _wall_t := 0.0           # 壁けりのあと、少しの間は横の入力�
 var _drown_t := 0.0
 var _regen_hp_t := 0.0
 var _breath_bar: Node2D
+const DROP_HOLD := 0.18      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
+var _down_t := 0.0           # ↓ を押しつづけている時間
+var _drop_t := 0.0           # 降りている最中（この間は うすい足場をすり抜ける）
+var _drop_body: PhysicsBody2D = null   # すり抜けている「動く足場」
 
 @onready var visuals: Node2D = $Visuals
 @onready var sprite: AnimatedSprite2D = $Visuals/Sprite
@@ -165,6 +169,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 
+	_update_drop(delta)
 	match state:
 		State.FREE: _state_free(delta)
 		State.ROLL: _state_roll(delta)
@@ -190,6 +195,51 @@ func _physics_process(delta: float) -> void:
 		var rate := stamina_regen * (0.35 if state == State.GUARD else 1.0) * (1.0 + Game.equip("regen"))
 		stamina = minf(Game.max_stamina(), stamina + rate * delta)
 		stamina_changed.emit()
+
+
+## うすい足場（下からすり抜けられる足場・動く足場）の上で ↓ を少し長く押すと、下へ降りる。
+## 石の床の上では何も起きない。押す長さは DROP_HOLD。
+func _update_drop(delta: float) -> void:
+	if _drop_t > 0.0:
+		_drop_t -= delta
+		if _drop_t <= 0.0:
+			if state != State.DEAD:
+				set_collision_mask_value(4, true)
+			if is_instance_valid(_drop_body):
+				remove_collision_exception_with(_drop_body)
+			_drop_body = null
+		return
+	var want := controllable and not Game.ring_open and state == State.FREE and is_on_floor() and not is_swimming() and Input.is_action_pressed("ui_down")
+	_down_t = _down_t + delta if want else 0.0
+	if _down_t < DROP_HOLD:
+		return
+	_down_t = 0.0
+	var c := move_and_collide(Vector2(0, 3), true)     # 足もとに何があるか調べる（動かない）
+	if c == null:
+		return
+	var body := c.get_collider()
+	if body is TileMapLayer:
+		# タイル：足もとの左・まん中・右のマスを見る。うすい足場は、当たり判定の2番目の層（層4）に形がある。
+		# 石の床（1番目の層）にも乗っているときは降りない
+		var thin := false
+		for dx in [-5.0, 0.0, 5.0]:
+			var td: TileData = body.get_cell_tile_data(body.local_to_map(body.to_local(global_position + Vector2(dx, 3.0))))
+			if td == null:
+				continue
+			if td.get_collision_polygons_count(0) > 0:
+				return
+			thin = thin or td.get_collision_polygons_count(1) > 0
+		if not thin:
+			return
+		set_collision_mask_value(4, false)
+	elif body is PhysicsBody2D and body.is_shape_owner_one_way_collision_enabled(body.shape_find_owner(c.get_collider_shape_index())):
+		_drop_body = body
+		add_collision_exception_with(body)
+	else:
+		return
+	_drop_t = 0.16
+	_coyote = 0.0
+	velocity.y = 60.0
 
 
 # ---------- 入力 ----------

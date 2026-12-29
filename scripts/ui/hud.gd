@@ -178,14 +178,13 @@ func _build() -> void:
 	_skill_list = _label(_pause, Vector2(232, 46), Vector2(196, 140), "")
 	_skill_list.add_theme_constant_override("line_spacing", -5)
 	var help := _label(_pause, Vector2(16, 28), Vector2(250, 150),
-		"移動　　　←→
+		"移動　　　左右キー
 ジャンプ　↑／スペース
-攻撃　　　A（3回まで連続）
-強攻撃　　S
+降りる　　↓ 長押し
+攻撃 A　　強攻撃 S
 回避　　　D／シフト
 防御　　　W（押している間）
-回復　　　Q
-調べる　　E")
+回復 Q　　調べる E")
 	help.add_theme_constant_override("line_spacing", -5)
 	_bag_label = _label(_pause, Vector2(16, 170), Vector2(410, 20), "", 16, C_TEXT)
 	_label(_pause, Vector2(0, 190), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)

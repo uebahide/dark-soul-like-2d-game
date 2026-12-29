@@ -1117,29 +1117,25 @@ func smith() -> void:
 		Game.materials[m] = 20
 	var hp0 := Game.max_hp()
 	var dmg0 := Game.damage_mult()
-	for k in 12:
-		await tap("ui_down")
-		await wait(0.05)
+	await tap("interact")          # 武器タブの先頭（骨の剣）を錬成
+	await wait(0.2)
 	await shot("s_menu_long")
-	for k in 37:                   # 49こを一周して先頭へ
+	for k in 3:                    # W：かぶとのタブへ
+		await press(KEY_W)
+	for k in 5:
 		await tap("ui_down")
-	await tap("interact")          # 骨の剣を錬成
-	await wait(0.2)
-	var ev := InputEventKey.new()  # W：次の種類（防具）へとぶ
-	ev.physical_keycode = KEY_W
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	await wait(0.2)
 	await shot("s_menu_jump")
-	ev = InputEventKey.new()       # Q：前の種類へもどる
-	ev.physical_keycode = KEY_Q
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	await wait(0.2)
-	for k in 28:
-		await tap("ui_down")
-		await wait(0.03)
-	await tap("interact")          # 鋼のかぶと
+	await tap("interact")          # 鋼のかぶと（鉄ののべ棒が無いので作れない）
+	print("steel_helm without ingot: ", Game.owned.has("steel_helm"))
+	for k in 4:                    # 素材タブへ
+		await press(KEY_W)
+	await tap("ui_down")
+	await tap("ui_down")
+	await tap("interact")          # 鉄ののべ棒を作る
+	print("ingot=", Game.material_count("ingot"), " iron=", Game.material_count("iron"))
+	for k in 4:                    # Q でかぶとのタブへ戻る（選んでいた行はそのまま）
+		await press(KEY_Q)
+	await tap("interact")
 	await wait(0.3)
 	await shot("s_menu2")
 	print("owned=", Game.owned, " equipped=", Game.equipped)
@@ -1900,4 +1896,192 @@ func ring() -> void:
 	await tap("move_right", 0.5)
 	print("RING player can move: ", player().global_position.x)
 	print("RING DONE")
+	get_tree().quit()
+
+
+## 錬成メニュー（タブ）、錬成素材、強い装備の値段
+func forge() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	# 中身のチェック：素材の名前・星・アイコンがそろっているか
+	var bad := []
+	for id in Game.REFINED:
+		if not Game.MATERIALS.has(id) or not Game.RARITY.has(id) or not ResourceLoader.exists("res://assets/icons/%s.png" % id):
+			bad.append(id)
+		for m in Game.REFINED[id]["mats"]:
+			if not Game.MATERIALS.has(m):
+				bad.append(id + ":" + m)
+	var need := {}
+	for id in Game.EQUIPMENT:
+		var it: Dictionary = Game.EQUIPMENT[id]
+		if not ResourceLoader.exists("res://assets/icons/%s.png" % id) or String(it["name"]).length() > 8 or it["mats"].size() > 5:
+			bad.append(id)
+		for m in it["mats"]:
+			if not Game.MATERIALS.has(m):
+				bad.append(id + ":" + m)
+			need[m] = int(need.get(m, 0)) + int(it["mats"][m])
+	print("equipment=", Game.EQUIPMENT.size(), " refined=", Game.REFINED.size(), " materials=", Game.MATERIALS.size(), " bad=", bad)
+	print("need for everything: seaheart=", need.get("seaheart", 0), " heartstone=", need.get("heartstone", 0), " raw seaking=", need.get("seaking", 0), " raw heartwood=", need.get("heartwood", 0))
+	if "inv" in OS.get_cmdline_user_args():
+		for m in Game.MATERIALS:
+			Game.materials[m] = 3
+		# 持ち物の素材タブに錬成素材が出るか
+		await tap("inventory")
+		await wait(0.3)
+		var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+		for k in 4:
+			inv.switch_tab(1)
+		for k in 7:
+			await tap("ui_down", 0.03)
+		await wait(0.1)
+		await shot("f_inv_mat")
+		await tap("inventory")
+		await wait(0.3)
+		await tap("pause")
+		await wait(0.3)
+		await shot("f_pause")
+		get_tree().quit()
+		return
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	get_tree().current_scene.add_child(menu)
+	await wait(0.3)
+	for t in 8:
+		if t in [0, 6, 7]:
+			await shot("f_tab%d" % t)
+		await press(KEY_W)
+	print("tab after 8 x W: ", menu._tab, " paused=", get_tree().paused)
+	# 素材だけたくさん持たせる（錬成素材は 0）
+	Game.gold = 99999
+	Game.souls = 99999
+	for m in Game.MATERIALS:
+		Game.materials[m] = 0 if Game.REFINED.has(m) else 99
+	Game.dev_panel._all_tools()
+	await tap("ui_up")                 # 武器タブのいちばん下＝いちばん高い武器
+	await wait(0.2)
+	var top_id: String = menu._ids[menu._index]
+	await shot("f_weapon_top")
+	await tap("interact")
+	print("top weapon=", top_id, " crafted without refined: ", Game.owned.has(top_id))
+	await tap("ui_left")               # 左キーで 素材タブへ
+	print("tab after left: ", menu.TABS[menu._tab][0])
+	await tap("interact")              # かたい骨材を1つ
+	print("hardbone=", Game.material_count("hardbone"), " bone=", Game.material_count("bone"), " fang=", Game.material_count("fang"), " gold=", Game.gold)
+	await wait(0.1)
+	await shot("f_refine1")
+	for k in 19:
+		await tap("ui_down", 0.03)
+	await shot("f_refine_last")
+	await tap("interact")              # 大樹の心臓石（材料の錬成素材が無いので作れない）
+	print("heartstone without parts: ", Game.material_count("heartstone"))
+	_make("heartstone")                # 材料の錬成素材から順に作る
+	_make("beetlesteel")
+	_make("beetlesteel")
+	for n in 3:
+		_make("alloy")
+	print("refined now: ", Game.material_count("heartstone"), " ", Game.material_count("dragoncore"), " ", Game.material_count("alloy"), " ", Game.material_count("beetlesteel"))
+	await tap("ui_right")              # 右キーで 武器タブへ戻る
+	await tap("interact")
+	await wait(0.2)
+	print("top weapon crafted: ", Game.owned.has(top_id), " equipped=", Game.equipped.get("weapon", ""))
+	await shot("f_weapon_made")
+	for k in 6:
+		await press(KEY_W)
+	await tap("ui_down")
+	await wait(0.1)
+	await shot("f_sub")
+	await press(KEY_Q)
+	for k in 30:                       # アクセサリーを下まで（スクロール）
+		await tap("ui_down", 0.02)
+	await shot("f_acc_scroll")
+	await tap("roll")
+	await wait(0.3)
+	print("closed paused=", get_tree().paused, " menu alive=", is_instance_valid(menu))
+	print("FORGE DONE")
+	get_tree().quit()
+
+
+## 錬成素材を1つ作る。材料に錬成素材が要るときは、先にそれを作る
+func _make(id: String) -> void:
+	for m in Game.REFINED[id]["mats"]:
+		while Game.REFINED.has(m) and Game.material_count(m) < int(Game.REFINED[id]["mats"][m]):
+			_make(m)
+	if not Game.refine(id):
+		print("could not refine ", id)
+
+
+## うすい足場の上で ↓ を長押しすると下へ降りる
+func dropdown() -> void:
+	await load_stage(1, 6)
+	var p := player()
+	p._invincible = 9999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var layer: TileMapLayer = null
+	for n in get_tree().current_scene.find_children("*", "TileMapLayer", true, false):
+		if (n as TileMapLayer).tile_set.get_physics_layers_count() >= 2 and layer == null:
+			for c in (n as TileMapLayer).get_used_cells():
+				var td := (n as TileMapLayer).get_cell_tile_data(c)
+				if td.get_collision_polygons_count(1) > 0:
+					layer = n
+					break
+	# うすい足場で、下が3マス以上あいている場所をさがす
+	var cell := Vector2i(-1, -1)
+	for c in layer.get_used_cells():
+		var td := layer.get_cell_tile_data(c)
+		if td.get_collision_polygons_count(1) > 0 and layer.get_cell_source_id(c + Vector2i(0, 1)) == -1 and layer.get_cell_source_id(c + Vector2i(0, 2)) == -1 and layer.get_cell_source_id(c + Vector2i(0, 3)) == -1 and layer.get_cell_source_id(c + Vector2i(0, -1)) == -1 and layer.get_cell_source_id(c + Vector2i(0, -2)) == -1:
+			cell = c
+			break
+	print("thin platform at ", cell)
+	p.global_position = layer.to_global(layer.map_to_local(cell)) + Vector2(0, -9)
+	p.velocity = Vector2.ZERO
+	await wait(0.5)
+	var y0 := p.global_position.y
+	print("on platform: floor=", p.is_on_floor(), " y=", y0)
+	await tap("ui_down", 0.08)            # 短く押しただけでは降りない
+	await wait(0.3)
+	print("short tap: moved ", p.global_position.y - y0, " floor=", p.is_on_floor())
+	hold("ui_down", true)
+	await wait(0.25)
+	await shot("drop_during")
+	await wait(0.4)
+	hold("ui_down", false)
+	await wait(0.6)
+	print("long press: moved ", p.global_position.y - y0, " mask4=", p.get_collision_mask_value(4), " floor=", p.is_on_floor())
+	# 石の床の上では何も起きない
+	await wait(1.0)
+	var y1 := p.global_position.y
+	var on_floor := p.is_on_floor()
+	hold("ui_down", true)
+	await wait(0.8)
+	hold("ui_down", false)
+	print("on stone (floor=", on_floor, "): moved ", p.global_position.y - y1, " mask4=", p.get_collision_mask_value(4))
+	# 下からはまた乗れる（ジャンプで足場の上にもどる）
+	p.global_position = layer.to_global(layer.map_to_local(cell)) + Vector2(0, 30)
+	p.velocity = Vector2(0, -330)
+	await wait(0.9)
+	print("jump back up: on platform=", absf(p.global_position.y - y0) < 2.0, " floor=", p.is_on_floor())
+	# 動く足場
+	var mp: Node2D = load("res://scenes/props/moving_platform.tscn").instantiate()
+	mp.set("move", Vector2.ZERO)
+	mp.position = layer.to_global(layer.map_to_local(cell)) + Vector2(0, -40)
+	get_tree().current_scene.add_child(mp)
+	await wait(0.1)
+	p.global_position = mp.global_position + Vector2(0, -4)
+	p.velocity = Vector2.ZERO
+	await wait(0.5)
+	var y2 := p.global_position.y
+	print("on moving platform: floor=", p.is_on_floor())
+	hold("ui_down", true)
+	await wait(0.6)
+	hold("ui_down", false)
+	await wait(0.3)
+	print("moving platform: moved ", p.global_position.y - y2, " (thin platform is 32 below) exceptions=", p.get_collision_exceptions().size())
+	# 一時停止の説明
+	await tap("pause")
+	await wait(0.3)
+	await shot("drop_help")
+	print("DROP DONE")
 	get_tree().quit()
