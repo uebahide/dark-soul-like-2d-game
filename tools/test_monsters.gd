@@ -5717,3 +5717,166 @@ func twin_serpent() -> void:
 	await shot("ts_5_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("twin_serpent", ok)
+
+
+func stone_idol() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: StoneIdol = load("res://scenes/enemies/boss_w2_idol.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(260, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 250.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for g in ["idol_rocks", "frost_spikes", "tear_beams"]:
+			for n in get_tree().get_nodes_in_group(g):
+				n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(100.0)
+	await wait(0.4)
+	await shot("si_0_idle")
+	var h := e.hp
+	e.take_hit(100.0, p.global_position.x, 0.0)
+	ok["石の体は かたい"] = is_equal_approx(h - e.hp, 55.0)
+	calm.call(85.0)
+	p._invincible = 0.0
+	e._begin(e._find_attack("sweep"))
+	await wait(0.31)
+	ok["うではらいの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.17)
+	await shot("si_1_sweep")
+	await wait(0.08)
+	ok["うではらいが当たる"] = p.hp < 100.0
+	print("FIEND sweep=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	# 怒り：近くは こぶし、はなれていると衝撃波
+	calm.call(90.0)
+	p._invincible = 0.0
+	e._start_move("slam")
+	await wait(0.4)
+	ok["たたきつけの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("si_2_up")
+	await wait(0.25)
+	ok["こぶしが当たる"] = p.hp < 100.0
+	print("FIEND slam=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	ok["大技のあと 胸の戸がひらく"] = e._move == "open"
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["ひらいた目には よく効く"] = is_equal_approx(h - e.hp, 30.0)
+	await wait(0.3)
+	await shot("si_3_open")
+	calm.call(190.0)
+	p._invincible = 0.0
+	e._start_move("slam")
+	await wait(0.65)
+	await shot("si_4_wave")
+	await wait(0.9)
+	ok["衝撃波が当たる"] = p.hp < 100.0
+	print("FIEND wave=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	# 悲しみ
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("tears")
+	await wait(0.5)
+	ok["涙の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.42)
+	await shot("si_5_tears")
+	await wait(0.6)
+	ok["涙が当たる"] = p.hp < 100.0
+	print("FIEND tears=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("tears")
+	for i in 120:
+		await get_tree().physics_frame
+		var b := get_tree().get_nodes_in_group("tear_beams")
+		if not b.is_empty() and absf(b[0].global_position.x + b[0].tip().x - p.global_position.x) < 48.0:
+			break
+	press(KEY_UP)
+	await wait(0.9)
+	ok["涙は とびこえられる"] = p.hp == 100.0
+	# 笑い
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._start_move("laugh")
+	await wait(1.15)
+	await shot("si_6_laugh")
+	ok["とげが当たる"] = p.hp < 100.0
+	print("FIEND thorn=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._start_move("laugh")
+	for i in 3:
+		await wait(0.6 if i == 0 else 0.62)
+		p.global_position.x -= 34.0
+	await wait(0.9)
+	ok["とげは 歩いてよけられる"] = p.hp == 100.0
+	p._invincible = 9999.0
+	# 第2形態
+	calm.call(120.0)
+	e._start_move("open")
+	e.take_hit((e.hp - e.max_hp * 0.49) / 1.5, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.5)
+	await shot("si_7_roar2")
+	await wait(0.8)
+	calm.call(120.0)
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["石がわれたら ふつうに効く"] = is_equal_approx(h - e.hp, 20.0)
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._start_move("rush")
+	await wait(0.5)
+	ok["突進の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.4)
+	await shot("si_8_rush")
+	await wait(0.5)
+	ok["突進が当たる"] = p.hp < 100.0
+	print("FIEND rush=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	for i in 30:
+		await wait(0.1)
+		if e._move == "open":
+			break
+	ok["ぶつかると よろけて石が落ちる"] = e._move == "open" and get_tree().get_nodes_in_group("idol_rocks").size() == 4
+	await wait(0.65)
+	await shot("si_9_rocks")
+	calm.call(150.0)
+	e._start_move("tears")
+	await wait(1.9)
+	ok["涙が もどってくる"] = get_tree().get_nodes_in_group("tear_beams").size() == 1
+	await shot("si_a_back")
+	calm.call(60.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.75)
+	await shot("si_b_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("stone_idol", ok)

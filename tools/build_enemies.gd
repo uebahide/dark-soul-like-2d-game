@@ -648,3 +648,8 @@ func build_unique_enemies() -> void:
 		{"display_name": "双頭の輪へび", "bar_height": 86.0, "max_hp": 150.0, "souls": 170, "power": 1.5, "move_speed": 44.0, "poise_max": 3.5, "hurt_time": 0.3, "attack_cooldown": 0.95, "sight_range": 230.0},
 		[{"anim": "bite", "damage": 16.0, "use_range": 96.0, "total": 0.75, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(72, -28), "hit_size": Vector2(76, 40), "knockback": 150.0, "sfx": "swing"},
 		 {"anim": "back", "damage": 16.0, "use_range": 0.0, "total": 0.75, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(-72, -28), "hit_size": Vector2(76, 40), "knockback": 150.0, "sfx": "swing"}])
+	# 三つ顔の海神像：前を向いた顔で技がきまる（怒り＝たたきつけ、悲しみ＝涙の光、笑い＝とげ）。大技のあと 胸の戸がひらく
+	make_enemy("boss_w2_idol", "stone_idol", "res://scripts/enemies/stone_idol.gd", Vector2(2, -98), Vector2(58, 104),
+		{"display_name": "三つ顔の海神像", "boss_id": "sea_idol", "max_hp": 1600.0, "souls": 6000, "power": 1.4, "move_speed": 34.0, "poise_max": 24.0, "attack_cooldown": 1.15, "stagger_time": 2.4,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "海神像は くずれおちた", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "sweep", "damage": 19.0, "use_range": 104.0, "total": 0.85, "hit_from": 0.38, "hit_to": 0.54, "hit_offset": Vector2(62, -30), "hit_size": Vector2(112, 60), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"}])
