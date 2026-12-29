@@ -597,13 +597,45 @@ func play_music(track: String) -> void:
 		_music.stop()
 		return
 	var path := "res://assets/audio/%s.ogg" % track
-	if not ResourceLoader.exists(path):
-		return
-	var stream: AudioStream = load(path)
+	if ResourceLoader.exists(path):
+		_start_music(load(path))
+	elif OS.has_feature("web"):
+		_fetch_music(track)
+
+
+func _start_music(stream: AudioStream) -> void:
 	if stream is AudioStreamOggVorbis:
 		stream.loop = true
 	_music.stream = stream
 	_music.play()
+
+
+## ブラウザ版だけ：曲はゲーム本体のデータに入れず、必要になったときに music/◯◯.ogg を取りに行く
+## （データを小さくして、最初の読みこみを速くするため。とどくまでは前の曲が流れつづける）
+var _music_cache := {}
+
+func _fetch_music(track: String) -> void:
+	if _music_cache.has(track):
+		_start_music(_music_cache[track])
+		return
+	var http := HTTPRequest.new()
+	http.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(http)
+	http.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		http.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			push_warning("曲を取れなかった: %s (%d, %d)" % [track, result, code])
+			return
+		var stream := AudioStreamOggVorbis.load_from_buffer(body)
+		if stream == null:
+			return
+		_music_cache[track] = stream
+		print("music loaded: ", track)
+		if _music_name == track:
+			_start_music(stream))
+	var base := str(JavaScriptBridge.eval("new URL('.', window.location.href).href", true))
+	if http.request(base + "music/%s.ogg" % track) != OK:
+		http.queue_free()
 
 
 ## ヒットストップ：攻撃が当たった瞬間に、ゲームを一瞬だけ止めて手ごたえを出す
