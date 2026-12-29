@@ -717,3 +717,8 @@ func build_unique_enemies() -> void:
 	make_enemy("w3_witch", "doll_witch", "res://scripts/enemies/doll_witch.gd", Vector2(6, -64), Vector2(28, 46),
 		{"display_name": "わら人形の魔女", "bar_height": 134.0, "max_hp": 115.0, "souls": 270, "power": 1.8, "move_speed": 40.0, "poise_max": 3.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 230.0},
 		[{"anim": "slash", "damage": 14.0, "use_range": 62.0, "total": 0.85, "hit_from": 0.43, "hit_to": 0.57, "hit_offset": Vector2(42, -28), "hit_size": Vector2(66, 56), "lunge": 60.0, "knockback": 140.0, "sfx": "swing"}])
+	# 小屋を着た大魔女（ボス）：けり・かまどの火・焼き人形・大きな のろい・木の葉おとし、第2形態で 燃えながら かけぬける
+	make_enemy("boss_w3_witch", "hut_witch", "res://scripts/enemies/hut_witch.gd", Vector2(13, -86), Vector2(54, 78),
+		{"display_name": "小屋を着た大魔女", "boss_id": "forest_witch", "max_hp": 2200.0, "souls": 11000, "power": 1.5, "move_speed": 44.0, "poise_max": 25.0, "attack_cooldown": 1.0, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "魔女は 木の葉になって散った", "reward_skill": "poison_ward", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "kick", "damage": 18.0, "use_range": 96.0, "total": 0.86, "hit_from": 0.3, "hit_to": 0.46, "hit_offset": Vector2(68, -24), "hit_size": Vector2(80, 50), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"}])

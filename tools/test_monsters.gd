@@ -7303,3 +7303,148 @@ func doll_witch() -> void:
 	await shot("dw_8_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("doll_witch", ok)
+
+
+func hut_witch() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: HutWitch = load("res://scenes/enemies/boss_w3_witch.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(270, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e.sprite.play("idle")
+		e._cooldown = 99.0
+		e._special = 99.0
+		e._run_wait = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for g in ["oven_dolls", "fire_patches", "curse_nails"]:
+			for n in get_tree().get_nodes_in_group(g):
+				n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 9999.0
+		p._set_facing(1)
+	calm.call(150.0)
+	await wait(0.4)
+	await shot("hw_0_idle")
+	calm.call(88.0)
+	p._invincible = 0.0
+	e._begin(e._find_attack("kick"))
+	await wait(0.22)
+	ok["けりの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.14)
+	await shot("hw_1_kick")
+	await wait(0.1)
+	ok["けりが当たる"] = p.hp < 100.0
+	print("FIEND kick=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._start_move("oven")
+	await wait(0.6)
+	ok["かまどの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.55)
+	await shot("hw_2_oven")
+	ok["火が当たる"] = p.hp < 100.0
+	print("FIEND oven=", 100.0 - p.hp)
+	await wait(0.9)
+	ok["そのあと 攻めどき"] = e._move == "open" and e._part.on
+	await shot("hw_3_open")
+	calm.call(80.0)
+	p._invincible = 0.0
+	e._start_move("oven")
+	await wait(0.4)
+	p.global_position.x = x0 + 40.0
+	await wait(1.3)
+	ok["うしろなら 火は当たらない"] = p.hp == 100.0
+	calm.call(200.0)
+	p._invincible = 0.0
+	e._start_move("dolls")
+	await wait(0.95)
+	await shot("hw_4_dolls")
+	var n := get_tree().get_nodes_in_group("oven_dolls")
+	ok["焼き人形が2体"] = n.size() == 2
+	ok["人形は 斬れる"] = n[0].take_hit(5.0, p.global_position.x)
+	await wait(2.4)
+	ok["人形が とびつく"] = p.hp < 100.0
+	print("FIEND doll=", 100.0 - p.hp)
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._start_move("curse")
+	await wait(0.9)
+	await shot("hw_5_curse")
+	await wait(2.0)
+	ok["くぎが当たる"] = p.hp < 100.0
+	print("FIEND nail=", 100.0 - p.hp)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("drop")
+	await wait(1.4)
+	await shot("hw_6_mark")
+	await wait(0.41)
+	await shot("hw_7_fall")
+	await wait(0.4)
+	ok["木の葉おとしが当たる"] = p.hp < 100.0 and e.visuals.visible
+	print("FIEND drop=", 100.0 - p.hp)
+	calm.call(100.0)
+	p._invincible = 0.0
+	e._start_move("drop")
+	await wait(1.3)
+	await press(KEY_LEFT, 0.66)
+	await press(KEY_UP, 0.3)
+	await wait(0.2)
+	ok["歩いて にげられる（衝撃波は別）"] = p.hp > 70.0
+	await wait(0.5)
+	print("FIEND 衝撃波のあと 体力=", p.hp)
+	calm.call(150.0)
+	e.hp = e.max_hp * 0.5
+	e.take_hit(1.0, p.global_position.x)
+	await wait(0.6)
+	await shot("hw_8_phase2")
+	await wait(1.4)
+	ok["第2形態"] = e.phase == 2
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._start_move("run")
+	await wait(1.0)
+	await shot("hw_9_run")
+	await wait(1.4)
+	ok["かけぬけが当たる"] = p.hp < 100.0
+	print("FIEND run=", 100.0 - p.hp)
+	ok["かけぬけのあと 攻めどき"] = e._move == "open"
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("run")
+	await wait(0.86)
+	await tap("roll", 0.05)
+	await wait(0.55)
+	print("FIEND 走りを ころがる 体力=", p.hp)
+	await wait(1.5)
+	calm.call(150.0)
+	e._start_move("drop")
+	await wait(2.9)
+	ok["第2形態は 2回おちる"] = e._move == "drop" and e._hit
+	await wait(1.6)
+	calm.call(120.0)
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.5)
+	await shot("hw_a_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("hut_witch", ok)
