@@ -2,13 +2,13 @@
 #   python3 tools/rebalance_recipes.py            … きびしさ「ふつう」
 #   python3 tools/rebalance_recipes.py やさしめ   … 「やさしめ」「ふつう」「きびしめ」から選ぶ
 # もとの値段は tools/recipes_base.json に取ってあり、毎回そこから計算するので、何度かけても同じ結果になる。
-# 新しい装備を game.gd の EQUIPMENT に足したら、足したときの値段が その装備の「もとの値段」になる。
+# 新しい装備を items.gd の EQUIPMENT に足したら、足したときの値段が その装備の「もとの値段」になる。
 #
 # 段階：1＝ふつうの素材だけ／2＝錬成素材が1種／3＝錬成素材が2種／4＝いちばん上の錬成素材（竜炎の核・海王の心・大樹の心臓石）も要る
 # 第2・第3ワールドの装備は、第1ワールドの素材（段階2）や 第1ワールドの錬成素材（段階3・4）も必ず使う。
 import os, re, json, math, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-GD = os.path.join(ROOT, 'scripts', 'core', 'game.gd'); BASE = os.path.join(ROOT, 'tools', 'recipes_base.json')
+GD = os.path.join(ROOT, 'scripts', 'core', 'items.gd'); BASE = os.path.join(ROOT, 'tools', 'recipes_base.json')
 S = {'やさしめ': .5, 'ふつう': 1.0, 'きびしめ': 2.0}[sys.argv[1] if len(sys.argv) > 1 else 'ふつう']
 
 # ふつうの素材 → それから作る錬成素材
@@ -78,7 +78,7 @@ new = gd; shift = 0; rows = []
 for it in items:
     t, gold, souls, mats = recipe(it)
     text = '"gold": %d%s, "mats": {%s}' % (gold, ', "souls": %d' % souls if souls else '', ', '.join('"%s": %d' % kv for kv in mats.items()))
-    # game.gd の書き方は「gold, souls, mats」の順
+    # items.gd の書き方は「gold, souls, mats」の順
     text = '"gold": %d, ' % gold + ('"souls": %d, ' % souls if souls else '') + '"mats": {%s}' % ', '.join('"%s": %d' % kv for kv in mats.items())
     s0, s1 = it['span']; new = new[:s0 + shift] + text + new[s1 + shift:]; shift += len(text) - (s1 - s0)
     rows.append((it['world'], t, it['id'], gold, souls, mats))

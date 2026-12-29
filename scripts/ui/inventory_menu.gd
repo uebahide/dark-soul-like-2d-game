@@ -469,7 +469,7 @@ func _input(event: InputEvent) -> void:
 	_refresh()
 
 
-## 第2・第3ワールドの素材の説明（どの敵が落とすかを game.gd の DROPS から調べて出す）
+## 第2・第3ワールドの素材の説明（どの敵が落とすかを items.gd の DROPS から調べて出す）
 func _world_info(id: String) -> String:
 	var who := ""
 	for e in Game.DROPS:

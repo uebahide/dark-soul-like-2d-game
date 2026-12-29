@@ -53,7 +53,7 @@ def dragonhead(c, h, s, p, R):      # 竜のかぶと：うしろ向きの大き
     c.part([('poly', [(x + 1 * s, y - 3.8 * s), (x - 3 * s, y - 10.5 * s), (x + 3 * s, y - 3 * s)])], HORN)
 def ch(**k):
     d = dict(PL); d.update(k); return d
-# 名前は、装備の "form"（scripts/core/game.gd の EQUIPMENT）に書く名前。剣の len は、装備の reach と合わせる
+# 名前は、装備の "form"（scripts/core/items.gd の EQUIPMENT）に書く名前。剣の len は、装備の reach と合わせる
 SHAPES = {
     'fang_dagger': ch(weapon=dict(kind='sword', len=12, w=2.6, guard=1.8)),
     'bone_sword': ch(weapon=dict(kind='sword', len=17, w=3.4, guard=2.0)),

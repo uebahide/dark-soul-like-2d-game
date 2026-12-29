@@ -2,7 +2,7 @@ extends CanvasLayer
 ## 錬成の画面。鍛冶屋に話しかけると開く。上にタブがならび、種類ごとに分かれている。
 ## Q・W か 左右キー：タブを切りかえる　↑↓：選ぶ　E／Enter／A：錬成する（持っている物は 装備する／はずす）　D／Esc：とじる
 ##
-## タブ：武器・よろい・盾・かぶと・くつ・アクセサリー … 装備（scripts/core/game.gd の EQUIPMENT。安い順にならぶ）
+## タブ：武器・よろい・盾・かぶと・くつ・アクセサリー … 装備（scripts/core/items.gd の EQUIPMENT。安い順にならぶ）
 ## 　　　サブ武器 … サブ武器の改造（SUBWEAPONS）
 ## 　　　素材 … 錬成素材を作る（REFINED）。強い装備は、ここで作った錬成素材がないと作れない
 ## タブを足す・名前を変えるときは、下の TABS を直す。
@@ -51,7 +51,7 @@ func _ready() -> void:
 			for id in Game.EQUIPMENT:
 				if Game.EQUIPMENT[id]["slot"] == kind:
 					ids.append(id)
-			# 安い順（＝だいたい弱い順）にならべる。同じ値段なら game.gd に書いた順
+			# 安い順（＝だいたい弱い順）にならべる。同じ値段なら items.gd に書いた順
 			var order: Array = Game.EQUIPMENT.keys()
 			ids.sort_custom(func(a, b):
 				var ga := int(Game.EQUIPMENT[a].get("gold", 0))

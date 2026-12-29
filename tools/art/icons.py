@@ -43,9 +43,9 @@ def ring(n, c, gem): icon(n, (lambda d: d.ellipse((5, 8, 19, 22), outline=255, w
 PAL.update(hide=(150, 98, 58), silk=(206, 198, 226), spirit=(120, 220, 200), coral=(236, 100, 110), pearl=(232, 224, 236), sea=(50, 160, 200), deep=(60, 70, 170), toad=(130, 160, 60), thorn=(50, 116, 70), leaf=(100, 200, 90), heart=(170, 90, 50), petal=(220, 80, 170), amber=(240, 160, 40), mist=(180, 180, 230))
 TRIM = dict(bone='wood', fang='wood', hide='wood', silk='white', iron='steel', steel='gold', magic='gold', spirit='white', ember='gold', dragon='gold', wolf='bone', wind='white', ash='gold', gold='magic')
 DRAW = dict(sword=sword, dagger=dagger, rapier=rapier, greatsword=great, armor=armor, robe=robe, shield=shield, helm=helm, hood=hood, mask=mask, crown=crown, shoes=shoes, boots=boots, cape=cape, ring=ring, bracelet=bracelet, necklace=necklace, charm=charm)
-# 装備の一覧は scripts/core/game.gd の EQUIPMENT から読む（"kind" が形、"tint" が色）
+# 装備の一覧は scripts/core/items.gd の EQUIPMENT から読む（"kind" が形、"tint" が色）
 import re
-gd = open(os.path.join(os.path.dirname(OUT[:-1]), '..', 'scripts', 'core', 'game.gd'), encoding='utf-8').read()
+gd = open(os.path.join(os.path.dirname(OUT[:-1]), '..', 'scripts', 'core', 'items.gd'), encoding='utf-8').read()
 for m in re.finditer(r'^\t"(\w+)": \{"slot": "\w+", .*?"kind": "(\w+)", "tint": "(\w+)"', gd, re.M):
     name, kind, tint = m.groups()
     if kind == 'ring': ring(name, 'gold' if tint in ('gold', 'pearl', 'amber') else 'iron', 'white' if tint == 'gold' else tint)
@@ -89,7 +89,7 @@ icon('chest', (R((3, 10, 20, 20)), 'wood'), (P([(3, 10), (5, 5), (18, 5), (20, 1
 icon('chest_open', (R((3, 12, 20, 20)), 'wood'), (P([(4, 4), (19, 4), (20, 8), (3, 8)]), 'leather'), (R((4, 9, 19, 11)), 'dark'), (R((3, 12, 20, 13)), 'gold'))
 icon('book', (P([(4, 5), (12, 7), (20, 5), (20, 19), (12, 21), (4, 19)]), 'magic'), (Ln((12, 7), (12, 21), 1), 'gold'), (E((14, 10, 18, 14)), 'yellow'))
 
-# ---- 錬成素材（錬成所の「素材」タブで作る20種。名前は game.gd の REFINED と同じ）----
+# ---- 錬成素材（錬成所の「素材」タブで作る20種。名前は items.gd の REFINED と同じ）----
 def ingot(n, c, hi=None): icon(n, (P([(3, 14), (15, 14), (18, 20), (1, 20)]), sh(PAL[c], .8)), (P([(8, 6), (20, 6), (23, 13), (6, 13)]), c), (P([(10, 7), (19, 7), (20, 9), (9, 9)]), hi or sh(PAL[c], 1.45)))
 def plate(n, c, t): icon(n, (P([(3, 8), (19, 4), (21, 15), (5, 20)]), c), (E((5, 9, 8, 12)), t), (E((16, 6, 19, 9)), t), (E((7, 15, 10, 18)), t), (E((17, 12, 20, 15)), t))
 def roll(n, c, t): icon(n, (R((4, 7, 17, 19)), c), (E((13, 6, 21, 20)), sh(PAL[c], .8)), (E((15, 10, 19, 16)), sh(PAL[c], .5)), (R((7, 7, 8, 19)), t))

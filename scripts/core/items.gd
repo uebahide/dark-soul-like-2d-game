@@ -1,0 +1,232 @@
+class_name Items
+extends RefCounted
+## 装備・素材・錬成のデータ。【装備・錬成担当のファイル】
+## ゲームの中では Game.EQUIPMENT、Game.MATERIALS のように Game を通して使う（game.gd が名前をつないでいる）。
+## 中身：MATERIALS 素材の名前／RARITY レア度／REFINED 錬成素材の作り方／SLOTS 装備する場所／EQUIPMENT 装備／
+## 　　　TINTS 装備の色／SLOT_PART・KIND_PART 色を変える部分／DROPS・BOSS_DROPS どの敵が何を落とすか
+## 値段をまとめて変える：python3 tools/rebalance_recipes.py　　アイコンを描き直す：python3 tools/art/icons.py
+
+## 素材。敵を倒すと手に入る（どの敵が何を落とすかは、敵の「Drop」）
+const MATERIALS := {
+	"bone": "骨片", "fang": "獣の牙", "hide": "獣の皮", "silk": "蜘蛛の糸", "iron": "鉄くず",
+	"steel": "鋼の板", "magic": "魔石", "spirit": "霊のしずく", "ember": "火の石", "scale": "竜のうろこ",
+	# 第2ワールド：沈んだ海の都
+	"shell": "貝がら", "seaweed": "海そう", "crabshell": "かにの甲ら", "jelly": "くらげのしずく", "coral": "さんご",
+	"doubloon": "海ぞくの金貨", "pearl": "真珠", "mermaid": "人魚のうろこ", "deeplight": "深海の光", "seaking": "海王の宝珠",
+	# 第3ワールド：毒の沼と大樹の森
+	"toadskin": "毒ガエルの皮", "venom": "毒のきば", "spore": "きのこの胞子", "thorn": "いばらのとげ", "amber": "こはく",
+	"beetle": "かぶと虫の甲ら", "petal": "食人花の花びら", "mist": "霧のしずく", "leaf": "精霊の葉", "heartwood": "大樹の心材",
+	# 錬成素材：錬成所の「素材」タブで作る（作り方は下の REFINED）
+	"hardbone": "かたい骨材", "leather": "なめし革", "ingot": "鉄ののべ棒", "alloy": "鋼の合金", "crystal": "魔力の結晶", "dragoncore": "竜炎の核",
+	"shellpowder": "貝の粉", "seacloth": "海の布", "shellplate": "甲らの板", "coralsteel": "さんご鋼", "goldbar": "金ののべ棒", "moonpearl": "月の真珠", "seaheart": "海王の心",
+	"venomleather": "毒の革", "sporemed": "胞子の薬", "thornthread": "いばらの糸", "amberorb": "こはくの玉", "beetlesteel": "甲虫の鋼", "floweroil": "花の精油", "heartstone": "大樹の心臓石",
+}
+## 素材のレア度（1＝よく手に入る 〜 5＝とてもめずらしい）。持ち物の説明に ★ で出る
+const RARITY := {
+	"bone": 1, "fang": 1, "hide": 2, "silk": 2, "iron": 2,
+	"steel": 3, "magic": 3, "spirit": 4, "ember": 4, "scale": 5,
+	"shell": 1, "seaweed": 1, "crabshell": 2, "jelly": 2, "coral": 2, "doubloon": 3, "pearl": 3, "mermaid": 4, "deeplight": 4, "seaking": 5,
+	"toadskin": 1, "venom": 1, "spore": 2, "thorn": 2, "amber": 2, "beetle": 3, "petal": 3, "mist": 4, "leaf": 4, "heartwood": 5,
+	"hardbone": 2, "leather": 3, "ingot": 3, "alloy": 4, "crystal": 4, "dragoncore": 5,
+	"shellpowder": 2, "seacloth": 3, "shellplate": 3, "coralsteel": 3, "goldbar": 4, "moonpearl": 4, "seaheart": 5,
+	"venomleather": 3, "sporemed": 3, "thornthread": 3, "amberorb": 4, "beetlesteel": 4, "floweroil": 4, "heartstone": 5,
+}
+## 錬成素材の作り方。gold＝お金、mats＝材料（ふつうの素材でも、ほかの錬成素材でもいい）。
+## 錬成所の「素材」タブにこの順でならぶ。1行足せば、作れる素材が増える（名前は MATERIALS、星は RARITY にも足す）。
+## 第2・第3ワールドの錬成素材は、第1ワールドの素材も使う。
+const REFINED := {
+	"hardbone": {"gold": 60, "mats": {"bone": 6, "fang": 3}},
+	"leather": {"gold": 80, "mats": {"hide": 5, "silk": 2}},
+	"ingot": {"gold": 100, "mats": {"iron": 6}},
+	"alloy": {"gold": 200, "mats": {"steel": 4, "ingot": 1}},
+	"crystal": {"gold": 250, "mats": {"magic": 4, "spirit": 2}},
+	"dragoncore": {"gold": 500, "mats": {"scale": 2, "ember": 4, "crystal": 1}},
+	"shellpowder": {"gold": 120, "mats": {"shell": 6}},
+	"seacloth": {"gold": 180, "mats": {"seaweed": 6, "jelly": 2, "leather": 1}},
+	"shellplate": {"gold": 200, "mats": {"crabshell": 5, "shellpowder": 1, "hardbone": 1}},
+	"coralsteel": {"gold": 260, "mats": {"coral": 5, "ingot": 1}},
+	"goldbar": {"gold": 300, "mats": {"doubloon": 5, "ingot": 1}},
+	"moonpearl": {"gold": 450, "mats": {"pearl": 3, "deeplight": 2, "crystal": 1}},
+	"seaheart": {"gold": 800, "mats": {"seaking": 1, "mermaid": 4, "moonpearl": 1, "alloy": 1}},
+	"venomleather": {"gold": 250, "mats": {"toadskin": 5, "venom": 3, "leather": 1}},
+	"sporemed": {"gold": 280, "mats": {"spore": 5, "mist": 1}},
+	"thornthread": {"gold": 260, "mats": {"thorn": 6, "silk": 3}},
+	"amberorb": {"gold": 400, "mats": {"amber": 4, "leaf": 1, "crystal": 1}},
+	"beetlesteel": {"gold": 450, "mats": {"beetle": 5, "alloy": 1}},
+	"floweroil": {"gold": 420, "mats": {"petal": 4, "sporemed": 1}},
+	"heartstone": {"gold": 1200, "mats": {"heartwood": 1, "amberorb": 2, "beetlesteel": 1, "dragoncore": 1}},
+}
+
+
+const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "ヘルメット", "shoes": "シューズ", "accessory": "アクセサリー"}
+## 錬成できる装備。gold=お金、souls=残り火、mats=素材。
+## 効果：atk=攻撃力＋割合、def=受けるダメージ−割合、hp=最大HP＋、stamina=最大スタミナ＋、
+## guard=防御のスタミナ消費−割合、speed=足の速さ＋割合、regen=スタミナ回復＋割合、souls=もらえる残り火＋割合、gold=もらえるお金＋割合
+## kind=アイコンの形、tint=色（下の TINTS の名前）、form=主人公に重ねる形の絵（assets/sprites/hero/ のファイル名。無ければ色だけ変わる）、
+## plume=かぶとの羽の色（TINTS の名前）、reach=剣のとどく距離（1.0 がふつう。長い剣ほど大きい）
+const EQUIPMENT := {
+	# ---- 剣
+	"bone_sword": {"slot": "weapon", "name": "骨の剣", "desc": "攻撃力＋15％", "kind": "sword", "tint": "bone", "atk": 0.15, "form": "bone_sword", "gold": 100, "mats": {"bone": 8}},
+	"fang_dagger": {"slot": "weapon", "name": "牙の短剣", "desc": "攻撃力＋12％、足の速さ＋8％、リーチ−20％", "kind": "dagger", "tint": "fang", "atk": 0.12, "speed": 0.08, "form": "fang_dagger", "reach": 0.8, "gold": 100, "mats": {"fang": 9}},
+	"iron_sword": {"slot": "weapon", "name": "鉄の剣", "desc": "攻撃力＋25％、リーチ＋5％", "kind": "sword", "tint": "iron", "atk": 0.25, "form": "iron_sword", "reach": 1.05, "gold": 200, "mats": {"iron": 9}},
+	"steel_sword": {"slot": "weapon", "name": "鋼の剣", "desc": "攻撃力＋35％、リーチ＋15％", "kind": "sword", "tint": "steel", "atk": 0.35, "form": "steel_sword", "reach": 1.15, "gold": 600, "mats": {"steel": 8, "fang": 5, "ingot": 1}},
+	"silk_rapier": {"slot": "weapon", "name": "蜘蛛糸の細剣", "desc": "攻撃力＋30％、スタミナ回復＋20％、リーチ＋25％", "kind": "rapier", "tint": "silk", "atk": 0.3, "regen": 0.2, "form": "silk_rapier", "reach": 1.25, "gold": 700, "mats": {"silk": 10, "iron": 5, "leather": 1}},
+	"magic_sword": {"slot": "weapon", "name": "魔石の剣", "desc": "攻撃力＋45％、スタミナ＋20、リーチ＋10％", "kind": "sword", "tint": "magic", "atk": 0.45, "stamina": 20.0, "form": "magic_sword", "reach": 1.1, "gold": 1300, "mats": {"magic": 12, "steel": 6, "crystal": 2, "ingot": 1}},
+	"spirit_blade": {"slot": "weapon", "name": "霊刀", "desc": "攻撃力＋50％、もらえる残り火＋15％、リーチ＋20％", "kind": "rapier", "tint": "spirit", "atk": 0.5, "souls_up": 0.15, "form": "spirit_blade", "reach": 1.2, "gold": 1600, "souls": 900, "mats": {"spirit": 12, "magic": 6, "crystal": 2, "alloy": 1}},
+	"knight_sword": {"slot": "weapon", "name": "騎士の大剣", "desc": "攻撃力＋55％、受けるダメージ−5％、リーチ＋30％", "kind": "greatsword", "tint": "steel", "atk": 0.55, "def": 0.05, "form": "knight_sword", "reach": 1.3, "gold": 1700, "mats": {"steel": 18, "hide": 6, "ingot": 2, "leather": 1}},
+	"ember_sword": {"slot": "weapon", "name": "火石の大剣", "desc": "攻撃力＋65％、リーチ＋35％", "kind": "greatsword", "tint": "ember", "atk": 0.65, "form": "ember_sword", "reach": 1.35, "gold": 2000, "souls": 1200, "mats": {"ember": 15, "steel": 9, "ingot": 2, "alloy": 1}},
+	"dragon_sword": {"slot": "weapon", "name": "竜牙の剣", "desc": "攻撃力＋80％、リーチ＋40％", "kind": "greatsword", "tint": "dragon", "atk": 0.8, "form": "dragon_sword", "reach": 1.4, "gold": 3750, "souls": 3000, "mats": {"scale": 6, "steel": 12, "dragoncore": 1, "alloy": 2}},
+	# ---- よろい
+	"leather_armor": {"slot": "armor", "name": "革のよろい", "desc": "受けるダメージ−10％", "kind": "armor", "tint": "hide", "def": 0.1, "form": "leather_armor", "gold": 100, "mats": {"hide": 8}},
+	"bone_armor": {"slot": "armor", "name": "骨のよろい", "desc": "受けるダメージ−12％、最大HP＋10", "kind": "armor", "tint": "bone", "def": 0.12, "hp": 10.0, "form": "leather_armor", "gold": 150, "mats": {"bone": 15}},
+	"silk_robe": {"slot": "armor", "name": "蜘蛛糸の衣", "desc": "受けるダメージ−8％、スタミナ回復＋25％", "kind": "robe", "tint": "silk", "def": 0.08, "regen": 0.25, "form": "robe", "gold": 450, "mats": {"silk": 10, "leather": 1}},
+	"iron_armor": {"slot": "armor", "name": "鉄のよろい", "desc": "受けるダメージ−18％", "kind": "armor", "tint": "iron", "def": 0.18, "form": "steel_armor", "gold": 500, "mats": {"iron": 12, "ingot": 1}},
+	"steel_armor": {"slot": "armor", "name": "鋼のよろい", "desc": "受けるダメージ−25％", "kind": "armor", "tint": "steel", "def": 0.25, "form": "steel_armor", "gold": 800, "mats": {"steel": 12, "hide": 5, "ingot": 1}},
+	"magic_robe": {"slot": "armor", "name": "魔石のローブ", "desc": "受けるダメージ−15％、スタミナ＋30", "kind": "robe", "tint": "magic", "def": 0.15, "stamina": 30.0, "form": "robe", "gold": 1200, "mats": {"magic": 12, "silk": 6, "crystal": 2, "leather": 1}},
+	"ember_armor": {"slot": "armor", "name": "火石のよろい", "desc": "受けるダメージ−30％、攻撃力＋8％", "kind": "armor", "tint": "ember", "def": 0.3, "atk": 0.08, "form": "dragon_armor", "gold": 2000, "souls": 1200, "mats": {"ember": 15, "steel": 9, "ingot": 2, "alloy": 1}},
+	"dragon_armor": {"slot": "armor", "name": "竜鱗のよろい", "desc": "受けるダメージ−40％", "kind": "armor", "tint": "dragon", "def": 0.4, "form": "dragon_armor", "gold": 3750, "souls": 3000, "mats": {"scale": 6, "steel": 12, "dragoncore": 1, "alloy": 2}},
+	# ---- 盾
+	"bone_shield": {"slot": "shield", "name": "骨の盾", "desc": "防御のスタミナ消費−25％", "kind": "shield", "tint": "bone", "guard": 0.25, "form": "bone_shield", "gold": 100, "mats": {"bone": 9}},
+	"hide_shield": {"slot": "shield", "name": "皮の盾", "desc": "防御のスタミナ消費−20％、スタミナ回復＋10％", "kind": "shield", "tint": "hide", "guard": 0.2, "regen": 0.1, "form": "bone_shield", "gold": 150, "mats": {"hide": 9}},
+	"iron_shield": {"slot": "shield", "name": "鉄の盾", "desc": "防御のスタミナ消費−35％", "kind": "shield", "tint": "iron", "guard": 0.35, "form": "iron_shield", "gold": 400, "mats": {"iron": 10, "ingot": 1}},
+	"steel_shield": {"slot": "shield", "name": "鋼の大盾", "desc": "防御のスタミナ消費−50％", "kind": "shield", "tint": "steel", "guard": 0.5, "form": "steel_shield", "gold": 700, "mats": {"steel": 12, "ingot": 1}},
+	"spirit_shield": {"slot": "shield", "name": "霊の盾", "desc": "防御のスタミナ消費−40％、もらえる残り火＋10％", "kind": "shield", "tint": "spirit", "guard": 0.4, "souls_up": 0.1, "form": "iron_shield", "gold": 1200, "souls": 600, "mats": {"spirit": 9, "iron": 6, "crystal": 2, "ingot": 1}},
+	"ember_shield": {"slot": "shield", "name": "火石の盾", "desc": "防御のスタミナ消費−45％、攻撃力＋5％", "kind": "shield", "tint": "ember", "guard": 0.45, "atk": 0.05, "form": "iron_shield", "gold": 1600, "souls": 750, "mats": {"ember": 12, "steel": 6, "ingot": 2, "alloy": 1}},
+	"dragon_shield": {"slot": "shield", "name": "竜鱗の大盾", "desc": "防御のスタミナ消費−65％、受けるダメージ−5％", "kind": "shield", "tint": "dragon", "guard": 0.65, "def": 0.05, "form": "steel_shield", "gold": 3250, "souls": 2400, "mats": {"scale": 5, "steel": 9, "dragoncore": 1, "alloy": 2}},
+	# ---- かぶと
+	"bone_helm": {"slot": "helmet", "name": "骨のかぶと", "desc": "最大HP＋20", "kind": "helm", "tint": "bone", "hp": 20.0, "form": "bone_helm", "gold": 100, "mats": {"bone": 8}},
+	"hide_hood": {"slot": "helmet", "name": "皮のずきん", "desc": "最大HP＋15、足の速さ＋5％", "kind": "hood", "tint": "hide", "hp": 15.0, "speed": 0.05, "form": "hide_hood", "gold": 100, "mats": {"hide": 6, "fang": 3}},
+	"iron_helm": {"slot": "helmet", "name": "鉄のかぶと", "desc": "最大HP＋35", "kind": "helm", "tint": "iron", "hp": 35.0, "form": "iron_helm", "gold": 400, "mats": {"iron": 9, "ingot": 1}},
+	"steel_helm": {"slot": "helmet", "name": "鋼のかぶと", "desc": "最大HP＋50", "kind": "helm", "tint": "steel", "hp": 50.0, "form": "steel_helm", "plume": "steel", "gold": 650, "mats": {"steel": 10, "ingot": 1}},
+	"magic_crown": {"slot": "helmet", "name": "魔石のかんむり", "desc": "最大HP＋40、スタミナ＋30", "kind": "crown", "tint": "gold", "hp": 40.0, "stamina": 30.0, "form": "magic_crown", "plume": "magic", "gold": 1400, "souls": 750, "mats": {"magic": 12, "iron": 6, "crystal": 2, "ingot": 1}},
+	"spirit_mask": {"slot": "helmet", "name": "霊の仮面", "desc": "最大HP＋30、もらえる残り火＋15％", "kind": "mask", "tint": "spirit", "hp": 30.0, "souls_up": 0.15, "plume": "spirit", "form": "spirit_mask", "gold": 1300, "souls": 750, "mats": {"spirit": 11, "crystal": 2, "alloy": 1}},
+	"dragon_helm": {"slot": "helmet", "name": "竜のかぶと", "desc": "最大HP＋80、受けるダメージ−5％", "kind": "helm", "tint": "dragon", "hp": 80.0, "def": 0.05, "form": "dragon_helm", "plume": "ember", "gold": 3250, "souls": 2400, "mats": {"scale": 5, "steel": 9, "dragoncore": 1, "alloy": 2}},
+	# ---- くつ
+	"hide_shoes": {"slot": "shoes", "name": "皮のくつ", "desc": "足の速さ＋6％", "kind": "shoes", "tint": "hide", "speed": 0.06, "gold": 100, "mats": {"hide": 6}},
+	"wolf_shoes": {"slot": "shoes", "name": "狼皮のくつ", "desc": "足の速さ＋10％", "kind": "shoes", "tint": "wolf", "speed": 0.1, "gold": 150, "mats": {"fang": 9, "hide": 5}},
+	"silk_shoes": {"slot": "shoes", "name": "蜘蛛糸のくつ", "desc": "足の速さ＋12％、スタミナ回復＋10％", "kind": "shoes", "tint": "silk", "speed": 0.12, "regen": 0.1, "gold": 500, "mats": {"silk": 8, "leather": 1}},
+	"iron_boots": {"slot": "shoes", "name": "鉄のブーツ", "desc": "受けるダメージ−6％、最大HP＋15", "kind": "boots", "tint": "iron", "def": 0.06, "hp": 15.0, "gold": 450, "mats": {"iron": 10, "ingot": 1}},
+	"wind_shoes": {"slot": "shoes", "name": "疾風のくつ", "desc": "足の速さ＋20％、スタミナ回復＋20％", "kind": "shoes", "tint": "wind", "speed": 0.2, "regen": 0.2, "gold": 1200, "souls": 900, "mats": {"magic": 6, "silk": 9, "crystal": 2, "leather": 1}},
+	"ember_boots": {"slot": "shoes", "name": "火石のブーツ", "desc": "足の速さ＋10％、攻撃力＋5％", "kind": "boots", "tint": "ember", "speed": 0.1, "atk": 0.05, "gold": 1400, "souls": 600, "mats": {"ember": 9, "hide": 6, "ingot": 2, "leather": 1}},
+	"dragon_boots": {"slot": "shoes", "name": "竜鱗のブーツ", "desc": "足の速さ＋15％、受けるダメージ−8％", "kind": "boots", "tint": "dragon", "speed": 0.15, "def": 0.08, "gold": 3000, "souls": 2000, "mats": {"scale": 4, "steel": 6, "dragoncore": 1, "crystal": 2}},
+	# ---- アクセサリー
+	"fang_necklace": {"slot": "accessory", "name": "牙の首かざり", "desc": "攻撃力＋8％", "kind": "necklace", "tint": "fang", "atk": 0.08, "gold": 100, "mats": {"fang": 12}},
+	"bone_charm": {"slot": "accessory", "name": "骨のお守り", "desc": "最大HP＋25", "kind": "charm", "tint": "bone", "hp": 25.0, "gold": 100, "mats": {"bone": 12}},
+	"iron_bracelet": {"slot": "accessory", "name": "鉄のうでわ", "desc": "防御のスタミナ消費−20％、受けるダメージ−5％", "kind": "bracelet", "tint": "iron", "guard": 0.2, "def": 0.05, "gold": 400, "mats": {"iron": 10, "ingot": 1}},
+	"ash_cape": {"slot": "accessory", "name": "灰のマント", "desc": "スタミナ回復＋35％", "kind": "cape", "tint": "ash", "regen": 0.35, "form": "ash_cape", "gold": 450, "mats": {"hide": 5, "magic": 4, "leather": 1}},
+	"silk_cape": {"slot": "accessory", "name": "蜘蛛糸のマント", "desc": "足の速さ＋8％、スタミナ回復＋15％", "kind": "cape", "tint": "silk", "speed": 0.08, "regen": 0.15, "form": "ash_cape", "gold": 500, "mats": {"silk": 10, "leather": 1}},
+	"gold_ring": {"slot": "accessory", "name": "金運の指輪", "desc": "もらえるお金＋50％", "kind": "ring", "tint": "gold", "gold_up": 0.5, "gold": 450, "mats": {"bone": 8, "iron": 5, "hardbone": 1}},
+	"magic_amulet": {"slot": "accessory", "name": "魔石の首かざり", "desc": "最大HP＋20、スタミナ＋20", "kind": "necklace", "tint": "magic", "hp": 20.0, "stamina": 20.0, "gold": 700, "mats": {"magic": 8, "crystal": 1}},
+	"ember_ring": {"slot": "accessory", "name": "残り火の指輪", "desc": "もらえる残り火＋25％", "kind": "ring", "tint": "ember", "souls_up": 0.25, "gold": 600, "souls": 400, "mats": {"ember": 5, "magic": 4, "ingot": 1}},
+	"spirit_ring": {"slot": "accessory", "name": "霊の指輪", "desc": "スタミナ＋40", "kind": "ring", "tint": "spirit", "stamina": 40.0, "gold": 750, "souls": 300, "mats": {"spirit": 8, "crystal": 1}},
+	"dragon_charm": {"slot": "accessory", "name": "竜の護符", "desc": "攻撃力＋15％、受けるダメージ−10％", "kind": "charm", "tint": "dragon", "atk": 0.15, "def": 0.1, "gold": 2500, "souls": 2400, "mats": {"scale": 2, "magic": 6, "dragoncore": 1, "crystal": 2}},
+	# ==== 第2ワールド（沈んだ海の都）の素材で作る装備
+	"pirate_cutlass": {"slot": "weapon", "name": "海ぞくの曲刀", "desc": "攻撃力＋90％、もらえるお金＋20％、リーチ＋15％", "kind": "sword", "tint": "gold", "atk": 0.9, "gold_up": 0.2, "form": "steel_sword", "reach": 1.15, "gold": 2250, "mats": {"doubloon": 10, "shell": 8, "goldbar": 1, "steel": 6}},
+	"coral_sword": {"slot": "weapon", "name": "さんごの剣", "desc": "攻撃力＋100％、魔法の力＋15％、リーチ＋10％", "kind": "sword", "tint": "coral", "atk": 1.0, "magic": 0.15, "form": "magic_sword", "reach": 1.1, "gold": 3400, "mats": {"coral": 12, "jelly": 8, "coralsteel": 2, "seacloth": 1, "alloy": 2}},
+	"sea_trident": {"slot": "weapon", "name": "海王の槍", "desc": "攻撃力＋120％、リーチ＋55％", "kind": "rapier", "tint": "sea", "atk": 1.2, "form": "trident", "reach": 1.55, "gold": 6000, "souls": 3000, "mats": {"mermaid": 9, "seaheart": 1, "coralsteel": 2, "alloy": 2}},
+	"crab_armor": {"slot": "armor", "name": "かに甲らのよろい", "desc": "受けるダメージ−45％", "kind": "armor", "tint": "coral", "def": 0.45, "form": "steel_armor", "gold": 3200, "mats": {"crabshell": 15, "shell": 9, "shellplate": 2, "shellpowder": 1, "leather": 2}},
+	"mermaid_robe": {"slot": "armor", "name": "人魚の衣", "desc": "受けるダメージ−30％、最大MP＋30、MP回復＋30％", "kind": "robe", "tint": "sea", "def": 0.3, "mp": 30.0, "mregen": 0.3, "form": "robe", "gold": 3600, "mats": {"mermaid": 9, "seaweed": 12, "seacloth": 2, "coralsteel": 1, "leather": 2}},
+	"shell_shield": {"slot": "shield", "name": "大貝の盾", "desc": "防御のスタミナ消費−70％", "kind": "shield", "tint": "pearl", "guard": 0.7, "form": "steel_shield", "gold": 2100, "mats": {"shell": 15, "crabshell": 5, "shellpowder": 1, "iron": 6}},
+	"pearl_crown": {"slot": "helmet", "name": "真珠のかんむり", "desc": "最大HP＋70、最大MP＋20", "kind": "crown", "tint": "pearl", "hp": 70.0, "mp": 20.0, "form": "magic_crown", "gold": 2250, "mats": {"pearl": 8, "doubloon": 5, "moonpearl": 1, "iron": 6}},
+	"deep_helm": {"slot": "helmet", "name": "深海のかぶと", "desc": "最大HP＋100、水の中で息が長く続く", "kind": "helm", "tint": "deep", "hp": 100.0, "breath": 8.0, "form": "iron_helm", "gold": 3800, "mats": {"deeplight": 8, "crabshell": 9, "moonpearl": 2, "shellplate": 1, "hardbone": 2}},
+	"seaweed_shoes": {"slot": "shoes", "name": "海そうのくつ", "desc": "足の速さ＋18％、泳ぎが速くなる", "kind": "shoes", "tint": "sea", "speed": 0.18, "swim": 0.35, "gold": 1800, "mats": {"seaweed": 12, "jelly": 5, "seacloth": 1, "silk": 6}},
+	"jelly_charm": {"slot": "accessory", "name": "くらげのお守り", "desc": "MP回復＋60％", "kind": "charm", "tint": "deep", "mregen": 0.6, "gold": 1650, "mats": {"jelly": 10, "seaweed": 5, "seacloth": 1, "magic": 6}},
+	"pearl_ring": {"slot": "accessory", "name": "真珠の指輪", "desc": "最大MP＋40", "kind": "ring", "tint": "pearl", "mp": 40.0, "gold": 2250, "mats": {"pearl": 6, "deeplight": 3, "moonpearl": 1, "magic": 6}},
+	"seaking_amulet": {"slot": "accessory", "name": "海王の首かざり", "desc": "攻撃力＋20％、魔法の力＋30％", "kind": "necklace", "tint": "sea", "atk": 0.2, "magic": 0.3, "gold": 6000, "souls": 3000, "mats": {"mermaid": 6, "seaheart": 1, "moonpearl": 2, "crystal": 2}},
+	"shell_dagger": {"slot": "weapon", "name": "貝の短剣", "desc": "攻撃力＋85％、足の速さ＋12％、リーチ−15％", "kind": "dagger", "tint": "pearl", "atk": 0.85, "speed": 0.12, "reach": 0.85, "form": "fang_dagger", "gold": 1950, "mats": {"shell": 12, "crabshell": 5, "shellpowder": 1, "steel": 6}},
+	"pearl_rapier": {"slot": "weapon", "name": "真珠の細剣", "desc": "攻撃力＋95％、スタミナ回復＋25％、リーチ＋30％", "kind": "rapier", "tint": "pearl", "atk": 0.95, "regen": 0.25, "reach": 1.3, "form": "silk_rapier", "gold": 3800, "mats": {"pearl": 9, "jelly": 9, "moonpearl": 2, "seacloth": 1, "alloy": 2}},
+	"anchor_blade": {"slot": "weapon", "name": "いかりの大剣", "desc": "攻撃力＋115％、リーチ＋45％、足の速さ−5％", "kind": "greatsword", "tint": "deep", "atk": 1.15, "speed": -0.05, "reach": 1.45, "form": "knight_sword", "gold": 4000, "mats": {"crabshell": 12, "doubloon": 9, "shellplate": 2, "goldbar": 1, "alloy": 2}},
+	"abyss_blade": {"slot": "weapon", "name": "深海の剣", "desc": "攻撃力＋110％、魔法の力＋25％、リーチ＋20％", "kind": "sword", "tint": "deep", "atk": 1.1, "magic": 0.25, "reach": 1.2, "form": "spirit_blade", "gold": 4400, "mats": {"deeplight": 9, "mermaid": 6, "moonpearl": 2, "seacloth": 1, "alloy": 2}},
+	"pirate_coat": {"slot": "armor", "name": "海ぞくの上着", "desc": "受けるダメージ−35％、もらえるお金＋25％", "kind": "armor", "tint": "gold", "def": 0.35, "gold_up": 0.25, "form": "leather_armor", "gold": 2250, "mats": {"doubloon": 10, "seaweed": 8, "goldbar": 1, "hide": 6}},
+	"mermaid_mail": {"slot": "armor", "name": "人魚のよろい", "desc": "受けるダメージ−50％、泳ぎが速くなる", "kind": "armor", "tint": "sea", "def": 0.5, "swim": 0.2, "form": "dragon_armor", "gold": 4400, "mats": {"mermaid": 12, "crabshell": 9, "seacloth": 2, "shellplate": 1, "leather": 2}},
+	"crab_shield": {"slot": "shield", "name": "かに甲らの盾", "desc": "防御のスタミナ消費−60％、受けるダメージ−5％", "kind": "shield", "tint": "coral", "guard": 0.6, "def": 0.05, "form": "iron_shield", "gold": 1950, "mats": {"crabshell": 10, "shell": 6, "shellplate": 1, "iron": 6}},
+	"deep_shield": {"slot": "shield", "name": "深海の盾", "desc": "防御のスタミナ消費−75％、最大MP＋20", "kind": "shield", "tint": "deep", "guard": 0.75, "mp": 20.0, "form": "steel_shield", "gold": 4000, "mats": {"deeplight": 6, "coral": 12, "moonpearl": 2, "coralsteel": 1, "ingot": 2}},
+	"pirate_hat": {"slot": "helmet", "name": "海ぞくの帽子", "desc": "最大HP＋60、もらえるお金＋20％", "kind": "hood", "tint": "gold", "hp": 60.0, "gold_up": 0.2, "form": "hide_hood", "gold": 1950, "mats": {"doubloon": 8, "seaweed": 6, "goldbar": 1, "iron": 6}},
+	"wave_boots": {"slot": "shoes", "name": "波のブーツ", "desc": "足の速さ＋15％、スタミナ回復＋20％", "kind": "boots", "tint": "sea", "speed": 0.15, "regen": 0.2, "gold": 2250, "mats": {"jelly": 10, "shell": 8, "seacloth": 1, "silk": 6}},
+	"deep_boots": {"slot": "shoes", "name": "深海のくつ", "desc": "足の速さ＋12％、泳ぎがとても速い、息が少し長く続く", "kind": "shoes", "tint": "deep", "speed": 0.12, "swim": 0.5, "breath": 4.0, "gold": 3400, "mats": {"deeplight": 6, "seaweed": 12, "moonpearl": 2, "seacloth": 1, "leather": 2}},
+	"doubloon_necklace": {"slot": "accessory", "name": "金貨の首かざり", "desc": "もらえるお金＋50％", "kind": "necklace", "tint": "gold", "gold_up": 0.5, "gold": 1950, "mats": {"doubloon": 12, "goldbar": 1, "magic": 6}},
+	"deeplight_ring": {"slot": "accessory", "name": "深海の光の指輪", "desc": "魔法の力＋20％、MP回復＋30％", "kind": "ring", "tint": "deep", "magic": 0.2, "mregen": 0.3, "gold": 3800, "mats": {"deeplight": 8, "pearl": 5, "moonpearl": 3, "crystal": 2}},
+	# ==== 第3ワールド（毒の沼と大樹の森）の素材で作る装備
+	"venom_dagger": {"slot": "weapon", "name": "毒牙の短剣", "desc": "攻撃力＋110％、足の速さ＋10％、リーチ−15％", "kind": "dagger", "tint": "toad", "atk": 1.1, "speed": 0.1, "form": "fang_dagger", "reach": 0.85, "gold": 3600, "mats": {"venom": 12, "toadskin": 6, "venomleather": 1, "steel": 8}},
+	"thorn_rapier": {"slot": "weapon", "name": "いばらの細剣", "desc": "攻撃力＋130％、スタミナ回復＋20％、リーチ＋30％", "kind": "rapier", "tint": "thorn", "atk": 1.3, "regen": 0.2, "form": "silk_rapier", "reach": 1.3, "gold": 5600, "mats": {"thorn": 15, "amber": 6, "thornthread": 2, "amberorb": 1, "alloy": 3}},
+	"heartwood_sword": {"slot": "weapon", "name": "大樹の大剣", "desc": "攻撃力＋170％、リーチ＋50％", "kind": "greatsword", "tint": "heart", "atk": 1.7, "form": "heart_sword", "reach": 1.5, "gold": 10000, "souls": 6000, "mats": {"beetle": 12, "heartstone": 1, "beetlesteel": 2, "alloy": 3}},
+	"toad_armor": {"slot": "armor", "name": "毒ガエルのよろい", "desc": "受けるダメージ−42％、毒の沼のダメージ半分", "kind": "armor", "tint": "toad", "def": 0.42, "poison": 0.5, "form": "leather_armor", "gold": 3300, "mats": {"toadskin": 15, "venom": 5, "venomleather": 1, "hide": 8}},
+	"beetle_armor": {"slot": "armor", "name": "甲虫のよろい", "desc": "受けるダメージ−55％", "kind": "armor", "tint": "thorn", "def": 0.55, "form": "dragon_armor", "gold": 6000, "mats": {"beetle": 15, "amber": 6, "beetlesteel": 2, "amberorb": 1, "leather": 3}},
+	"leaf_robe": {"slot": "armor", "name": "精霊の葉の衣", "desc": "受けるダメージ−35％、最大MP＋40、魔法の力＋20％", "kind": "robe", "tint": "leaf", "def": 0.35, "mp": 40.0, "magic": 0.2, "form": "robe", "gold": 6000, "mats": {"leaf": 9, "petal": 9, "amberorb": 2, "floweroil": 1, "leather": 3}},
+	"beetle_shield": {"slot": "shield", "name": "甲虫の大盾", "desc": "防御のスタミナ消費−80％、受けるダメージ−5％", "kind": "shield", "tint": "thorn", "guard": 0.8, "def": 0.05, "form": "steel_shield", "gold": 3900, "mats": {"beetle": 10, "thorn": 8, "beetlesteel": 1, "iron": 8}},
+	"spore_hood": {"slot": "helmet", "name": "きのこのずきん", "desc": "最大HP＋90、MP回復＋30％", "kind": "hood", "tint": "petal", "hp": 90.0, "mregen": 0.3, "form": "hide_hood", "gold": 3300, "mats": {"spore": 12, "petal": 4, "sporemed": 1, "iron": 8}},
+	"amber_crown": {"slot": "helmet", "name": "こはくのかんむり", "desc": "最大HP＋120、もらえる残り火＋20％", "kind": "crown", "tint": "amber", "hp": 120.0, "souls_up": 0.2, "form": "magic_crown", "gold": 6000, "mats": {"amber": 12, "leaf": 5, "amberorb": 2, "beetlesteel": 1, "hardbone": 3}},
+	"mist_shoes": {"slot": "shoes", "name": "霧のくつ", "desc": "足の速さ＋25％、スタミナ回復＋25％", "kind": "shoes", "tint": "mist", "speed": 0.25, "regen": 0.25, "gold": 3900, "mats": {"mist": 8, "toadskin": 6, "sporemed": 1, "silk": 8}},
+	"petal_cape": {"slot": "accessory", "name": "花びらのマント", "desc": "スタミナ回復＋45％、魔法の力＋15％", "kind": "cape", "tint": "petal", "regen": 0.45, "magic": 0.15, "form": "ash_cape", "gold": 3600, "mats": {"petal": 10, "spore": 5, "floweroil": 1, "magic": 8}},
+	"amber_ring": {"slot": "accessory", "name": "こはくの指輪", "desc": "もらえるお金＋40％、残り火＋20％", "kind": "ring", "tint": "amber", "gold_up": 0.4, "souls_up": 0.2, "gold": 3000, "mats": {"amber": 12, "amberorb": 1, "magic": 8}},
+	"heart_charm": {"slot": "accessory", "name": "大樹の護符", "desc": "攻撃力＋25％、受けるダメージ−15％、最大HP＋40", "kind": "charm", "tint": "heart", "atk": 0.25, "def": 0.15, "hp": 40.0, "gold": 10000, "souls": 6000, "mats": {"leaf": 8, "heartstone": 1, "amberorb": 2, "crystal": 3}},
+	"mist_dagger": {"slot": "weapon", "name": "霧の短剣", "desc": "攻撃力＋120％、足の速さ＋15％、リーチ−15％", "kind": "dagger", "tint": "mist", "atk": 1.2, "speed": 0.15, "reach": 0.85, "form": "fang_dagger", "gold": 3900, "mats": {"mist": 6, "venom": 10, "sporemed": 1, "steel": 8}},
+	"petal_rapier": {"slot": "weapon", "name": "花びらの細剣", "desc": "攻撃力＋125％、魔法の力＋20％、リーチ＋35％", "kind": "rapier", "tint": "petal", "atk": 1.25, "magic": 0.2, "reach": 1.35, "form": "silk_rapier", "gold": 5600, "mats": {"petal": 12, "leaf": 5, "floweroil": 2, "amberorb": 1, "alloy": 3}},
+	"amber_sword": {"slot": "weapon", "name": "こはくの剣", "desc": "攻撃力＋135％、もらえる残り火＋15％、リーチ＋15％", "kind": "sword", "tint": "amber", "atk": 1.35, "souls_up": 0.15, "reach": 1.15, "form": "ember_sword", "gold": 5800, "mats": {"amber": 15, "thorn": 8, "amberorb": 2, "thornthread": 1, "alloy": 3}},
+	"beetle_greatsword": {"slot": "weapon", "name": "甲虫の大剣", "desc": "攻撃力＋150％、リーチ＋45％", "kind": "greatsword", "tint": "thorn", "atk": 1.5, "reach": 1.45, "form": "knight_sword", "gold": 6800, "mats": {"beetle": 15, "thorn": 9, "beetlesteel": 2, "thornthread": 1, "alloy": 3}},
+	"thorn_armor": {"slot": "armor", "name": "いばらのよろい", "desc": "受けるダメージ−48％、攻撃力＋10％", "kind": "armor", "tint": "thorn", "def": 0.48, "atk": 0.1, "form": "steel_armor", "gold": 5400, "mats": {"thorn": 18, "beetle": 6, "thornthread": 2, "beetlesteel": 1, "leather": 3}},
+	"mist_robe": {"slot": "armor", "name": "霧のローブ", "desc": "受けるダメージ−30％、MP回復＋50％、足の速さ＋8％", "kind": "robe", "tint": "mist", "def": 0.3, "mregen": 0.5, "speed": 0.08, "form": "robe", "gold": 5600, "mats": {"mist": 9, "spore": 12, "sporemed": 2, "beetlesteel": 1, "leather": 3}},
+	"amber_shield": {"slot": "shield", "name": "こはくの盾", "desc": "防御のスタミナ消費−70％、最大HP＋40", "kind": "shield", "tint": "amber", "guard": 0.7, "hp": 40.0, "form": "iron_shield", "gold": 3600, "mats": {"amber": 10, "toadskin": 6, "amberorb": 1, "iron": 8}},
+	"heartwood_shield": {"slot": "shield", "name": "大樹の盾", "desc": "防御のスタミナ消費−90％、受けるダメージ−10％", "kind": "shield", "tint": "heart", "guard": 0.9, "def": 0.1, "form": "steel_shield", "gold": 9500, "souls": 5000, "mats": {"beetle": 9, "heartstone": 1, "beetlesteel": 2, "alloy": 3}},
+	"beetle_helm": {"slot": "helmet", "name": "甲虫のかぶと", "desc": "最大HP＋140、受けるダメージ−5％", "kind": "helm", "tint": "thorn", "hp": 140.0, "def": 0.05, "form": "steel_helm", "gold": 6000, "mats": {"beetle": 12, "venom": 6, "beetlesteel": 2, "venomleather": 1, "hardbone": 3}},
+	"toad_boots": {"slot": "shoes", "name": "毒ガエルのブーツ", "desc": "足の速さ＋20％、毒の沼のダメージ半分", "kind": "boots", "tint": "toad", "speed": 0.2, "poison": 0.5, "gold": 3450, "mats": {"toadskin": 12, "spore": 5, "venomleather": 1, "silk": 8}},
+	"leaf_shoes": {"slot": "shoes", "name": "精霊の葉のくつ", "desc": "足の速さ＋22％、MP回復＋30％", "kind": "shoes", "tint": "leaf", "speed": 0.22, "mregen": 0.3, "gold": 5400, "mats": {"leaf": 8, "thorn": 9, "amberorb": 2, "thornthread": 1, "leather": 3}},
+	"venom_necklace": {"slot": "accessory", "name": "毒きばの首かざり", "desc": "攻撃力＋22％", "kind": "necklace", "tint": "toad", "atk": 0.22, "gold": 3450, "mats": {"venom": 12, "toadskin": 5, "venomleather": 1, "magic": 8}},
+}
+## 装備の色。名前ごとに 暗い色・ふつうの色・明るい色（0〜255）。装備の "tint" でこの名前を選ぶ。
+const TINTS := {
+	"bone": [[130, 120, 96], [206, 198, 170], [246, 240, 216]],
+	"fang": [[150, 140, 120], [236, 228, 204], [255, 252, 240]],
+	"hide": [[70, 44, 26], [140, 92, 54], [196, 146, 96]],
+	"silk": [[120, 110, 140], [206, 198, 226], [250, 246, 255]],
+	"iron": [[60, 62, 70], [122, 128, 140], [190, 196, 206]],
+	"steel": [[56, 78, 124], [116, 150, 204], [210, 228, 250]],
+	"magic": [[70, 30, 120], [150, 90, 220], [214, 180, 255]],
+	"spirit": [[40, 110, 110], [120, 220, 200], [220, 255, 245]],
+	"ember": [[140, 50, 16], [236, 120, 40], [255, 206, 120]],
+	"dragon": [[16, 84, 70], [44, 150, 120], [130, 226, 190]],
+	"wolf": [[60, 50, 42], [120, 104, 90], [176, 160, 144]],
+	"wind": [[30, 110, 130], [80, 190, 210], [190, 245, 250]],
+	"ash": [[50, 50, 58], [110, 108, 120], [170, 168, 180]],
+	"gold": [[150, 110, 30], [240, 196, 70], [255, 240, 170]],
+	# 第2・第3ワールド
+	"coral": [[150, 40, 60], [236, 100, 110], [255, 190, 180]],
+	"pearl": [[150, 140, 160], [232, 224, 236], [255, 252, 255]],
+	"sea": [[20, 80, 120], [50, 160, 200], [160, 236, 250]],
+	"deep": [[24, 28, 80], [60, 70, 170], [150, 190, 255]],
+	"toad": [[60, 80, 30], [130, 160, 60], [200, 226, 120]],
+	"thorn": [[24, 60, 40], [50, 116, 70], [130, 190, 130]],
+	"leaf": [[40, 110, 40], [100, 200, 90], [200, 250, 170]],
+	"heart": [[90, 40, 24], [170, 90, 50], [236, 170, 110]],
+	"petal": [[130, 30, 100], [220, 80, 170], [255, 180, 230]],
+	"amber": [[150, 80, 10], [240, 160, 40], [255, 226, 130]],
+	"mist": [[100, 100, 150], [180, 180, 230], [240, 240, 255]],
+}
+## その装備が、主人公の絵のどの部分の色を変えるか。
+## 部分の名前：blade 刃／armor よろい／helm かぶと／plume かぶとの羽／shield 盾／boot くつ／cape マント／cloth 服／trim 金のかざり
+const SLOT_PART := {"weapon": "blade", "armor": "armor", "shield": "shield", "helmet": "helm", "shoes": "boot"}
+const KIND_PART := {"cape": "cape", "ring": "trim", "bracelet": "trim", "necklace": "cloth", "charm": "cloth"}
+## どの敵が、どの素材を落とすか（敵のシーンのファイル名）。ここに無い敵は骨片、ボスは竜のうろこ
+const DROPS := {
+	"skeleton": "bone", "hand": "bone",
+	"wolf": "fang", "bat": "fang", "crow": "fang", "crawler": "fang",
+	"orc": "hide", "fishman": "hide", "bloated": "hide",
+	"spider": "silk",
+	"soldier": "iron", "archer": "iron", "spearman": "iron", "headless": "iron", "jailer": "iron",
+	"heavy_knight": "steel", "paladin": "steel", "ice_knight": "steel", "forge_guard": "steel",
+	"priest": "magic", "gazer": "magic", "ooze": "magic",
+	"ghost": "spirit", "reaper": "spirit",
+	"ember_bat": "ember", "smith": "ember",
+	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
+	# 第2ワールド
+	"w2_crab": "crabshell", "w2_pirate": "doubloon", "w2_jelly": "jelly", "w2_eel": "shell", "w2_fishman": "seaweed", "w2_mermaid": "mermaid",
+	"w2_clam": "pearl", "w2_shark": "shell", "w2_deepfish": "deeplight", "w2_knight": "doubloon", "w2_serpent": "mermaid", "w2_golem": "coral", "w2_wisp": "deeplight",
+	# 第3ワールド
+	"w3_toad": "toadskin", "w3_snake": "venom", "w3_shroom": "spore", "w3_beetle": "beetle", "w3_flower": "petal", "w3_witch": "leaf",
+	"w3_wasp": "venom", "w3_thorn": "thorn", "w3_mist": "mist", "w3_treant": "amber", "w3_guard": "beetle", "w3_moth": "spore",
+}
+## ボスが落とす素材（書いていないボスは 竜のうろこ）
+const BOSS_DROPS := {
+	"ghost_captain": "doubloon", "great_octopus": "coral", "mermaid_witch": "mermaid", "sea_idol": "pearl", "lantern_fish": "deeplight", "sea_king": "seaking",
+	"swamp_toad": "toadskin", "root_worm": "amber", "forest_witch": "leaf", "hollow_knight": "beetle", "spore_queen": "mist", "heart_of_tree": "heartwood",
+}

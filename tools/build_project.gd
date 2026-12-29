@@ -1,9 +1,14 @@
-extends Node
+extends "res://tools/build_enemies.gd"
 ## 【最初に一度だけ使った、組み立て用スクリプト】
 ## 画像からアニメーション・タイルセット・各シーン・第1ステージを作る。
 ## もう一度動かすと、エディタで直したシーンが上書きされるので注意。
 ## 使い方：godot --headless --path . res://tools/builder.tscn -- [what]
-##   what = all / assets / scenes / level / input（省略すると all）
+##   what = all / assets / scenes / enemies / level / input（省略すると all）
+##   enemies は敵とボスのシーン（scenes/enemies/）だけを作り直す
+## ファイルは3つに分かれている（下のファイルが上のファイルを受けつぐ）：
+##   tools/build_base.gd    … 共通の道具（シーンの保存、当たり判定の形 など）
+##   tools/build_enemies.gd … 敵とボス【モンスター担当】
+##   tools/build_project.gd … このファイル。小物・主人公・ステージ【本体】
 ##   input だけは安全：キーの割り当て（project.godot）だけを書き直す
 
 const T := 16
@@ -33,10 +38,9 @@ func _ready() -> void:
 		build_props()
 		build_props2()
 		build_player()
-		build_enemies()
-		build_enemies2()
-		build_enemies3()
-		build_world_enemies()
+	if what in ["all", "scenes", "enemies"]:
+		build_all_enemies()
+	if what in ["all", "scenes"]:
 		build_ui()
 	if what in ["all", "level"]:
 		# 「level forest」のように名前をつけると、そのステージだけ作り直す
@@ -52,68 +56,6 @@ func _ready() -> void:
 			build_level_smith()
 	print("BUILD OK: ", what)
 	get_tree().quit()
-
-
-# ---------------------------------------------------------------- 共通
-func own(node: Node, root: Node) -> void:
-	for c in node.get_children():
-		c.owner = root
-		if c.scene_file_path == "":
-			own(c, root)
-
-
-func save_scene(root: Node, path: String) -> void:
-	own(root, root)
-	var ps := PackedScene.new()
-	var err := ps.pack(root)
-	if err != OK:
-		push_error("pack failed: " + path)
-	err = ResourceSaver.save(ps, path)
-	if err != OK:
-		push_error("save failed: " + path)
-	root.free()
-
-
-func inst(path: String) -> Node:
-	return (load(path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-
-
-func rect_shape(size: Vector2, local := false) -> RectangleShape2D:
-	var s := RectangleShape2D.new()
-	s.size = size
-	s.resource_local_to_scene = local
-	return s
-
-
-func col(parent: Node, shape: Shape2D, pos := Vector2.ZERO, node_name := "Shape") -> CollisionShape2D:
-	var c := CollisionShape2D.new()
-	c.name = node_name
-	c.shape = shape
-	c.position = pos
-	parent.add_child(c)
-	return c
-
-
-func flash_material() -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/flash.gdshader")
-	m.resource_local_to_scene = true
-	return m
-
-
-func light(parent: Node, pos: Vector2, color: Color, energy: float, tex_scale: float, flicker := true) -> PointLight2D:
-	var l := PointLight2D.new()
-	l.name = "Light"
-	l.texture = load("res://assets/props/light.png")
-	l.texture_scale = tex_scale
-	l.color = color
-	l.energy = energy
-	l.position = pos
-	if flicker:
-		l.set_script(load("res://scripts/world/flicker_light.gd"))
-		l.set("base_energy", energy)
-	parent.add_child(l)
-	return l
 
 
 # ---------------------------------------------------------------- 入力
@@ -287,15 +229,6 @@ func build_effects() -> void:
 
 
 # ---------------------------------------------------------------- 小物
-func anim_sprite(frames: String, anim: String, node_name := "Sprite") -> AnimatedSprite2D:
-	var s := AnimatedSprite2D.new()
-	s.name = node_name
-	s.sprite_frames = load("res://resources/%s_frames.tres" % frames)
-	s.animation = anim
-	s.autoplay = anim
-	return s
-
-
 func simple_prop(file: String, offset: Vector2, out: String, z := -5) -> void:
 	var s := Sprite2D.new()
 	s.name = out.capitalize().replace(" ", "")
@@ -522,93 +455,6 @@ func build_player() -> void:
 	cam.set_script(load("res://scripts/player/camera.gd"))
 	p.add_child(cam)
 	save_scene(p, "res://scenes/player.tscn")
-
-
-# ---------------------------------------------------------------- 敵
-func attack(d: Dictionary) -> AttackData:
-	var a := AttackData.new()
-	for k in d:
-		a.set(k, d[k])
-	return a
-
-
-func make_enemy(file: String, frames: String, script: String, sprite_offset: Vector2, body: Vector2, props: Dictionary, attacks: Array) -> void:
-	var e := CharacterBody2D.new()
-	e.name = file.capitalize().replace(" ", "")
-	e.collision_layer = 4
-	e.collision_mask = 9
-	e.floor_snap_length = 4.0
-	e.set_script(load(script))
-	var flying: bool = props.get("flying", false)
-	col(e, rect_shape(body), Vector2(0, 0.0 if flying else -body.y / 2.0))
-	var v := Node2D.new()
-	v.name = "Visuals"
-	e.add_child(v)
-	var s := anim_sprite(frames, "idle")
-	s.offset = sprite_offset
-	s.material = flash_material()
-	v.add_child(s)
-	var hb := Area2D.new()
-	hb.name = "Hitbox"
-	hb.collision_layer = 0
-	hb.collision_mask = 2
-	v.add_child(hb)
-	col(hb, rect_shape(Vector2(34, 30), true), Vector2(22, -16))
-	var fc := RayCast2D.new()
-	fc.name = "FloorCheck"
-	fc.position = Vector2(body.x / 2.0 + 8.0, -4)
-	fc.target_position = Vector2(0, 16)
-	fc.collision_mask = 9
-	v.add_child(fc)
-	var wc := RayCast2D.new()
-	wc.name = "WallCheck"
-	wc.position = Vector2(0, -10)
-	wc.target_position = Vector2(body.x / 2.0 + 8.0, 0)
-	wc.collision_mask = 1
-	v.add_child(wc)
-	for k in props:
-		e.set(k, props[k])
-	# ふつうの敵は、全体に少し強くしてある（倍率はここで変えられる）
-	var strong := not script.ends_with("boss.gd")
-	if strong:
-		e.set("max_hp", float(e.get("max_hp")) * 1.3)
-		e.set("attack_cooldown", float(e.get("attack_cooldown")) * 0.8)
-		if not flying and float(props.get("keep_distance", 0.0)) == 0.0:
-			e.set("combo_chance", 0.3)
-	var list: Array[AttackData] = []
-	for a in attacks:
-		if strong:
-			a = a.merged({"damage": float(a["damage"]) * 1.25})
-		list.append(attack(a))
-	e.set("attacks", list)
-	save_scene(e, "res://scenes/enemies/%s.tscn" % file)
-
-
-func build_enemies() -> void:
-	var enemy := "res://scripts/enemies/enemy.gd"
-	make_enemy("soldier", "soldier", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "亡者の兵", "max_hp": 55.0, "souls": 40, "move_speed": 46.0, "poise_max": 1.0},
-		[{"anim": "attack", "damage": 16.0, "use_range": 36.0, "total": 0.82, "hit_from": 0.36, "hit_to": 0.52, "hit_offset": Vector2(22, -17), "hit_size": Vector2(38, 34), "lunge": 60.0},
-		 {"anim": "attack2", "damage": 13.0, "use_range": 30.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(20, -20), "hit_size": Vector2(36, 38), "lunge": 40.0}])
-	make_enemy("archer", "archer", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "亡者の弓兵", "max_hp": 34.0, "souls": 50, "move_speed": 40.0, "poise_max": 1.0, "sight_range": 210.0, "sight_height": 90.0,
-		 "keep_distance": 120.0, "attack_cooldown": 1.5, "projectile": load("res://scenes/props/arrow.tscn")},
-		[{"anim": "attack", "damage": 14.0, "use_range": 210.0, "total": 1.0, "hit_from": 0.67, "hit_to": 0.7, "ranged": true, "sfx": "arrow"}])
-	make_enemy("heavy_knight", "heavy", enemy, Vector2(0, -44), Vector2(16, 40),
-		{"display_name": "黒鉄の重騎士", "max_hp": 190.0, "souls": 180, "move_speed": 30.0, "poise_max": 4.0, "attack_cooldown": 1.1, "sight_range": 170.0},
-		[{"anim": "attack", "damage": 34.0, "use_range": 52.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(34, -26), "hit_size": Vector2(56, 52), "lunge": 50.0, "knockback": 220.0, "sfx": "swing_heavy"},
-		 {"anim": "attack2", "damage": 14.0, "use_range": 34.0, "total": 0.7, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -22), "hit_size": Vector2(30, 38), "lunge": 120.0, "knockback": 260.0}])
-	make_enemy("bat", "bat", enemy, Vector2.ZERO, Vector2(12, 10),
-		{"display_name": "城のコウモリ", "max_hp": 18.0, "souls": 15, "move_speed": 72.0, "poise_max": 1.0, "flying": true, "sight_range": 130.0, "sight_height": 120.0, "attack_cooldown": 1.3, "leash": 400.0},
-		[{"anim": "attack", "damage": 9.0, "use_range": 90.0, "total": 0.8, "hit_from": 0.3, "hit_to": 0.65, "hit_offset": Vector2(0, 0), "hit_size": Vector2(18, 16), "lunge": 190.0, "knockback": 90.0, "sfx": ""}])
-	make_enemy("boss_ash_king", "boss", "res://scripts/enemies/boss.gd", Vector2(0, -85), Vector2(26, 62),
-		{"display_name": "灰冠の王", "max_hp": 700.0, "souls": 1500, "move_speed": 42.0, "poise_max": 14.0, "attack_cooldown": 1.0,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "reward_skill": "plunge", "shockwave": load("res://scenes/props/shockwave.tscn")},
-		[{"anim": "slash", "damage": 30.0, "use_range": 78.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(46, -46), "hit_size": Vector2(84, 92), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"},
-		 {"anim": "sweep", "damage": 24.0, "use_range": 88.0, "total": 0.67, "hit_from": 0.33, "hit_to": 0.5, "hit_offset": Vector2(28, -38), "hit_size": Vector2(124, 76), "lunge": 40.0, "knockback": 200.0, "sfx": "swing_heavy"},
-		 {"anim": "thrust", "damage": 28.0, "use_range": 175.0, "min_range": 70.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(64, -52), "hit_size": Vector2(100, 24), "lunge": 520.0, "knockback": 240.0, "sfx": "swing_heavy"},
-		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 120.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
-		 {"anim": "slam", "damage": 34.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(26, -24), "hit_size": Vector2(116, 48), "knockback": 260.0, "unblockable": true, "sfx": "slam"}])
 
 
 # ---------------------------------------------------------------- 画面
@@ -969,178 +815,6 @@ func build_props2() -> void:
 	st.add_child(ss)
 	light(st, Vector2(0, -18), Color(0.45, 0.9, 1.0), 0.9, 1.0, false)
 	save_scene(st, "res://scenes/props/skill_stone.tscn")
-
-
-# ================================================================ 追加の敵とボス
-func build_enemies2() -> void:
-	var enemy := "res://scripts/enemies/enemy.gd"
-	var boss := "res://scripts/enemies/boss.gd"
-	var sword1 := {"anim": "attack", "damage": 15.0, "use_range": 36.0, "total": 0.82, "hit_from": 0.36, "hit_to": 0.52, "hit_offset": Vector2(22, -17), "hit_size": Vector2(38, 34), "lunge": 60.0}
-	var sword2 := {"anim": "attack2", "damage": 12.0, "use_range": 30.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(20, -20), "hit_size": Vector2(36, 38), "lunge": 40.0}
-	var heavy1 := {"anim": "attack", "damage": 34.0, "use_range": 52.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(34, -26), "hit_size": Vector2(56, 52), "lunge": 50.0, "knockback": 220.0, "sfx": "swing_heavy"}
-	var heavy2 := {"anim": "attack2", "damage": 14.0, "use_range": 34.0, "total": 0.7, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -22), "hit_size": Vector2(30, 38), "lunge": 120.0, "knockback": 260.0}
-	var swoop := {"anim": "attack", "damage": 9.0, "use_range": 90.0, "total": 0.8, "hit_from": 0.3, "hit_to": 0.65, "hit_offset": Vector2(0, 0), "hit_size": Vector2(18, 16), "lunge": 190.0, "knockback": 90.0, "sfx": ""}
-	var fly := {"poise_max": 1.0, "flying": true, "sight_range": 130.0, "sight_height": 120.0, "attack_cooldown": 1.3, "leash": 400.0}
-
-	# ---- 第1ステージ：枯れ森と墓地 ----
-	make_enemy("skeleton", "skeleton", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "墓場の骸骨", "max_hp": 38.0, "souls": 35, "move_speed": 42.0, "poise_max": 1.0, "revives": 1},
-		[sword1.merged({"damage": 13.0}), sword2.merged({"damage": 11.0})])
-	make_enemy("crow", "crow", enemy, Vector2.ZERO, Vector2(12, 10),
-		fly.merged({"display_name": "墓場のカラス", "max_hp": 14.0, "souls": 15, "move_speed": 80.0}), [swoop.merged({"damage": 8.0})])
-	make_enemy("wolf", "wolf", enemy, Vector2(0, -18), Vector2(20, 14),
-		{"display_name": "飢えた狼", "max_hp": 36.0, "souls": 45, "move_speed": 92.0, "poise_max": 1.0, "sight_range": 170.0, "attack_cooldown": 1.2},
-		[{"anim": "attack", "damage": 14.0, "use_range": 62.0, "min_range": 0.0, "total": 0.66, "hit_from": 0.3, "hit_to": 0.48, "hit_offset": Vector2(14, -10), "hit_size": Vector2(26, 20), "lunge": 250.0, "knockback": 150.0, "sfx": "swing"}])
-	make_enemy("boss_grave_wolf", "boss_wolf", boss, Vector2(0, -65), Vector2(64, 44),
-		{"display_name": "墓守の大狼", "boss_id": "grave_wolf", "max_hp": 520.0, "souls": 900, "move_speed": 64.0, "poise_max": 11.0, "attack_cooldown": 1.15,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大狼は土に還った", "reward_skill": "double_jump",
-		 "summon": load("res://scenes/enemies/wolf.tscn"), "summon_count": 2},
-		[{"anim": "slash", "damage": 22.0, "use_range": 84.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(56, -30), "hit_size": Vector2(64, 50), "lunge": 150.0, "knockback": 200.0, "sfx": "swing_heavy"},
-		 {"anim": "sweep", "damage": 18.0, "use_range": 70.0, "total": 0.67, "hit_from": 0.33, "hit_to": 0.5, "hit_offset": Vector2(40, -30), "hit_size": Vector2(90, 60), "lunge": 40.0, "knockback": 180.0, "sfx": "swing_heavy"},
-		 {"anim": "thrust", "damage": 24.0, "use_range": 220.0, "min_range": 90.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.66, "hit_offset": Vector2(40, -26), "hit_size": Vector2(80, 44), "lunge": 520.0, "knockback": 240.0, "sfx": "roar"},
-		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 130.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
-		 {"anim": "slam", "damage": 26.0, "use_range": 0.0, "total": 0.6, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(20, -22), "hit_size": Vector2(110, 44), "knockback": 240.0, "unblockable": true, "sfx": "slam"}])
-
-	# ---- 第3ステージ：地下牢と水路 ----
-	make_enemy("fishman", "fishman", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "水路の魚人", "max_hp": 70.0, "souls": 70, "move_speed": 50.0, "poise_max": 1.5},
-		[sword1.merged({"damage": 19.0, "use_range": 44.0, "hit_size": Vector2(48, 34), "hit_offset": Vector2(26, -17)}), sword2.merged({"damage": 15.0, "use_range": 38.0})])
-	make_enemy("jailer", "jailer", enemy, Vector2(0, -44), Vector2(16, 40),
-		{"display_name": "鎖の獄卒", "max_hp": 210.0, "souls": 220, "move_speed": 30.0, "poise_max": 4.0, "attack_cooldown": 1.1, "sight_range": 170.0},
-		[heavy1.merged({"damage": 38.0}), heavy2.merged({"damage": 16.0})])
-	make_enemy("boss_warden", "boss_warden", boss, Vector2(0, -85), Vector2(28, 62),
-		{"display_name": "溺れた獄長", "boss_id": "drowned_warden", "max_hp": 820.0, "souls": 2200, "move_speed": 38.0, "poise_max": 16.0, "attack_cooldown": 1.05,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "獄長は水底に沈んだ", "reward_skill": "air_dash",
-		 "shockwave": load("res://scenes/props/water_wave.tscn"), "shockwave_from_phase": 1, "summon": load("res://scenes/enemies/fishman.tscn"), "summon_count": 2},
-		[{"anim": "slash", "damage": 34.0, "use_range": 80.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(48, -46), "hit_size": Vector2(88, 92), "lunge": 50.0, "knockback": 230.0, "sfx": "swing_heavy"},
-		 {"anim": "sweep", "damage": 27.0, "use_range": 90.0, "total": 0.67, "hit_from": 0.33, "hit_to": 0.5, "hit_offset": Vector2(28, -38), "hit_size": Vector2(128, 76), "lunge": 40.0, "knockback": 210.0, "sfx": "swing_heavy"},
-		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 110.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
-		 {"anim": "slam", "damage": 38.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(26, -24), "hit_size": Vector2(120, 48), "knockback": 260.0, "unblockable": true, "sfx": "slam"}])
-
-	# ---- 第4ステージ：灰の大聖堂 ----
-	make_enemy("priest", "priest", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "灰の司祭", "max_hp": 46.0, "souls": 90, "move_speed": 36.0, "poise_max": 1.0, "sight_range": 220.0, "sight_height": 100.0,
-		 "keep_distance": 110.0, "attack_cooldown": 2.0, "projectile": load("res://scenes/props/orb.tscn")},
-		[{"anim": "attack", "damage": 18.0, "use_range": 220.0, "total": 1.0, "hit_from": 0.6, "hit_to": 0.63, "ranged": true, "sfx": "magic"}])
-	make_enemy("paladin", "paladin", enemy, Vector2(0, -44), Vector2(16, 40),
-		{"display_name": "白銀の聖騎士", "max_hp": 200.0, "souls": 260, "move_speed": 32.0, "poise_max": 4.0, "attack_cooldown": 1.0, "sight_range": 170.0, "front_guard": 0.8},
-		[heavy1.merged({"damage": 36.0}), heavy2.merged({"damage": 18.0})])
-	make_enemy("boss_bishop", "boss_bishop", boss, Vector2(0, -85), Vector2(24, 60),
-		{"display_name": "鐘の司教", "boss_id": "bell_bishop", "max_hp": 860.0, "souls": 3000, "move_speed": 40.0, "poise_max": 13.0, "attack_cooldown": 1.0,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "鐘の音が止んだ", "reward_skill": "light_blade",
-		 "projectile": load("res://scenes/props/orb.tscn"), "volley": 2, "teleports": true, "shockwave": load("res://scenes/props/shockwave.tscn")},
-		[{"anim": "slash", "damage": 32.0, "use_range": 84.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(48, -44), "hit_size": Vector2(92, 88), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"},
-		 {"anim": "sweep", "damage": 26.0, "use_range": 92.0, "total": 0.67, "hit_from": 0.33, "hit_to": 0.5, "hit_offset": Vector2(30, -36), "hit_size": Vector2(130, 72), "lunge": 40.0, "knockback": 200.0, "sfx": "swing_heavy"},
-		 {"anim": "cast", "damage": 20.0, "use_range": 420.0, "min_range": 96.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.53, "ranged": true, "sfx": "magic"},
-		 {"anim": "leap", "damage": 0.0, "use_range": 300.0, "min_range": 150.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
-		 {"anim": "slam", "damage": 34.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(26, -24), "hit_size": Vector2(110, 48), "knockback": 260.0, "unblockable": true, "sfx": "slam"}])
-
-	# ---- 第5ステージ：溶鉱の鍛冶場 ----
-	make_enemy("smith", "smith", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "煤の鍛冶兵", "max_hp": 85.0, "souls": 110, "move_speed": 48.0, "poise_max": 2.0},
-		[sword1.merged({"damage": 23.0}), sword2.merged({"damage": 18.0})])
-	make_enemy("ember_bat", "bat", enemy, Vector2.ZERO, Vector2(12, 10),
-		fly.merged({"display_name": "火の粉コウモリ", "max_hp": 24.0, "souls": 40, "move_speed": 84.0, "tint": Color(1.7, 0.85, 0.45)}), [swoop.merged({"damage": 14.0})])
-	make_enemy("forge_guard", "heavy", enemy, Vector2(0, -44), Vector2(16, 40),
-		{"display_name": "溶鉄の番人", "max_hp": 250.0, "souls": 320, "move_speed": 30.0, "poise_max": 5.0, "attack_cooldown": 1.0, "sight_range": 170.0, "tint": Color(1.35, 0.78, 0.62)},
-		[heavy1.merged({"damage": 42.0}), heavy2.merged({"damage": 20.0})])
-	make_enemy("boss_giant", "boss_giant", boss, Vector2(0, -105), Vector2(34, 78),
-		{"display_name": "火床の巨人", "boss_id": "forge_giant", "max_hp": 1050.0, "souls": 4000, "move_speed": 36.0, "poise_max": 18.0, "attack_cooldown": 1.1,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "巨人の火は消えた", "reward_skill": "flame_sword",
-		 "projectile": load("res://scenes/props/fireball.tscn"), "rain": load("res://scenes/props/fireball.tscn"), "rain_count": 4,
-		 "shockwave": load("res://scenes/props/shockwave.tscn"), "shockwave_from_phase": 1},
-		[{"anim": "slash", "damage": 40.0, "use_range": 96.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(58, -54), "hit_size": Vector2(104, 108), "lunge": 50.0, "knockback": 250.0, "sfx": "swing_heavy"},
-		 {"anim": "sweep", "damage": 32.0, "use_range": 106.0, "total": 0.67, "hit_from": 0.33, "hit_to": 0.5, "hit_offset": Vector2(34, -44), "hit_size": Vector2(150, 88), "lunge": 40.0, "knockback": 230.0, "sfx": "swing_heavy"},
-		 {"anim": "cast", "damage": 22.0, "use_range": 420.0, "min_range": 130.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.53, "ranged": true, "sfx": "arrow"},
-		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 120.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
-		 {"anim": "slam", "damage": 42.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(30, -26), "hit_size": Vector2(136, 52), "knockback": 280.0, "unblockable": true, "sfx": "slam"}])
-
-	# ---- 第6ステージ：凍った王墓 ----
-	make_enemy("spearman", "spearman", enemy, Vector2(0, -30), Vector2(10, 26),
-		{"display_name": "氷の槍兵", "max_hp": 95.0, "souls": 140, "move_speed": 50.0, "poise_max": 2.0},
-		[sword1.merged({"damage": 25.0, "use_range": 46.0, "hit_size": Vector2(50, 34), "hit_offset": Vector2(27, -17)}), sword2.merged({"damage": 20.0, "use_range": 40.0})])
-	make_enemy("ghost", "ghost", enemy, Vector2.ZERO, Vector2(12, 16),
-		fly.merged({"display_name": "王墓の亡霊", "max_hp": 34.0, "souls": 60, "move_speed": 58.0, "ghost": true, "sight_range": 160.0}), [swoop.merged({"damage": 17.0, "lunge": 150.0})])
-	make_enemy("ice_knight", "heavy", enemy, Vector2(0, -44), Vector2(16, 40),
-		{"display_name": "凍てつく近衛", "max_hp": 280.0, "souls": 380, "move_speed": 30.0, "poise_max": 5.0, "attack_cooldown": 1.0, "sight_range": 170.0, "tint": Color(0.72, 1.0, 1.5)},
-		[heavy1.merged({"damage": 46.0}), heavy2.merged({"damage": 22.0})])
-	make_enemy("boss_first_king", "boss_first_king", boss, Vector2(0, -90), Vector2(26, 64),
-		{"display_name": "最初の王", "boss_id": "first_king", "max_hp": 1250.0, "souls": 6000, "move_speed": 46.0, "poise_max": 16.0, "attack_cooldown": 0.95,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "最初の王は眠りについた", "phase3_ratio": 0.28,
-		 "projectile": load("res://scenes/props/ice_shard.tscn"), "volley": 3, "rain": load("res://scenes/props/ice_shard.tscn"), "rain_count": 5,
-		 "shockwave": load("res://scenes/props/ice_wave.tscn"), "summon": load("res://scenes/enemies/ghost.tscn"), "summon_count": 2},
-		[{"anim": "slash", "damage": 40.0, "use_range": 82.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(48, -48), "hit_size": Vector2(88, 96), "lunge": 60.0, "knockback": 230.0, "sfx": "swing_heavy"},
-		 {"anim": "sweep", "damage": 32.0, "use_range": 92.0, "total": 0.67, "hit_from": 0.33, "hit_to": 0.5, "hit_offset": Vector2(30, -40), "hit_size": Vector2(130, 80), "lunge": 40.0, "knockback": 210.0, "sfx": "swing_heavy"},
-		 {"anim": "thrust", "damage": 36.0, "use_range": 185.0, "min_range": 70.0, "total": 0.83, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(66, -54), "hit_size": Vector2(104, 26), "lunge": 540.0, "knockback": 250.0, "sfx": "swing_heavy"},
-		 {"anim": "cast", "damage": 22.0, "use_range": 420.0, "min_range": 110.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.53, "ranged": true, "sfx": "arrow"},
-		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 120.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
-		 {"anim": "slam", "damage": 42.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(26, -24), "hit_size": Vector2(120, 48), "knockback": 270.0, "unblockable": true, "sfx": "slam"}])
-
-
-
-# ---------------------------------------------------------------- 追加の敵（禍々しい敵・オーク・トロール・竜・死神）
-func build_enemies3() -> void:
-	var enemy := "res://scripts/enemies/enemy.gd"
-	var fly := {"poise_max": 1.0, "flying": true, "sight_range": 150.0, "sight_height": 120.0, "attack_cooldown": 1.3, "leash": 400.0}
-	var bite := {"anim": "attack", "damage": 14.0, "use_range": 58.0, "total": 0.64, "hit_from": 0.3, "hit_to": 0.46, "hit_offset": Vector2(16, -8), "hit_size": Vector2(28, 18), "lunge": 240.0, "knockback": 140.0, "sfx": "swing"}
-	var club1 := {"anim": "attack", "damage": 34.0, "use_range": 52.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(34, -26), "hit_size": Vector2(56, 52), "lunge": 50.0, "knockback": 220.0, "sfx": "swing_heavy"}
-	var club2 := {"anim": "attack2", "damage": 14.0, "use_range": 34.0, "total": 0.7, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -22), "hit_size": Vector2(30, 38), "lunge": 120.0, "knockback": 260.0}
-	# 見つめる肉塊：ふわふわ飛び、追いかけてくる呪いの弾をうつ
-	make_enemy("gazer", "gazer", enemy, Vector2(0, 4), Vector2(18, 16),
-		fly.merged({"display_name": "見つめる肉塊", "max_hp": 46.0, "souls": 90, "move_speed": 34.0, "attack_cooldown": 2.0, "sight_range": 190.0,
-		 "projectile": load("res://scenes/props/orb.tscn"), "shot_offset": Vector2(4, 2)}),
-		[{"anim": "attack", "damage": 15.0, "use_range": 150.0, "total": 0.9, "hit_from": 0.38, "hit_to": 0.4, "ranged": true, "sfx": "magic"}])
-	# 這いずる屍：低い姿勢で、とびかかってくる
-	make_enemy("crawler", "crawler", enemy, Vector2(2, -18), Vector2(24, 14),
-		{"display_name": "這いずる屍", "max_hp": 44.0, "souls": 60, "move_speed": 66.0, "poise_max": 1.5, "sight_range": 160.0, "attack_cooldown": 1.0},
-		[bite.merged({"damage": 17.0, "total": 0.64, "hit_from": 0.3, "hit_to": 0.48, "hit_size": Vector2(34, 20)})])
-	# 墓蜘蛛：すばやい。むれで来る
-	make_enemy("spider", "spider", enemy, Vector2(2, -18), Vector2(22, 14),
-		{"display_name": "墓蜘蛛", "max_hp": 26.0, "souls": 40, "move_speed": 96.0, "poise_max": 1.0, "sight_range": 170.0, "attack_cooldown": 0.9},
-		[bite.merged({"damage": 12.0, "lunge": 270.0, "use_range": 66.0})])
-	# つかむ手：地面から生えて動かない。近づくと つかみかかる
-	make_enemy("hand", "hand", enemy, Vector2(0, -28), Vector2(10, 22),
-		{"display_name": "つかむ手", "bar_height": 46.0, "max_hp": 50.0, "souls": 55, "move_speed": 0.0, "poise_max": 6.0, "sight_range": 70.0, "attack_cooldown": 0.8, "leash": 10.0},
-		[{"anim": "attack", "damage": 22.0, "use_range": 40.0, "total": 0.9, "hit_from": 0.4, "hit_to": 0.62, "hit_offset": Vector2(14, -22), "hit_size": Vector2(40, 46), "lunge": 0.0, "knockback": 200.0, "sfx": "swing"}])
-	# 溶けた者：鍛冶場のどろどろ。おそいが、しぶとい
-	make_enemy("ooze", "ooze", enemy, Vector2(2, -22), Vector2(30, 18),
-		{"display_name": "溶けた者", "max_hp": 150.0, "souls": 170, "move_speed": 22.0, "poise_max": 6.0, "sight_range": 150.0, "attack_cooldown": 1.2},
-		[{"anim": "attack", "damage": 28.0, "use_range": 46.0, "total": 0.9, "hit_from": 0.42, "hit_to": 0.66, "hit_offset": Vector2(30, -12), "hit_size": Vector2(44, 22), "lunge": 30.0, "knockback": 180.0, "sfx": "splash"}])
-	# 首なしの騎士：盾で正面をふせぐ
-	make_enemy("headless", "headless", enemy, Vector2(0, -44), Vector2(16, 38),
-		{"display_name": "首なしの騎士", "max_hp": 230.0, "souls": 300, "move_speed": 36.0, "poise_max": 5.0, "attack_cooldown": 1.0, "sight_range": 180.0, "front_guard": 0.6},
-		[club1.merged({"damage": 40.0}), club2.merged({"damage": 20.0})])
-	# 膨れ屍
-	make_enemy("bloated", "bloated", enemy, Vector2(0, -30), Vector2(16, 26),
-		{"display_name": "膨れ屍", "max_hp": 120.0, "souls": 110, "move_speed": 30.0, "poise_max": 3.0, "attack_cooldown": 1.2},
-		[{"anim": "attack", "damage": 26.0, "use_range": 38.0, "total": 0.82, "hit_from": 0.36, "hit_to": 0.52, "hit_offset": Vector2(24, -18), "hit_size": Vector2(42, 36), "lunge": 50.0, "knockback": 200.0, "sfx": "swing_heavy"},
-		 {"anim": "attack2", "damage": 18.0, "use_range": 30.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(20, -20), "hit_size": Vector2(36, 38), "lunge": 40.0}])
-	# 死神：壁をすりぬけて追ってくる。大鎌は広くて痛い
-	make_enemy("reaper", "reaper", enemy, Vector2(4, 0), Vector2(16, 34),
-		fly.merged({"display_name": "死神", "bar_height": 36.0, "max_hp": 170.0, "souls": 480, "move_speed": 46.0, "poise_max": 4.0, "ghost": true, "sight_range": 210.0, "sight_height": 150.0, "attack_cooldown": 1.5, "leash": 520.0}),
-		[{"anim": "attack", "damage": 34.0, "use_range": 70.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.6, "hit_offset": Vector2(16, 4), "hit_size": Vector2(64, 60), "lunge": 150.0, "knockback": 220.0, "sfx": "swing_heavy"}])
-	# オーク：力まかせに連続で なぐってくる
-	make_enemy("orc", "orc", enemy, Vector2(0, -39), Vector2(14, 32),
-		{"display_name": "オークの戦士", "bar_height": 52.0, "max_hp": 105.0, "souls": 120, "move_speed": 54.0, "poise_max": 2.5, "attack_cooldown": 0.9, "sight_range": 170.0},
-		[{"anim": "attack", "damage": 24.0, "use_range": 42.0, "total": 0.82, "hit_from": 0.36, "hit_to": 0.52, "hit_offset": Vector2(26, -20), "hit_size": Vector2(46, 40), "lunge": 80.0, "knockback": 200.0, "sfx": "swing_heavy"},
-		 {"anim": "attack2", "damage": 18.0, "use_range": 34.0, "total": 0.64, "hit_from": 0.27, "hit_to": 0.42, "hit_offset": Vector2(22, -22), "hit_size": Vector2(40, 42), "lunge": 60.0}])
-	# トロール：大きくて、とても しぶとい。こん棒は防御できない
-	make_enemy("troll", "troll", enemy, Vector2(0, -65), Vector2(30, 56),
-		{"display_name": "洞窟トロール", "bar_height": 78.0, "max_hp": 360.0, "souls": 600, "move_speed": 30.0, "poise_max": 9.0, "attack_cooldown": 1.2, "sight_range": 200.0, "sight_height": 80.0},
-		[{"anim": "attack", "damage": 46.0, "use_range": 70.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(48, -30), "hit_size": Vector2(72, 64), "lunge": 60.0, "knockback": 280.0, "unblockable": true, "sfx": "slam"},
-		 {"anim": "attack2", "damage": 30.0, "use_range": 60.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(40, -34), "hit_size": Vector2(70, 60), "lunge": 40.0, "knockback": 240.0, "sfx": "swing_heavy"}])
-	# 火竜：かみつきと、火の息
-	make_enemy("dragon", "dragon", enemy, Vector2(12, -52), Vector2(56, 34),
-		{"display_name": "火竜", "max_hp": 520.0, "souls": 1200, "move_speed": 36.0, "poise_max": 10.0, "attack_cooldown": 1.1, "sight_range": 260.0, "sight_height": 90.0,
-		 "projectile": load("res://scenes/props/fireball.tscn"), "shot_offset": Vector2(64, -44), "bar_height": 104.0},
-		[{"anim": "attack", "damage": 38.0, "use_range": 84.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(60, -30), "hit_size": Vector2(60, 50), "lunge": 90.0, "knockback": 240.0, "sfx": "swing_heavy"},
-		 {"anim": "attack2", "damage": 24.0, "use_range": 230.0, "min_range": 70.0, "total": 1.25, "hit_from": 0.5, "hit_to": 0.52, "ranged": true, "sfx": "roar"}])
-	# 氷の竜：王墓の番人
-	make_enemy("ice_dragon", "dragon_ice", enemy, Vector2(12, -52), Vector2(56, 34),
-		{"display_name": "氷の竜", "max_hp": 600.0, "souls": 1200, "move_speed": 36.0, "poise_max": 10.0, "attack_cooldown": 1.1, "sight_range": 260.0, "sight_height": 90.0,
-		 "projectile": load("res://scenes/props/ice_shard.tscn"), "shot_offset": Vector2(64, -44), "bar_height": 104.0},
-		[{"anim": "attack", "damage": 38.0, "use_range": 84.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(60, -30), "hit_size": Vector2(60, 50), "lunge": 90.0, "knockback": 240.0, "sfx": "swing_heavy"},
-		 {"anim": "attack2", "damage": 24.0, "use_range": 230.0, "min_range": 70.0, "total": 1.25, "hit_from": 0.5, "hit_to": 0.52, "ranged": true, "sfx": "roar"}])
 
 
 # ================================================================ ステージを作る共通の道具
@@ -2410,103 +2084,6 @@ func build_level_smith() -> void:
 	hint(23.5, 14, "鍛冶屋")
 	hint(13.0, 14, "敵を倒して 素材とお金を集めよう")
 	end_level("smith_room", 10, 20)
-
-
-# ================================================================ 第2・第3ワールド
-## 新しいワールドの敵は、いまいる敵の「色ちがい・強さちがい」で作る。
-## hp・souls はもとの敵にかける倍率。props は enemy.gd の数字（tint＝色、power＝攻撃の倍率、
-## counter＝反撃する確率、magic_only＝魔法しか効かない、front_guard＝正面の守り）
-func variant(src: String, dst: String, hp: float, souls: float, props: Dictionary, extra_attacks: Array = []) -> void:
-	var e: Node = inst("res://scenes/enemies/%s.tscn" % src)
-	e.scene_file_path = ""
-	e.name = dst.capitalize().replace(" ", "")
-	e.set("max_hp", float(e.get("max_hp")) * hp)
-	e.set("souls", int(float(e.get("souls")) * souls))
-	# 専用の絵（tools/art/worlds_chars.py が描いた assets/sprites/◯◯.png）に差しかえる
-	if ResourceLoader.exists("res://resources/%s_frames.tres" % dst):
-		(e.get_node("Visuals/Sprite") as AnimatedSprite2D).sprite_frames = load("res://resources/%s_frames.tres" % dst)
-	for k in props:
-		e.set(k, props[k])
-	if not extra_attacks.is_empty():
-		var list: Array[AttackData] = []
-		for a in e.get("attacks"):
-			list.append(a)
-		for a in extra_attacks:
-			list.append(attack(a))
-		e.set("attacks", list)
-	save_scene(e, "res://scenes/enemies/%s.tscn" % dst)
-
-
-func build_world_enemies() -> void:
-	var orb: PackedScene = load("res://scenes/props/orb.tscn")
-	var spit := {"anim": "attack2", "damage": 16.0, "use_range": 170.0, "min_range": 50.0, "total": 0.9, "hit_from": 0.45, "hit_to": 0.5, "ranged": true, "sfx": "magic"}
-	# ---- 第2ワールド：沈んだ海の都（難易度2）。体力1.8倍・攻撃1.5倍。
-	# [もとの敵, ファイル名, 名前, 特別な力（enemy.gd の数字）, 足す攻撃]
-	var w2 := [
-		["crawler", "w2_crab", "岩がに", {"front_guard": 0.7}],
-		["skeleton", "w2_pirate", "海ぞくの亡霊", {"dodge": 0.45}],
-		["bat", "w2_jelly", "電気くらげ", {"move_speed": 30.0, "aura": 12.0, "death_cloud": Color(0.7, 0.9, 1.0, 1.0)}],
-		["spider", "w2_eel", "うつぼ", {}],
-		["fishman", "w2_fishman", "魚人の槍兵", {}],
-		["priest", "w2_mermaid", "人魚の歌い手", {}],
-		["bloated", "w2_clam", "大貝", {"front_guard": 0.8, "projectile": orb, "shot_offset": Vector2(12, -14)}, [spit]],
-		["wolf", "w2_shark", "陸ざめ", {"leap": 150.0}],
-		["gazer", "w2_deepfish", "深海の目", {}],
-		["heavy_knight", "w2_knight", "おぼれた騎士", {"counter": 0.45}],
-		["spearman", "w2_serpent", "海へびの衛兵", {"counter": 0.3, "dodge": 0.3}],
-		["troll", "w2_golem", "さんごのゴーレム", {"spike_attack": true}, [spit.merged({"damage": 26.0, "use_range": 190.0, "min_range": 80.0, "total": 1.1, "sfx": "slam"})]],
-		["ghost", "w2_wisp", "海の鬼火", {"magic_only": true, "aura": 10.0}],
-	]
-	for v in w2:
-		variant(v[0], v[1], 1.8, 2.2, {"display_name": v[2], "power": 1.5}.merged(v[3], true), v[4] if v.size() > 4 else [])
-	# ---- 第3ワールド：毒の沼と大樹の森（難易度3）。体力2.6倍・攻撃2倍。
-	var w3 := [
-		["bloated", "w3_toad", "毒ガエル", {"leap": 210.0, "move_speed": 44.0, "death_cloud": Color(0.6, 0.3, 0.8, 1.0)}],
-		["crawler", "w3_snake", "沼へび", {"dodge": 0.5, "leap": 120.0}],
-		["skeleton", "w3_shroom", "きのこの兵", {"revives": 2, "death_cloud": Color(1.0, 0.5, 0.85, 1.0)}],
-		["heavy_knight", "w3_beetle", "よろい虫", {"front_guard": 0.9}],
-		["orc", "w3_flower", "食人花", {"counter": 0.55}],
-		["priest", "w3_witch", "森の魔女", {"dodge": 0.5}],
-		["bat", "w3_wasp", "毒ばち", {"move_speed": 62.0}],
-		["spearman", "w3_thorn", "いばらの番人", {"counter": 0.5}],
-		["ghost", "w3_mist", "霧の精霊", {"magic_only": true, "aura": 14.0}],
-		["troll", "w3_treant", "動く古木", {"spike_attack": true}, [spit.merged({"damage": 30.0, "use_range": 200.0, "min_range": 80.0, "total": 1.1, "sfx": "slam"})]],
-		["paladin", "w3_guard", "森の守り手", {"counter": 0.5}],
-		["gazer", "w3_moth", "りんぷんの蛾", {}],
-	]
-	for v in w3:
-		variant(v[0], v[1], 2.6, 3.5, {"display_name": v[2], "power": 2.0}.merged(v[3], true), v[4] if v.size() > 4 else [])
-	# ---- ボス。[もとのボス, ファイル名, 名前, boss_id, 体力の倍率, 攻撃の倍率, 倒したときの言葉, 特別な力]
-	# moves＝新しい動き（boss.gd）、reward_skill＝倒すと覚える技、summon＝形態が変わるときに呼ぶ手下
-	var bosses := [
-		["boss_ash_king", "boss_w2_captain", "海ぞく船長の亡霊", "ghost_captain", 1.9, 1.4, "船長は 波に消えた",
-			{"moves": PackedStringArray(["charge", "ring"]), "hazard_color": Color(0.5, 1.0, 0.95), "summon": load("res://scenes/enemies/w2_pirate.tscn"), "summon_count": 2}],
-		["boss_giant", "boss_w2_octopus", "大ダコ", "great_octopus", 1.5, 1.4, "大ダコは 海の底へ沈んだ",
-			{"moves": PackedStringArray(["spikes", "clouds"]), "hazard_color": Color(0.85, 0.4, 0.5)}],
-		["boss_bishop", "boss_w2_witch", "人魚の魔女", "mermaid_witch", 1.7, 1.5, "魔女の歌が やんだ",
-			{"moves": PackedStringArray(["ring", "pull"]), "hazard_color": Color(0.5, 0.9, 1.0), "reward_skill": "mermaid_breath"}],
-		["boss_warden", "boss_w2_idol", "石の海神像", "sea_idol", 1.8, 1.5, "海神像は くずれおちた",
-			{"moves": PackedStringArray(["spikes", "ward"]), "hazard_color": Color(0.4, 0.85, 0.9), "front_guard": 0.5}],
-		["boss_grave_wolf", "boss_w2_lantern", "ちょうちんの大魚", "lantern_fish", 3.0, 1.7, "深海の光が 消えた",
-			{"moves": PackedStringArray(["dive", "charge"]), "hazard_color": Color(1.0, 0.95, 0.6)}],
-		["boss_first_king", "boss_w2_king", "沈んだ都の王", "sea_king", 1.6, 1.5, "海の王は 泡になった",
-			{"moves": PackedStringArray(["pull", "spikes", "ward"]), "hazard_color": Color(0.4, 0.8, 1.0), "counter": 0.25, "reward_skill": "parry"}],
-		["boss_grave_wolf", "boss_w3_toad", "沼の主の大ガエル", "swamp_toad", 4.2, 2.1, "沼の主は 泥に沈んだ",
-			{"moves": PackedStringArray(["charge", "clouds"]), "hazard_color": Color(0.6, 0.3, 0.8)}],
-		["boss_warden", "boss_w3_worm", "根をはむ大虫", "root_worm", 2.7, 1.9, "大虫は 動かなくなった",
-			{"moves": PackedStringArray(["dive", "spikes"]), "hazard_color": Color(0.7, 0.5, 0.3), "reward_skill": "wall_kick"}],
-		["boss_bishop", "boss_w3_witch", "森の大魔女", "forest_witch", 2.6, 2.0, "魔女は 木の葉になって散った",
-			{"moves": PackedStringArray(["ring", "clouds"]), "hazard_color": Color(0.6, 1.0, 0.4), "reward_skill": "poison_ward"}],
-		["boss_ash_king", "boss_w3_knight", "うろの騎士", "hollow_knight", 3.2, 2.0, "騎士は うろへ還った",
-			{"moves": PackedStringArray(["charge", "ward"]), "hazard_color": Color(1.0, 0.8, 0.4), "counter": 0.35}],
-		["boss_giant", "boss_w3_queen", "胞子の女王", "spore_queen", 2.4, 2.0, "女王は 胞子になって散った",
-			{"moves": PackedStringArray(["clouds", "ring"]), "hazard_color": Color(1.0, 0.5, 0.85), "summon": load("res://scenes/enemies/w3_shroom.tscn"), "summon_count": 3}],
-		["boss_first_king", "boss_w3_heart", "大樹の心臓", "heart_of_tree", 2.4, 2.1, "大樹は 静かに眠りについた",
-			{"moves": PackedStringArray(["spikes", "ring", "ward"]), "hazard_color": Color(0.5, 0.9, 0.4), "counter": 0.3, "summon": load("res://scenes/enemies/w3_thorn.tscn"), "summon_count": 2, "reward_skill": "tree_blessing"}],
-	]
-	for b in bosses:
-		variant(b[0], b[1], b[4], b[4] * 1.5, {"display_name": b[2], "boss_id": b[3], "power": b[5], "death_text": b[6], "reward_skill": "", "tint": Color.WHITE,
-			"move_damage": 16.0}.merged(b[7], true))
 
 
 ## 新しいワールドのステージの一覧。1行が1ステージ。

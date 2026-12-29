@@ -95,6 +95,25 @@
 - **F3**：開発者の技「マップワープ」。マップを広く見わたして、選んだ場所へとぶ（矢印で動かす、Shift で速く、Enter かクリックで決定）
 - 中身は `scripts/ui/dev_panel.gd`、部屋は `scenes/levels/dev_room.tscn`
 
+## 担当の分け方（スレッドごとの受け持ち）
+
+同じファイルを2人が同時に直すとこわれやすいので、受け持ちを分けている。自分の受け持ちだけを直し、ほかは担当に頼む。
+
+| 担当 | 受け持つファイル |
+| --- | --- |
+| 本体 | ステージ・仕掛け（`tools/build_project.gd`、`scripts/world/`、`scenes/levels/`、`scenes/props/`）、主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新 |
+| モンスター担当 | 敵とボスの見た目・動き：`scripts/enemies/`、`tools/build_enemies.gd`、`scenes/enemies/`、`tools/art/chars.py`・`worlds_chars.py`、`assets/sprites/` の敵の絵、`tools/sprite_meta.json` の敵の行、`tools/test_monsters.gd` |
+| 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
+| 音楽担当 | `assets/audio/`、`tools/art/music3.py`・`audio.py`・`audio2.py` |
+
+決まり：
+- 作業の前に `git pull --rebase origin main`。小さく commit して main へ送る
+- 組み立て（builder）で作り直すと、中身が同じでもシーンの `unique_id` が全部変わる。**自分の受け持ちのシーンだけ commit し、ほかは `git checkout -- scenes resources` で戻す**
+  - 敵だけ作り直す：`-- enemies`（`scenes/enemies/` だけ変わる）
+  - `-- all`・`-- scenes`・`-- level` は本体だけが使う
+- ブラウザ版（Artifact）の更新は本体だけ。main に送ったら本体に知らせる
+- テストは `res://tools/test.tscn -- <シナリオ名>`。シナリオは担当ごとのファイルに書く（名前で自動的に選ばれる）
+
 ## 開き方
 
 1. [Godot 4.8](https://godotengine.org/download/) の「Standard」版を入れる（無料）
