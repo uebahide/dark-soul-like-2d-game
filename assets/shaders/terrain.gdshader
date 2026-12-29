@@ -10,6 +10,7 @@ uniform sampler2D cap_tex : source_color, repeat_enable, filter_nearest;   // �
 uniform sampler2D shade_tex : repeat_disable, filter_linear;               // 赤＝地面の明るさ、緑＝奥の壁の明るさ
 uniform vec4 shade_rect = vec4(0.0, 0.0, 1.0, 1.0);                        // 影の絵がおおう範囲（ドット）
 uniform float bump = 3.0;                                                  // でこぼこの強さ
+uniform vec3 rim = vec3(0.0);        // 窓わくの夕日色を、この光の色にかえる（0なら夕日のまま）
 varying vec2 wp;
 varying float relief;
 
@@ -51,6 +52,7 @@ void fragment() {
 		relief = 1.0;
 		a = vec4(c * s.r, 1.0);
 	}
+	if (mode == 2 && !wall && rim.g > 0.0 && a.r > a.b * 1.2) a.rgb = vec3(dot(a.rgb, vec3(0.4))) * rim;
 	COLOR = a;
 	NORMAL = n;
 }

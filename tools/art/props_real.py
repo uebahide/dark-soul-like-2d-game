@@ -216,8 +216,32 @@ def atlas():     # 木の足場ととげ（タイルの絵の中）
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.2)
     s=Parts(16,16)
     for k in range(4): s.put((150,152,166),polys=[[(k*4+.3,16),(k*4+2,3+k%2*1.5),(k*4+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9)
-    for th in('castle',):
+    for th in('castle','dungeon'):
         t=E.R+'/tiles/%s_tiles.png'%th;A=Image.open(t).convert('RGBA');A.paste(out(b,None),(64,0));A.paste(out(s,None),(112,0));A.save(t)
-ALL=['torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def cage():      # つるした おり。中に がいこつ
+    p=Parts(26,48);R=(98,54,36)
+    p.put(IRON,[[(13,0,.8),(13,9,.8)]],blot=.6,blotc=R);p.put(IRON,[ring(13,20,8.4,1.6,.7)],blot=.6,blotc=R)
+    p.put(BONE,[[(13,27,2.9),(13.4,27,2.8)],[(13.6,29.5,1.7),(13.8,30.2,1.5)],[(12,32,1.3),(11,40,1.6)],[(11,40,.9),(17,43,.9)],[(12,34,.7),(8,40,.6)]],blot=.4)
+    p.put((22,18,18),[[(12,27.4,.8),(12,27.5,.8)],[(14.4,27.4,.8),(14.4,27.5,.8)]],drop=0)
+    for x in(4.6,9.2,13.2,17.2,21.4): p.put(IRON,[[(13+(x-13)*.3,9,.75),(x,15,.75),(x,44,.75)]],blot=.6,blotc=R)
+    p.put(DARKIRON,polys=[box(3,43,23,46)],blot=.6,blotc=R);p.put(IRON,[ring(13,15,8.4,1.2,.65)],blot=.6,blotc=R);out(p,'cage')
+def cellbars():   # 牢の鉄ごうし（64×80、1マス＝16）。横にならべられる
+    p=Parts(64,80);R=(98,54,36)
+    for x in range(4,64,8): p.put(IRON,[[(x,-2,1.15),(x,82,1.15)]],blot=.7,blotc=R)
+    for y in(6,40,74): p.put(DARKIRON,polys=[box(-2,y-2,66,y+2)],blot=.7,blotc=R)
+    out(p,'cellbars')
+def cave():       # 岩のつらら（天井に）と、水にたれるコケ
+    for n,W,H,sd in(('stalactite',48,64,3),('stalactite_s',32,36,6)):
+        r=np.random.RandomState(sd);p=Parts(W,H)
+        for _ in range(4 if W>40 else 3):
+            x=r.uniform(8,W-8);h=r.uniform(.5,.98)*H;w=r.uniform(4,7);p.put((72,92,96),polys=[[(x-w,-3),(x-w*.6,h*.35),(x-w*.2,h*.75),(x+.5,h),(x+w*.4,h*.6),(x+w,-3)]],grit=.12,rad=1.6)
+        out(p,n)
+    r=np.random.RandomState(5);p=Parts(48,30)
+    for x in np.arange(1,48,1.9): h=r.uniform(6,28)*(.5+.5*math.sin(x*.35)**2);p.put((52+r.randint(16),92+r.randint(24),56),[[(x,-1,1.1),(x+r.uniform(-1,1),h*.6,.8),(x+r.uniform(-1.6,1.6),h,.35)]],drop=0)
+    out(p,'moss')
+def waterfall():  # たてに くり返せる滝（64×128）。動きは assets/shaders/waterfall.gdshader
+    W,H=64,128;n=E.fbm(H,W,4,1.5,sx=.16,sy=2.4)+.5*E.fbm(H,W,5,1.2,sx=.1,sy=1.2);v=np.clip(.5+n*.24,0,1)[...,None]
+    c=np.array((58,120,136),'f')*(1-v)+np.array((206,240,238),'f')*v;Image.fromarray(np.round(np.clip(c,0,255)/6).astype('uint8')*6).save(P+'waterfall.png',optimize=True)
+ALL=['cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()

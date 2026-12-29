@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_oytlt"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_cap.png" id="2_8yivx"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_rock.png" id="3_w8jpg"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_wall.png" id="4_2kbp8"]
+
+[resource]
+shader = ExtResource("1_oytlt")
+shader_parameter/mode = 2
+shader_parameter/wall_tex = ExtResource("4_2kbp8")
+shader_parameter/rock_tex = ExtResource("3_w8jpg")
+shader_parameter/cap_tex = ExtResource("2_8yivx")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = Vector3(0.495, 0.93500006, 0.93500006)
