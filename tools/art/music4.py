@@ -232,59 +232,110 @@ EIG = [(k * .5, 1 if k % 2 == 0 else .6) for k in range(8)]
 def fill(s, at, f='A2'):
     for o in (-2, -1.5, -1, -.75, -.5, -.25): s.put(timp(fq(f)), at + o, .7)
 
-@song('boss_fear')                                                 # こわい：心臓の音、半音のうなり、弦の悲鳴
+# ボス4曲は、曲ごとに楽器・リズム・形をわざと大きく変えてある（共通のホルン・弦・合唱は使わない）
+@song('boss_fear')                                                 # こわい：メロディなし。うなり・ささやき・きしみと、急な静けさ
 def _():
-    s = S4(96, 108); bass = 'C C# G F C D C# G'
-    low = N('C3:3 Db3 | C3:4 | Eb3:2 D3 Db3 | C3:4 | C3:3 Db3 | F#3:4 | F3:2 Eb3 Db3 | C3:4')
-    hi = N('C5:4 | Db5:4 | B4:2 C5:2 | Ab4:4 | G4:4 | Ab4:2 F#4:2 | F4:2 Ab4 F4 | G4:4')
-    s.beat(taiko, [(0, 1), (.5, .6), (2, .9), (2.5, .5)], 0, 8); s.mel(brass, low, 0, .7); s.mel(cello, low, 0, .6)
-    for b in range(0, 32, 4): s.put(trem(fq('C5'), 4 * s.q), b, .2); s.put(trem(fq('Db5'), 4 * s.q), b, .14 + b * .004)
-    for at in (32, 64):
-        s.riff(bass, at, EIG, .5); s.mel(choir, hi, at, .8); s.mel(choir, hi, at, .5, -1); s.beat(taiko, [(0, 1.2), (.5, .6), (1.5, .7), (2, 1), (3, .8), (3.5, .7)], at, 8)
-        for b in range(8): s.put(trem(fq(bass.split()[b] + '4'), 4 * s.q), at + b * 4, .25)
-    s.mel(brass, low, 64, .6); s.mel(horn, low, 64, .7); s.beat(snare, [(1, .8), (3, 1), (3.75, .5)], 64, 8, 4, .5)
-    for b, f in [(7, 700), (15, 830), (23, 740), (30, 930), (31, 990), (47, 830), (62, 930), (63, 990), (79, 880), (94, 990), (95, 1050)]: s.put(shriek(f), b, .4)
-    for b in (0, 16, 32, 64): s.put(bell(fq('C3') * 1.03, 5), b, .4)
-    s.out('music_boss_fear', BOSS, .35)
+    s = S4(52, 60); r = np.random.RandomState(5)                   # 1拍＝1秒
+    def rumble(d): t = tt(d); return (.5 * np.sin(2 * np.pi * 41 * t) + .5 * np.sin(2 * np.pi * 43.3 * t) + .6 * harm(110, t, [1, .6, .5, .3, .3, .2], .3, 3) + .6 * harm(116.5, t, [1, .6, .5, .3, .3, .2], .3, 2.3) + .5 * np.sin(2 * np.pi * 61.5 * t) + .35 * np.sin(2 * np.pi * 87 * t + 3 * np.sin(2 * np.pi * .7 * t))) * ar(len(t), min(2, d / 3), .05)
+    def cluster(f, d):                                             # だんだん大きくなって、ぷつっと切れる音のかたまり
+        t = tt(d); return sum(harm(f * m, t, [1, .5, .35, .25, .2, .15], .5, r.uniform(4, 8), r.uniform(0, 6)) for m in (1, 1.06, 1.125, 1.19, 1.42)) * (t / d) ** 2.2 * ar(len(t), .05, .02) * .4
+    def whisper(d):
+        n = int(SR * d); x = r.uniform(-1, 1, n); F = np.fft.rfft(x); f = np.fft.rfftfreq(n, 1 / SR); F *= sum(np.exp(-((f - c) / w) ** 2) for c, w in ((1900, 350), (3300, 500), (900, 200)))
+        x = np.fft.irfft(F, n); e = np.clip(np.interp(np.arange(n), np.linspace(0, n, int(d * 7) + 2), r.uniform(-.3, 1, int(d * 7) + 2)), 0, 1); return x / np.abs(x).max() * e
+    def scrape(f, d): t = tt(d); p = 2 * np.pi * np.cumsum(f * (1 + .12 * np.sin(2 * np.pi * 1.3 * t) + .05 * lp(r.uniform(-1, 1, len(t)), 200) * 12)) / SR; return (np.sin(p) + .7 * np.sin(2.76 * p) + .4 * np.sin(4.1 * p)) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 31 * t))) * ar(len(t), .2, .1) * .5
+    def boom(): t = tt(2.6); return np.sin(2 * np.pi * np.cumsum(34 + 90 * np.exp(-t * 9)) / SR) * np.exp(-t * 1.6) * 1.6 + lp(r.uniform(-1, 1, len(t)), 3) * np.exp(-t * 9)
+    def heart(at, g): s.put(taiko() * .6 + np.pad(tom(120), (0, 12800)), at, g * .7); s.put(taiko() * .6 + np.pad(tom(105), (0, 12800)), at + .28, g * .45)
+    # 場面ごと：(始まり, 終わり)。間は本当の静けさ
+    for a, b in ((0, 11), (13, 24.5), (26, 37), (39.5, 50.5)): s.put(rumble(b - a), a, .16)
+    for i in range(11): heart(i, .7)
+    for i in range(15): heart(13 + i * .76, .8)
+    for i in range(21): heart(26 + i * .52, .85)
+    for i in range(31): heart(39.5 + i * .35, .75 + i * .012)
+    for at, f, d in ((5, 310, 6), (18, 370, 6.5), (31, 440, 6), (43, 290, 7.5)): s.put(cluster(f, d), at, .95)
+    for at, f, d in ((2, 520, 1.6), (15, 760, 2.2), (22, 610, 1.4), (28, 940, 1.8), (34, 700, 2), (41, 1100, 1.5), (46, 830, 2.5)): s.put(scrape(f, d), at, .32)
+    for at, d in ((1, 3), (11.2, 1.6), (16, 3), (24.7, 1.2), (29, 2.5), (37.3, 2), (44, 3), (50.6, 1.3)): s.put(whisper(d), at, .75)
+    for at in (0, 13, 26, 39.5): s.put(boom(), at, 1.2)
+    for at, f in ((12.2, 1175), (25.4, 1245), (38.2, 1109), (38.8, 1175), (51.4, 1319)): s.put(celesta(f, 1), at, .3)
+    s.out('music_boss_fear', BOSS - .5, .25, .7)
 
-@song('boss_rush')                                                 # 疾走感：駆けるきざみと、のびる旋律
+@song('boss_rush')                                                 # 疾走感：速いバイオリンの踊りの曲（8分の6拍子）。1拍＝8分音符
 def _():
-    a = N('B4:2 E5:2 | G5:3 F#5 | E5:2 D5:2 | B4:4 | C5:2 E5:2 | G5:2 E5:2 | F#5:2 E5 D#5 | B4:4'); ca = 'Em Em G G C C B B'
-    b_ = N('G5:3 A5 | B5:4 | A5:3 F#5 | A5:4 | G5:2 E5:2 | F#5:2 D5:2 | F#5:2 E5 D#5 | E5:4'); cb = 'Em G D Am C D B Em'
-    s = S4(128, 174)
-    for i, (m, c) in enumerate([(a, ca), (a, ca), (b_, cb), (b_, cb)]):
-        at = i * 32; r = ' '.join(x.rstrip('m') for x in c.split()); s.riff(r, at, GAL, .5)
-        s.arp(stacc, C(c, 4), at, [3, 4, 5, 4], .5, .28, 3); s.beat(taiko, [(0, 1), (1.5, .6), (2, .8), (3.5, .5)], at, 8, 4, .9); s.beat(snare, [(1, 1), (3, 1)], at, 8, 4, .55)
-        s.mel(horn, m, at, .8, -1); s.mel(strings, m, at, .6 if i else .3)
-        if i in (1, 3): s.ch(choir, C(c, 4), at, .35, 3, (0, 1, 2)); s.mel(brass, m, at, .4, -1)
-        s.put(cym(), at, .5); fill(s, at + 32, 'B2')
-    s.out('music_boss_rush', BOSS, .22)
+    def fiddle(f, d):
+        t = tt(d * .92 + .03); x = harm(f, t, [.8, 1, .75, .6, .55, .35, .3, .22, .16, .12], .14 if d > .2 else 0, 6)
+        return (x + lp(rs.uniform(-1, 1, len(t)), 3) * .5 * np.exp(-t * 45)) * ar(len(t), .01, .03) * (.7 + .5 * np.exp(-t * 14)) * .5
+    def frame(f, g): t = tt(.28); return (np.sin(2 * np.pi * np.cumsum(f * (1 + .35 * np.exp(-t * 30))) / SR) * np.exp(-t * 13) + lp(rs.uniform(-1, 1, len(t)), 3) * np.exp(-t * 55) * .5) * g
+    def clap(): t = tt(.16); n = rs.uniform(-1, 1, len(t)); return (lp(n, 2) - lp(n, 9)) * (np.exp(-t * 40) + .7 * np.exp(-np.abs(t - .012) * 90))
+    A_ = N('E4:2 B4 B4 A4 B4 | D5:2 B4 A4 F#4 D4 | E4:2 B4 B4 C#5 D5 | E5 D5 B4 A4 F#4 D4 | E4:2 B4 B4 A4 B4 | D5 E5 F#5 E5 D5 B4 | A4 B4 D5 B4 A4 F#4 | E4:3 E4 F#4 D4'); rA = 'E D E D E D D E'
+    B_ = N('E5:2 F#5 G5 F#5 E5 | F#5 E5 D5 A4 D5 F#5 | E5 F#5 G5 A5 G5 F#5 | E5 D5 B4 E5:3 | G5:2 G5 F#5:2 D5 | E5 F#5 E5 D5 B4 A4 | B4 D5 E5 F#5 D5 A4 | B4:2 F#4 E4:3'); rB = 'E D A E G A D E'
+    T_ = N('A4 C#5 E5 A5 E5 C#5 | G4 B4 D5 G5 D5 B4 | A4 C#5 E5 A5 B5 A5 | G5 E5 D5 E5:3 | A5:2 G5 E5 D5 C#5 | D5 B4 G4 B4 D5 G5 | E5 D5 C#5 B4 C#5 D5 | C#5 A4:2 A4:3'); rT = 'A G A E A G E A'
+    s = S4(384, 474)
+    for i, (m, r) in enumerate([(A_, rA), (A_, rA), (B_, rB), (B_, rB), (T_, rT), (T_, rT), (B_, rB), (B_, rB)]):
+        at = i * 48; s.mel(fiddle, m, at, 1)
+        if i in (3, 5, 6, 7): s.mel(flute, m, at, .42, 1 if i != 5 else 0)
+        if i in (5, 7): s.mel(fiddle, m, at, .45, -1)
+        for b, n in enumerate(r.split()):
+            f = fq(n + '2'); f = f if f > 80 else f * 2; o = at + b * 6
+            if i: s.put(pizz(f, .3), o, 1.0); s.put(pizz(f * 1.5, .3), o + 3, .8)
+            if i > 1:
+                for k in (2, 5): s.put(pizz(f * 3, .2), o + k, .3); s.put(pizz(f * 4, .2), o + k, .3)
+            for k, (h, g) in enumerate(((92, 1), (170, .3), (150, .5), (105, .85), (170, .35), (140, .6))): s.put(frame(h, g), o + k, .8 if i else .45)
+            if i in (3, 6, 7): s.put(clap(), o + 3, .8)
+            if i == 7 and b % 2: s.put(clap(), o + 5, .5)
+    s.out('music_boss_rush', BOSS, .16, .3)
 
-@song('boss_might')                                                # 強そう：地ひびきのような重い行進
+@song('boss_might')                                                # 強そう：太鼓の群れと、低い男たちのかけ声だけ
 def _():
-    m = N('D3:1.5 D3:.5 F3 D3 | Ab3 G3:3 | F3:1.5 F3:.5 E3 C#3 | D3:4 | D3:1.5 D3:.5 F3 A3 | Bb3:2 F3:2 | G3 F3 E3 C#3 | D3:4'); c = 'Dm Gm A Dm Dm Bb A Dm'
-    s = S4(64, 86)
-    for at in (0, 32):
-        s.riff('D G A D D Bb A D', at, [(0, 1.2), (1, .8), (1.5, .8), (2, 1), (3, .8), (3.5, .8)], .7); s.mel(brass, m, at, 1); s.mel(horn, m, at, .8)
-        s.beat(taiko, [(0, 1.5), (.25, .6), (2, 1.3), (3, .8), (3.5, .9)], at, 8, 4, 1.1); s.beat(anvil, [(1, 1), (3, 1)], at, 8, 4, .22)
-    s.mel(horn, m, 32, .9, 1); s.mel(brass, m, 32, .5, 1); s.ch(choir, C(c, 4), 32, .5, 3, (0, 1, 2)); s.beat(snare, [(0, .6), (1, 1), (2.5, .5), (2.75, .5), (3, 1)], 32, 8, 4, .5)
-    for at in (32, 64): fill(s, at)
-    s.put(cym(), 0, .4); s.put(cym(), 32, .5); s.out('music_boss_might', BOSS, .28)
+    def voice(f0, f1, d, form, br=.25):                            # 5人でどなる声
+        t = tt(d); y = 0
+        for _ in range(5):
+            k = rs.uniform(.96, 1.04); f = k * (f1 + (f0 - f1) * np.exp(-t * 7)); p = 2 * np.pi * np.cumsum(f) / SR
+            y = y + sum((sum(g * np.exp(-((n * f0 - c) / w) ** 2 / 2) for c, w, g in form) + .02) * np.sin(n * p + rs.uniform(0, 6)) for n in range(1, 26))
+        return (y / 5 + lp(rs.uniform(-1, 1, len(t)), 4) * br * np.exp(-t * 12)) * ar(len(t), .02, .1)
+    HO, HA, OO = [(420, 90, 1), (820, 110, .7), (2500, 200, .12)], [(720, 110, 1), (1200, 130, .8), (2600, 200, .25)], [(320, 80, 1), (700, 90, .4)]
+    ho = lambda: voice(150, 105, .38, HO); ha = lambda: voice(185, 130, .3, HA, .4); om = lambda d: voice(73.4, 73.4, d, OO, 0)
+    def odaiko(): t = tt(1.6); return np.sin(2 * np.pi * np.cumsum(50 + 55 * np.exp(-t * 18)) / SR) * np.exp(-t * 3) * .9 + .7 * np.sin(2 * np.pi * np.cumsum(125 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 7) + lp(rs.uniform(-1, 1, len(t)), 10) * np.exp(-t * 25)
+    def shime(): t = tt(.12); return (np.sin(2 * np.pi * 620 * t) + .5 * np.sin(2 * np.pi * 1010 * t)) * np.exp(-t * 45) + (lp(rs.uniform(-1, 1, len(t)), 2)) * np.exp(-t * 70) * .5
+    def rim(): return wood(900)
+    s = S4(80, 104)
+    BIG = {0: [0, 3], 1: [0, 1.5, 3], 2: [0, 1.5, 2.5, 3], 3: [0, .75, 1.5, 2.25, 3, 3.5]}
+    for b in range(20):
+        o = b * 4; sec = b // 4                                     # 5つの場面：0 ひとり → 1 かけ声 → 2 群れ → 3 低い声だけ → 4 全員
+        lv = [0, 1, 2, 0, 3][sec]
+        for k in BIG[lv]: s.put(odaiko(), o + k, 1.1 if k == 0 else .85)
+        if sec in (1, 2, 4):
+            for k in range(16):
+                if (k * 3 + b) % 8 not in (1, 4): s.put(shime(), o + k * .25, (.5 if k % 4 == 0 else .25) * (1 if sec > 1 else .6))
+        if sec in (2, 4):
+            for k in (.5, 1, 1.75, 2, 2.75, 3.25, 3.75): s.put(tom(130 if k < 2 else 100), o + k, .6)
+        if sec == 1: s.put(ho(), o + (2 if b % 2 == 0 else 1), 1.4); (b % 2) and s.put(ho(), o + 2, 1.5)
+        if sec == 2: s.put(ha(), o + 1, 1.2); s.put(ho(), o + 3.5, 1.3)
+        if sec == 3:
+            s.put(om(4 * s.q), o, 1.0); s.put(rim(), o + 1, .5); s.put(rim(), o + 2.5, .35)
+            if b % 4 == 3:
+                for k in range(16): s.put(odaiko(), o + k * .25, .2 + k * .05)
+        if sec == 4:
+            for k in (0, 1.5, 3): s.put(ho(), o + k, 1.3)
+            s.put(ha(), o + 3.5, 1.3); s.put(om(4 * s.q), o, .5)
+    s.out('music_boss_might', BOSS, .2, .4)
 
-@song('boss_witch')                                                # あやしい：くるくる回る魔女のワルツ
+@song('boss_witch')                                                # あやしい：チェンバロとオルゴールだけ。速さも調もゆがむワルツ
 def _():
-    w1 = N('G4 Bb4 D5 | F#5:2 G5 | D5 C#5 D5 | Bb4:3 | C5 Eb5 G5 | F#5:2 D5 | C5 Bb4 A4 | G4:3'); c1 = 'Gm D Gm Gm Cm D D Gm'
-    w2 = N('Bb4 D5 F5 | Ab5:2 F5 | Eb5 D5 C5 | G5:3 | Eb5 D5 C#5 | D5:2 F#5 | A5 F#5 Eb5 | D5:3'); c2 = 'Bb Bb Cm Cm Cm D D D'
-    s = S4(144, 178)
-    for i, (m, c) in enumerate([(w1, c1), (w2, c2), (w1, c1)] * 2):
-        at = i * 24; ch = C(c, 3); s.mel(harpsi, m, at, 1.4); s.arp(pizz, ch, at, [0, 2, 3], 1, .55, 2); s.riff(' '.join(x.rstrip('m') for x in c.split()), at, [(0, 1)], .5, bar=3)
-        s.beat(taiko, [(0, 1), (2, .4)], at, 8, 3, .8)
-        if i >= 1: s.ch(strings, ch, at, .28, 3, (0, 1, 2))
-        if i >= 3: s.mel(flute, m, at, .45, 1); s.ch(choir, ch, at, .4, 3, (0, 1, 2)); s.beat(snare, [(1, .5), (2, .7)], at, 8, 3, .45); s.mel(strings, m, at, .5)
-        if i in (2, 5): s.arp(harpsi, ch, at, [5, 4, 3, 4, 3, 2], .5, .22, 3)
-    for b in (0, 72): s.put(bell(fq('G3'), 5), b, .4)
-    for b in (71, 143): s.put(shriek(780), b, .25)
-    s.out('music_boss_witch', BOSS, .3)
+    class Warp(S4):
+        def put(s, x, at, g=1.0): S4.put(s, x, (at + 5 * np.sin(2 * np.pi * at / s.beats * 3)) % s.beats, g)   # 速くなったり遅くなったり
+    def box(f, d): return celesta(f * 1.012, d) * .8 + celesta(f * .994, d) * .5                        # 調子の外れたオルゴール
+    s = Warp(168, 196)
+    X = N('G5 F#5 G5 | Eb5 D5 C#5 | D5 Bb4 G4 | C#5:2 D5 | G5 Ab5 G5 | F#5 C5 A4 | Bb4 A4 F#4 | G4:3'); cx = 'Gm Cm Gm A Cm D D Gm'
+    Y = N('D5:.5 Eb5:.5 D5:.5 C#5:.5 D5 | G5:3 | C5:.5 D5:.5 C5:.5 B4:.5 C5 | Ab5:3 | G5:.5 F5:.5 Eb5:.5 D5:.5 C5:.5 B4:.5 | C5 Eb5 Ab5 | F#5:.5 G5:.5 A5:.5 G5:.5 F#5:.5 Eb5:.5 | D5:3'); cy = 'Gm Gm Ab Ab Cm Ab D D'
+    for i, (m, c, k, who) in enumerate([(X, cx, 0, 'h'), (Y, cy, 0, 'b'), (X, cx, 3, 'h'), (Y, cy, 3, 'hb'), (X, cx, 6, 'b'), (Y, cy, 6, 'hb'), (X, cx, 0, 'hb')]):
+        at = i * 24; s.k = 2 ** (k / 12); ch = C(c, 3)
+        if 'h' in who: s.mel(harpsi, m, at, 1.2)
+        if 'b' in who: s.mel(box, m, at, .9, 1)
+        if who == 'b': s.arp(box, ch, at, [0, 2, 3], 1, .3, 3)
+        else:
+            s.arp(harpsi, ch, at, [0, 2, 3], 1, .6, 2)
+            if i in (3, 5): s.arp(harpsi, ch, at, [5, 3, 4, 2, 3, 1], .5, .28, 3)
+        if i == 6: s.k *= 2 ** (6 / 12); s.mel(box, m, at + 1.5, .35, 1)                                   # ちがう調で、おくれて追いかけてくる
+    s.out('music_boss_witch', BOSS - .5, .22, .5)
 
 @song('boss_holy')                                                 # おごそか：オルガンと大合唱、鐘
 def _():
