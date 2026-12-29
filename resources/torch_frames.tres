@@ -4,19 +4,35 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_i5c41"]
 atlas = ExtResource("1_k776n")
-region = Rect2(0, 0, 16, 32)
+region = Rect2(0, 0, 24, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d5dl1"]
 atlas = ExtResource("1_k776n")
-region = Rect2(16, 0, 16, 32)
+region = Rect2(24, 0, 24, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_qq6x4"]
 atlas = ExtResource("1_k776n")
-region = Rect2(32, 0, 16, 32)
+region = Rect2(48, 0, 24, 40)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gh543"]
 atlas = ExtResource("1_k776n")
-region = Rect2(48, 0, 16, 32)
+region = Rect2(72, 0, 24, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r1jd6"]
+atlas = ExtResource("1_k776n")
+region = Rect2(96, 0, 24, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ec6ht"]
+atlas = ExtResource("1_k776n")
+region = Rect2(120, 0, 24, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y5yv5"]
+atlas = ExtResource("1_k776n")
+region = Rect2(144, 0, 24, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cgcyb"]
+atlas = ExtResource("1_k776n")
+region = Rect2(168, 0, 24, 40)
 
 [resource]
 animations = [{
@@ -32,8 +48,20 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_gh543")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r1jd6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ec6ht")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y5yv5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cgcyb")
 }],
 "loop": 1,
 "name": &"burn",
-"speed": 9.0
+"speed": 13.0
 }]
