@@ -121,13 +121,13 @@ def poses(name):                    # 長い武器は、走る・防御・休む
             if L >= 17 and n in ('guard', 'rest'): p['wep'] = 62
         out[n] = (fps, loop, ps)
     return out
-sheet(PL, pl, 96, 72, 66, '/tmp/hero_base.png'); base = np.array(Image.open('/tmp/hero_base.png').convert('RGBA'))
+sheet(PL, pl, 128, 96, 88, '/tmp/hero_base.png'); base = np.array(Image.open('/tmp/hero_base.png').convert('RGBA'))
 real = np.array(Image.open(os.path.join(OUT, '..', 'player.png')).convert('RGBA'))
 assert (base == real).all(), 'player.png が chars.py と合っていない。先に chars.py で描き直す'
 only = sys.argv[1:]
 for name, c in SHAPES.items():
     if only and name not in only: continue
-    sheet(c, poses(name), 96, 72, 66, '/tmp/hero_v.png'); v = np.array(Image.open('/tmp/hero_v.png').convert('RGBA'))
+    sheet(c, poses(name), 128, 96, 88, '/tmp/hero_v.png'); v = np.array(Image.open('/tmp/hero_v.png').convert('RGBA'))
     diff = (v != base).any(axis=2)
     patch = np.zeros_like(v); patch[diff] = v[diff]
     mask = np.zeros_like(v); mask[diff] = (255, 255, 255, 255)

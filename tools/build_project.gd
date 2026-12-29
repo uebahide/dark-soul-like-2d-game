@@ -436,7 +436,7 @@ func build_player() -> void:
 	v.name = "Visuals"
 	p.add_child(v)
 	var s := anim_sprite("player", "idle")
-	s.offset = Vector2(0, -30)
+	s.offset = Vector2(0, -40)       # 1コマ 128×96、足もとが上から88（tools/art/hero.py の W, H, GROUND）。96÷2−88＝−40
 	s.material = flash_material()
 	v.add_child(s)
 	var hb := Area2D.new()
@@ -906,6 +906,16 @@ func finish_terrain() -> void:
 
 
 func end_level(file: String, start_x: int, start_y := -1) -> void:
+	if OS.has_environment("LOW_CHECK"):      # 調べる用：天井が低い（あき2マスだけ）の立てる場所を数える
+		var low := 0
+		var first := Vector2i.ZERO
+		for c in solid:
+			var up1: Vector2i = c + Vector2i(0, -1)
+			if not solid.has(up1) and not solid.has(c + Vector2i(0, -2)) and solid.has(c + Vector2i(0, -3)):
+				low += 1
+				if first == Vector2i.ZERO:
+					first = up1
+		print("LOW ", file, " ", low, " first=", first)
 	var player := put(level_root, "player", start_x, fy(start_x) if start_y < 0 else floor_at(start_x, start_y), "Player")
 	player.z_index = 2
 	var hud := inst("res://scenes/ui/hud.tscn")
@@ -1395,7 +1405,7 @@ func build_level_forest() -> void:
 	foes("wolf", [67])                      # 2体どうじの はじめての戦い
 	# 2 谷：橋の上はカラス、谷底は蜘蛛
 	fliers("crow", [[78, 32], [88, 31]])
-	foes_at("spider", [[80, S + 8], [84, S + 8], [93, S + 8]])
+	foes_at("spider", [[80, S + 8], [85, S + 8], [93, S + 8]])
 	# 3 分かれ道：地上は弓にねらわれ、強いオークが道をふさぐ。木の上は足場がせまいが、敵は少ない
 	foes("skeleton", [106, 114])
 	foes_at("archer", [[110, 31]])
@@ -1422,7 +1432,7 @@ func build_level_forest() -> void:
 	foes("orc", [367])
 	foes_at("archer", [[361, 30]])
 	# 7 蜘蛛の巣：宝物の番
-	foes("spider", [380, 383, 386])
+	foes("spider", [380, 385])
 	# 8 トロール：宝物（上の足場）と道の番人
 	foes("troll", [412])
 	fliers("crow", [[402, 24]])

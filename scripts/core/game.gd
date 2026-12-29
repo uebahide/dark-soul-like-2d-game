@@ -745,9 +745,9 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 	var pair := look_colors(equip_set)
 	var src: PackedVector3Array = pair[0]
 	var dst: PackedVector3Array = pair[1]
-	var n := mini(src.size(), 32)
-	src.resize(32)
-	dst.resize(32)
+	var n := mini(src.size(), 64)      # シェーダー（player_look.gdshader）の src・dst の数と合わせる
+	src.resize(64)
+	dst.resize(64)
 	material.set_shader_parameter("swap_count", n)
 	material.set_shader_parameter("src", src)
 	material.set_shader_parameter("dst", dst)

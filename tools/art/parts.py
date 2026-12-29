@@ -4,15 +4,16 @@ import os, json, time
 from PIL import Image
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chars.py')).read().split('\n')
 head = '\n'.join(src[:67]); extra = '\n'.join(l for l in src[67:140] if l.startswith("pl['"))
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 g = {'__file__': os.path.abspath(__file__)}; exec(head, g); exec(extra, g)
 PL, pl, sheet = g['PL'], g['pl'], g['sheet']
-OUT = os.path.expanduser('~/dark-castle-game/assets/sprites/')
-t = time.time(); sheet(PL, pl, 96, 72, 66, '/tmp/pl_base.png'); print('render', round(time.time() - t, 1), 's')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'sprites', '')
+t = time.time(); sheet(PL, pl, 128, 96, 88, '/tmp/pl_base.png'); print('render', round(time.time() - t, 1), 's')
 base = Image.open('/tmp/pl_base.png').convert('RGBA'); bp = base.load(); W, H = base.size
 parts = {}
 for k in PL['ramps']:
     q = dict(PL); q['ramps'] = dict(PL['ramps']); q['ramps'][k] = ((255, 0, 255), (255, 0, 254), (255, 0, 253))
-    sheet(q, pl, 96, 72, 66, '/tmp/pl_k.png'); kp = Image.open('/tmp/pl_k.png').convert('RGBA').load()
+    sheet(q, pl, 128, 96, 88, '/tmp/pl_k.png'); kp = Image.open('/tmp/pl_k.png').convert('RGBA').load()
     cols = {}
     for y in range(H):
         for x in range(W):

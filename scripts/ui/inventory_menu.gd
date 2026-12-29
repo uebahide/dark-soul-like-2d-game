@@ -145,13 +145,13 @@ func _build_status() -> void:
 	_status_nodes.append(frame)
 	_portrait_tex = AtlasTexture.new()
 	_portrait_tex.atlas = load("res://assets/sprites/player.png")
-	_portrait_tex.region = Rect2(0, 0, 96, 72)
+	_portrait_tex.region = Rect2(0, 0, 128, 96)      # 主人公の1コマの大きさ（tools/art/hero.py の W, H）
 	_portrait = TextureRect.new()
 	_portrait.texture = _portrait_tex
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait.stretch_mode = TextureRect.STRETCH_SCALE
-	_portrait.size = Vector2(96, 72) * 2.5
-	_portrait.position = Vector2(70, 112) - Vector2(48, 68) * 2.5     # 足もとを わくの下に合わせる
+	_portrait.size = Vector2(128, 96) * 1.9
+	_portrait.position = Vector2(70, 110) - Vector2(64, 90) * 1.9     # 足もとを わくの下に合わせる
 	var look := ShaderMaterial.new()
 	look.shader = load("res://assets/shaders/player_look.gdshader")
 	_portrait.material = look
@@ -181,7 +181,7 @@ func _process(delta: float) -> void:
 	# 主人公の絵を ゆっくり動かす（立ちポーズの4コマ）
 	_t += delta
 	if _portrait_tex != null:
-		_portrait_tex.region = Rect2((int(_t * 5.0) % 4) * 96, 0, 96, 72)
+		_portrait_tex.region = Rect2((int(_t * 5.0) % 4) * 128, 0, 128, 96)
 
 
 func _refresh_status() -> void:

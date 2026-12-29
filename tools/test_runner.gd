@@ -2294,3 +2294,70 @@ func forest2() -> void:
 		await shot(s[0])
 	print("FOREST2 DONE")
 	get_tree().quit()
+
+
+## 描き直した主人公：動きごとの絵、装備を変えた絵、持ち物メニューの絵
+func hero() -> void:
+	await load_stage(0, 0)
+	var p := player()
+	p._invincible = 9999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.global_position.x < 60 * 16:
+			e.queue_free()
+	await tele(20, 39.9)
+	await wait(0.4)
+	await shot("hero_idle")
+	hold("move_right", true)
+	await wait(0.45)
+	await shot("hero_run")
+	hold("move_right", false)
+	await wait(0.3)
+	await tap("attack")
+	await wait(0.17)
+	await shot("hero_attack")
+	await wait(0.6)
+	await tap("heavy")
+	await wait(0.4)
+	await shot("hero_heavy")
+	await wait(0.7)
+	hold("guard", true)
+	await wait(0.3)
+	await shot("hero_guard")
+	hold("guard", false)
+	await tap("roll")
+	await wait(0.18)
+	await shot("hero_roll")
+	await wait(0.6)
+	await tap("jump")
+	await wait(0.25)
+	await shot("hero_jump")
+	await wait(0.8)
+	Game.owned = Game.EQUIPMENT.keys()
+	var sets := [{"weapon": "fang_dagger", "armor": "leather_armor", "helmet": "hide_hood", "shield": "hide_shield", "shoes": "wolf_shoes", "accessory": "ash_cape"},
+		{"weapon": "ember_sword", "armor": "magic_robe", "helmet": "spirit_mask", "shield": "iron_shield", "shoes": "ember_boots", "accessory": "silk_cape"},
+		{"weapon": "dragon_sword", "armor": "dragon_armor", "helmet": "dragon_helm", "shield": "dragon_shield", "shoes": "dragon_boots", "accessory": "dragon_charm"},
+		{"weapon": "anchor_blade", "armor": "steel_armor", "helmet": "steel_helm", "shield": "steel_shield"}]
+	for i in sets.size():
+		Game.equipped = sets[i]
+		Game.equipment_changed.emit()
+		print("set ", i, " swaps=", Game.look_colors()[0].size())
+		await wait(0.3)
+		await shot("hero_set%d" % i)
+		await tap("attack")
+		await wait(0.17)
+		await shot("hero_set%d_atk" % i)
+		await wait(0.6)
+	# サブ武器：かまえる・投げる
+	Game.subs = {"bow": 1, "knife": 1}
+	for id in ["bow", "knife"]:
+		Game.sub_equipped = id
+		await tap("sub")
+		await wait(0.14)
+		await shot("hero_sub_" + id)
+		print("sub ", id, " anim=", p.sprite.animation)
+		await wait(0.8)
+	await tap("inventory")
+	await wait(0.4)
+	await shot("hero_menu")
+	print("HERO DONE")
+	get_tree().quit()

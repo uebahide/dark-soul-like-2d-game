@@ -35,7 +35,7 @@ def king(c,h,s,p,R):
     c.part([('poly',pts)],R['crown'])
     for dx in(0,1,2): c.px(x+1.2*s+dx-.5,y+.2*s,(255,150,50))
     c.px(x+1.6*s,y+.2*s-1,(255,235,170))
-PL=dict(s=1,head=knight,shield=1,weapon=dict(kind='sword',len=17,w=2.6),slashcol=((150,190,235),(240,250,255)),
+PL=dict(real=1,s=1.15,leg=9.5,torso=10.2,arm=7.2,bulk=.92,headS=.86,head=knight,shield=1,weapon=dict(kind='sword',len=17,w=2.6),slashcol=((150,190,235),(240,250,255)),
  ramps=dict(armor=steel,helm=((58,64,85),(112,122,147),(188,198,215)),boot=((44,48,64),(88,96,116),(150,160,178)),cloth=((60,20,30),(112,34,42),(166,58,56)),cape=((74,16,28),(140,30,40),(196,58,52)),plume=((100,20,30),(178,40,46),(232,86,70)),trim=((150,110,50),(206,162,84),(240,210,130)),shield=((40,46,70),(70,80,116),(130,144,180)),blade=blade,wood=((60,40,30),(92,62,42),(130,92,60))))
 run=[P(lean=16,legF=48,knF=-14,legB=-38,knB=-40,armF=-30,elF=45,armB=45,elB=50,wep=-40,cape=48,dy=0),
      P(lean=17,legF=22,knF=-6,legB=-14,knB=-88,armF=-10,elF=45,armB=20,elB=60,wep=-30,cape=42,dy=0),
@@ -65,7 +65,7 @@ for n in ('heal',):
     fps,l,ps=pl[n]
     for q in ps: q.setdefault('flask',0)
 nosword=dict(PL);meta={}
-meta['player']=sheet(PL,pl,96,72,66,O+'player.png')
+meta['player']=sheet(PL,pl,128,96,88,O+'player.png')
 # --- 亡者の兵 ---
 SO=dict(s=1,head=hollow,weapon=dict(kind='sword',len=14,w=2.8,guard=2),skirt=1,bulk=.86,pauldron=2.2,slashcol=((190,150,120),(255,235,205)),
  ramps=dict(armor=((62,52,46),(112,96,80),(166,146,118)),helm=((66,56,54),(118,102,92),(172,152,130)),skin=((84,86,70),(140,142,110),(186,188,146)),boot=((54,44,40),(92,76,66),(134,112,92)),cloth=((40,44,40),(74,80,68),(108,114,92)),trim=((80,60,40),(128,98,60),(170,138,86)),blade=((90,84,84),(156,148,142),(214,206,192)),wood=((50,34,26),(84,58,40),(116,84,56))))
@@ -134,7 +134,9 @@ meta['bat']=dict(w=48,h=40,cols=9,anims=dict(idle=dict(start=0,n=4,fps=9,loop=1)
 # ================= 追加：主人公の技 =================
 pl['plunge']=(8,1,[P(lean=6,armF=30,elF=-20,wep=5,armB=30,elB=-10,legF=40,knF=-80,legB=10,knB=-70,cape=150),P(lean=6,armF=32,elF=-22,wep=4,armB=30,elB=-10,legF=42,knF=-82,legB=8,knB=-70,cape=165)])
 pl['dash']=(8,1,[P(lean=44,armF=-40,elF=20,wep=-70,armB=60,elB=20,legF=-30,knF=-20,legB=-60,knB=-10,cape=85,trail=10),P(lean=44,armF=-40,elF=20,wep=-70,armB=60,elB=20,legF=-34,knF=-20,legB=-56,knB=-10,cape=90,trail=16)])
-meta['player']=sheet(PL,pl,96,72,66,O+'player.png')
+pl['aim']=(6,1,[P(lean=6,armF=84,elF=6,armB=30,elB=40,legF=24,knF=-18,legB=-24,knB=-8,cape=14,nowep=1),P(lean=7,armF=86,elF=5,armB=30,elB=42,legF=24,knF=-19,legB=-24,knB=-8,cape=16,nowep=1)])   # サブ武器：道具を前にかまえる（剣は描かない）
+pl['throw']=(12,0,[P(lean=-8,armF=196,elF=40,armB=40,elB=40,legF=16,legB=-22,cape=4,nowep=1),P(lean=-12,armF=214,elF=50,armB=50,elB=40,legF=12,legB=-28,cape=0,nowep=1),P(lean=14,armF=100,elF=10,armB=10,elB=50,cape=30,nowep=1,**lun),P(lean=20,armF=44,elF=8,armB=-10,elB=50,cape=36,nowep=1,**lun)])   # サブ武器：腕をふって投げる・ふり下ろす（剣は描かない）
+meta['player']=sheet(PL,pl,128,96,88,O+'player.png')
 # ================= 追加：新しい敵 =================
 def skull(c,h,s,p,R):
     x,y=h

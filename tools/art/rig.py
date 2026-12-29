@@ -58,6 +58,8 @@ def mix(a,b,t):
     return r
 
 def draw(ch,p,W,H,ground):
+    if ch.get('real'):                      # リアルな描き方（主人公）。中身は hero_rig.py
+        from hero_rig import draw_real; return draw_real(ch,p,W,H,ground)
     s=ch['s'];c=Canvas(W,H);R=ch['ramps'];lg=ch.get('leg',7)*s;to=ch.get('torso',11)*s;ar=ch.get('arm',6)*s;b=ch.get('bulk',1)*s
     def leg(a,k): kn=V(a,lg);ft=add(kn,V(a+k,lg));return kn,ft
     kF,fF=leg(p['legF'],p['knF']);kB,fB=leg(p['legB'],p['knB'])
