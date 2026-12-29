@@ -518,3 +518,17 @@ func build_unique_enemies() -> void:
 		 "shockwave": load("res://scenes/props/shockwave.tscn"), "shockwave_from_phase": 1},
 		[{"anim": "slash", "damage": 28.0, "use_range": 122.0, "total": 0.86, "hit_from": 0.45, "hit_to": 0.6, "hit_offset": Vector2(76, -36), "hit_size": Vector2(122, 72), "lunge": 70.0, "knockback": 220.0, "sfx": "swing_heavy"},
 		 {"anim": "slam", "damage": 34.0, "use_range": 92.0, "total": 0.95, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(16, -32), "hit_size": Vector2(180, 64), "lunge": 90.0, "knockback": 260.0, "unblockable": true, "sfx": "slam"}])
+	# ここから第5ステージ（溶鉱の鍛冶場）
+	# 炉腹の鍛冶：槌を腹の火で焼いて強くなる（焼いている間に斬ると大きなすき）
+	make_enemy("smith", "furnace_smith", "res://scripts/enemies/smith.gd", Vector2(11, -52), Vector2(26, 46),
+		{"display_name": "炉腹の鍛冶", "bar_height": 70.0, "max_hp": 130.0, "souls": 150, "move_speed": 40.0, "poise_max": 3.5, "hurt_time": 0.35, "attack_cooldown": 1.0, "sight_range": 190.0},
+		[{"anim": "smash", "damage": 28.0, "use_range": 74.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(48, -22), "hit_size": Vector2(66, 48), "lunge": 70.0, "knockback": 210.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "swing", "damage": 23.0, "use_range": 76.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.5, "hit_offset": Vector2(46, -34), "hit_size": Vector2(78, 34), "lunge": 60.0, "knockback": 190.0, "sfx": "swing_heavy"}])
+	# 溶けた者：流れてくる・おおいかぶさる・そのあと岩になる（強攻撃でわる）
+	make_enemy("ooze", "molten_ones", "res://scripts/enemies/ooze.gd", Vector2(7, -43), Vector2(40, 28),
+		{"display_name": "溶けた者", "bar_height": 52.0, "max_hp": 135.0, "souls": 170, "move_speed": 24.0, "poise_max": 5.0, "sight_range": 180.0, "attack_cooldown": 1.2},
+		[{"anim": "wave", "damage": 24.0, "use_range": 60.0, "total": 0.8, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(32, -16), "hit_size": Vector2(84, 34), "lunge": 40.0, "knockback": 170.0, "unblockable": true, "sfx": "splash"}])
+	# 火の粉コウモリ：火の粉を落とす・急降下・たおすと火だるまで落ちてくる
+	make_enemy("ember_bat", "cinder_bat", "res://scripts/enemies/ember_bat.gd", Vector2(0, -2), Vector2(20, 16),
+		{"display_name": "火の粉コウモリ", "bar_height": 30.0, "max_hp": 30.0, "souls": 50, "move_speed": 84.0, "poise_max": 1.0, "flying": true, "sight_range": 150.0, "sight_height": 130.0, "attack_cooldown": 1.6, "leash": 400.0},
+		[{"anim": "swoop", "damage": 15.0, "use_range": 90.0, "total": 0.8, "hit_from": 0.32, "hit_to": 0.6, "hit_offset": Vector2(4, 2), "hit_size": Vector2(26, 22), "lunge": 230.0, "knockback": 90.0, "sfx": "swing"}])

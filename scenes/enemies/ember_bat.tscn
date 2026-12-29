@@ -1,75 +1,75 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_lit8t"]
+[ext_resource type="Script" path="res://scripts/enemies/ember_bat.gd" id="1_lit8t"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_4kr0f"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_icyly"]
-[ext_resource type="SpriteFrames" path="res://resources/bat_frames.tres" id="4_pj4xc"]
+[ext_resource type="SpriteFrames" path="res://resources/cinder_bat_frames.tres" id="4_4kr0f"]
 
-[sub_resource type="Resource" id="Resource_tt37s"]
+[sub_resource type="Resource" id="Resource_icyly"]
 script = ExtResource("2_4kr0f")
-damage = 9.0
+anim = "swoop"
 use_range = 90.0
-hit_from = 0.3
-hit_to = 0.65
-hit_offset = Vector2(0, 0)
-hit_size = Vector2(18, 16)
-lunge = 190.0
+hit_from = 0.32
+hit_to = 0.6
+hit_offset = Vector2(4, 2)
+hit_size = Vector2(26, 22)
+lunge = 230.0
 knockback = 90.0
-sfx = ""
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_qgq3j"]
-size = Vector2(12, 10)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pj4xc"]
+size = Vector2(20, 16)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dc8mq"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tt37s"]
 resource_local_to_scene = true
 shader = ExtResource("3_icyly")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_iljan"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qgq3j"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="EmberBat" type="CharacterBody2D" unique_id=526744547]
+[node name="EmberBat" type="CharacterBody2D" unique_id=1551703221]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_lit8t")
 display_name = "火の粉コウモリ"
-max_hp = 31.200000000000003
+max_hp = 39.0
+souls = 50
 move_speed = 84.0
-sight_range = 130.0
-sight_height = 120.0
+sight_height = 130.0
 leash = 400.0
-attack_cooldown = 1.04
-attacks = Array[ExtResource("2_4kr0f")]([SubResource("Resource_tt37s")])
+attack_cooldown = 1.2800000000000002
+attacks = Array[ExtResource("2_4kr0f")]([SubResource("Resource_icyly")])
 flying = true
-tint = Color(1.7, 0.85, 0.45, 1)
+bar_height = 30.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1936768792]
-shape = SubResource("RectangleShape2D_qgq3j")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1983799261]
+shape = SubResource("RectangleShape2D_pj4xc")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=451237724]
+[node name="Visuals" type="Node2D" parent="." unique_id=190700659]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=778139628]
-material = SubResource("ShaderMaterial_dc8mq")
-sprite_frames = ExtResource("4_pj4xc")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1021813095]
+material = SubResource("ShaderMaterial_tt37s")
+sprite_frames = ExtResource("4_4kr0f")
 animation = &"idle"
 autoplay = "idle"
+offset = Vector2(0, -2)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=550243793]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=2097928443]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2046917279]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2035581795]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_iljan")
+shape = SubResource("RectangleShape2D_qgq3j")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1589858703]
-position = Vector2(14, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1867519403]
+position = Vector2(18, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=550953475]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1034768497]
 position = Vector2(0, -10)
-target_position = Vector2(14, 0)
+target_position = Vector2(18, 0)

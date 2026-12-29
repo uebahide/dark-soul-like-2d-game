@@ -3112,3 +3112,207 @@ func cathedral_stage() -> void:
 			print("FIEND 床の上にいない ", key, " ", e.global_position)
 	print("FIEND cathedral ", n)
 	get_tree().quit()
+
+
+## 炉腹の鍛冶：ふりまわし・たたきつけ・槌を焼く・床が燃える・焼いている間に斬ると こぼれる・倒す
+func furnace_smith() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: FurnaceSmith = load("res://scenes/enemies/smith.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 999.0
+	e._wait = 999.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	await shot("fs_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._wait = 99.0
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for i in 2:
+		calm.call(66.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and e._tell_red() == (i == 0)
+		await shot("fs_1_%s_wind" % a.anim)
+		await wait(0.2)
+		await shot("fs_2_%s" % a.anim)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.9)
+	ok["冷たい槌は燃えない"] = get_tree().get_nodes_in_group("fire_patches").is_empty()
+	calm.call(100.0)
+	e._wait = 0.0
+	await wait(0.5)
+	ok["焼く"] = e._mode == "stoke"
+	await shot("fs_3_stoke")
+	await wait(0.9)
+	ok["熱くなる"] = e._hot > 0.0 and absf(e.power - e.hot_power) < 0.01
+	calm.call(66.0)
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	await wait(0.62)
+	print("FIEND 熱い smash=", 100.0 - p.hp)
+	await wait(0.25)
+	ok["床が燃える"] = get_tree().get_nodes_in_group("fire_patches").size() == 3
+	await shot("fs_4_fire")
+	p._invincible = 0.0
+	p.hp = 100.0
+	p.global_position.x = x0 - 76.0
+	await wait(0.4)
+	ok["火で焼ける"] = p.hp < 100.0
+	print("FIEND 火=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	e._cool()
+	ok["もどる"] = absf(e.power - 1.0) < 0.01
+	calm.call(100.0)
+	e._set_mode("stoke")
+	await wait(0.4)
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["こぼれる"] = e._mode == "spill"
+	await wait(0.6)
+	await shot("fs_5_spill")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["すきは15"] = absf(h - e.hp - 15.0) < 0.1
+	e.take_hit(999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("fs_6_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("furnace_smith", ok)
+
+
+## 結果をまとめて出して終わる
+func _report(n: String, ok: Dictionary) -> void:
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND ", n, " ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 溶けた者：流れてくる・おおいかぶさる・岩になる・われる・倒す
+func molten_ones() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: MoltenOnes = load("res://scenes/enemies/ooze.tscn").instantiate()
+	e.position = p.global_position + Vector2(170, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 999.0
+	e.move_speed = 0.0
+	await wait(0.4)
+	await shot("mo_0_idle")
+	p._invincible = 0.0
+	e._cooldown = 0.0
+	await wait(0.7)
+	ok["流れてくる"] = e._mode == "sink"
+	await shot("mo_1_sink")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["流れている間は3"] = absf(h - e.hp - 3.0) < 0.1
+	for i in 60:
+		if e.state == Enemy.State.ATTACK:
+			break
+		await wait(0.05)
+	await wait(0.42)
+	ok["合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("mo_2_rise")
+	await wait(0.2)
+	await shot("mo_3_wave")
+	ok["おおいかぶさる"] = p.hp < 100.0
+	print("FIEND wave=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	ok["岩になる"] = e._mode == "cold"
+	await shot("mo_4_cold")
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["岩は2.5"] = absf(h - e.hp - 2.5) < 0.1
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 3.0)
+	ok["強攻撃で22"] = absf(h - e.hp - 22.0) < 0.1 and e._mode == "crack"
+	await wait(0.3)
+	await shot("mo_5_crack")
+	e.take_hit(999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("mo_6_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("molten_ones", ok)
+
+
+## 火の粉コウモリ：火の粉・急降下・火だるまで落ちて はじける・もう一度斬ると はじけない
+func cinder_bat() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var ok := {}
+	for twice in [false, true]:
+		p._invincible = 9999.0
+		var e: CinderBat = load("res://scenes/enemies/ember_bat.tscn").instantiate()
+		e.position = p.global_position + Vector2(20, -80)
+		get_tree().current_scene.add_child(e)
+		e.leash = 3000.0
+		e._cooldown = 999.0
+		e._wait = 999.0
+		await wait(0.4)
+		e._cooldown = 999.0
+		p.hp = 100.0
+		if not twice:
+			await shot("cb_0_idle")
+			p._invincible = 0.0
+			e._wait = 0.0
+			await wait(1.0)
+			await shot("cb_1_ember")
+			await wait(1.2)
+			ok["火の粉が当たる"] = p.hp < 100.0
+			print("FIEND 火の粉=", 100.0 - p.hp)
+			await wait(1.6)
+			p._invincible = 0.0
+			p.hp = 100.0
+			e._start_attack(e.attacks[0])
+			e._swoop_dir = (p.global_position + Vector2(0, -14) - e.global_position).normalized()
+			await wait(0.4)
+			await shot("cb_2_swoop")
+			await wait(0.4)
+			ok["急降下が当たる"] = p.hp < 100.0
+			print("FIEND swoop=", 100.0 - p.hp)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e.global_position = p.global_position + Vector2(20, -80)
+		e.take_hit(999.0, p.global_position.x)
+		await wait(0.2)
+		ok["火だるま%s" % twice] = e._mode == "fall" and e._tell() > 0.0 and e._tell_red()
+		if twice:
+			e.take_hit(1.0, p.global_position.x)
+			ok["もう一度で倒れる"] = e.state == Enemy.State.DEAD
+		else:
+			await shot("cb_3_fall")
+		await wait(1.6)
+		ok["はじけない" if twice else "はじける"] = (p.hp == 100.0) == twice
+		print("FIEND はじける=", 100.0 - p.hp)
+		ok["倒れた%s" % twice] = not is_instance_valid(e) or e.state == Enemy.State.DEAD
+	_report("cinder_bat", ok)
