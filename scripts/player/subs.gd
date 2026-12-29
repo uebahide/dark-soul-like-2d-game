@@ -9,6 +9,13 @@ const AIM := ["bow", "gun", "hookshot", "mirror"]  ## 「かまえる」ポー�
 const KNIFE_MAX := 5            ## 敵に刺さるナイフの最大の数
 const KNIFE_BURST := 0.35       ## 剣で斬ったとき、刺さったナイフ1本ごとに増える威力
 
+## 道具を持つ手の位置（足もとから。主人公の絵 tools/art/hero.py の aim・throw に合わせてある）
+const HAND_AIM := Vector2(18, -31)
+const HAND_THROW := [Vector2(-11, -46), Vector2(-15, -42), Vector2(18, -35), Vector2(16, -22)]   # コマごと
+## 弾が出る高さ。手は小さい敵の頭より高いので、弾の当たりは下へ 広げてある（BOX は 中心のずれ）
+const SHOT := Vector2(22, -28)
+const BOX := Vector2(0, 6)
+
 static var _using := ""         # いま使っているサブ武器（魔法を使っているときは ""）
 
 
@@ -24,7 +31,9 @@ static func speed() -> float:
 static func begin(p: Player, cast_kind: String) -> String:
 	_using = Game.sub_equipped if cast_kind == "sub" else ""
 	if _using == "":
-		return "attack2"          # 魔法は今までどおり
+		p.sprite.speed_scale = 1.0
+		return _pose(p, "aim", "attack2")       # 魔法：手を前に出す
+	p.sprite.speed_scale = speed()
 	var old := p.get_node_or_null("SubHold")
 	if old != null:
 		old.name = "OldHold"
@@ -33,12 +42,23 @@ static func begin(p: Player, cast_kind: String) -> String:
 	var time := 0.34 / speed()
 	if _using == "mirror":
 		time = 0.14 + _mirror_time(lv)
-	var hold := SubFx.put(p, Vector2(p.facing * 8, -17), "hold_" + _using, {"dir": p.facing, "life": time, "lv": lv, "fire": lv >= 3, "to": _hook_dir(1)})
+	var hold := SubFx.put(p, Vector2(p.facing * HAND_AIM.x, HAND_AIM.y), "hold_" + _using, {"dir": p.facing, "life": time, "lv": lv, "fire": lv >= 3, "to": _hook_dir(1)})
 	hold.name = "SubHold"
+	hold.each = _follow_hand.bind(p)
 	if _using == "hammer":
 		sound("hammer", "use", -4.0)
-	var pose := "aim" if _using in AIM else "throw"
-	return pose if p.sprite.sprite_frames.has_animation(pose) else "guard"
+	return _pose(p, "aim" if _using in AIM else "throw", "guard")
+
+
+static func _pose(p: Player, want: String, other: String) -> String:
+	return want if p.sprite.sprite_frames.has_animation(want) else other
+
+
+## 道具の絵を、手のコマに合わせて動かす
+static func _follow_hand(fx: SpellFx, _delta: float, p: Player) -> void:
+	if p.sprite.animation == "throw":
+		var h: Vector2 = HAND_THROW[mini(p.sprite.frame, HAND_THROW.size() - 1)]
+		fx.position = Vector2(fx.dir * h.x, h.y)
 
 
 static func _mirror_time(lv: int) -> float:
@@ -54,7 +74,7 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 	var par := p.get_parent()
 	var f := p.facing
 	var at := p.global_position
-	var hand := at + Vector2(f * 14.0, -17.0)
+	var hand := at + Vector2(f * SHOT.x, SHOT.y)
 	var d: float = unit * float(Game.SUBWEAPONS[id]["power"])
 	if id not in ["hammer", "hookshot"]:
 		sound(id, "use")
@@ -63,7 +83,7 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 			# 遠くまで飛ぶほど強い（10マスで1.6倍）。Lv2：2本、Lv3：火の矢
 			for i in (2 if lv >= 2 else 1):
 				var dmg := d * (0.75 if lv >= 2 else 1.0)
-				SubFx.put(par, hand + Vector2(0, -7 * i), "arrow", {"dir": f, "vel": Vector2(f * 430.0, 0), "life": 1.0, "delay": i * 0.07, "damage": dmg, "area": Vector2(9, 4), "solid": true, "pierce": 1, "fire": lv >= 3,
+				SubFx.put(par, hand + Vector2(0, -7 * i), "arrow", {"dir": f, "vel": Vector2(f * 430.0, 0), "life": 1.0, "delay": i * 0.07, "damage": dmg, "center": BOX, "area": Vector2(9, 9), "solid": true, "pierce": 1, "fire": lv >= 3,
 					"tags": ["arrow", "fire"] if lv >= 3 else ["arrow"], "poise": 1.0, "knock": 70.0, "on_hit": _bow_hit.bind(unit, lv),
 					"each": func(fx: SpellFx, _delta: float) -> void: fx.damage = dmg * (1.0 + 0.6 * minf(fx._t * 430.0 / 160.0, 1.0)),
 					"on_end": func(pos: Vector2) -> void:
@@ -74,15 +94,15 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 			# 行きと帰りで当たる。Lv2：先でしばらく回る、Lv3：2枚
 			for i in (2 if lv >= 3 else 1):
 				var way := {"out": 0.42, "stay": 0.45 if lv >= 2 else 0.0, "back": false, "rise": -70.0 * i, "carry": []}
-				SubFx.put(par, hand, "boomerang", {"dir": f, "vel": Vector2(f * 270.0, way["rise"]), "life": 4.0, "damage": d * (0.8 if lv >= 3 else 1.0), "area": Vector2(12, 9), "again": 0.14 if lv >= 2 else 0.3, "times": 3 if lv >= 2 else 1,
+				SubFx.put(par, hand, "boomerang", {"dir": f, "vel": Vector2(f * 270.0, way["rise"]), "life": 4.0, "damage": d * (0.8 if lv >= 3 else 1.0), "center": Vector2(0, 5), "area": Vector2(12, 11), "again": 0.14 if lv >= 2 else 0.3, "times": 3 if lv >= 2 else 1,
 					"tags": ["arrow", "knife"], "poise": 0.7, "knock": 30.0, "each": _boomerang_step.bind(p, way, f), "on_hit": _simple_hit.bind("boomerang")})
 		"whip":
 			_whip(p, lv, d, unit)
 		"gun":
-			SubFx.put(par, hand + Vector2(f * 16, -3), "bullet", {"dir": f, "vel": Vector2(f * 720.0, 0), "life": 0.55, "damage": d, "area": Vector2(9, 4), "solid": true, "pierce": 4 if lv >= 3 else 1,
+			SubFx.put(par, hand + Vector2(f * 16, -4), "bullet", {"dir": f, "vel": Vector2(f * 720.0, 0), "life": 0.55, "damage": d, "center": BOX + Vector2(0, 3), "area": Vector2(9, 9), "solid": true, "pierce": 4 if lv >= 3 else 1,
 				"tags": ["arrow", "gun"], "poise": 2.5, "knock": 210.0, "on_hit": _simple_hit.bind("gun")})
-			SubFx.put(par, hand + Vector2(f * 14, -3), "muzzle", {"dir": f, "life": 0.13})
-			SubFx.put(par, hand + Vector2(f * 14, -4), "smoke", {"dir": f, "life": 0.7})
+			SubFx.put(par, hand + Vector2(f * 16, -6), "muzzle", {"dir": f, "life": 0.13})
+			SubFx.put(par, hand + Vector2(f * 16, -7), "smoke", {"dir": f, "life": 0.7})
 			var shell := SubFx.put(par, hand + Vector2(0, -5), "shell", {"dir": -f, "vel": Vector2(-f * 70.0, -120.0), "life": 0.6})
 			shell.each = func(fx: SpellFx, delta: float) -> void: fx.vel.y += 480.0 * delta
 			p.velocity.x = -f * 130.0          # 反動
@@ -90,14 +110,14 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 		"hookshot":
 			_hook(p, [120.0, 165.0, 210.0][lv - 1], d)
 		"bomb":
-			_throw_bomb(par, hand, Vector2(f * 170.0, -95.0), 0.95, d, 40.0 if lv < 2 else 56.0, lv, unit)
+			_throw_bomb(par, hand, Vector2(f * 170.0, -60.0), 0.95, d, 40.0 if lv < 2 else 56.0, lv, unit)
 		"knife":
 			for i in (3 if lv >= 2 else 1):
-				SubFx.put(par, hand, "knife", {"dir": f, "vel": Vector2(f * 430.0, [0, -60, 60][i]), "life": 0.6, "damage": d * (0.7 if lv >= 2 else 1.0), "area": Vector2(8, 4), "solid": true, "pierce": 1, "lv": lv,
+				SubFx.put(par, hand, "knife", {"dir": f, "vel": Vector2(f * 430.0, [0, -60, 60][i]), "life": 0.6, "damage": d * (0.7 if lv >= 2 else 1.0), "center": BOX, "area": Vector2(8, 9), "solid": true, "pierce": 1, "lv": lv,
 					"tags": ["knife", "arrow"], "poise": 0.4, "knock": 20.0, "on_hit": _knife_hit.bind(unit, lv)})
 		"torch":
 			var r := 30.0 if lv >= 2 else 22.0
-			SubFx.put(par, at + Vector2(f * (8 + r), -16), "", {"dir": f, "life": 0.12, "damage": d, "area": Vector2(r, 20), "tags": ["fire"], "poise": 1.0, "knock": 50.0, "on_hit": _torch_hit.bind(unit)})
+			SubFx.put(par, at + Vector2(f * (10 + r), -20), "", {"dir": f, "life": 0.12, "damage": d, "area": Vector2(r + 2, 24), "tags": ["fire"], "poise": 1.0, "knock": 50.0, "on_hit": _torch_hit.bind(unit)})
 			if lv >= 3 and p.is_on_floor():
 				SubFx.put(par, _floor(p, at + Vector2(f * 24, -8), 30.0, at + Vector2(f * 24, 0)), "fire_wave", {"dir": f, "vel": Vector2(f * 190.0, 0), "life": 0.75, "delay": 0.05, "damage": unit * 0.7, "area": Vector2(10, 12), "center": Vector2(0, -14), "solid": true,
 					"tags": ["fire"], "poise": 0.6, "knock": 40.0, "on_hit": _torch_hit.bind(unit), "each": _ground_step})
@@ -105,7 +125,7 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 			_smash(p, lv, d, unit)
 		"mirror":
 			p.tools._mirror_t = _mirror_time(lv)
-			SubFx.put(par, hand + Vector2(f * 4, 0), "flash", {"dir": f, "life": 0.25, "damage": d, "area": Vector2(32, 24), "center": Vector2(32, 0), "poise": 2.5, "knock": 60.0, "on_hit": _simple_hit.bind("mirror")})
+			SubFx.put(par, hand + Vector2(f * 2, 2), "flash", {"dir": f, "life": 0.25, "damage": d, "area": Vector2(32, 24), "center": Vector2(32, 0), "poise": 2.5, "knock": 60.0, "on_hit": _simple_hit.bind("mirror")})
 
 
 # ---------------------------------------------------------------- 当たったときの効果
@@ -146,16 +166,16 @@ static func light(e: Enemy) -> bool:
 # ---------------------------------------------------------------- むち：先の1.5マスが当たると強い
 static func _whip(p: Player, lv: int, d: float, unit: float) -> void:
 	var f := p.facing
-	var hand := p.global_position + Vector2(f * 8.0, -17.0)
+	var hand := p.global_position + Vector2(f * 16.0, -24.0)
 	var reach := 100.0 if lv >= 2 else 76.0
 	var hit := p.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(hand, hand + Vector2(f * reach, 0), 1))
 	if not hit.is_empty():
 		reach = absf(hit["position"].x - hand.x) + 4.0
-	SubFx.put(p, Vector2(f * 8, -17), "whip", {"dir": f, "life": 0.3, "to": Vector2(reach, 0)})
+	SubFx.put(p, Vector2(f * 16, -24), "whip", {"dir": f, "life": 0.3, "to": Vector2(reach, 0)})
 	var inner := maxf(8.0, reach - 24.0)
 	# 先に「先っぽ」を調べ、当たった敵には手前の分は当てない
 	var tipped := []
-	SubFx.put(p.get_parent(), hand + Vector2(f * (reach - 12.0), 0), "", {"dir": f, "life": 0.1, "damage": d * 1.8, "area": Vector2(12, 12), "tags": ["knife"], "poise": 2.5, "knock": 60.0, "on_hit": func(e: Enemy) -> void:
+	SubFx.put(p.get_parent(), hand + Vector2(f * (reach - 12.0), 0), "", {"dir": f, "life": 0.1, "damage": d * 1.8, "center": Vector2(0, 4), "area": Vector2(12, 14), "tags": ["knife"], "poise": 2.5, "knock": 60.0, "on_hit": func(e: Enemy) -> void:
 		tipped.append(e)
 		SubFx.put(e.get_parent(), WeaponTraits.center(e), "whip_hit", {"life": 0.3, "lv": lv})
 		sound("whip", "hit", 0.0)
@@ -191,7 +211,7 @@ static func _boomerang_step(fx: SpellFx, delta: float, p: Player, way: Dictionar
 			way["back"] = true
 			fx._seen.clear()                # 帰りにも当たる
 	else:
-		var to := p.global_position + Vector2(0, -16) - fx.global_position
+		var to := p.global_position + Vector2(0, -26) - fx.global_position
 		if to.length() < 14.0:
 			for l in way["carry"]:
 				if is_instance_valid(l):
@@ -251,8 +271,8 @@ static func _boom(at: Vector2, par: Node, d: float, r: float, lv: int, unit: flo
 static func _smash(p: Player, lv: int, d: float, unit: float) -> void:
 	var f := p.facing
 	var par := p.get_parent()
-	var at := _floor(p, p.global_position + Vector2(f * 34.0, -10), 26.0, p.global_position + Vector2(f * 34.0, 0))
-	SubFx.put(par, at, "smash", {"dir": f, "life": 0.45, "damage": d, "area": Vector2(27, 21), "center": Vector2(-3, -20), "tags": ["hammer", "bomb"], "poise": 4.0, "knock": 60.0, "on_hit": func(e: Enemy) -> void:
+	var at := _floor(p, p.global_position + Vector2(f * 40.0, -10), 26.0, p.global_position + Vector2(f * 40.0, 0))
+	SubFx.put(par, at, "smash", {"dir": f, "life": 0.45, "damage": d, "area": Vector2(30, 23), "center": Vector2(-6, -22), "tags": ["hammer", "bomb"], "poise": 4.0, "knock": 60.0, "on_hit": func(e: Enemy) -> void:
 		if light(e) and e.state != Enemy.State.DEAD:
 			e.velocity.y = -230.0})       # 軽い敵は打ち上がる
 	sound("hammer", "hit", 0.0)
@@ -276,12 +296,13 @@ static func _smash(p: Player, lv: int, d: float, unit: float) -> void:
 static func _hook(p: Player, length: float, d: float) -> void:
 	var dir := _hook_dir(p.facing)
 	var from := p.global_position + Vector2(0, -16)
+	var hand := Vector2(p.facing * (HAND_AIM.x + 8), HAND_AIM.y)      # くさりの絵は手から出す
 	var q := PhysicsRayQueryParameters2D.create(from, from + dir * length, 1 | 4 | 8)
 	q.exclude = [p.get_rid()]
 	var hit := p.get_world_2d().direct_space_state.intersect_ray(q)
 	sound("hookshot", "use")
 	if hit.is_empty():
-		SubFx.put(p, Vector2(0, -16), "chain", {"to": dir * length, "life": 0.25})
+		SubFx.put(p, hand, "chain", {"to": dir * (length - 18.0), "life": 0.25})
 		return
 	var body: Object = hit["collider"]
 	var point: Vector2 = hit["position"]
@@ -298,7 +319,7 @@ static func _hook(p: Player, length: float, d: float) -> void:
 			if hurt and e.state != Enemy.State.DEAD:
 				var gap := absf(e.global_position.x - p.global_position.x) - 24.0
 				e.velocity = Vector2(-p.facing * clampf(gap * 3.6, 0.0, 600.0), -70.0)
-	var chain := SubFx.put(p, Vector2(0, -16), "chain", {"to": point - from, "life": 0.7 if fly else 0.3})
+	var chain := SubFx.put(p, hand, "chain", {"to": point - p.global_position - hand, "life": 0.7 if fly else 0.3})
 	chain.each = func(fx: SpellFx, _delta: float) -> void:
 		if fly:
 			fx.to = point - fx.global_position
