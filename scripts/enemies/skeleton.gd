@@ -5,12 +5,15 @@ extends Enemy
 ## ・腕の骨がはずれてのび、遠くまでスコップが届く（attack）。すぐ前には、かみつき（attack2）
 ## ・自分の頭を投げる（throw）。頭がもどるまで体はふらふらで、受けるダメージが増える
 ## ・倒すと ばらばらになるが、頭が残っていると組み上がる。くずれている間に もう一度攻撃すると終わり
+## ・斬られると、骨を鳴らして後ろへはねる。そのあと少しの間は ひるまないので、連打だけでは勝てない
 ## 絵は tools/art/monsters/skeleton.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("骸骨")
 @export var buried := true              ## true なら、土の中にかくれて待つ
 @export var wake_range := 92.0          ## はい出てくる距離（横）
 @export var headless_damage := 1.5      ## 頭がない間に受けるダメージの倍率
+@export var hop_back := 185.0           ## 斬られたとき、後ろへはねる速さ
+@export var brave_time := 1.8           ## はねたあと、ひるまない秒数（この間に反撃してくる）
 
 const EMERGE_TIME := 1.15
 const RISE_TIME := 0.55
@@ -19,6 +22,7 @@ var _hidden := false
 var _emerging := false
 var _rising := false
 var _skull: SkeletonSkull = null
+var _brave := 0.0           # 残りの「ひるまない」時間
 
 
 func _ready() -> void:
@@ -30,6 +34,7 @@ func _ready() -> void:
 
 
 func _ai(delta: float) -> void:
+	_brave = maxf(0.0, _brave - delta)
 	if _hidden:
 		_state_buried(delta)
 	elif is_headless() and state not in [State.HURT, State.DEAD, State.SPECIAL]:
@@ -122,9 +127,34 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 
 
 func _on_stagger(dir: float, knockback: float) -> void:
-	super._on_stagger(dir, knockback)
 	if is_headless():
+		# 頭がない間は、ふんばれない。ここが攻めどき
+		super._on_stagger(dir, knockback)
 		sprite.play("hurt_nohead")
+		return
+	if _brave > 0.0:
+		return
+	super._on_stagger(dir, knockback)
+	_brave = brave_time
+	_cooldown = 0.0                # 着地したら すぐ反撃
+	_dodge_inv = 0.3               # はねている間は当たらない
+	velocity = Vector2(dir * hop_back, -120.0)
+
+
+## 受け流しだけは、いつでも効く
+func parried() -> void:
+	_brave = 0.0
+	super.parried()
+	_brave = 0.0
+	_dodge_inv = 0.0
+	velocity = Vector2.ZERO
+
+
+## はねて空中にいる間は、よろけを終わらせない
+func _state_hurt(delta: float) -> void:
+	if not is_on_floor() and _t < 0.8:
+		return
+	super._state_hurt(delta)
 
 
 func _die(dir: float) -> void:

@@ -151,3 +151,31 @@ func bone_stage() -> void:
 		e.collision_layer = 0
 	print("BONE STAGE ", stage, " ", list.size(), "体 ", "OK" if bad.is_empty() else "NG: " + str(bad))
 	get_tree().quit()
+
+
+## 「近づいて A を連打」だけで勝てるか。5回戦って、体力がどれだけ減ったかを出す（headless で数秒）
+func bone_mash() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	for round_ in 5:
+		p.hp = 100.0
+		var e: SkeletonDigger = load("res://scenes/enemies/skeleton.tscn").instantiate()
+		get_tree().current_scene.add_child(e)
+		e.global_position = p.global_position + Vector2(60, -4)
+		var time := 0.0
+		while time < 20.0 and is_instance_valid(e) and e.state != Enemy.State.DEAD and p.hp > 0.0:
+			var dx := e.global_position.x - p.global_position.x
+			if absf(dx) > 26.0:
+				await tap("move_right" if dx > 0.0 else "move_left", 0.1)
+				time += 0.1
+			await tap("attack", 0.05)
+			await wait(0.05)
+			time += 0.1
+		print("MASH ", round_, "  秒=%.1f  主人公の体力=%d  骸骨=%s" % [time, p.hp, "倒した" if not is_instance_valid(e) or e.state == Enemy.State.DEAD else "生きてる"])
+		if is_instance_valid(e):
+			e.queue_free()
+		await wait(0.3)
+	get_tree().quit()
