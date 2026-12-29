@@ -4,16 +4,16 @@
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="2_mvr0m"]
 [ext_resource type="Script" path="res://scripts/world/flicker_light.gd" id="3_715gs"]
 
-[node name="Torch" type="Node2D" unique_id=512587611]
+[node name="Torch" type="Node2D" unique_id=1304330898]
 z_index = -4
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=701632339]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=104762385]
 sprite_frames = ExtResource("1_oappy")
 animation = &"burn"
 autoplay = "burn"
 offset = Vector2(0, -8)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=751893606]
+[node name="Light" type="PointLight2D" parent="." unique_id=735044933]
 position = Vector2(0, -14)
 color = Color(1, 0.66, 0.36, 1)
 texture = ExtResource("2_mvr0m")

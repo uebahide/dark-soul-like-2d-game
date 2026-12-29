@@ -13,37 +13,37 @@ size = Vector2(10, 80)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_t1ri8"]
 size = Vector2(768, 270)
 
-[node name="FogGate" type="Area2D" unique_id=709458988]
+[node name="FogGate" type="Area2D" unique_id=1386484915]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_a18jd")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1140173973]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1530414536]
 position = Vector2(-16, -40)
 shape = SubResource("RectangleShape2D_trcbt")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=381807738]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=194394536]
 z_index = 5
 sprite_frames = ExtResource("2_qpgg5")
 autoplay = "default"
 offset = Vector2(0, -40)
 
-[node name="Wall" type="StaticBody2D" parent="." unique_id=1515159373]
+[node name="Wall" type="StaticBody2D" parent="." unique_id=1022598082]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape2D" parent="Wall" unique_id=758679844]
+[node name="Shape" type="CollisionShape2D" parent="Wall" unique_id=168601047]
 position = Vector2(0, -40)
 shape = SubResource("RectangleShape2D_287hc")
 
-[node name="Arena" type="Node2D" parent="." unique_id=1592591558]
+[node name="Arena" type="Node2D" parent="." unique_id=137378321]
 
-[node name="Shape" type="CollisionShape2D" parent="Arena" unique_id=1567124735]
+[node name="Shape" type="CollisionShape2D" parent="Arena" unique_id=789478764]
 position = Vector2(400, -83)
 shape = SubResource("RectangleShape2D_t1ri8")
 disabled = true
 debug_color = Color(0.2, 0.5, 1, 0.12)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1829612629]
+[node name="Light" type="PointLight2D" parent="." unique_id=930269137]
 position = Vector2(0, -40)
 color = Color(0.7, 0.8, 1, 1)
 energy = 0.6

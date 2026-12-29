@@ -299,6 +299,7 @@ var drop_level := ""
 
 # 再読み込みのあとで、かがり火メニューを開くかどうか
 var open_rest_menu := false
+var ring_open := false             # えらぶ輪が開いている間 true（主人公は動かない）
 var dev_invincible := false        # 開発パネルの「無敵」
 var dev_pick_on_load := false      # ステージに入ったら、場所選びを始める
 var dev_panel: CanvasLayer
@@ -320,6 +321,13 @@ func _ready() -> void:
 		var gp := InputEventJoypadButton.new()
 		gp.button_index = JOY_BUTTON_RIGHT_STICK
 		InputMap.action_add_event("sub", gp)
+	# えらぶ輪のキー：R＝魔法、T＝サブ武器（短く押すと次へ、長押しで輪。scripts/ui/tool_ring.gd）
+	for pair in [["ring_spell", KEY_R], ["ring_sub", KEY_T]]:
+		if not InputMap.has_action(pair[0]):
+			InputMap.add_action(pair[0])
+			var ev := InputEventKey.new()
+			ev.physical_keycode = pair[1]
+			InputMap.action_add_event(pair[0], ev)
 	if not InputMap.has_action("inventory"):
 		InputMap.add_action("inventory")
 		for code in [KEY_I, KEY_TAB]:
@@ -527,7 +535,7 @@ func give_sub(id: String) -> void:
 	subs[id] = 1
 	if sub_equipped == "":
 		sub_equipped = id
-	banner.emit("サブ武器「%s」を手に入れた" % SUBWEAPONS[id]["name"], "G キーで使う。I の持ち物でつけかえる", Color(1.0, 0.85, 0.5))
+	banner.emit("サブ武器「%s」を手に入れた" % SUBWEAPONS[id]["name"], "G で使う。T で切りかえ（長押しで えらぶ輪）", Color(1.0, 0.85, 0.5))
 	sfx("skill", -2.0)
 	save_game()
 
@@ -553,7 +561,7 @@ func learn_spell(id: String) -> void:
 		return
 	spells.append(id)
 	spell_equipped = id
-	banner.emit("魔法「%s」を覚えた" % SPELLS[id]["name"], "F キーで使う（MPを使う）", Color(0.65, 0.8, 1.0))
+	banner.emit("魔法「%s」を覚えた" % SPELLS[id]["name"], "F で使う。R で切りかえ（長押しで えらぶ輪）", Color(0.65, 0.8, 1.0))
 	sfx("skill", -2.0)
 	save_game()
 
@@ -671,12 +679,14 @@ func player_died(at: Vector2) -> void:
 
 
 func reload_level() -> void:
+	ring_open = false
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	get_tree().change_scene_to_file(level_path)
 
 
 func go_to_title() -> void:
+	ring_open = false
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	play_music("")
@@ -728,7 +738,7 @@ func hitstop(seconds := 0.06) -> void:
 	Engine.time_scale = 0.05
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	if id == _hitstop_id:
-		Engine.time_scale = 1.0
+		Engine.time_scale = ToolRing.SLOW if ring_open else 1.0
 
 
 # ---------- セーブ ----------

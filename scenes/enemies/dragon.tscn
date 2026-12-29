@@ -43,7 +43,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Dragon" type="CharacterBody2D" unique_id=336042720]
+[node name="Dragon" type="CharacterBody2D" unique_id=1926810939]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -62,32 +62,32 @@ shot_offset = Vector2(64, -44)
 combo_chance = 0.3
 bar_height = 104.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=2086969482]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=422320391]
 position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_lajr1")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=257167294]
+[node name="Visuals" type="Node2D" parent="." unique_id=262760280]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1895036150]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1461085527]
 material = SubResource("ShaderMaterial_pcfgf")
 sprite_frames = ExtResource("5_m5qde")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(12, -52)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=745956918]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1646443836]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1961422232]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=974699213]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_6jslj")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=714970360]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=443319704]
 position = Vector2(36, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=469151964]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1651090087]
 position = Vector2(0, -10)
 target_position = Vector2(36, 0)

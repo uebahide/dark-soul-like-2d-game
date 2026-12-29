@@ -194,7 +194,7 @@ func _physics_process(delta: float) -> void:
 
 # ---------- 入力 ----------
 func _read_buffered_input() -> void:
-	if not controllable or state == State.DEAD or state == State.REST:
+	if not controllable or state == State.DEAD or state == State.REST or Game.ring_open:
 		return
 	for action in ["attack", "heavy", "roll", "jump", "heal", "skill", "sub"]:
 		if Input.is_action_just_pressed(action):
@@ -210,7 +210,7 @@ func _take_queued() -> String:
 
 
 func _move_input() -> float:
-	if not controllable:
+	if not controllable or Game.ring_open:      # えらぶ輪の間は、左右キーは輪を回すのに使う
 		return 0.0
 	return Input.get_axis("move_left", "move_right")
 

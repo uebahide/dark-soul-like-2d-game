@@ -26,6 +26,7 @@ var _hp_lag: ColorRect
 var _st_bar: ColorRect
 var _mp_back: ColorRect
 var _mp_bar: ColorRect
+var ring: ToolRing
 var _tool_icons: Array[TextureRect] = []
 var _tool_keys: Array[Label] = []
 var _tool_shown := ["", ""]
@@ -64,6 +65,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 	_build()
+	ring = ToolRing.new()        # 魔法とサブ武器の「えらぶ輪」（R・T）
+	add_child(ring)
 	Game.banner.connect(show_banner)
 	Game.loot.connect(_show_loot)
 	Game.souls_changed.connect(func(): pass)
@@ -72,6 +75,7 @@ func _ready() -> void:
 
 func setup(p: Player) -> void:
 	player = p
+	ring.player = p
 
 
 # ---------- 部品を作る ----------

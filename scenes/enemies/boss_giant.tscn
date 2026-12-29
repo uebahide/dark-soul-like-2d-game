@@ -84,7 +84,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossGiant" type="CharacterBody2D" unique_id=428169384]
+[node name="BossGiant" type="CharacterBody2D" unique_id=797900553]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -108,32 +108,32 @@ attack_cooldown = 1.1
 attacks = Array[ExtResource("4_nlhq5")]([SubResource("Resource_a81eg"), SubResource("Resource_hijvo"), SubResource("Resource_weoy1"), SubResource("Resource_gjrbf"), SubResource("Resource_xokn2")])
 projectile = ExtResource("3_khovi")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1516868391]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=449501676]
 position = Vector2(0, -39)
 shape = SubResource("RectangleShape2D_dl757")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1201690801]
+[node name="Visuals" type="Node2D" parent="." unique_id=1039840202]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1375980477]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1732042121]
 material = SubResource("ShaderMaterial_skmqy")
 sprite_frames = ExtResource("6_f5le7")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -105)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1815299573]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=990198882]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1421916798]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1968310235]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_55bny")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1311259808]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2081154973]
 position = Vector2(25, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=808984318]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1636005080]
 position = Vector2(0, -10)
 target_position = Vector2(25, 0)

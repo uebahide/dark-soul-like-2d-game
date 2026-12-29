@@ -40,7 +40,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W2Fishman" type="CharacterBody2D" unique_id=1978230012]
+[node name="W2Fishman" type="CharacterBody2D" unique_id=1107727966]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -55,32 +55,32 @@ attacks = Array[ExtResource("2_cpi7k")]([SubResource("Resource_qwaev"), SubResou
 combo_chance = 0.3
 power = 1.5
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=453617224]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=2061740091]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_v5atx")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1713683582]
+[node name="Visuals" type="Node2D" parent="." unique_id=770365048]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1200924640]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=362727235]
 material = SubResource("ShaderMaterial_dkbr7")
 sprite_frames = ExtResource("4_i0tmb")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1945902501]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=112734309]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1093474238]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1235780954]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_vcy51")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1867753636]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1863191596]
 position = Vector2(13, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=35309111]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1209596462]
 position = Vector2(0, -10)
 target_position = Vector2(13, 0)

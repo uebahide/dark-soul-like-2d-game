@@ -1496,10 +1496,11 @@ func find_node_named(prefix: String, nth := 0) -> Node2D:
 
 
 func hold(action: String, on: bool) -> void:
-	if on:
-		Input.action_press(action)
-	else:
-		Input.action_release(action)
+	# キーを押したのと同じ道すじで送る（次のフレームの頭で届くので「押した瞬間」も正しく伝わる）
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = on
+	Input.parse_input_event(e)
 
 
 ## 泳ぎ・息・毒・壁けり・受け流し・大樹の加護・新しい装備
@@ -1834,4 +1835,69 @@ func w23d() -> void:
 	await wait(0.3)
 	await shot("w23d_inv_mats")
 	print("W23D DONE")
+	get_tree().quit()
+
+
+## えらぶ輪（R＝魔法、T＝サブ武器）
+func ring() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	await tele(60, 25.8)
+	# 何も持っていないとき
+	await tap("ring_spell", 0.05)
+	await wait(0.2)
+	await shot("ring_none")
+	Game.dev_panel._all_tools()
+	await wait(0.2)
+	print("RING start: spell=", Game.current_spell(), " sub=", Game.sub_equipped, " known=", Game.known_spells())
+	# 短く押す：次へ
+	var s0 := Game.current_spell()
+	await tap("ring_spell", 0.05)
+	await wait(0.3)
+	print("RING tap spell: ", s0, " -> ", Game.current_spell())
+	var rg: ToolRing = (get_tree().current_scene as Level).hud.ring
+	print("RING debug: size=", rg.size, " pop_t=", rg._pop_t, " pop_id=", rg._pop_id, " label vis=", rg._pop_label.visible, " pos=", rg._pop_label.position, " text=", rg._pop_label.text, " ring visible=", rg.is_visible_in_tree())
+	await shot("ring_tap")
+	var u0 := Game.sub_equipped
+	await tap("ring_sub", 0.05)
+	await wait(0.2)
+	print("RING tap sub: ", u0, " -> ", Game.sub_equipped)
+	# 長押し：輪
+	s0 = Game.current_spell()
+	var x0 := p.global_position.x
+	hold("ring_spell", true)
+	await wait(0.6)
+	print("RING open: ring_open=", Game.ring_open, " time_scale=", Engine.time_scale)
+	await shot("ring_spell1")
+	await tap("move_right", 0.06)
+	await wait(0.15)
+	await tap("move_right", 0.06)
+	await wait(0.4)
+	await shot("ring_spell2")
+	hold("ring_spell", false)
+	await wait(0.3)
+	print("RING release: ", s0, " -> ", Game.current_spell(), " ring_open=", Game.ring_open, " time_scale=", Engine.time_scale, " player moved=", absf(p.global_position.x - x0) > 2.0)
+	await shot("ring_after")
+	u0 = Game.sub_equipped
+	hold("ring_sub", true)
+	await wait(0.6)
+	await tap("move_left", 0.06)
+	await wait(0.4)
+	await shot("ring_sub1")
+	hold("ring_sub", false)
+	await wait(0.3)
+	print("RING sub release: ", u0, " -> ", Game.sub_equipped, " time_scale=", Engine.time_scale)
+	# 輪の最中にメニューを開いても、時間が元にもどるか
+	hold("ring_spell", true)
+	await wait(0.5)
+	Game.reload_level()
+	hold("ring_spell", false)
+	await wait(1.2)
+	print("RING after reload: ring_open=", Game.ring_open, " time_scale=", Engine.time_scale)
+	await tap("move_right", 0.5)
+	print("RING player can move: ", player().global_position.x)
+	print("RING DONE")
 	get_tree().quit()

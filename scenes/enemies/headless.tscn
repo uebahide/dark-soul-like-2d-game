@@ -44,7 +44,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Headless" type="CharacterBody2D" unique_id=1329285307]
+[node name="Headless" type="CharacterBody2D" unique_id=1790544892]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -60,32 +60,32 @@ attacks = Array[ExtResource("2_k3ty4")]([SubResource("Resource_2ue34"), SubResou
 front_guard = 0.6
 combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1272334010]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1141605190]
 position = Vector2(0, -19)
 shape = SubResource("RectangleShape2D_d123p")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1904223873]
+[node name="Visuals" type="Node2D" parent="." unique_id=673170163]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=589720424]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=63387828]
 material = SubResource("ShaderMaterial_7gbgq")
 sprite_frames = ExtResource("4_hqwiv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -44)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1256224032]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1539351917]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=767105489]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2049446221]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_nlaur")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1608971306]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1761031875]
 position = Vector2(16, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1942489812]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1189724015]
 position = Vector2(0, -10)
 target_position = Vector2(16, 0)

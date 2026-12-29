@@ -90,7 +90,7 @@ func _ready() -> void:
 	_title = _label(Vector2(14, 199), Vector2(460, 20), "", C_GOLD)
 	for i in 2:
 		_info.append(_label(Vector2(14, 217 + i * 17), Vector2(460, 20), "", C_TEXT))
-	_label(Vector2(0, 251), Vector2(470, 20), "←→：選ぶ　E：行く　D：もどる", Color(0.55, 0.54, 0.62), HORIZONTAL_ALIGNMENT_RIGHT)
+	_label(Vector2(0, 251), Vector2(470, 20), "左右キー：選ぶ　E：行く　D：もどる", Color(0.55, 0.54, 0.62), HORIZONTAL_ALIGNMENT_RIGHT)
 	_index = Game.world_of(Game.level_path)
 	_refresh()
 	get_tree().paused = true

@@ -7,18 +7,18 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7sjkf"]
 size = Vector2(12, 22)
 
-[node name="LightBlade" type="Area2D" unique_id=1894529234]
+[node name="LightBlade" type="Area2D" unique_id=954047670]
 collision_layer = 0
 collision_mask = 5
 script = ExtResource("1_m1pvi")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=2126419665]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1160155824]
 shape = SubResource("RectangleShape2D_7sjkf")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=1407798900]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=430950562]
 texture = ExtResource("2_vlirc")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1665728319]
+[node name="Light" type="PointLight2D" parent="." unique_id=1975111024]
 color = Color(0.5, 0.9, 1, 1)
 texture = ExtResource("3_aesve")
 texture_scale = 0.7

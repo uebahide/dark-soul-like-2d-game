@@ -216,7 +216,7 @@ func _refresh_upgrade(id: String) -> void:
 		_desc.text = "Lv3（最大）。これ以上は改造できない"
 		_state.text = "改造は終わっている"
 		return
-	_desc.text = "Lv%d → Lv%d：%s" % [lv, lv + 1, info["up"][lv - 1]]
+	_desc.text = "Lv%d » Lv%d：%s" % [lv, lv + 1, info["up"][lv - 1]]
 	var cost := Game.upgrade_cost(id)
 	var lines := [["お金 %d（今 %d）" % [cost.get("gold", 0), Game.gold], Game.gold >= int(cost.get("gold", 0))]]
 	for m in cost.get("mats", {}):

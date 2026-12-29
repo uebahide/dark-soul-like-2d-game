@@ -7,21 +7,21 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_031ku"]
 size = Vector2(18, 26)
 
-[node name="Pickup" type="Area2D" unique_id=1289178474]
+[node name="Pickup" type="Area2D" unique_id=1259749333]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_w5crm")
 kind = "flask"
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1820428462]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1927101176]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_031ku")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=718589694]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1518274256]
 position = Vector2(0, -10)
 texture = ExtResource("2_pmvac")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1498692891]
+[node name="Light" type="PointLight2D" parent="." unique_id=4615734]
 position = Vector2(0, -10)
 color = Color(1, 0.8, 0.4, 1)
 energy = 0.9

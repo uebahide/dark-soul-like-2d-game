@@ -290,7 +290,7 @@ func _refresh() -> void:
 	for cell_i in _cells.size():
 		var i := first + cell_i
 		_show_cell(cell_i, i)
-	_more.text = "▼ つづきあり" if _ids.size() > first + COLS * ROWS else ("▲ 上にもある" if _scroll > 0 else "")
+	_more.text = "↓ つづきあり" if _ids.size() > first + COLS * ROWS else ("↑ 上にもある" if _scroll > 0 else "")
 	_cursor.visible = not _ids.is_empty()
 	_cursor.position = GRID + Vector2(_index % COLS, _index / COLS - _scroll) * CELL - Vector2(1, 1)
 	for s in _stats:
@@ -337,7 +337,7 @@ func _refresh() -> void:
 			_stats[i].text = "%s　%d%s" % [now[i][0], roundi(a), unit]
 			_stats[i].add_theme_color_override("font_color", C_DIM)
 		else:
-			_stats[i].text = "%s　%d%s → %d%s" % [now[i][0], roundi(a), unit, roundi(b), unit]
+			_stats[i].text = "%s　%d%s » %d%s" % [now[i][0], roundi(a), unit, roundi(b), unit]
 			_stats[i].add_theme_color_override("font_color", C_UP if b > a else C_DOWN)
 
 

@@ -72,7 +72,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossWarden" type="CharacterBody2D" unique_id=842217931]
+[node name="BossWarden" type="CharacterBody2D" unique_id=761472479]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -95,32 +95,32 @@ leash = 2000.0
 attack_cooldown = 1.05
 attacks = Array[ExtResource("4_iefgy")]([SubResource("Resource_vi0lt"), SubResource("Resource_1oj5k"), SubResource("Resource_luipv"), SubResource("Resource_w0v0w")])
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=98552691]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=811689666]
 position = Vector2(0, -31)
 shape = SubResource("RectangleShape2D_fvrq5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=728639541]
+[node name="Visuals" type="Node2D" parent="." unique_id=565921157]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=124221530]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=961139022]
 material = SubResource("ShaderMaterial_anns8")
 sprite_frames = ExtResource("6_s5rvp")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1179057999]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1056043899]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=727371237]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=649128674]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_quo52")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1345554344]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=265734999]
 position = Vector2(22, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1747945267]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1319315448]
 position = Vector2(0, -10)
 target_position = Vector2(22, 0)
