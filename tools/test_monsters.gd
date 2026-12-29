@@ -4887,3 +4887,97 @@ func skull_eel() -> void:
 	await shot("se_7_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("skull_eel", ok)
+
+
+## 針ふぐの銛兵：つき・3回斬ると ふくらむ・針でいたい・玉になる・ひっくり返る
+func puffer_guard() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: PufferGuard = load("res://scenes/enemies/w2_fishman.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._ball_wait = 99.0
+		e._angry = 0
+		e._steady = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(60.0)
+	await wait(0.4)
+	await shot("pg_0_idle")
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	await wait(0.29)
+	ok["つく合図"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.15)
+	await shot("pg_1_thrust")
+	await wait(0.1)
+	ok["つきが当たる"] = p.hp < 100.0
+	print("FIEND thrust=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	calm.call(40.0)
+	for i in 3:
+		e.take_hit(5.0, p.global_position.x)
+	ok["3回斬ると ふくらむ"] = e._mode == "puff"
+	p._invincible = 0.0
+	await wait(0.42)
+	ok["合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.15)
+	await shot("pg_2_puff")
+	ok["針が当たる"] = p.hp < 100.0
+	print("FIEND burst=", 100.0 - p.hp)
+	p._invincible = 0.0
+	await wait(0.35)
+	p.global_position.x = x0 - 40.0
+	p.velocity = Vector2.ZERO
+	var hp1 := p.hp
+	p._invincible = 0.0
+	press(KEY_A)
+	await wait(0.3)
+	ok["ふくらんでいる間に斬ると いたい"] = p.hp < hp1 or e._prick > 0.0
+	p._invincible = 9999.0
+	await wait(0.6)
+	await shot("pg_3_leak")
+	await wait(0.6)
+	ok["ひっくり返る"] = e._mode == "tired"
+	await shot("pg_4_tired")
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["ひっくり返ると よく効く"] = is_equal_approx(h - e.hp, 30.0)
+	await wait(2.0)
+	ok["起き上がる"] = e._mode == ""
+	calm.call(130.0)
+	e._cooldown = 0.0
+	e._ball_wait = 0.0
+	await wait(0.1)
+	ok["はなれると 転がる"] = e._mode == "puff" and e._roll
+	p._invincible = 0.0
+	await wait(1.0)
+	await shot("pg_5_ball")
+	await wait(1.0)
+	ok["玉が当たる"] = p.hp < 100.0
+	print("FIEND ball=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	e.hp = 1.0
+	e.take_hit(500.0, p.global_position.x, 3.0)
+	await wait(0.8)
+	await shot("pg_6_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("puffer_guard", ok)

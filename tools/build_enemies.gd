@@ -610,3 +610,7 @@ func build_unique_enemies() -> void:
 		[{"anim": "low", "damage": 15.0, "use_range": 132.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.55, "hit_offset": Vector2(78, -13), "hit_size": Vector2(116, 20), "knockback": 140.0, "sfx": "swing"},
 		 {"anim": "high", "damage": 13.0, "use_range": 126.0, "total": 0.62, "hit_from": 0.4, "hit_to": 0.54, "hit_offset": Vector2(72, -35), "hit_size": Vector2(108, 28), "knockback": 120.0, "sfx": "swing"},
 		 {"anim": "freebite", "damage": 13.0, "use_range": 68.0, "total": 0.72, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(48, -14), "hit_size": Vector2(56, 24), "lunge": 210.0, "knockback": 110.0, "sfx": "hit"}])
+	# 針ふぐの銛兵：銛でつく・つづけて斬られると ふくらんで針を立てる・針の玉で転がる・空気がぬけて ひっくり返る（すき）
+	make_enemy("w2_fishman", "puffer_guard", "res://scripts/enemies/puffer_guard.gd", Vector2(10, -52), Vector2(24, 46),
+		{"display_name": "針ふぐの銛兵", "bar_height": 80.0, "max_hp": 118.0, "souls": 125, "power": 1.5, "move_speed": 48.0, "poise_max": 2.5, "hurt_time": 0.3, "attack_cooldown": 1.0, "sight_range": 200.0},
+		[{"anim": "thrust", "damage": 15.0, "use_range": 82.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(54, -32), "hit_size": Vector2(70, 22), "lunge": 120.0, "knockback": 150.0, "sfx": "swing"}])
