@@ -6321,3 +6321,304 @@ func drowned_king() -> void:
 	await shot("dk_b_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("drowned_king", ok)
+
+
+## 第3ワールド・ステージ1の敵のテストで使う：開発者の部屋に1体出して、[主人公, 敵] を返す
+func _w3_spawn(who: String, gap: float, up := 4.0) -> Array:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var e: Enemy = load("res://scenes/enemies/%s.tscn" % who).instantiate()
+	e.position = p.global_position + Vector2(gap, -up)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	await get_tree().physics_frame
+	return [p, e]
+
+
+func brood_toad() -> void:
+	var a: Array = await _w3_spawn("w3_toad", 240.0)
+	var p: Player = a[0]
+	var e: BroodToad = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+	calm.call(140.0)
+	e.move_speed = 0.0
+	p._set_facing(1)
+	await wait(0.3)
+	await shot("bt_0_idle")
+	e._cooldown = 0.0
+	await wait(0.25)
+	ok["舌の合図は赤"] = e._mode == "tongue" and e._tell() > 0.0 and e._tell_red()
+	await wait(0.25)
+	await shot("bt_1_tongue")
+	ok["舌でつかまる"] = e._mode == "reel"
+	await wait(0.35)
+	await shot("bt_2_reel")
+	var g0 := e.global_position.x - p.global_position.x
+	ok["引きよせられる"] = g0 < 120.0
+	await wait(0.8)
+	ok["かみつかれる"] = p.hp < 85.0
+	print("FIEND toad 舌＋かみつき=", 100.0 - p.hp)
+	calm.call(120.0)
+	await wait(0.3)
+	e._set_mode("tongue")
+	for i in 60:
+		await get_tree().physics_frame
+		if e._mode == "reel":
+			break
+	await wait(0.4)
+	e._part.take_hit(20.0, p.global_position.x)
+	ok["舌を斬ると はなす"] = e.state == Enemy.State.HURT and Enemy.holder == null
+	await wait(0.7)
+	calm.call(140.0)
+	e._set_mode("tongue")
+	await wait(0.22)
+	await tap("roll", 0.05)
+	await wait(0.4)
+	ok["舌はローリングでよけられる"] = p.hp == 100.0
+	await wait(0.4)
+	calm.call(60.0)
+	await wait(0.2)
+	e._set_mode("crouch")
+	await wait(0.3)
+	ok["のしかかりの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("bt_3_crouch")
+	await wait(0.4)
+	await shot("bt_4_leap")
+	await wait(0.6)
+	await shot("bt_5_land")
+	ok["のしかかりが当たる"] = p.hp < 100.0
+	print("FIEND toad のしかかり=", 100.0 - p.hp)
+	calm.call(150.0)
+	p._invincible = 9999.0
+	e.hp = 2000.0
+	e._cooldown = 0.0
+	await wait(1.0)
+	await shot("bt_6_hatch")
+	var kids := get_tree().get_nodes_in_group("swamp_brood")
+	ok["子ガエルが出る"] = kids.size() == 3
+	e._calm(99.0)
+	if kids.size() > 0:
+		ok["子ガエルは斬れる"] = kids[0].take_hit(5.0, 0.0)
+	p._invincible = 0.0
+	p.hp = 100.0
+	await wait(2.5)
+	await shot("bt_7_kids")
+	ok["子ガエルが当たる"] = p.hp < 100.0
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.9)
+	await shot("bt_8_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("brood_toad", ok)
+
+
+func arm_serpent() -> void:
+	var a: Array = await _w3_spawn("w3_snake", 200.0)
+	var p: Player = a[0]
+	var e: ArmSerpent = a[1]
+	var ok := {}
+	await wait(0.5)
+	await shot("as_0_bait")
+	ok["手のふりで待つ"] = e._mode == "bait"
+	e.take_hit(50.0, p.global_position.x)
+	ok["ふりの手を斬ると よく効く"] = 5000.0 - e.hp >= 89.0 and e.state == Enemy.State.HURT
+	await wait(0.9)
+	e._set_mode("bait")
+	p.global_position.x = e.global_position.x - 40.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	await wait(0.3)
+	ok["近づくと 赤い合図"] = e._mode == "warn" and e._tell() > 0.0 and e._tell_red()
+	p.global_position.x = e.global_position.x - 10.0
+	await wait(0.35)
+	await shot("as_1_erupt")
+	await wait(0.2)
+	ok["つき出しが当たる"] = p.hp < 100.0
+	print("FIEND snake つき出し=", 100.0 - p.hp)
+	await wait(0.6)
+	await shot("as_2_flop")
+	var h := e.hp
+	e.take_hit(50.0, p.global_position.x)
+	ok["たおれている間は よく効く"] = e._mode == "flop" and h - e.hp >= 69.0
+	e._calm(99.0)
+	e._dive_wait = 99.0
+	e.move_speed = 0.0
+	e._set_facing(-1)
+	p.global_position.x = e.global_position.x - 110.0
+	p.velocity = Vector2.ZERO
+	p._invincible = 0.0
+	p.hp = 100.0
+	await wait(0.3)
+	await shot("as_3_idle")
+	e._cooldown = 0.0
+	await wait(0.32)
+	ok["つかみかかりの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.17)
+	await shot("as_4_strike")
+	await wait(0.2)
+	ok["つかみかかりが当たる"] = p.hp < 100.0
+	print("FIEND snake つかみ=", 100.0 - p.hp)
+	e._calm(99.0)
+	p.global_position.x = e.global_position.x - 170.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._set_mode("dive")
+	await wait(0.8)
+	await shot("as_5_under")
+	h = e.hp
+	e.take_hit(50.0, p.global_position.x)
+	ok["もぐっている間は斬れない"] = e.hp == h
+	for i in 200:
+		await get_tree().physics_frame
+		if e._mode == "warn" and e._t > 0.25:
+			break
+	await press(KEY_LEFT, 0.55)
+	ok["横へ走れば よけられる"] = p.hp == 100.0 and e._mode in ["erupt", "flop"]
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.7)
+	await shot("as_6_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("arm_serpent", ok)
+
+
+func spore_soldier() -> void:
+	var a: Array = await _w3_spawn("w3_shroom", 90.0)
+	var p: Player = a[0]
+	var e: SporeSoldier = a[1]
+	var ok := {}
+	e._puff_wait = 99.0
+	e._cooldown = 99.0
+	e.move_speed = 0.0
+	await wait(0.4)
+	await shot("sp_0_idle")
+	p.global_position.x = e.global_position.x - 55.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._cooldown = 0.0
+	await wait(0.35)
+	ok["こん棒の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.2)
+	await shot("sp_1_club")
+	ok["こん棒が当たる"] = p.hp < 100.0
+	print("FIEND shroom こん棒=", 100.0 - p.hp)
+	await wait(0.7)
+	p.global_position.x = e.global_position.x - 60.0
+	p.velocity = Vector2.ZERO
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._cooldown = 0.0
+	e._puff_wait = 0.0
+	await wait(0.5)
+	e._cooldown = 99.0
+	await shot("sp_2_puff")
+	await wait(0.9)
+	await shot("sp_3_cloud")
+	await wait(1.0)
+	ok["胞子の雲で けずられる"] = p.hp < 100.0
+	print("FIEND shroom 雲（2.4秒 立ちっぱなし）=", 100.0 - p.hp)
+	await wait(2.0)
+	p.global_position.x = e.global_position.x - 120.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.5)
+	await shot("sp_4_cap")
+	var caps := get_tree().get_nodes_in_group("spore_caps")
+	ok["頭のきのこが走りだす"] = caps.size() == 1 and e.state == Enemy.State.DEAD
+	await wait(1.4)
+	await shot("sp_5_boom")
+	await wait(1.4)
+	ok["きのこが はじけて当たる"] = p.hp < 100.0 and get_tree().get_nodes_in_group("spore_caps").is_empty()
+	print("FIEND shroom きのこ=", 100.0 - p.hp)
+	var c := SporeCap.make(get_tree().current_scene, p.global_position + Vector2(100, -20), 20.0)
+	p.hp = 100.0
+	await wait(0.5)
+	ok["走るきのこは斬れる"] = c.take_hit(5.0, 0.0)
+	await wait(1.0)
+	ok["斬れば はじけない"] = p.hp == 100.0
+	_report("spore_soldier", ok)
+
+
+func skull_wasp() -> void:
+	var a: Array = await _w3_spawn("w3_wasp", 80.0, 98.0)
+	var p: Player = a[0]
+	var e: SkullWasp = a[1]
+	var ok := {}
+	e._spit_wait = 99.0
+	e._cooldown = 99.0
+	e._enter(Enemy.State.CHASE)
+	await wait(0.6)
+	await shot("sw_0_fly")
+	p._invincible = 0.0
+	p.hp = 100.0
+	SkullWasp._turn = -1000
+	e._cooldown = 0.0
+	for i in 200:
+		await get_tree().physics_frame
+		if e._mode == "aim" and e._t > 0.4:
+			break
+	await shot("sw_1_aim")
+	ok["ねらいの合図は黄"] = e._mode == "aim" and e._tell() > 0.0 and not e._tell_red()
+	await wait(0.6)
+	ok["針が当たる"] = p.hp < 100.0
+	print("FIEND wasp 針=", 100.0 - p.hp)
+	await wait(1.2)
+	p._invincible = 9999.0
+	e._cooldown = 0.0
+	for i in 400:
+		await get_tree().physics_frame
+		if e._mode == "stab":
+			await shot("sw_2_stab")
+		if e._mode == "stuck" and e._t > 0.3:
+			break
+	await shot("sw_3_stuck")
+	ok["外すと ささる"] = e._mode == "stuck"
+	var h := e.hp
+	p.global_position.x = e.global_position.x - 24.0
+	p._set_facing(1)
+	await tap("attack", 0.05)
+	await wait(0.35)
+	ok["ささった はちに 剣がとどく"] = e.hp < h
+	await wait(1.8)
+	e._cooldown = 0.0
+	e._spit_wait = 0.0
+	for i in 300:
+		await get_tree().physics_frame
+		if e._mode == "spit" and e._t > 0.35:
+			break
+	await wait(0.2)
+	await shot("sw_4_spit")
+	ok["幼虫をはき出す"] = get_tree().get_nodes_in_group("swamp_brood").size() == 2
+	e._cooldown = 99.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	await wait(3.0)
+	await shot("sw_5_larva")
+	ok["幼虫が当たる"] = p.hp < 100.0
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.7)
+	await shot("sw_6_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("skull_wasp", ok)

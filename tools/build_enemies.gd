@@ -672,3 +672,18 @@ func build_unique_enemies() -> void:
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "海の王は 泡になった", "reward_skill": "parry", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "cut", "damage": 20.0, "use_range": 128.0, "total": 0.86, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(84, -40), "hit_size": Vector2(150, 80), "lunge": 90.0, "knockback": 180.0, "sfx": "swing_heavy"},
 		 {"anim": "up", "damage": 17.0, "use_range": 0.0, "total": 0.8, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(84, -50), "hit_size": Vector2(140, 96), "lunge": 110.0, "knockback": 200.0, "sfx": "swing_heavy"}])
+	# ここから第3ワールド・ステージ1（毒の沼）
+	# 背卵のひきがえる：舌で引きよせて かみつく・とびあがって のしかかる・半分をきると 子ガエルを出す
+	make_enemy("w3_toad", "brood_toad", "res://scripts/enemies/brood_toad.gd", Vector2(30, -58), Vector2(54, 42),
+		{"display_name": "背卵のひきがえる", "bar_height": 82.0, "max_hp": 170.0, "souls": 250, "power": 1.8, "move_speed": 40.0, "poise_max": 3.5, "hurt_time": 0.35, "attack_cooldown": 1.0, "sight_range": 230.0}, [])
+	# うで継ぎの沼へび：助けをもとめる手のふり・つかみかかる・もぐって足もとから つき出る（そのあと たおれて攻めどき）
+	make_enemy("w3_snake", "arm_serpent", "res://scripts/enemies/arm_serpent.gd", Vector2(30, -63), Vector2(44, 40),
+		{"display_name": "うで継ぎの沼へび", "bar_height": 92.0, "max_hp": 115.0, "souls": 220, "power": 1.8, "move_speed": 58.0, "poise_max": 2.5, "hurt_time": 0.35, "attack_cooldown": 1.0, "sight_range": 220.0},
+		[{"anim": "strike", "damage": 14.0, "use_range": 118.0, "total": 0.85, "hit_from": 0.38, "hit_to": 0.55, "hit_offset": Vector2(84, -30), "hit_size": Vector2(112, 44), "lunge": 60.0, "knockback": 140.0, "sfx": "swing"}])
+	# 菌にのられた兵：きのこの こん棒・胞子の雲・たおすと 頭のきのこが走ってきて はじける
+	make_enemy("w3_shroom", "spore_soldier", "res://scripts/enemies/spore_soldier.gd", Vector2(11, -58), Vector2(26, 44),
+		{"display_name": "菌にのられた兵", "bar_height": 96.0, "max_hp": 125.0, "souls": 210, "power": 1.8, "move_speed": 36.0, "poise_max": 3.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 200.0},
+		[{"anim": "club", "damage": 15.0, "use_range": 74.0, "total": 0.95, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(48, -30), "hit_size": Vector2(74, 56), "lunge": 50.0, "knockback": 180.0, "sfx": "swing_heavy"}])
+	# 首巣のはち：針をつき出して落ちてくる（外すと ささって攻めどき）・幼虫をはき出す
+	make_enemy("w3_wasp", "skull_wasp", "res://scripts/enemies/skull_wasp.gd", Vector2(3, 8), Vector2(38, 44),
+		{"display_name": "首巣のはち", "bar_height": 62.0, "max_hp": 80.0, "souls": 190, "power": 1.8, "move_speed": 84.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "sight_range": 220.0, "sight_height": 170.0, "attack_cooldown": 1.7, "leash": 420.0}, [])
