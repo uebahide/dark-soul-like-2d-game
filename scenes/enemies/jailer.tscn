@@ -46,7 +46,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Jailer" type="CharacterBody2D" unique_id=1920244989]
+[node name="Jailer" type="CharacterBody2D" unique_id=1158776001]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -63,32 +63,32 @@ attacks = Array[ExtResource("2_dajop")]([SubResource("Resource_diy2m"), SubResou
 combo_chance = 0.3
 bar_height = 82.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=774557440]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=533085502]
 position = Vector2(0, -25)
 shape = SubResource("RectangleShape2D_cum4g")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=449574344]
+[node name="Visuals" type="Node2D" parent="." unique_id=963787565]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=921010872]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1153698514]
 material = SubResource("ShaderMaterial_v0ffb")
 sprite_frames = ExtResource("4_dajop")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(19, -61)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1278001396]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1767540302]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1094785537]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2053931880]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_mg4f6")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=266896017]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1152033790]
 position = Vector2(20, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1589348813]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1046965258]
 position = Vector2(0, -10)
 target_position = Vector2(20, 0)

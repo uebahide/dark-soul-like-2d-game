@@ -48,7 +48,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="ForgeGuard" type="CharacterBody2D" unique_id=798555708]
+[node name="ForgeGuard" type="CharacterBody2D" unique_id=2050011089]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -65,32 +65,32 @@ attacks = Array[ExtResource("2_qathe")]([SubResource("Resource_u1an2"), SubResou
 combo_chance = 0.3
 bar_height = 108.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1807040557]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=571695795]
 position = Vector2(0, -31)
 shape = SubResource("RectangleShape2D_htgcs")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=2036212807]
+[node name="Visuals" type="Node2D" parent="." unique_id=354611997]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1735928654]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=408473217]
 material = SubResource("ShaderMaterial_xffi5")
 sprite_frames = ExtResource("4_qathe")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(18, -63)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1193259917]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1831131240]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=697877657]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1256147953]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_qwy26")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=844568886]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1975629541]
 position = Vector2(21, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1690975394]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=723635053]
 position = Vector2(0, -10)
 target_position = Vector2(21, 0)

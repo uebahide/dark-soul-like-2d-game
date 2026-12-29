@@ -41,7 +41,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Spider" type="CharacterBody2D" unique_id=341073934]
+[node name="Spider" type="CharacterBody2D" unique_id=1055031791]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -58,32 +58,32 @@ attacks = Array[ExtResource("2_ih1lv")]([SubResource("Resource_wv715"), SubResou
 combo_chance = 0.3
 bar_height = 40.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1484276933]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1828943825]
 position = Vector2(0, -11)
 shape = SubResource("RectangleShape2D_5s4wc")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1193241226]
+[node name="Visuals" type="Node2D" parent="." unique_id=1156462915]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2003076016]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1961492733]
 material = SubResource("ShaderMaterial_t7m53")
 sprite_frames = ExtResource("4_ih1lv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(3, -36)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=136876806]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1521775701]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=382909716]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=145690298]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_iejlx")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=36329854]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1174926316]
 position = Vector2(23, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=643055564]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1703885024]
 position = Vector2(0, -10)
 target_position = Vector2(23, 0)

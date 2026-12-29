@@ -32,7 +32,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Dragon" type="CharacterBody2D" unique_id=2140607823]
+[node name="Dragon" type="CharacterBody2D" unique_id=1879627028]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -50,32 +50,32 @@ attacks = Array[ExtResource("2_2jhgq")]([SubResource("Resource_2jhgq")])
 combo_chance = 0.3
 bar_height = 112.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=812009498]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1899998289]
 position = Vector2(0, -26)
 shape = SubResource("RectangleShape2D_ew4wb")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=411675579]
+[node name="Visuals" type="Node2D" parent="." unique_id=1125073453]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=403299293]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=400370885]
 material = SubResource("ShaderMaterial_lflv6")
 sprite_frames = ExtResource("4_gr06a")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(10, -84)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=208738019]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=482091424]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=106551022]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=133680909]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_m5qde")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1363630924]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=354822899]
 position = Vector2(50, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1729674648]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1174012332]
 position = Vector2(0, -10)
 target_position = Vector2(50, 0)

@@ -596,3 +596,10 @@ func build_unique_enemies() -> void:
 	# ねむり首の海月：真下へ いなずま・光っている間に斬ると しびれる・落としたあと しずむ（すき）・仲間と いなずまをつなぐ
 	make_enemy("w2_jelly", "sleeper_jelly", "res://scripts/enemies/sleeper_jelly.gd", Vector2(0, 24), Vector2(36, 40),
 		{"display_name": "ねむり首の海月", "bar_height": 34.0, "max_hp": 48.0, "souls": 50, "power": 1.5, "move_speed": 46.0, "poise_max": 1.5, "hurt_time": 0.35, "flying": true, "sight_range": 180.0, "sight_height": 150.0, "attack_cooldown": 1.4, "leash": 420.0}, [])
+	# 錨を引く船長（第2ワールド・ステージ1のボス）：なぎはらい・ふりおろし（錨がささる＝すき）・錨なげ（行きと帰り）・大砲 → いっせい砲撃・海の霧
+	make_enemy("boss_w2_captain", "anchor_captain", "res://scripts/enemies/anchor_captain.gd", Vector2(19, -95), Vector2(36, 96),
+		{"display_name": "錨を引く船長", "boss_id": "ghost_captain", "max_hp": 1330.0, "souls": 4300, "power": 1.4, "move_speed": 58.0, "poise_max": 17.0, "attack_cooldown": 1.0,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "船長は 波に消えた", "reward_skill": "",
+		 "summon": load("res://scenes/enemies/w2_pirate.tscn"), "summon_count": 1, "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "sweep", "damage": 24.0, "use_range": 112.0, "total": 0.92, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(72, -42), "hit_size": Vector2(116, 76), "lunge": 90.0, "knockback": 230.0, "sfx": "swing_heavy"},
+		 {"anim": "smash", "damage": 30.0, "use_range": 106.0, "total": 1.2, "hit_from": 0.6, "hit_to": 0.72, "hit_offset": Vector2(74, -34), "hit_size": Vector2(88, 68), "lunge": 70.0, "knockback": 250.0, "unblockable": true, "sfx": "swing_heavy"}])

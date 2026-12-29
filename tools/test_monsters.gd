@@ -4594,3 +4594,208 @@ func sleeper_jelly() -> void:
 	await shot("sj_5_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("sleeper_jelly", ok)
+
+
+## 錨を引く船長：なぎはらい・ふりおろし→ささる・錨なげ（行きと帰り）・大砲・いっせい砲撃・海の霧
+func anchor_captain() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: AnchorCaptain = load("res://scenes/enemies/boss_w2_captain.tscn").instantiate()
+	e.summon = null
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(260, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 250.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(80.0)
+	await wait(0.3)
+	await shot("ac_0_idle")
+	for n: String in ["sweep", "smash"]:
+		calm.call(80.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		var a := e._find_attack(n)
+		e._begin(a)
+		await wait(a.hit_from - 0.08)
+		ok[n + "の合図"] = e._tell() > 0.0 and e._tell_red() == a.unblockable
+		await wait(0.15)
+		await shot("ac_1_%s" % n)
+		await wait(0.1)
+		ok[n + "が当たる"] = p.hp < 100.0
+		print("FIEND ", n, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.15)
+	ok["錨がささる"] = e._move == "stuck"
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["ささっている間は よく効く"] = is_equal_approx(h - e.hp, 27.0)
+	await wait(1.9)
+	ok["抜ける"] = e._move == ""
+	# 錨なげ
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("throw")
+	await wait(0.36)
+	ok["錨なげの合図"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.36)
+	await shot("ac_2_throw")
+	ok["行きが当たる"] = p.hp < 100.0
+	print("FIEND throw=", 100.0 - p.hp)
+	p._invincible = 0.0
+	p.global_position.x = x0 - 130.0
+	var hp1 := p.hp
+	var far := 0.0
+	for i in 60:
+		await wait(0.03)
+		far = maxf(far, e._hook)
+		if e._chain > 0.0:
+			break
+	p._invincible = 0.0
+	await wait(0.85)
+	await shot("ac_3_reel")
+	ok["帰りも当たる"] = p.hp < hp1
+	ok["とどく距離"] = far > 200.0
+	p._invincible = 9999.0
+	await wait(0.8)
+	ok["錨が もどる"] = e._move == ""
+	# とびこえれば当たらない
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("throw")
+	await wait(0.5)
+	p.global_position.y -= 40.0
+	p.velocity.y = -120.0
+	await wait(0.32)
+	ok["とべば よけられる"] = p.hp == 100.0
+	p._invincible = 9999.0
+	await wait(2.0)
+	# 大砲
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._start_move("cannon")
+	await wait(0.95)
+	await shot("ac_4_cannon")
+	ok["砲弾が出る"] = get_tree().get_nodes_in_group("sea_bombs").size() >= 2
+	await wait(1.8)
+	ok["砲弾が当たる"] = p.hp < 100.0
+	print("FIEND cannon=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	# 第2形態
+	calm.call(120.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.4)
+	await shot("ac_5_roar2")
+	await wait(0.8)
+	calm.call(120.0)
+	e._start_move("call")
+	await wait(1.7)
+	await shot("ac_6_call")
+	ok["いっせい砲撃"] = get_tree().get_nodes_in_group("sea_bombs").size() >= 5
+	await wait(0.6)
+	await shot("ac_7_call")
+	await wait(1.6)
+	ok["砲撃は消える"] = get_tree().get_nodes_in_group("sea_bombs").is_empty()
+	calm.call(100.0)
+	p._set_facing(1) if p.has_method("_set_facing") else p.set("facing", 1)
+	p._invincible = 0.0
+	e._start_move("mist")
+	await wait(0.6)
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["霧には当たらない"] = e.hp == h
+	await wait(0.4)
+	await shot("ac_8_form")
+	ok["うしろに出る"] = e.global_position.x < p.global_position.x
+	await wait(0.75)
+	ok["なぎはらいが当たる"] = p.hp < 100.0
+	ok["また当たるようになる"] = e.collision_layer == 4
+	p._invincible = 9999.0
+	await wait(0.5)
+	e._on_stagger(1.0, 0.0)
+	await wait(0.3)
+	await shot("ac_9_stagger")
+	while e.state != Enemy.State.DEAD:
+		e.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(0.6)
+	await shot("ac_a_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("anchor_captain", ok)
+
+
+## 第2・第3ワールドのステージ：敵の一覧と、ボス戦の通し。例：world_stage w2_1_beach
+func world_stage() -> void:
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.2)
+	var n := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var key: String = e.display_name
+		n[key] = n.get(key, 0) + 1
+		if not e.flying and not e.is_on_floor():
+			print("FIEND 床の上にいない ", key, " ", e.global_position)
+	print("FIEND 敵 ", n)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	p.global_position = gate.global_position + Vector2(-24 if b.global_position.x > gate.global_position.x else 24, -4)
+	p.velocity = Vector2.ZERO
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	gate.interact(p)
+	await wait(2.0)
+	await shot("ws_0")
+	var used := {}
+	var took := 0.0
+	var inside := signf(b.global_position.x - gate.global_position.x)
+	for i in 140:
+		p.hp = 100.0
+		await wait(0.1)
+		took += 100.0 - p.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND ", "OK" if (p.global_position.x - gate.global_position.x) * inside > 0.0 else "NG", " 主人公が霧の門の外へ出ない")
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys(), " 部屋の幅=", b.arena_right - b.arena_left)
+	p._invincible = 9999.0
+	for next: int in ([2, 3] if b.phase3_ratio > 0.0 else [2]):
+		used.clear()
+		var goal: float = b.max_hp * ((b.phase2_ratio if next == 2 else b.phase3_ratio) - 0.02)
+		while b.phase < next:
+			b.take_hit(maxf(1.0, b.hp - goal), b.global_position.x + b.facing * 20.0, 0.0)
+			await wait(0.1)
+		var in_room := true
+		for i in 240:
+			await wait(0.1)
+			in_room = in_room and b.global_position.x >= b.arena_left - 1.0 and b.global_position.x <= b.arena_right + 1.0
+			used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+		await shot("ws_%d" % next)
+		print("FIEND ", next, "形態 わざ=", used.keys(), " phase=", b.phase, " 部屋の中=", in_room)
+	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
+		b.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(6.0)
+	print("FIEND 倒したあと 消えた=", not is_instance_valid(b))
+	get_tree().quit()
