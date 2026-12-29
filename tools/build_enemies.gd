@@ -561,3 +561,12 @@ func build_unique_enemies() -> void:
 		 {"anim": "back", "damage": 24.0, "use_range": 104.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.55, "hit_offset": Vector2(-74, -32), "hit_size": Vector2(92, 26), "knockback": 190.0, "sfx": "swing"},
 		 {"anim": "spin", "damage": 34.0, "use_range": 112.0, "total": 0.74, "hit_from": 0.36, "hit_to": 0.62, "hit_offset": Vector2(0, -36), "hit_size": Vector2(216, 40), "knockback": 240.0, "unblockable": true, "sfx": "swing_heavy"},
 		 {"anim": "chain_1", "damage": 20.0, "use_range": 96.0, "total": 0.84, "hit_from": 0.25, "hit_to": 0.72, "hit_offset": Vector2(54, -34), "hit_size": Vector2(90, 62), "lunge": 110.0, "knockback": 90.0, "sfx": "swing_heavy"}])
+	# 泣く侍女：見ている間は泣いて動かない・背中を向けると飛びかかる・ふり向けば うずくまる（すき）
+	make_enemy("ghost", "weeping_maid", "res://scripts/enemies/ghost.gd", Vector2(7, 4), Vector2(18, 44),
+		{"display_name": "泣く侍女", "bar_height": 52.0, "max_hp": 46.0, "souls": 70, "move_speed": 88.0, "poise_max": 1.5, "hurt_time": 0.4, "flying": true, "ghost": true, "sight_range": 170.0, "sight_height": 120.0, "attack_cooldown": 1.0, "leash": 420.0},
+		[{"anim": "lunge", "damage": 17.0, "use_range": 90.0, "total": 0.8, "hit_from": 0.38, "hit_to": 0.62, "hit_offset": Vector2(20, 0), "hit_size": Vector2(40, 36), "lunge": 260.0, "knockback": 110.0, "sfx": "swing"}])
+	# 氷底の竜：床から半身を出す・氷のとげを走らせる・つらら・もぐって泳ぎ、真下から飛び出す（そのあとが すき）
+	make_enemy("ice_dragon", "under_ice_dragon", "res://scripts/enemies/ice_dragon.gd", Vector2(35, -78), Vector2(56, 78),
+		{"display_name": "氷底の竜", "bar_height": 156.0, "max_hp": 560.0, "souls": 1200, "move_speed": 36.0, "poise_max": 11.0, "attack_cooldown": 1.05, "sight_range": 270.0, "sight_height": 100.0},
+		[{"anim": "bite", "damage": 32.0, "use_range": 160.0, "total": 0.9, "hit_from": 0.45, "hit_to": 0.58, "hit_offset": Vector2(88, -38), "hit_size": Vector2(120, 62), "knockback": 210.0, "sfx": "swing_heavy"},
+		 {"anim": "claw", "damage": 30.0, "use_range": 160.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(80, -22), "hit_size": Vector2(90, 46), "knockback": 220.0, "unblockable": true, "sfx": "swing_heavy"}])

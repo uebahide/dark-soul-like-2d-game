@@ -1,8 +1,9 @@
 class_name JudgingHand
 extends Node2D
-## 上から落ちてくる光の手（百手の司祭が よぶ）と、小さな鐘（鐘の司教が よぶ）。床の光の輪で知らせてから落ちる。防御できない。輪から出れば よけられる
+## 上から落ちてくる光の手（百手の司祭が よぶ）、小さな鐘（鐘の司教が よぶ）、つらら（氷底の竜・最初の王）。床の光の輪で知らせてから落ちる。防御できない。輪から出れば よけられる
 
 const HAND := preload("res://assets/sprites/judging_hand.png")
+const ICICLE := preload("res://assets/sprites/icicle.png")
 const WARN := 0.72          ## 輪が出てから、床に落ちるまでの秒数
 const WIDTH := 20.0         ## 当たる幅（中心から左右へ）
 
@@ -27,7 +28,7 @@ static func make(parent: Node, pos: Vector2, damage_: float, look: Texture2D = H
 
 func _ready() -> void:
 	_hand.texture = texture
-	_hand.modulate = Color(1.0, 0.93, 0.75, 0.0) if texture == HAND else Color(0.72, 0.62, 0.52, 0.0)
+	_hand.modulate = Color(1.0, 0.93, 0.75, 0.0) if texture == HAND else (Color(1, 1, 1, 0) if texture == ICICLE else Color(0.72, 0.62, 0.52, 0.0))
 	add_child(_hand)
 
 

@@ -3845,3 +3845,161 @@ func twin_guard() -> void:
 	await shot("tg_6_dead")
 	ok["倒せる"] = e.state == Enemy.State.DEAD
 	_report("twin_guard", ok)
+
+
+## 泣く侍女：見ている間は動かない・消えて後ろに出る・背中を向けると飛びかかる・ふり向けば うずくまる
+func weeping_maid() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	p.facing = 1
+	var ok := {}
+	var e: WeepingMaid = load("res://scenes/enemies/ghost.tscn").instantiate()
+	e.position = p.global_position + Vector2(100, -30)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.watch_time = 1.5
+	var x0 := e.global_position.x
+	await wait(1.0)
+	ok["見ていると動かない"] = absf(e.global_position.x - x0) < 6.0 and str(e.sprite.animation) == "idle"
+	await shot("wm_0_weep")
+	await wait(1.9)
+	ok["後ろに出る"] = e.global_position.x < p.global_position.x
+	await shot("wm_1_behind")
+	p._invincible = 0.0
+	p.hp = 100.0
+	p.stamina = 100.0
+	for i in 90:
+		await wait(0.02)
+		if e.state == Enemy.State.ATTACK:
+			break
+	await wait(0.3)
+	ok["合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("wm_2_wind")
+	for i in 20:
+		await wait(0.02)
+		if p.hp < 100.0:
+			break
+	await shot("wm_3_lunge")
+	ok["当たる"] = p.hp < 100.0
+	ok["スタミナもへる"] = p.stamina < 80.0
+	print("FIEND lunge=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.5)
+	p.facing = 1
+	e.global_position = p.global_position + Vector2(-60, -28)
+	e._calm(0.0)
+	await wait(0.2)
+	ok["飛びかかろうとする"] = e.state == Enemy.State.ATTACK
+	p.facing = -1
+	await wait(0.1)
+	ok["ふり向くと うずくまる"] = e._mode == "shame"
+	await wait(0.3)
+	await shot("wm_4_shame")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは15"] = absf(h - e.hp - 15.0) < 0.1
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.5)
+	await shot("wm_5_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("weeping_maid", ok)
+
+
+## 氷底の竜：かみつき・つめと氷のとげ・つらら・もぐって飛び出す（はなれれば よけられる）・ぐったり
+func under_ice_dragon() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: UnderIceDragon = load("res://scenes/enemies/ice_dragon.tscn").instantiate()
+	e.position = p.global_position + Vector2(220, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 99.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	e._set_facing(-1)
+	await shot("ud_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._howl_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for i in 2:
+		calm.call(100.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and e._tell_red() == (i == 1)
+		await wait(0.17)
+		await shot("ud_1_%s" % a.anim)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.45)
+		if i == 1:
+			await shot("ud_2_spikes")
+		await wait(0.8)
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._set_mode("howl", "howl")
+	await wait(1.1)
+	await shot("ud_3_howl")
+	await wait(0.4)
+	ok["つららが当たる"] = p.hp < 100.0
+	print("FIEND つらら=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	for away in [false, true]:
+		calm.call(140.0)
+		p._invincible = 0.0
+		e._set_mode("dive", "dive")
+		await wait(0.55)
+		if not away:
+			await shot("ud_4_dive")
+			var h0 := e.hp
+			e.take_hit(10.0, p.global_position.x, 0.0)
+			ok["もぐると斬れない"] = e.hp == h0
+		await wait(0.4)
+		if not away:
+			await shot("ud_5_swim")
+		for i in 150:
+			await wait(0.02)
+			if e._mode == "crack":
+				break
+		ok["真下に来る"] = absf(e.global_position.x - p.global_position.x) < 20.0
+		await wait(0.3)
+		if away:
+			p.global_position.x = e.global_position.x - 75.0
+		else:
+			await shot("ud_6_crack")
+		await wait(0.5)
+		if not away:
+			await shot("ud_7_erupt")
+		ok["はなれれば安全" if away else "飛び出しが当たる"] = (p.hp == 100.0) == away
+		print("FIEND 飛び出し=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.5)
+	ok["ぐったり"] = e._mode == "tired"
+	await shot("ud_8_tired")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは14.5"] = absf(h - e.hp - 14.5) < 0.1
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(1.1)
+	await shot("ud_9_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("under_ice_dragon", ok)
