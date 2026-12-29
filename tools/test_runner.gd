@@ -2213,3 +2213,84 @@ func fiend() -> void:
 		await shot("fiend_2")
 	print("FIEND DONE")
 	get_tree().quit()
+
+
+## 作り直した第1ステージ：橋の谷、待ちぶせ、近道のたて穴
+func forest2() -> void:
+	await load_stage(0, 0)
+	var p := player()
+	p._invincible = 9999.0
+	print("forest enemies: ", get_tree().get_nodes_in_group("enemies").size())
+	var hidden := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.visible:
+			hidden += 1
+	print("hidden (ambush): ", hidden)
+	for s in [["f2_start", 26, 39.9], ["f2_wolf", 52, 39.9], ["f2_bridge", 76, 39.9], ["f2_ravine", 82, 48.9], ["f2_fork", 124, 37.9]]:
+		await tele(s[1], s[2])
+		await wait(1.0)
+		await shot(s[0])
+	# 橋を止まらずに歩いてわたる
+	await tele(72, 39.9)
+	hold("move_right", true)
+	await wait(3.2)
+	hold("move_right", false)
+	print("bridge walk: cell=", (p.global_position / 16.0).round(), " (x が 90 以上・y が 40 なら わたれた)")
+	# 橋の上で止まると落ちる
+	await tele(76, 39.9)
+	await wait(1.5)
+	print("bridge stand: cell=", (p.global_position / 16.0).round(), " (y が 49 なら谷底)")
+	# 墓地の待ちぶせ
+	await tele(247, 39.9)
+	await wait(0.5)
+	await shot("f2_grave_before")
+	hold("move_right", true)
+	await wait(0.9)
+	hold("move_right", false)
+	await wait(0.25)
+	await shot("f2_grave_rise")
+	await wait(1.2)
+	await shot("f2_grave_after")
+	var shown := 0
+	for e in get_tree().get_nodes_in_group("ambush_forest_1"):
+		if e.visible and e.process_mode != Node.PROCESS_MODE_DISABLED:
+			shown += 1
+	print("grave ambush awake: ", shown, " / 3")
+	# 近道のたて穴：ふたの上で ↓ 長押し
+	await tele(197.5, 39.9)
+	await wait(0.3)
+	await shot("f2_shaft_top")
+	for k in 6:
+		hold("ui_down", true)
+		await wait(0.35)
+		hold("ui_down", false)
+		await wait(0.7)
+	print("shaft: cell=", (p.global_position / 16.0).round(), " (y が 55 なら底)")
+	hold("move_right", true)
+	await wait(0.8)
+	hold("move_right", false)
+	await shot("f2_gate_closed")
+	print("gate blocks from west: x=", snappedf(p.global_position.x / 16.0, 0.1))
+	await tele(202.6, 54.9)
+	await wait(0.4)
+	await tap("interact")
+	await wait(0.6)
+	hold("move_left", true)
+	await wait(1.2)
+	hold("move_left", false)
+	await shot("f2_gate_open")
+	print("after opening, walked west to x=", snappedf(p.global_position.x / 16.0, 0.1), " (198 より小さければ通れた)")
+	# 狼の群れ
+	await tele(333, 35.9)
+	await wait(0.4)
+	hold("move_right", true)
+	await wait(0.8)
+	hold("move_right", false)
+	await wait(0.9)
+	await shot("f2_wolves")
+	for s in [["f2_orc", 360, 35.9], ["f2_nest", 380, 32.9], ["f2_troll", 404, 32.9], ["f2_last", 440, 34.9]]:
+		await tele(s[1], s[2])
+		await wait(1.0)
+		await shot(s[0])
+	print("FOREST2 DONE")
+	get_tree().quit()
