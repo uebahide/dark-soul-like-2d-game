@@ -190,6 +190,7 @@ func _state_idle(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 			_play("idle")
 	if _sees_player():
+		EnemyVoice.play(self, "alert")
 		_enter(State.CHASE)
 
 
@@ -271,6 +272,7 @@ func _start_attack(a: AttackData) -> void:
 	_attack = a
 	_hit_done = false
 	_shot = false
+	EnemyVoice.play(self, "attack")
 	_enter(State.ATTACK)
 	sprite.play(a.anim)
 	sprite.frame = 0
@@ -426,6 +428,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	if _poise >= poise_max:
 		_poise = 0.0
 		_steady = hurt_time + steady_time
+		EnemyVoice.play(self, "hurt")
 		_on_stagger(dir, knockback)
 		_cooldown = minf(_cooldown, 0.25)      # 立ち直ったら、すぐ反撃してくる
 	return true
@@ -474,7 +477,8 @@ func _finish_death(dir: float) -> void:
 	velocity = Vector2(dir * 70.0, -60.0 if not flying else 0.0)
 	sprite.play("death")
 	set_deferred("collision_layer", 0)
-	Game.sfx("enemy_death", -4.0)
+	# 声があれば、いつもの音は小さくして重ねる
+	Game.sfx("enemy_death", -12.0 if EnemyVoice.play(self, "death") else -4.0)
 	if death_cloud.a > 0.0:
 		BossHazard.make(get_parent(), global_position + Vector2(0, -12), "cloud", 7.0 * power, death_cloud, {"radius": 26.0, "warn": 0.5, "life": 3.5})
 	Game.add_souls(int(round(souls * (1.0 + Game.equip("souls_up")))))

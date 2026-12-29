@@ -61,13 +61,14 @@ class Art:
 def px(im,q,col):
     x,y=int(q[0]),int(q[1])
     if 0<=x<im.shape[1] and 0<=y<im.shape[0]: im[y,x]=(*col,255)
+def _mix(a,b,t): return tuple(_mix(u,v,t) for u,v in zip(a,b)) if isinstance(a,tuple) else a+(b-a)*t
 def tween(ps,k=2,loop=True):
     """ポーズの間をうめて、なめらかにする（k倍のコマ数）"""
     o=[];n=len(ps)
     for i in range(n if loop else n-1):
         a,b=ps[i],ps[(i+1)%n]
         for j in range(k):
-            t=j/k;o.append({q:tuple(u+(v-u)*t for u,v in zip(a[q],b[q])) if isinstance(a[q],tuple) else a[q]+(b[q]-a[q])*t for q in a})
+            t=j/k;o.append({q:_mix(a[q],b[q],t) for q in a})
     return o if loop else o+[ps[-1]]
 def preview(im,k=5):
     a=np.array(im).astype(float);a[...,:3]=a[...,:3]**2/255;im=Image.fromarray(a.astype('uint8'),'RGBA');return im.resize((im.width*k,im.height*k),0)

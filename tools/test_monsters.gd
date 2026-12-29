@@ -455,3 +455,131 @@ func wolf() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND wolf ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 墓蜘蛛：ぶら下がる → 糸がゆれる → 落ちて当たる → 走って止まる → つきさす → 糸で足がおそくなる → 剣で切れる → ひっくり返る
+func spider() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	# 頭の上に天井を置く
+	var roof := StaticBody2D.new()
+	roof.collision_layer = 1
+	var rs := CollisionShape2D.new()
+	rs.shape = RectangleShape2D.new()
+	rs.shape.size = Vector2(120, 10)
+	roof.add_child(rs)
+	get_tree().current_scene.add_child(roof)
+	roof.global_position = p.global_position + Vector2(130, -145)
+	var floor_y := p.global_position.y
+	var e: GraveSpider = load("res://scenes/enemies/spider.tscn").instantiate()
+	e.position = p.global_position + Vector2(130, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 2000.0
+	await wait(0.5)
+	ok["天井にぶら下がる"] = e._mode == "hang" and e.global_position.y < floor_y - 50.0
+	await shot("spider_1_hang")
+	p.global_position.x = e.global_position.x - 20.0
+	await wait(0.4)
+	ok["糸がゆれて光る"] = e._mode == "warn" and e._tell() > 0.0
+	await shot("spider_2_warn")
+	p._invincible = 0.0
+	var before: float = p.hp
+	for k in 20:
+		await wait(0.05)
+		if e._mode == "land":
+			break
+	ok["落ちて当たる"] = p.hp < before and e._mode == "land"
+	await shot("spider_3_land")
+	p._invincible = 9999.0
+	roof.queue_free()
+	var all := {}
+	for a in e.attacks:
+		all[a.anim] = a
+	e.attacks = [] as Array[AttackData]
+	p.global_position.x = e.global_position.x - 230.0
+	await wait(0.7)
+	var ran := false
+	var stopped := false
+	for k in 40:
+		await wait(0.05)
+		ran = ran or absf(e.velocity.x) > 120.0
+		stopped = stopped or (ran and absf(e.velocity.x) < 1.0)
+	ok["走って、ぴたっと止まる"] = ran and stopped
+	# つきさす
+	p.global_position.x = e.global_position.x - 40.0
+	await wait(0.4)
+	p.global_position.x = e.global_position.x - 38.0
+	e._set_facing(-1)
+	p._invincible = 0.0
+	before = p.hp
+	e._start_attack(all["attack"])
+	await wait(0.5)
+	await shot("spider_4_rear")
+	await wait(0.18)
+	await shot("spider_5_stab")
+	await wait(0.2)
+	ok["つきさしが当たる"] = p.hp < before
+	await wait(1.5)
+	# 糸
+	p.global_position.x = e.global_position.x - 110.0
+	await wait(0.05)
+	e._set_facing(-1)
+	p._invincible = 0.0
+	e._start_attack(all["spit"])
+	for k in 40:
+		await wait(0.05)
+		if SpiderWeb.is_stuck(p):
+			break
+	ok["糸がからんで おそくなる"] = SpiderWeb.is_stuck(p) and p.speed_mult < 0.6
+	p._invincible = 9999.0
+	await wait(0.4)
+	await shot("spider_6_web")
+	await tap("attack", 0.05)
+	await wait(0.15)
+	ok["剣で切れて、もとの速さにもどる"] = not SpiderWeb.is_stuck(p) and p.speed_mult == 1.0
+	await wait(0.6)
+	# ひっくり返る
+	e._steady = 0.0
+	e._enter(Enemy.State.CHASE)
+	e.take_hit(2.0, p.global_position.x, 3.0)
+	ok["強い攻撃で ひっくり返る"] = e._mode == "flip"
+	await wait(0.5)
+	await shot("spider_7_flip")
+	var h := e.hp
+	e.take_hit(5.0, p.global_position.x)
+	ok["その間は1.6倍"] = absf(h - e.hp - 8.0) < 0.1
+	await wait(1.6)
+	ok["起き上がる"] = e._mode == ""
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.7)
+	await shot("spider_8_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND spider ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 森の墓蜘蛛が、天井にぶら下がれるか・地面の中に入っていないか
+func spider_stage() -> void:
+	await load_stage(0, 6)
+	var p := player()
+	p._invincible = 9999.0
+	await wait(0.5)
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is GraveSpider:
+			n += 1
+			print("FIEND ", e.name, " マス=", Vector2i(e.global_position / 16.0), " ", "ぶら下がり" if e._mode == "hang" else "地面", " 床=", e.is_on_floor(), " 埋まり=", e.test_move(e.global_transform, Vector2.ZERO))
+			if n in [5, 6]:
+				p.global_position = e.global_position + Vector2(-70, 40 if e._mode == "hang" else -4)
+				p.camera.reset_smoothing()
+				await wait(0.3)
+				await shot("spider_s%d" % n)
+	get_tree().quit()

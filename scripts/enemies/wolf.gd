@@ -65,7 +65,10 @@ func _state_chase(delta: float) -> void:
 		_howled = true
 		_set_facing(toward)
 		_set_mode("howl", "howl")
-		Game.sfx("roar", -6.0)
+		if ResourceLoader.exists("res://assets/audio/voice_wolf_howl.wav"):
+			EnemyVoice.play(self, "howl", true)
+		else:
+			Game.sfx("roar", -6.0)
 		return
 	if is_on_floor():
 		_howled = true      # 鳴くのは、見つけたときの1回だけ
@@ -112,7 +115,9 @@ func _state_chase(delta: float) -> void:
 		_start_attack(attacks[0])
 	elif _cooldown == 0.0 and dist < leap_range and _my_turn():
 		_set_mode("crouch", "crouch")
-		Game.sfx("roar", -18.0)
+		if not EnemyVoice.has(self, "attack"):
+			Game.sfx("roar", -18.0)
+		EnemyVoice.play(self, "attack")
 
 
 ## ほかの狼が とびかかろうとしている間は待つ

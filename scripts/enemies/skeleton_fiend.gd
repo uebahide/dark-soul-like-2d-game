@@ -107,7 +107,8 @@ func _start_attack(a: AttackData) -> void:
 		_attack = a
 		_hit_done = false
 		_set_mode("crouch", "crouch")
-		Game.sfx("roar", -14.0)
+		if not EnemyVoice.play(self, "attack"):
+			Game.sfx("roar", -14.0)
 		return
 	super._start_attack(a)
 
@@ -221,7 +222,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		modulate = modulate * Color(1.35, 0.85, 0.85)
 		_brave = 1.5
 		_set_mode("roar", "roar")
-		Game.sfx("roar", -6.0)
+		if not EnemyVoice.play(self, "alert", true):
+			Game.sfx("roar", -6.0)
 	return result
 
 

@@ -397,3 +397,8 @@ func build_unique_enemies() -> void:
 	make_enemy("wolf", "hungry_wolf", "res://scripts/enemies/wolf.gd", Vector2(4, -30), Vector2(30, 24),
 		{"display_name": "飢えた狼", "max_hp": 46.0, "souls": 45, "move_speed": 58.0, "poise_max": 1.0, "hurt_time": 0.22, "sight_range": 190.0, "leash": 340.0, "bar_height": 46.0},
 		[{"anim": "attack", "damage": 9.0, "use_range": 34.0, "total": 0.55, "hit_from": 0.28, "hit_to": 0.4, "hit_offset": Vector2(28, -22), "hit_size": Vector2(34, 26), "lunge": 60.0, "knockback": 130.0, "sfx": "hit"}])
+	# 墓蜘蛛：天井から落ちる・走って止まる・前足でつきさす・糸をはく・強く斬られると ひっくり返る
+	make_enemy("spider", "grave_spider", "res://scripts/enemies/spider.gd", Vector2(3, -36), Vector2(30, 22),
+		{"display_name": "墓蜘蛛", "max_hp": 46.0, "souls": 45, "move_speed": 60.0, "poise_max": 1.0, "hurt_time": 0.16, "sight_range": 180.0, "leash": 320.0, "attack_cooldown": 0.8, "bar_height": 40.0},
+		[{"anim": "attack", "damage": 14.0, "use_range": 44.0, "total": 1.0, "hit_from": 0.6, "hit_to": 0.74, "hit_offset": Vector2(30, -12), "hit_size": Vector2(36, 26), "lunge": 60.0, "knockback": 140.0, "sfx": "swing"},
+		 {"anim": "spit", "damage": 5.0, "use_range": 165.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.5, "hit_to": 0.54, "ranged": true, "sfx": ""}])
