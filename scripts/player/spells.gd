@@ -25,7 +25,7 @@ static func cast(p: Player, id: String, unit: float) -> void:
 	var at := p.global_position
 	var hand := at + Vector2(f * 22.0, -26.0)       # 前に出した手（小さい敵にも当たるように、手より少し下）
 	var dmg: float = unit * float(Game.SPELLS[id]["power"])
-	SpellFx.cast(par, at, "circle", {"spell": id, "life": 0.6})
+	SpellFx.cast(par, at, "circle", {"spell": id, "life": 0.55})
 	sound(id, "cast")
 	match id:
 		"light_blade":
@@ -77,7 +77,8 @@ static func _fire_burst(at: Vector2, par: Node, f: int, dmg: float, unit: float)
 		if e.state != Enemy.State.DEAD:
 			WeaponStatus.on(e).burn(unit * BURN, true)
 	var c := at - ground
-	SpellFx.cast(par, ground, "fire_ball_hit", {"spell": "fire_ball", "life": 0.6, "damage": dmg, "area": Vector2(40, 30), "center": Vector2(0, minf(c.y, -20.0)), "tags": ["fire", "magic"], "poise": 2.0, "knock": 120.0, "on_hit": burn})
+	SpellFx.cast(par, ground, "fire_ball_hit", {"spell": "fire_ball", "life": 1.0})       # 絵だけ（けむりが残る）
+	SpellFx.cast(par, ground, "hit_box", {"spell": "fire_ball", "life": 0.6, "damage": dmg, "area": Vector2(40, 30), "center": Vector2(0, minf(c.y, -20.0)), "tags": ["fire", "magic"], "poise": 2.0, "knock": 120.0, "on_hit": burn})
 	sound("fire_ball", "hit", 0.0)
 	if c.y > -40.0:
 		SpellFx.cast(par, ground, "fire_ground", {"spell": "fire_ball", "life": 3.0, "delay": 0.4, "each": _fire_step.bind(unit)})
@@ -100,8 +101,14 @@ static func _ice_hit(e: Enemy) -> void:
 		return
 	if WeaponStatus.on(e).chill():       # 3本当たった
 		WeaponStatus.on(e).freeze(FREEZE_TIME, true)
-		SpellFx.cast(e.get_parent(), WeaponTraits.center(e) + Vector2(0, 16), "ice_spear_hit", {"spell": "ice_spear", "life": 0.6})
+		SpellFx.cast(e.get_parent(), WeaponTraits.center(e) + Vector2(0, 16), "ice_spear_hit", {"spell": "ice_spear", "life": 0.8})
 		sound("ice_spear", "hit", -1.0)
+
+
+## 氷づけが終わると、氷が くだけ散る（weapon_status.gd から）
+static func ice_break(at: Vector2, par: Node) -> void:
+	SpellFx.cast(par, at, "ice_break", {"spell": "ice_spear", "life": 0.5})
+	sound("ice_spear", "break", -5.0)
 
 
 ## 雷が落ちる。近くの敵へ とびうつる（とびうつった雷の威力は半分）
@@ -124,7 +131,7 @@ static func _thunder(who: WeakRef, target: WeakRef, spot: Vector2, dmg: float) -
 		done.append(next)
 		from = WeaponTraits.center(next)
 		links.append(from - spot)
-	SpellFx.cast(p.get_parent(), spot, "thunder", {"spell": "thunder", "life": 0.45, "links": links, "damage": 0.0 if foe != null else dmg, "area": Vector2(14, 20), "tags": ["thunder", "magic"], "poise": 2.0, "knock": 100.0})
+	SpellFx.cast(p.get_parent(), spot, "thunder", {"spell": "thunder", "life": 0.5, "seed": randi() % 2, "links": links, "damage": 0.0 if foe != null else dmg, "area": Vector2(14, 20), "tags": ["thunder", "magic"], "poise": 2.0, "knock": 100.0})
 	for i in done.size():
 		var e: Enemy = done[i]
 		_strike(e, dmg if i == 0 else dmg * 0.5, 2.0 if i == 0 else 1.0, p.global_position.x)
