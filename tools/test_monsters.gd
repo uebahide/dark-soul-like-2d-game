@@ -7525,3 +7525,76 @@ func ring_guard() -> void:
 	await shot("rg_8_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("ring_guard", ok)
+
+
+func cocoon_tree() -> void:
+	var a: Array = await _w3_spawn("w3_treant", 170.0)
+	var p: Player = a[0]
+	var e: CocoonTree = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	e.move_speed = 0.0
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._shake_wait = 99.0
+		e.global_position.x = x0
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	await wait(0.5)
+	await shot("ct_0_sleep")
+	ok["木のふりをして待つ"] = e._asleep
+	p.global_position.x = x0 - 80.0
+	await wait(0.35)
+	await shot("ct_1_wake")
+	ok["近づくと 目をさます"] = not e._asleep
+	await wait(0.6)
+	calm.call(110.0)
+	await wait(0.1)
+	e._cooldown = 0.0
+	await wait(0.34)
+	ok["枝の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.17)
+	await shot("ct_2_swing")
+	await wait(0.1)
+	ok["枝が当たる"] = p.hp < 100.0
+	print("FIEND tree 枝=", 100.0 - p.hp)
+	await wait(0.8)
+	calm.call(120.0)
+	e._set_mode("shake")
+	await wait(0.4)
+	ok["ゆする合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.72)
+	await shot("ct_3_shake")
+	await wait(0.12)
+	await shot("ct_4_drop")
+	await wait(0.9)
+	ok["みのが当たる"] = p.hp < 100.0
+	print("FIEND tree みの=", 100.0 - p.hp)
+	await wait(0.3)
+	await shot("ct_5_tired")
+	ok["そのあと つかれる"] = e._mode == "tired"
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["つかれている間は よく効く"] = is_equal_approx(h - e.hp, 30.0)
+	ok["幼虫が1匹"] = get_tree().get_nodes_in_group("swamp_brood").size() == 1
+	await wait(1.5)
+	calm.call(120.0)
+	for n in get_tree().get_nodes_in_group("swamp_brood"):
+		n.queue_free()
+	e._set_mode("shake")
+	await wait(0.4)
+	await press(KEY_LEFT, 1.9)
+	ok["走りつづければ よけられる"] = p.hp >= 70.0
+	print("FIEND tree 走る 体力=", p.hp)
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	p.global_position.x = x0 - 100.0
+	await wait(0.5)
+	await shot("ct_6_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("cocoon_tree", ok)

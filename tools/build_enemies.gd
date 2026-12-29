@@ -728,3 +728,7 @@ func build_unique_enemies() -> void:
 		{"display_name": "年輪の盾の番兵", "bar_height": 134.0, "max_hp": 165.0, "souls": 300, "power": 1.8, "move_speed": 42.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 0.9, "sight_range": 230.0},
 		[{"anim": "chop", "damage": 17.0, "use_range": 92.0, "total": 0.7, "hit_from": 0.43, "hit_to": 0.57, "hit_offset": Vector2(66, -32), "hit_size": Vector2(72, 68), "lunge": 50.0, "knockback": 200.0, "sfx": "swing_heavy"},
 		 {"anim": "bash", "damage": 12.0, "use_range": 46.0, "total": 0.62, "hit_from": 0.26, "hit_to": 0.38, "hit_offset": Vector2(42, -30), "hit_size": Vector2(50, 50), "lunge": 130.0, "knockback": 240.0, "sfx": "clang"}])
+	# みの虫の古木：木のふり・みのの枝をふりまわす・みのを頭の上に落とす（そのあと つかれる）
+	make_enemy("w3_treant", "cocoon_tree", "res://scripts/enemies/cocoon_tree.gd", Vector2(20, -76), Vector2(48, 46),
+		{"display_name": "みの虫の古木", "bar_height": 150.0, "max_hp": 210.0, "souls": 330, "power": 1.8, "move_speed": 26.0, "poise_max": 7.0, "hurt_time": 0.35, "attack_cooldown": 1.2, "sight_range": 230.0},
+		[{"anim": "swing", "damage": 16.0, "use_range": 118.0, "total": 0.95, "hit_from": 0.43, "hit_to": 0.6, "hit_offset": Vector2(84, -34), "hit_size": Vector2(104, 62), "knockback": 220.0, "sfx": "swing_heavy"}])
