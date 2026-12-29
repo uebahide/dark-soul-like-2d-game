@@ -1,141 +1,100 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_i1bu2"]
+[ext_resource type="Script" path="res://scripts/enemies/puppet_knight.gd" id="1_i1bu2"]
 [ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_yqrd0"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="3_t88do"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_5f5yq"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_w3_knight_frames.tres" id="5_7jud5"]
+[ext_resource type="SpriteFrames" path="res://resources/puppet_knight_frames.tres" id="5_yqrd0"]
 
-[sub_resource type="Resource" id="Resource_dahx2"]
+[sub_resource type="Resource" id="Resource_t88do"]
 script = ExtResource("3_t88do")
 anim = "slash"
-damage = 30.0
-use_range = 78.0
-total = 0.83
-hit_from = 0.42
-hit_to = 0.58
-hit_offset = Vector2(46, -46)
-hit_size = Vector2(84, 92)
-lunge = 60.0
-knockback = 220.0
-sfx = "swing_heavy"
-
-[sub_resource type="Resource" id="Resource_wqtbj"]
-script = ExtResource("3_t88do")
-anim = "sweep"
-damage = 24.0
-use_range = 88.0
-total = 0.67
-hit_from = 0.33
-hit_offset = Vector2(28, -38)
-hit_size = Vector2(124, 76)
-lunge = 40.0
+damage = 18.0
+use_range = 94.0
+total = 0.85
+hit_from = 0.3
+hit_to = 0.45
+hit_offset = Vector2(66, -38)
+hit_size = Vector2(100, 78)
+lunge = 80.0
 knockback = 200.0
 sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_k4d1a"]
+[sub_resource type="Resource" id="Resource_5f5yq"]
 script = ExtResource("3_t88do")
-anim = "thrust"
-damage = 28.0
-use_range = 175.0
-min_range = 70.0
-total = 0.83
-hit_from = 0.42
-hit_to = 0.58
-hit_offset = Vector2(64, -52)
-hit_size = Vector2(100, 24)
-lunge = 520.0
-knockback = 240.0
+anim = "btail"
+damage = 16.0
+use_range = 128.0
+total = 0.85
+hit_from = 0.36
+hit_offset = Vector2(92, -28)
+hit_size = Vector2(96, 60)
+lunge = 40.0
+knockback = 180.0
 sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_o7j5t"]
-script = ExtResource("3_t88do")
-anim = "leap"
-damage = 0.0
-use_range = 420.0
-min_range = 120.0
-total = 3.0
-hit_from = 9.0
-hit_to = 9.0
-sfx = ""
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7jud5"]
+size = Vector2(44, 72)
 
-[sub_resource type="Resource" id="Resource_4sy8n"]
-script = ExtResource("3_t88do")
-anim = "slam"
-damage = 34.0
-use_range = 0.0
-total = 0.7
-hit_from = 0.0
-hit_to = 0.14
-hit_offset = Vector2(26, -24)
-hit_size = Vector2(116, 48)
-knockback = 260.0
-unblockable = true
-sfx = "slam"
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_rp60k"]
-size = Vector2(26, 62)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_8pidf"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_f3igd"]
 resource_local_to_scene = true
 shader = ExtResource("4_5f5yq")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wmpt3"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_84bkh"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW3Knight" type="CharacterBody2D" unique_id=227134860]
+[node name="BossW3Knight" type="CharacterBody2D" unique_id=843213355]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_i1bu2")
 boss_id = "hollow_knight"
+stagger_time = 2.3
 shockwave = ExtResource("2_yqrd0")
 death_text = "騎士は うろへ還った"
-moves = PackedStringArray("charge", "ward")
-move_damage = 16.0
-hazard_color = Color(1, 0.8, 0.4, 1)
-display_name = "うろの騎士"
-max_hp = 2240.0
-souls = 7200
-move_speed = 42.0
-poise_max = 14.0
+moves = PackedStringArray()
+display_name = "糸引きの騎士"
+max_hp = 2925.0
+souls = 12000
+move_speed = 56.0
+poise_max = 25.0
 sight_range = 600.0
 sight_height = 300.0
 leash = 2000.0
-attack_cooldown = 1.0
-attacks = Array[ExtResource("3_t88do")]([SubResource("Resource_dahx2"), SubResource("Resource_wqtbj"), SubResource("Resource_k4d1a"), SubResource("Resource_o7j5t"), SubResource("Resource_4sy8n")])
-power = 2.0
-counter = 0.35
+attack_cooldown = 0.9199999999999999
+attacks = Array[ExtResource("3_t88do")]([SubResource("Resource_t88do"), SubResource("Resource_5f5yq")])
+combo_chance = 0.3
+power = 1.35
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1949953200]
-position = Vector2(0, -31)
-shape = SubResource("RectangleShape2D_rp60k")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1018957437]
+position = Vector2(0, -36)
+shape = SubResource("RectangleShape2D_7jud5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=282603381]
+[node name="Visuals" type="Node2D" parent="." unique_id=870484256]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2128664972]
-material = SubResource("ShaderMaterial_8pidf")
-sprite_frames = ExtResource("5_7jud5")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=283278883]
+material = SubResource("ShaderMaterial_f3igd")
+sprite_frames = ExtResource("5_yqrd0")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -85)
+offset = Vector2(18, -78)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=501917458]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=377942824]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1095216279]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1147976226]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_wmpt3")
+shape = SubResource("RectangleShape2D_84bkh")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=460198286]
-position = Vector2(21, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1779311541]
+position = Vector2(30, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1052592369]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=173921270]
 position = Vector2(0, -10)
-target_position = Vector2(21, 0)
+target_position = Vector2(30, 0)

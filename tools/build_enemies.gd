@@ -735,3 +735,9 @@ func build_unique_enemies() -> void:
 	# 霧の子ら：魔法だけ効く。3つに分かれて回り、順番につっこむ（火の芯が本物）・手ではさむ・斬ると ちって うしろに集まる
 	make_enemy("w3_mist", "mist_children", "res://scripts/enemies/mist_children.gd", Vector2(4, 6), Vector2(36, 48),
 		{"display_name": "霧の子ら", "bar_height": 66.0, "max_hp": 80.0, "souls": 280, "power": 1.8, "move_speed": 62.0, "poise_max": 2.0, "hurt_time": 0.4, "flying": true, "magic_only": true, "sight_range": 220.0, "sight_height": 170.0, "attack_cooldown": 1.5, "leash": 420.0}, [])
+	# 糸引きの騎士（ボス）：斬る・振り子・ぐったりのわな・大回り・糸の雨、第2形態は よつんばい（しっぽの大剣・とびかかり・足ばらい・根のとげ）
+	make_enemy("boss_w3_knight", "puppet_knight", "res://scripts/enemies/puppet_knight.gd", Vector2(18, -78), Vector2(44, 72),
+		{"display_name": "糸引きの騎士", "boss_id": "hollow_knight", "max_hp": 2250.0, "souls": 12000, "power": 1.35, "move_speed": 56.0, "poise_max": 25.0, "attack_cooldown": 1.15, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "騎士は うろへ還った", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "slash", "damage": 18.0, "use_range": 94.0, "total": 0.85, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(66, -38), "hit_size": Vector2(100, 78), "lunge": 80.0, "knockback": 200.0, "sfx": "swing_heavy"},
+		 {"anim": "btail", "damage": 16.0, "use_range": 128.0, "total": 0.85, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(92, -28), "hit_size": Vector2(96, 60), "lunge": 40.0, "knockback": 180.0, "sfx": "swing_heavy"}])

@@ -7672,3 +7672,139 @@ func mist_children() -> void:
 	await shot("mc_8_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("mist_children", ok)
+
+
+func puppet_knight() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: PuppetKnight = load("res://scenes/enemies/boss_w3_knight.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(230, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(90.0)
+	await wait(0.3)
+	await shot("pk_0_idle")
+	e._begin(e._find_attack("slash"))
+	await wait(0.22)
+	ok["斬る合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.16)
+	await shot("pk_1_slash")
+	await wait(0.1)
+	ok["斬るのが当たる"] = p.hp < 100.0
+	print("FIEND slash=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(120.0)
+	e._start_move("sway")
+	await wait(0.6)
+	ok["振り子の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("pk_2_up")
+	await wait(0.6)
+	await shot("pk_3_sway")
+	await wait(0.6)
+	ok["振り子が当たる"] = p.hp < 100.0
+	print("FIEND sway=", 100.0 - p.hp)
+	await wait(1.9)
+	ok["振り子のあと 攻めどき"] = e._move == "open" and absf(e.global_position.y - e._floor_y) < 8.0
+	await shot("pk_4_open")
+	calm.call(60.0)
+	e._start_move("limp")
+	await wait(0.5)
+	await shot("pk_5_limp")
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["ぐったりを斬ると わな"] = e.hp == h and e._move == "whirl"
+	await wait(0.4)
+	await shot("pk_6_whirl")
+	await wait(0.4)
+	ok["大回りが当たる"] = p.hp < 100.0
+	print("FIEND whirl=", 100.0 - p.hp)
+	await wait(1.0)
+	calm.call(150.0)
+	e._start_move("strings")
+	await wait(1.1)
+	await shot("pk_7_strings")
+	await wait(1.2)
+	ok["糸の雨が当たる"] = p.hp < 100.0
+	print("FIEND strings=", 100.0 - p.hp)
+	calm.call(120.0)
+	p._invincible = 9999.0
+	e.hp = e.max_hp * 0.5
+	e.take_hit(1.0, p.global_position.x)
+	await wait(0.9)
+	await shot("pk_8_cut")
+	await wait(1.6)
+	ok["第2形態は 糸がない"] = e.phase == 2 and not e._strings
+	calm.call(110.0)
+	await wait(0.2)
+	await shot("pk_9_beast")
+	e._start_move("stabs")
+	await wait(0.45)
+	ok["しっぽ突きの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.16)
+	await shot("pk_a_stab")
+	await wait(0.1)
+	ok["しっぽ突きが当たる"] = p.hp < 100.0
+	await wait(1.6)
+	print("FIEND stabs=", 100.0 - p.hp)
+	ok["3回目のあと 攻めどき"] = e._move == "open"
+	calm.call(150.0)
+	e._start_move("pounce")
+	await wait(0.85)
+	await shot("pk_b_pounce")
+	await wait(0.6)
+	ok["とびかかりが当たる"] = p.hp < 100.0
+	print("FIEND pounce=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(100.0)
+	e._start_move("sweep")
+	await wait(0.62)
+	await shot("pk_c_sweep")
+	await wait(0.1)
+	ok["足ばらいが当たる"] = p.hp < 100.0
+	print("FIEND sweep=", 100.0 - p.hp)
+	await wait(0.8)
+	calm.call(100.0)
+	e._start_move("sweep")
+	await wait(0.4)
+	await press(KEY_UP, 0.25)
+	await wait(0.3)
+	ok["とべば 足ばらいは当たらない"] = p.hp == 100.0
+	await wait(0.6)
+	calm.call(130.0)
+	e._start_move("roots")
+	await wait(1.4)
+	await shot("pk_d_roots")
+	await wait(0.4)
+	ok["根のとげが当たる"] = p.hp < 100.0
+	print("FIEND roots=", 100.0 - p.hp)
+	calm.call(110.0)
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.9)
+	await shot("pk_e_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("puppet_knight", ok)
