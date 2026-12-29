@@ -2156,3 +2156,183 @@ func ash_king_stage() -> void:
 	await wait(6.0)
 	print("FIEND 倒したあと 技=", Game.has_skill("plunge"), " 消えた=", not is_instance_valid(b))
 	get_tree().quit()
+
+
+## 鍵穴の獄卒：2つの攻撃・おり（つかまる／よける／こわす）・腹が開く・倒す
+func keyhole_jailer() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: KeyholeJailer = load("res://scenes/enemies/jailer.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._call_cool = 999.0
+	e._cooldown = 999.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	await shot("kj_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._call_cool = 99.0
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for i in 2:
+		calm.call([60.0, 90.0][i])
+		await wait(0.1)
+		p._invincible = 0.0
+		e._start_attack(e.attacks[i])
+		await wait(e.attacks[i].hit_from - 0.1)
+		ok["合図%d" % i] = e._tell() > 0.0 and e._tell_red() == (i == 0)
+		await shot("kj_1_wind%d" % i)
+		await wait(0.2)
+		await shot("kj_2_hit%d" % i)
+		ok[e.attacks[i].anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", e.attacks[i].anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(1.0)
+	# おり：よける
+	e.move_speed = 0.0
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._set_mode("call")
+	await wait(0.9)
+	await shot("kj_3_shadow")
+	p.global_position.x -= 45.0
+	await wait(0.6)
+	ok["影から出れば よけられる"] = p.hp == 100.0 and not e._trapped()
+	await wait(2.2)
+	# おり：つかまる
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._set_mode("call")
+	await wait(1.3)
+	ok["おりに つかまる"] = e._trapped() and p.hp < 100.0
+	print("FIEND おり=", 100.0 - p.hp)
+	await shot("kj_4_caught")
+	var cx := e._cage.global_position.x
+	await wait(0.6)
+	Input.action_press("move_left")
+	await wait(0.6)
+	Input.action_release("move_left")
+	ok["外へ出られない"] = absf(p.global_position.x - cx) < 12.0
+	for i in 4:
+		await tap("attack", 0.05)
+		await wait(0.3)
+		if i == 2:
+			await shot("kj_5_breaking")
+	ok["攻撃で こわせる"] = not e._trapped() and Enemy.holder == null
+	await wait(0.8)
+	# つかまったまま：鍵でさされる
+	e.move_speed = 32.0
+	calm.call(110.0)
+	p._invincible = 0.0
+	e._set_mode("call")
+	await wait(1.4)
+	var h := p.hp
+	await wait(2.8)
+	ok["つかまると さされる"] = p.hp < h
+	print("FIEND とじこめ中の つき=", h - p.hp)
+	p._invincible = 9999.0
+	await wait(1.5)
+	# 体勢をくずす
+	calm.call(60.0)
+	e._on_stagger(0.0, 0.0)
+	await wait(0.2)
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 0.1)
+	ok["腹が開くと1.5倍"] = absf(h - e.hp - 15.0) < 0.1
+	await shot("kj_6_kneel")
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.9)
+	await shot("kj_7_dead")
+	ok["倒せる"] = not is_instance_valid(e) or e.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND keyhole_jailer ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## またたかぬ目：見ている間は動かない・背を向けると来る・光（当たる／よける）・つかれる・倒す
+func staring_eye() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: StaringEye = load("res://scenes/enemies/gazer.tscn").instantiate()
+	e.position = p.global_position + Vector2(130, -44)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.stare_time = 999.0
+	var at := e.position
+	p.facing = 1
+	await wait(1.2)
+	await shot("se_0_idle")
+	ok["見ている間は動かない"] = e.global_position.distance_to(at) < 8.0
+	p._set_facing(-1) if p.has_method("_set_facing") else p.set("facing", -1)
+	await wait(0.5)
+	await shot("se_1_creep")
+	ok["背を向けると来る"] = e.global_position.x < at.x - 25.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	for i in 30:
+		await wait(0.05)
+		if e.state == Enemy.State.ATTACK and e._t > 0.2:
+			break
+	await shot("se_2_bitewind")
+	await wait(0.3)
+	await shot("se_3_bite")
+	ok["かみつく"] = p.hp < 100.0
+	print("FIEND かみつき=", 100.0 - p.hp)
+	for dodge in [false, true]:
+		p.facing = 1
+		p._invincible = 0.0
+		p.velocity = Vector2.ZERO
+		await wait(0.6)
+		p.hp = 100.0
+		e._calm(99.0)
+		e.global_position = at
+		p.global_position.x = at.x - 130.0
+		await wait(0.1)
+		e._set_mode("charge")
+		await wait(0.8)
+		ok["赤い合図"] = e._tell() > 0.0 and e._tell_red()
+		if dodge:
+			p.global_position.y -= 45.0
+			p.velocity.y = -120.0
+		else:
+			await shot("se_4_charge")
+		await wait(0.25)
+		if not dodge:
+			await shot("se_5_beam")
+		await wait(0.2)
+		ok["よけられる" if dodge else "光が当たる"] = (p.hp == 100.0) == dodge
+		if not dodge:
+			print("FIEND 光=", 100.0 - p.hp)
+			await wait(1.0)
+			await shot("se_6_daze")
+			ok["つかれて落ちる"] = e._mode == "daze" and e.global_position.y > at.y + 10.0
+			var h := e.hp
+			e.take_hit(10.0, p.global_position.x, 0.0, 0.0)
+			ok["つかれると1.5倍"] = absf(h - e.hp - 15.0) < 0.1
+		await wait(2.2)
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.45)
+	await shot("se_7_dead")
+	ok["倒せる"] = not is_instance_valid(e) or e.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND staring_eye ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()

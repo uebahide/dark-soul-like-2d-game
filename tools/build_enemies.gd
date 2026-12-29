@@ -472,3 +472,13 @@ func build_unique_enemies() -> void:
 		 {"anim": "thrust", "damage": 28.0, "use_range": 210.0, "min_range": 90.0, "total": 0.86, "hit_from": 0.42, "hit_to": 0.6, "hit_offset": Vector2(82, -34), "hit_size": Vector2(124, 40), "lunge": 520.0, "knockback": 240.0, "sfx": "swing_heavy"},
 		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 130.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
 		 {"anim": "slam", "damage": 34.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(56, -24), "hit_size": Vector2(150, 48), "knockback": 260.0, "unblockable": true, "sfx": "slam"}])
+	# ここから第3ステージ（地下牢と水路）
+	# 鍵穴の獄卒：鍵を回すと おりが落ちてくる・長いつき・体勢をくずすと腹の牢が開く
+	make_enemy("jailer", "keyhole_jailer", "res://scripts/enemies/jailer.gd", Vector2(19, -61), Vector2(24, 50),
+		{"display_name": "鍵穴の獄卒", "bar_height": 82.0, "max_hp": 210.0, "souls": 220, "move_speed": 32.0, "poise_max": 5.0, "hurt_time": 0.4, "attack_cooldown": 1.1, "sight_range": 200.0},
+		[{"anim": "smash", "damage": 34.0, "use_range": 74.0, "total": 0.92, "hit_from": 0.46, "hit_to": 0.58, "hit_offset": Vector2(50, -26), "hit_size": Vector2(76, 58), "lunge": 60.0, "knockback": 220.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "thrust", "damage": 24.0, "use_range": 104.0, "min_range": 40.0, "total": 0.78, "hit_from": 0.34, "hit_to": 0.5, "hit_offset": Vector2(56, -36), "hit_size": Vector2(92, 40), "lunge": 170.0, "knockback": 160.0, "sfx": "swing"}])
+	# またたかぬ目：見ている間は動かない・背を向けると近づいて かみつく・見つめあうと光を出す
+	make_enemy("gazer", "staring_eye", "res://scripts/enemies/gazer.gd", Vector2(2, 20), Vector2(30, 30),
+		{"display_name": "またたかぬ目", "bar_height": 34.0, "max_hp": 78.0, "souls": 90, "move_speed": 40.0, "poise_max": 1.5, "flying": true, "sight_range": 200.0, "sight_height": 130.0, "attack_cooldown": 1.0, "leash": 420.0},
+		[{"anim": "bite", "damage": 19.0, "use_range": 46.0, "total": 0.72, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(18, 4), "hit_size": Vector2(44, 40), "lunge": 150.0, "knockback": 130.0, "sfx": "swing"}])
