@@ -9,69 +9,94 @@ import sys,math,os,json
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,os.path.join(HERE,'..'))
 from rig import *
-W,H,G=200,110,100
-BONE=((116,104,96),(204,194,164),(250,244,218)); DB=((70,62,66),(132,122,110),(176,166,144))
-RUST=((62,50,50),(124,104,92),(196,176,150)); WD=((50,34,26),(96,66,44),(136,98,64)); RAG=((52,34,46),(92,58,70),(130,88,92)); BLK=((16,11,20),)*3
+W,H,G=200,128,118
+BONE=((112,94,92),(196,184,162),(244,236,214)); DB=((72,58,66),(132,116,112),(174,158,146))
+RUST=((84,60,60),(146,116,106),(222,204,186)); WD=((44,30,28),(82,58,44),(122,90,64)); RAG=((58,40,62),(98,72,96),(142,112,132)); BLK=((12,7,14),)*3
+HAIR=((44,34,56),(80,64,92),(128,108,136)); BLOOD=(150,24,30); RED=((255,40,30),)*3
 D=dict(x=70,lift=0,lean=44,sk=None,skr=0,jaw=0,aF=20,eF=25,aB=5,eB=20,lF=34,kF=-52,lB=-14,kB=-40,wep=70,ext=0,slash=None,glow=1,head=1,bury=0)
 def Q(**k): d=dict(D);d.update(k);return d
-def skull(c,x,y,r=0,jaw=0,glow=1):
-    # 大きな頭がい骨。r=回転
+def skull(c,x,y,r=0,jaw=0,glow=1,hair=1):
+    # やせこけた長い顔。口は耳までさけて、とがった歯。くぼんだ目のおくに赤い光。r=回転、jaw=口のひらき
     a=math.radians(r); R=lambda dx,dy:(x+dx*math.cos(a)-dy*math.sin(a),y+dx*math.sin(a)+dy*math.cos(a))
-    c.part([('poly',[R(-2,4+jaw),R(6,4+jaw),R(5,8+jaw),R(0,8+jaw)])],DB)
-    c.part([('ell',(x,y),7.4,6.6),('poly',[R(-1,1),R(8,1),R(7,6),R(0,6)])],BONE)
-    e=R(3.6,.6); c.part([('ell',e,2.3,2.4)],BLK,False)
-    n=R(7,3); c.px(*n,(16,11,20))
-    for k in(1.5,3.5,5.5): c.px(*R(k,5.6),(16,11,20))
-    for k in((-3,-5),(-2,-3.6),(-3,-2.4)): c.px(*R(*k),(96,84,80))
+    jaw=jaw*1.7+1.5
+    if hair:      # うしろへたれる、ぬれた髪（回っても、いつも下へたれる）
+        for i,(dx,dy,l) in enumerate(((-5,-3,15),(-6,0,19),(-4,2,14),(-2,-5,12))):
+            q=R(dx,dy);e=(q[0]-3-i%2*2.5,q[1]+l);m=(q[0]-4,q[1]+l*.5)
+            c.part([('limb',q,m,2.2,1.7),('limb',m,e,1.7,.6)],HAIR,True,.35)
+    # 下あご
+    c.part([('poly',[R(-2.5,3),R(-.5,3.4),R(1.6,6+jaw),R(7,5+jaw),R(6.4,7.6+jaw),R(.6,9+jaw)])],DB)
+    # 口の中の闇
+    c.part([('poly',[R(-1.4,3.4),R(6.6,4),R(6.4,5.4+jaw),R(1.6,6+jaw)])],BLK,False)
+    # 頭
+    c.part([('ell',R(-1,-1.6),6,5.6),('poly',[R(-3,-4),R(5,-3.6),R(7.6,.6),R(8,4),R(3,4.4),R(-2,4)])],BONE)
+    # 上と下の とがった歯
+    for i in range(4):
+        q=R(1.6+i*1.8,4.4);c.px(*q,(236,222,186));c.px(*R(1.6+i*1.8,5.4),(206,190,150))
+        if i%2: c.px(*R(1.6+i*1.8,6.2),(170,150,116))
+        if i<3: c.px(*R(2.6+i*1.8,4.4+jaw),(206,190,150))
+    # 目：深くくぼんで、下へくずれた形
+    c.part([('poly',[R(1,-2.6),R(6,-1.6),R(6,1.2),R(3.6,2.6),R(1.4,1.4)])],BLK,False)
+    c.part([('poly',[R(6.8,1.4),R(8,3),R(6.4,3)])],BLK,False)
+    # 割れた頭と、ひび、血のあと
+    c.part([('poly',[R(-4,-6.6),R(-1.6,-7.4),R(-2.4,-4.4)])],BLK,False)
+    for k in((-2,-3.6),(-1.4,-2.8),(-2,-2),(-1.2,-1.2)): c.px(*R(*k),(60,40,42))
+    for k in((3,3.2),(3,4)): c.px(*R(*k),BLOOD)
     if glow:
-        c.px(*e,(120,230,255));c.px(e[0]+1,e[1],(225,255,255));c.px(e[0],e[1]+1,(60,150,200))
+        e=R(4,.2);c.px(*e,(255,60,40));c.px(e[0]-1,e[1],(150,20,24));c.px(e[0]+1,e[1],(255,190,120))
 def bone(c,p,q,w=1.9,r=BONE):
     c.part([('limb',p,q,w,w),('ell',p,w*.85,w*.85),('ell',q,w*.85,w*.85)],r)
 def shovel(c,h,a):
     t=add(h,V(a,17)); bone(c,add(h,V(a,-9)),t,1.6,WD)
     n=V(a+90,1);d=V(a,1)
     P_=lambda u,v:(t[0]+d[0]*u+n[0]*v,t[1]+d[1]*u+n[1]*v)
-    c.part([('poly',[P_(-1,-4),P_(6,-4.4),P_(11,0),P_(6,4.4),P_(-1,4)])],RUST)
+    c.part([('poly',[P_(-1,-4),P_(5,-5),P_(13,-1.6),P_(8,-.4),P_(10,1.6),P_(5,4.6),P_(-1,4)])],RUST)
 def fig(p):
     c=Canvas(W,H);g=G
     hip0=0
-    def leg(a,k,L=9): kn=V(a,L);return kn,add(kn,V(a+k,L))
+    def leg(a,k,L=11.5): kn=V(a,L);return kn,add(kn,V(a+k,L))
     kF,fF=leg(p['lF'],p['kF']);kB,fB=leg(p['lB'],p['kB'])
     hip=(p['x'],g-1-max(fF[1],fB[1])-p['lift']+p['bury'])
     u=lambda l:(math.sin(math.radians(p['lean']))*l,-math.cos(math.radians(p['lean']))*l)
     n=(math.cos(math.radians(p['lean'])),math.sin(math.radians(p['lean'])))
-    sh=add(hip,u(15)); nk=add(hip,u(18))
-    eB=add(sh,V(p['aB'],11));hB=add(eB,V(p['aB']+p['eB'],12))
-    bone(c,sh,eB,1.8,DB);bone(c,eB,hB,1.7,DB)
-    for k in(-30,0,30): c.part([('limb',hB,add(hB,V(p['aB']+p['eB']+k,3.6)),1.2,.8)],DB,False)
+    sh=add(hip,u(18)); nk=add(hip,add(u(21),(3,2)))
+    eB=add(sh,V(p['aB'],13));hB=add(eB,V(p['aB']+p['eB'],14))
+    bone(c,sh,eB,1.5,DB);bone(c,eB,hB,1.4,DB)
+    for k in(-38,-12,14,40):      # 長い かぎづめ
+        m=add(hB,V(p['aB']+p['eB']+k,3.6));c.part([('limb',hB,m,1.1,.9),('limb',m,add(m,V(p['aB']+p['eB']+k*.4+26,4)),.9,.5)],DB,False,.35)
     for kn,ft,r in((kB,fB,DB),(kF,fF,BONE)):
-        K=add(hip,kn);F=add(hip,ft);bone(c,hip,K,1.9,r);bone(c,K,F,1.8,r);c.part([('limb',F,add(F,(4.5,.3)),1.8,1.3)],r)
+        K=add(hip,kn);F=add(hip,ft);bone(c,hip,K,1.6,r);bone(c,K,F,1.5,r);c.part([('limb',F,add(F,(4.5,.3)),1.8,1.3)],r)
     # 背骨と、すきまの見える あばら
-    c.part([('limb',hip,nk,2.1,2.1)],BONE)
-    for i,l in enumerate((6,9.2,12.4,15.4)):
-        s=add(hip,u(l));w=(5,6.6,7,5.4)[i]
+    c.part([('limb',hip,sh,1.9,2),('limb',sh,nk,2,1.7)],BONE)
+    for l in(5,8.5,12,15.5,19):   # 背骨が、とげのようにつき出る
+        q=add(hip,u(l));c.part([('poly',[add(q,u(-1.4)),add(q,u(1.4)),add(q,(-n[0]*5.2-u(1)[0]*1.5,-n[1]*5.2-u(1)[1]*1.5))])],DB,True,.35)
+    for i,l in enumerate((7,10.4,13.8,17.2)):
+        s=add(hip,u(l));w=(5,7.4,8.2,6)[i]
         e=add(s,(n[0]*w-u(1)[0]*1.5,n[1]*w-u(1)[1]*1.5)); c.part([('limb',s,e,1.5,1.2)],BONE,True,.4)
         b=add(s,(-n[0]*2.4,-n[1]*2.4)); c.part([('limb',s,b,1.4,1)],DB,False,.4)
-    c.part([('poly',[add(hip,(-4,-2)),add(hip,(4,-2)),add(hip,(5,5)),add(hip,(2,3)),add(hip,(0,8)),add(hip,(-2,4)),add(hip,(-5,7))])],RAG)
+    # 体にまきついた 死に装束の切れはし
+    sw=-p['lean']*.05
+    for i,(dx,l) in enumerate(((-4,13),(-1.4,9),(1.4,15),(4,8))): c.part([('poly',[add(hip,(dx-2.2,-2)),add(hip,(dx+2.2,-2)),add(hip,(dx+1.4+sw,l*.6)),add(hip,(dx-.4+sw,l)),add(hip,(dx-1.8+sw,l*.6))])],RAG)
+    c.part([('limb',add(hip,u(4)),add(hip,add(u(9),(n[0]*6,n[1]*6))),2.4,1.6)],RAG,True,.4)
     if p['head']:
-        s=p['sk'] or add(nk,(6,-3)); skull(c,s[0],s[1],p['skr'],p['jaw'],p['glow'])
+        s=p['sk'] or add(nk,(5,-4)); skull(c,s[0],s[1],p['skr'],p['jaw'],p['glow'])
     else:
         c.part([('ell',nk,1.8,1.8)],BONE)
         if p['sk']: skull(c,p['sk'][0],p['sk'][1],p['skr'],p['jaw'],p['glow'])
-    eF=add(sh,V(p['aF'],11));hF=add(eF,V(p['aF']+p['eF'],12+p['ext']))
+    eF=add(sh,V(p['aF'],13));hF=add(eF,V(p['aF']+p['eF'],14+p['ext']))
     shovel(c,hF,p['wep'])
-    bone(c,sh,eF,2.1);
+    bone(c,sh,eF,1.7)
     if p['ext']>2:  # 腕の骨がはずれて のびる：青い光でつながる
-        a=p['aF']+p['eF']; k=int((12+p['ext'])/6)
+        a=p['aF']+p['eF']; k=int((14+p['ext'])/6)
         for i in range(k): bone(c,add(eF,V(a,i*6+1.6)),add(eF,V(a,i*6+4)),1.8)
-        for i in range(1,k): c.part([('ell',add(eF,V(a,i*6-.2)),.9,.9)],((120,230,255),)*3,False)
-    else: bone(c,eF,hF,1.9)
-    c.part([('ell',hF,2,2)],BONE)
+        for i in range(1,k): c.part([('ell',add(eF,V(a,i*6-.2)),1.1,1.1)],((190,24,30),)*3,False)
+    else: bone(c,eF,hF,1.6)
+    c.part([('ell',hF,1.9,1.9)],BONE)
+    for i,l in enumerate((11,)): c.part([('poly',[add(sh,(-4+i*3,-2)),add(sh,(-.6+i*3,-2)),add(sh,(-1.6+i*3+sw,l*.6)),add(sh,(-3+i*3+sw*1.5,l))])],RAG,True,.4)
     if p['bury']>0: c.a[g+1:]=0
     c.outline()
     if p['bury']>0: c.a[g+1:]=0
     if p['slash']:
-        a0,a1=p['slash'];R=math.dist(sh,hF)+26; c.slash(sh,a0,a1,R*.62,R,((90,170,200),(225,250,255)))
+        a0,a1=p['slash'];R=math.dist(sh,hF)+26; c.slash(sh,a0,a1,R*.62,R,((120,34,40),(240,214,200)))
     return c.img()
 def pile(t,glow=1,shake=0,head=1,spread=0):
     # t=0 ばらばら直後（空中） … 1 地面の山
@@ -83,7 +108,7 @@ def pile(t,glow=1,shake=0,head=1,spread=0):
     c.part([('poly',[(65,g-1),(80,g-1),(77,g-5),(70,g-6)])],RAG)
     shovel(c,(92,lerp(g-20,g-3,t)),90)
     if head: skull(c,72+shake,lerp(g-32,g-12,t),lerp(-60,-12,t)+shake*6,1 if shake else 0,glow)
-    c.outline();return c.img()
+    c.outline();c.a[g+2:]=0;return c.img()
 def dirt(im,h):
     c=Canvas(W,H);g=G
     c.part([('poly',[(46,g+1),(54,g-h*.6),(64,g-h),(76,g-h*.9),(88,g-h*.5),(96,g+1)])],((36,30,34),(66,56,54),(98,84,74)));c.outline();c.a[g+2:]=0
@@ -96,7 +121,7 @@ def shards(k):
         a=150+i*10+i*37%50;r=6+k*7+i%3*3;q=add((72,G-12+k*k*1.2),V(a if i%2 else -a,r))
         if q[1]<G: c.part([('poly',[add(q,(-2.4,1.6)),add(q,(0,-2.6)),add(q,(2.6,1.2))])],BONE)
     if k<3:
-        for i in range(6): c.px(*add((72,G-12),V(i*60+k*20,5+k*5)),(120,230,255))
+        for i in range(6): c.px(*add((72,G-12),V(i*60+k*20,5+k*5)),(190,24,30))
     c.outline();im.alpha_composite(c.img());return im
 def frames():
     hl=dict(head=0)
@@ -104,7 +129,7 @@ def frames():
     arm=[Q(aF=60,wep=110,lean=34),Q(aF=130,eF=20,wep=190,lean=20),Q(aF=165,eF=20,wep=215,lean=12,jaw=2),Q(aF=168,eF=22,wep=218,lean=10,jaw=2),Q(aF=170,eF=22,wep=220,lean=10,jaw=2),
       Q(aF=92,eF=4,ext=24,wep=94,lean=52,slash=(170,94),jaw=3),Q(aF=68,eF=4,ext=24,wep=70,lean=58,slash=(120,70),jaw=3),Q(aF=66,eF=4,ext=24,wep=68,lean=58),Q(aF=66,eF=4,ext=24,wep=68,lean=58),Q(aF=60,eF=6,ext=12,wep=70,lean=52),Q()]
     bite=[Q(lean=28,skr=-16,jaw=2),Q(lean=18,skr=-28,jaw=4),Q(lean=18,skr=-28,jaw=4),Q(lean=62,skr=14,jaw=0,lF=46,kF=-40,lB=-34),Q(lean=62,skr=14,jaw=0,lF=46,kF=-40,lB=-34),Q(lean=50)]
-    thr=[Q(aB=100,eB=60,lean=30),Q(aB=130,eB=50,sk=(76,54),lean=20,skr=-20,**hl),Q(aB=160,eB=40,sk=(66,50),lean=8,skr=-50,jaw=3,**hl),Q(aB=162,eB=40,sk=(65,50),lean=6,skr=-54,jaw=3,**hl),Q(aB=162,eB=40,sk=(65,50),lean=6,skr=-54,jaw=3,**hl),Q(aB=85,eB=5,lean=52,**hl),Q(aB=80,eB=5,lean=50,**hl)]
+    thr=[Q(aB=100,eB=60,lean=30),Q(aB=130,eB=50,sk=(78,58),lean=20,skr=-20,**hl),Q(aB=160,eB=40,sk=(64,50),lean=8,skr=-50,jaw=3,**hl),Q(aB=162,eB=40,sk=(63,50),lean=6,skr=-54,jaw=3,**hl),Q(aB=162,eB=40,sk=(63,50),lean=6,skr=-54,jaw=3,**hl),Q(aB=85,eB=5,lean=52,**hl),Q(aB=80,eB=5,lean=50,**hl)]
     grope=[Q(aB=60+(i%2)*45,eB=5+(i%2)*20,aF=20+(i%2)*25,lean=(30,20,26,14)[i],lF=(30,8,-22,0)[i],kF=(-30,-20,-20,-60)[i],lB=(-26,0,32,10)[i],kB=(-20,-60,-36,-20)[i],**hl) for i in range(4)]
     dig=[dirt(Image.new('RGBA',(W,H)),h) for h in(1,3,5,4,6)]+[dirt(fig(Q(bury=b,aF=150,eF=10,wep=185,aB=a,eB=20,lean=18)),7) for b,a in((40,120),(34,140),(30,150),(22,150),(12,140),(4,100))]+[fig(Q(lean=20,aF=60,wep=80,jaw=3))]*2
     low=Q(lean=70,lF=80,kF=-110,lB=40,kB=-110)
@@ -131,7 +156,7 @@ def save():
     im=Image.new('RGBA',(W*cols,H*((len(al)+cols-1)//cols)))
     for i,f in enumerate(al): im.paste(f,(i%cols*W,i//cols*H))
     im.save(os.path.join(O,'bone_digger.png'))
-    c=Canvas(26,26);skull(c,11,11,0,3);c.outline();c.img().save(os.path.join(O,'bone_skull.png'))
+    c=Canvas(34,34);skull(c,15,13,0,3,1,0);c.outline();c.img().save(os.path.join(O,'bone_skull.png'))
     mp=os.path.join(root,'tools','sprite_meta.json');m=json.load(open(mp));m['bone_digger']=dict(w=W,h=H,cols=cols,anims=an);json.dump(m,open(mp,'w'))
     print(len(al),'frames',im.size)
 if __name__=='__main__': save()

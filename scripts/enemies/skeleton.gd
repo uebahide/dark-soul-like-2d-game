@@ -78,7 +78,7 @@ func _wake() -> void:
 func _shoot(a: AttackData) -> void:
 	_skull = SkeletonSkull.new()
 	get_parent().add_child(_skull)
-	_skull.global_position = global_position + Vector2(facing * 26.0, -34.0) * _size
+	_skull.global_position = global_position + Vector2(facing * 26.0, -40.0) * _size
 	var aim := Vector2(facing, 0.0)
 	if _player_alive():
 		aim = (player.global_position + Vector2(0, -16) - _skull.global_position).normalized()

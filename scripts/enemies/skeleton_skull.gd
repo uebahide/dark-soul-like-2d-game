@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 		return
 	rotation += 14.0 * delta * signf(_dir.x)
 	if _back:
-		var to := _body.global_position + Vector2(_body.facing * 14.0, -32.0) * scale.x - global_position
+		var to := _body.global_position + Vector2(_body.facing * 18.0, -42.0) * scale.x - global_position
 		if to.length() < 10.0 or _time > MAX_TIME:
 			_body.catch_skull()
 			queue_free()
