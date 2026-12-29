@@ -2714,3 +2714,192 @@ func drowned_warden() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND drowned_warden ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 百手の司祭：いのりで仲間を守る・斬ると くずれる・光の手（当たる／よける）・おしかえして消える・倒す
+func hundred_priest() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: HundredPriest = load("res://scenes/enemies/priest.tscn").instantiate()
+	e.position = p.global_position + Vector2(170, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 999.0
+	e._pray_cool = 999.0
+	var s: Enemy = load("res://scenes/enemies/jailer.tscn").instantiate()
+	s.position = p.global_position + Vector2(90, -4)
+	get_tree().current_scene.add_child(s)
+	s.leash = 3000.0
+	s.set("_call_cool", 999.0)
+	s._cooldown = 999.0
+	s.move_speed = 0.0
+	e.move_speed = 0.0
+	await wait(0.6)
+	await shot("hp_0_idle")
+	var h := s.hp
+	s.take_hit(10.0, p.global_position.x, 1.0)
+	ok["ふだんは10"] = absf(h - s.hp - 10.0) < 0.1
+	e._pray_cool = 0.0
+	await wait(0.6)
+	ok["いのる"] = e._mode == "pray" and s.blessed > 0.0
+	await shot("hp_1_pray")
+	h = s.hp
+	s.take_hit(10.0, p.global_position.x, 1.0)
+	ok["いのりで3"] = absf(h - s.hp - 3.0) < 0.1
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["くずれる"] = e._mode == "broke" and absf(h - e.hp - 16.0) < 0.1
+	await wait(0.5)
+	ok["守りが消える"] = s.blessed == 0.0
+	await shot("hp_2_broke")
+	s.queue_free()
+	await wait(1.8)
+	for dodge_ in [false, true]:
+		e._calm(999.0)
+		e._pray_cool = 999.0
+		p.global_position.x = e.global_position.x - 120.0
+		p.hp = 100.0
+		p._invincible = 0.0
+		e._set_mode("judge")
+		await wait(0.3)
+		if not dodge_:
+			ok["合図は赤"] = e._tell() > 0.0 and e._tell_red()
+			await shot("hp_3_judge")
+			await wait(0.6)
+			await shot("hp_4_circle")
+			await wait(0.32)
+			await shot("hp_5_land")
+			await wait(1.4)
+		else:
+			for i in 24:
+				p.global_position.x -= 5.0
+				await wait(0.1)
+		print("FIEND 手=", 100.0 - p.hp)
+		ok["動けば よけられる" if dodge_ else "手が当たる"] = (p.hp == 100.0) == dodge_
+	p._invincible = 9999.0
+	await wait(0.5)
+	e._calm(0.0)
+	e._pray_cool = 999.0
+	p.global_position.x = e.global_position.x - 36.0
+	p.hp = 100.0
+	p._invincible = 0.0
+	await wait(0.25)
+	await shot("hp_6_push")
+	await wait(0.2)
+	ok["おしかえす"] = p.hp < 100.0
+	print("FIEND push=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.45)
+	await shot("hp_7_blink")
+	await wait(0.6)
+	ok["はなれる"] = absf(e.global_position.x - p.global_position.x) > 70.0
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.7)
+	await shot("hp_8_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND hundred_priest ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 硝子の聖騎士：4つの攻撃・盾で受ける・光・ひび・くだける・速くなる・倒す
+func glass_paladin() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: GlassPaladin = load("res://scenes/enemies/paladin.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 999.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	await shot("gp_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	var hit_test := func(i: int, gap: float) -> void:
+		calm.call(gap)
+		await wait(0.1)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and e._tell_red() == (a.anim == "bash")
+		await shot("gp_1_%s_wind" % a.anim)
+		await wait(0.17)
+		await shot("gp_2_%s" % a.anim)
+		await wait(0.15)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.8)
+	await hit_test.call(0, 76.0)
+	await hit_test.call(1, 52.0)
+	calm.call(50.0)
+	await wait(0.1)
+	var h := e.hp
+	e.take_hit(10.0, x0 + 30.0, 1.0)
+	ok["後ろは通る"] = absf(h - e.hp - 10.0) < 0.1
+	calm.call(50.0)
+	h = e.hp
+	p._invincible = 0.0
+	for i in 3:
+		e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["盾で受ける"] = absf(h - e.hp - 3.6) < 0.1
+	ok["光をためる"] = e._mode == "flash"
+	await wait(0.4)
+	ok["光の合図"] = e._tell() > 0.0 and e._tell_red()
+	await shot("gp_3_charge")
+	await wait(0.22)
+	await shot("gp_4_flash")
+	ok["光が当たる"] = p.hp < 100.0
+	print("FIEND flash=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	calm.call(60.0)
+	e.take_hit(10.0, p.global_position.x, 3.0)
+	await wait(0.2)
+	e.take_hit(10.0, p.global_position.x, 3.0)
+	await wait(0.2)
+	ok["ひび"] = str(e.sprite.animation).ends_with("_b")
+	await shot("gp_5_crack")
+	e.take_hit(10.0, p.global_position.x, 3.0)
+	await wait(0.25)
+	ok["くだける"] = e._mode == "shatter"
+	await shot("gp_6_shatter")
+	await wait(0.6)
+	await shot("gp_7_kneel")
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["すきは15"] = absf(h - e.hp - 15.0) < 0.1
+	await wait(1.4)
+	ok["速くなる"] = e.move_speed > 90.0
+	e.move_speed = 0.0
+	await hit_test.call(2, 120.0)
+	await hit_test.call(3, 52.0)
+	e.take_hit(999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("gp_8_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND glass_paladin ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()

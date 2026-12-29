@@ -81,6 +81,7 @@ var _hint_wait := 0.0
 var _dodge_seen := false
 var _dodge_inv := 0.0
 var _aura_t := 1.5
+var blessed := 0.0          # 0より大きい間、百手の司祭の いのりに守られている（受けるダメージ7割へらし、ひるまない）
 var _down := false          # 倒れて、起き上がりを待っている
 var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
@@ -131,6 +132,7 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_steady = maxf(0.0, _steady - delta)
+	blessed = maxf(0.0, blessed - delta)
 	_bar_time = maxf(0.0, _bar_time - delta)
 	_update_flash(delta)
 	if player == null or not is_instance_valid(player):
@@ -414,6 +416,10 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 			damage *= 1.0 - front_guard
 			poise_damage = 0.0
 			Game.sfx("clang", -6.0)
+	if blessed > 0.0:
+		damage *= 0.3
+		poise_damage = 0.0
+		Game.sfx("clang", -12.0)
 	hp = maxf(0.0, hp - damage)
 	_flash = 1.0
 	_bar_time = 4.0
@@ -625,6 +631,11 @@ func _bar_height() -> float:
 
 
 func _draw_bar() -> void:
+	if blessed > 0.0 and state != State.DEAD:
+		# いのりの光の輪
+		_bar.draw_set_transform(Vector2(0, -_bar_height() * _size + 4.0), 0.0, Vector2(1.0, 0.35))
+		_bar.draw_arc(Vector2.ZERO, 13.0 * _size, 0.0, TAU, 24, Color(1.0, 0.85, 0.4, 0.9), 2.5)
+		_bar.draw_set_transform(Vector2.ZERO)
 	if _bar_time <= 0.0 or state == State.DEAD or _down or self is Boss:
 		return
 	var w := 26.0 * _size

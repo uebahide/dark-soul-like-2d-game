@@ -1,76 +1,78 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_c5fgp"]
+[ext_resource type="Script" path="res://scripts/enemies/priest.gd" id="1_1b0lq"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_vgort"]
-[ext_resource type="PackedScene" path="res://scenes/props/orb.tscn" id="3_u14i5"]
+[ext_resource type="SpriteFrames" path="res://resources/hundred_priest_frames.tres" id="4_c5fgp"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_fsl7s"]
-[ext_resource type="SpriteFrames" path="res://resources/priest_frames.tres" id="5_c0xfw"]
 
-[sub_resource type="Resource" id="Resource_s045n"]
+[sub_resource type="Resource" id="Resource_vgort"]
 script = ExtResource("2_vgort")
-damage = 18.0
-use_range = 220.0
-total = 1.0
-hit_from = 0.6
-hit_to = 0.63
-ranged = true
-sfx = "magic"
+anim = "push"
+damage = 12.0
+use_range = 46.0
+total = 0.6
+hit_from = 0.3
+hit_to = 0.44
+hit_offset = Vector2(26, -30)
+hit_size = Vector2(56, 60)
+knockback = 300.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bx7d3"]
-size = Vector2(10, 26)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_u14i5"]
+size = Vector2(14, 40)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_76j4e"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fsl7s"]
 resource_local_to_scene = true
 shader = ExtResource("4_fsl7s")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_mvfj6"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_c0xfw"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Priest" type="CharacterBody2D" unique_id=2020668016]
+[node name="Priest" type="CharacterBody2D" unique_id=991954232]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_c5fgp")
-display_name = "灰の司祭"
-max_hp = 59.800000000000004
-souls = 90
-move_speed = 36.0
+script = ExtResource("1_1b0lq")
+display_name = "百手の司祭"
+max_hp = 67.60000000000001
+souls = 110
+move_speed = 34.0
+poise_max = 2.0
 sight_range = 220.0
 sight_height = 100.0
-attack_cooldown = 1.6
-attacks = Array[ExtResource("2_vgort")]([SubResource("Resource_s045n")])
-keep_distance = 110.0
-projectile = ExtResource("3_u14i5")
+attack_cooldown = 1.92
+attacks = Array[ExtResource("2_vgort")]([SubResource("Resource_vgort")])
+keep_distance = 120.0
+bar_height = 100.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=804743447]
-position = Vector2(0, -13)
-shape = SubResource("RectangleShape2D_bx7d3")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1147800771]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_u14i5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1252500630]
+[node name="Visuals" type="Node2D" parent="." unique_id=2115117]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1494714546]
-material = SubResource("ShaderMaterial_76j4e")
-sprite_frames = ExtResource("5_c0xfw")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=921763496]
+material = SubResource("ShaderMaterial_fsl7s")
+sprite_frames = ExtResource("4_c5fgp")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -30)
+offset = Vector2(5, -53)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=427915527]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1962083718]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1154001314]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1336349935]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_mvfj6")
+shape = SubResource("RectangleShape2D_c0xfw")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=344745528]
-position = Vector2(13, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=769929299]
+position = Vector2(15, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=940586055]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=419125655]
 position = Vector2(0, -10)
-target_position = Vector2(13, 0)
+target_position = Vector2(15, 0)

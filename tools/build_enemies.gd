@@ -499,3 +499,15 @@ func build_unique_enemies() -> void:
 		 "shockwave": load("res://scenes/props/water_wave.tscn"), "shockwave_from_phase": 1},
 		[{"anim": "slash", "damage": 29.0, "use_range": 104.0, "total": 0.86, "hit_from": 0.45, "hit_to": 0.62, "hit_offset": Vector2(66, -44), "hit_size": Vector2(110, 84), "lunge": 70.0, "knockback": 230.0, "sfx": "swing_heavy"},
 		 {"anim": "slam", "damage": 36.0, "use_range": 108.0, "total": 1.0, "hit_from": 0.54, "hit_to": 0.68, "hit_offset": Vector2(70, -30), "hit_size": Vector2(92, 66), "lunge": 40.0, "knockback": 250.0, "unblockable": true, "sfx": "swing_heavy"}])
+	# ここから第4ステージ（灰の大聖堂）
+	# 百手の司祭：いのりで仲間を守る・光の手を3回落とす・近づくと おしかえして消える
+	make_enemy("priest", "hundred_priest", "res://scripts/enemies/priest.gd", Vector2(5, -53), Vector2(14, 40),
+		{"display_name": "百手の司祭", "bar_height": 100.0, "max_hp": 52.0, "souls": 110, "move_speed": 34.0, "poise_max": 2.0, "sight_range": 220.0, "sight_height": 100.0, "keep_distance": 120.0, "attack_cooldown": 2.4},
+		[{"anim": "push", "damage": 12.0, "use_range": 46.0, "total": 0.6, "hit_from": 0.3, "hit_to": 0.44, "hit_offset": Vector2(26, -30), "hit_size": Vector2(56, 60), "knockback": 300.0, "sfx": "swing"}])
+	# 硝子の聖騎士：大盾（強攻撃3回でくだける・弱い攻撃3回で光を放つ）・くだけたあとは速い
+	make_enemy("paladin", "glass_paladin", "res://scripts/enemies/paladin.gd", Vector2(15, -55), Vector2(20, 50),
+		{"display_name": "硝子の聖騎士", "bar_height": 82.0, "max_hp": 190.0, "souls": 280, "move_speed": 32.0, "poise_max": 4.0, "attack_cooldown": 1.1, "sight_range": 180.0},
+		[{"anim": "stab", "damage": 26.0, "use_range": 84.0, "total": 0.82, "hit_from": 0.44, "hit_to": 0.58, "hit_offset": Vector2(52, -34), "hit_size": Vector2(84, 32), "lunge": 90.0, "knockback": 170.0, "sfx": "swing"},
+		 {"anim": "bash", "damage": 20.0, "use_range": 58.0, "total": 0.74, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(30, -34), "hit_size": Vector2(44, 58), "lunge": 230.0, "knockback": 280.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "rush_1", "damage": 26.0, "use_range": 150.0, "min_range": 50.0, "total": 0.74, "hit_from": 0.32, "hit_to": 0.54, "hit_offset": Vector2(56, -36), "hit_size": Vector2(84, 30), "lunge": 430.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "claw_1", "damage": 15.0, "use_range": 60.0, "total": 0.68, "hit_from": 0.28, "hit_to": 0.6, "hit_offset": Vector2(36, -34), "hit_size": Vector2(62, 54), "lunge": 90.0, "knockback": 90.0, "sfx": "swing"}])
