@@ -145,7 +145,7 @@ func freeze(sec: float, ice := false) -> void:
 	enemy.set_physics_process(false)
 	enemy.sprite.speed_scale = 0.0
 	if ice:
-		SpellFx.cast(enemy, WeaponTraits.center(enemy), "ice_block", {"spell": "ice_spear", "life": sec})
+		SpellFx.cast(enemy, WeaponTraits.center(enemy), "ice_block", {"spell": "ice_spear", "life": sec, "seed": randi() % 2, "on_end": Spells.ice_break.bind(enemy.get_parent())})
 	else:
 		WeaponFx.make(enemy, WeaponTraits.center(enemy), "amber_block", {"life": sec})
 
