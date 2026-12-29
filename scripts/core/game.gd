@@ -74,14 +74,15 @@ const SUBWEAPONS := {
 
 ## ---------- 魔法（F キー）----------
 ## 魔法の本（宝箱）で覚える。1つ選んで F で使う。mp＝使うMP、power＝ダメージ倍率
+## desc は14文字まで（えらぶ輪で1行に入る長さ）。動きと効果は scripts/player/spells.gd
 const SPELLS := {
-	"light_blade": {"name": "光の刃", "desc": "敵をつらぬく光。光の水晶を光らせる", "mp": 6.0, "power": 0.9},
-	"fire_ball": {"name": "火の玉", "desc": "当たるとはじける火の玉", "mp": 12.0, "power": 1.6},
-	"ice_spear": {"name": "氷のやり", "desc": "速くて、何体もつらぬく", "mp": 10.0, "power": 1.1},
-	"thunder": {"name": "いなずま", "desc": "前にいる敵の頭上に雷を落とす", "mp": 18.0, "power": 2.2},
-	"heal": {"name": "いやしの光", "desc": "HPを3わり回復する", "mp": 25.0, "power": 0.0},
-	"barrier": {"name": "バリア", "desc": "次に受ける攻撃を1回だけ防ぐ（20秒）", "mp": 20.0, "power": 0.0},
-	"wind_blade": {"name": "風の刃", "desc": "大きな風の刃。敵を押しもどす", "mp": 8.0, "power": 0.8},
+	"light_blade": {"name": "光の刃", "desc": "次の剣の一撃が大ダメージ", "mp": 6.0, "power": 1.5},
+	"fire_ball": {"name": "火の玉", "desc": "はじけて火柱。地面ももえる", "mp": 14.0, "power": 2.2},
+	"ice_spear": {"name": "氷のやり", "desc": "3本全部当てると氷づけ", "mp": 12.0, "power": 2.4},
+	"thunder": {"name": "いなずま", "desc": "近くの敵へ とびうつる雷", "mp": 20.0, "power": 3.6},
+	"heal": {"name": "いやしの光", "desc": "輪の中にいる間 HPが回復", "mp": 25.0, "power": 0.0},
+	"barrier": {"name": "バリア", "desc": "1回防ぎ、割れて敵をはじく", "mp": 20.0, "power": 2.0},
+	"wind_blade": {"name": "風の刃", "desc": "敵を巻き上げて5回当たる", "mp": 10.0, "power": 2.5},
 }
 const MAX_MP := 60.0
 const MP_REGEN := 2.0      ## 1秒あたりのMP回復
@@ -181,7 +182,7 @@ func _ready() -> void:
 			ev.physical_keycode = code
 			InputMap.action_add_event("inventory", ev)
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in 10:
+	for i in 20:      # 同時に鳴らせる音の数（魔法の音は長いので多め）
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)

@@ -20,6 +20,11 @@ var _thorn_time := 0.0
 var _freeze := 0.0
 var _freeze_wait := 0.0      # つづけて固められないための待ち時間
 var _bite := 0.0
+var _magic := false          # 火が魔法のものか（魔法しか効かない敵にも効く）
+var _mark := 0.0            # 光のしるしの残り時間
+var _mark_fx: SpellFx
+var _chill := 0             # 氷のやりが当たった数
+var _chill_time := 0.0
 var _bite_damage := 0.0
 var _bite_from := 0.0
 
@@ -57,9 +62,38 @@ func slow(sec: float, ratio: float) -> void:
 	_slow = sec
 
 
-func burn(damage: float) -> void:
+func burn(damage: float, magic := false) -> void:
 	_burn = 3.0
 	_burn_damage = damage
+	_magic = magic
+
+
+## 魔法「光の刃」のしるし。次に剣で斬ると大ダメージ（weapon_traits.gd の strike）
+func mark(sec: float) -> void:
+	_mark = sec
+	if not is_instance_valid(_mark_fx):
+		_mark_fx = SpellFx.cast(enemy, Vector2.ZERO, "light_mark", {"spell": "light_blade", "life": 99.0})
+		_mark_fx.position = Vector2(0, -26 if enemy.flying else -44)
+
+
+## しるしがあれば消して true
+func use_mark() -> bool:
+	if _mark <= 0.0:
+		return false
+	_mark = 0.0
+	if is_instance_valid(_mark_fx):
+		_mark_fx.queue_free()
+	return true
+
+
+## 氷のやりが当たった。3本たまったら true
+func chill() -> bool:
+	_chill += 1
+	_chill_time = 1.2
+	if _chill < 3:
+		return false
+	_chill = 0
+	return true
 
 
 func poison(damage: float) -> void:
@@ -79,7 +113,7 @@ func add_thorn() -> bool:
 
 
 ## こはくで固める。ボスは固まらず、遅くなるだけ
-func freeze(sec: float) -> void:
+func freeze(sec: float, ice := false) -> void:
 	if enemy is Boss:
 		slow(sec, 0.4)
 		return
@@ -89,7 +123,10 @@ func freeze(sec: float) -> void:
 	_freeze_wait = sec + 3.0
 	enemy.set_physics_process(false)
 	enemy.sprite.speed_scale = 0.0
-	WeaponFx.make(enemy, WeaponTraits.center(enemy), "amber_block", {"life": sec})
+	if ice:
+		SpellFx.cast(enemy, WeaponTraits.center(enemy), "ice_block", {"spell": "ice_spear", "life": sec})
+	else:
+		WeaponFx.make(enemy, WeaponTraits.center(enemy), "amber_block", {"life": sec})
 
 
 func second_bite(damage: float, from_x: float) -> void:
@@ -112,6 +149,13 @@ func _physics_process(delta: float) -> void:
 		if _freeze <= 0.0:
 			_unfreeze()
 	_freeze_wait = maxf(0.0, _freeze_wait - delta)
+	if _mark > 0.0:
+		_mark -= delta
+		if _mark <= 0.0 and is_instance_valid(_mark_fx):
+			_mark_fx.queue_free()
+	_chill_time -= delta
+	if _chill_time <= 0.0:
+		_chill = 0
 	_thorn_time -= delta
 	if _thorn_time <= 0.0:
 		_thorns = 0
@@ -130,8 +174,10 @@ func _physics_process(delta: float) -> void:
 			_tick = 0.0
 			var damage := (_burn_damage if _burn > 0.0 else 0.0) + _poison_damage * _stacks
 			WeaponFx.make(enemy, WeaponTraits.center(enemy), "burning" if _burn > 0.0 else "poisoned", {"life": 0.5, "seed": randi() % 100})
+			Game.magic_hit = _magic and _burn > 0.0
 			quiet_hit(enemy, damage)
-	elif _slow <= 0.0 and _freeze <= 0.0 and _freeze_wait <= 0.0 and _thorns == 0 and _bite <= 0.0:
+			Game.magic_hit = false
+	elif _slow <= 0.0 and _freeze <= 0.0 and _freeze_wait <= 0.0 and _thorns == 0 and _bite <= 0.0 and _mark <= 0.0 and _chill == 0:
 		queue_free()
 
 
@@ -142,6 +188,8 @@ func _unfreeze() -> void:
 
 
 func _release() -> void:
+	if is_instance_valid(_mark_fx):
+		_mark_fx.queue_free()
 	if _slow > 0.0:
 		_slow = 0.0
 		enemy.move_speed = _speed

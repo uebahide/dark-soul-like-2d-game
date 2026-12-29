@@ -301,3 +301,238 @@ func smith_traits() -> void:
 	menu._refresh()
 	await shot("smith_traits")
 	get_tree().quit()
+
+
+func use_spell(id: String, sec: float) -> void:
+	var p := player()
+	Game.mp = 60.0
+	Game.spell_equipped = id
+	p.stamina = 100.0
+	await tap("skill")
+	await wait(sec)
+
+
+## 魔法7種：威力・残る効果・仕かけ・音の重なりを確かめる
+func spells() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	Game.spells = Game.SPELLS.keys()
+	Game.skills.append("light_blade")
+	var p := player()
+	var x0 := p.global_position - Vector2(75, 0)
+	var r := {}
+	var most := 0
+	for side in [1, -1]:
+		for id in ["light_blade", "fire_ball", "ice_spear", "thunder", "wind_blade"]:
+			p.global_position = x0 + Vector2(0 if side == 1 else 110, 0)
+			p._set_facing(side)
+			await wait(0.3)
+			var e := dummy(70.0 * side)
+			var e2 := dummy(110.0 * side)
+			await wait(0.1)
+			await use_spell(id, 0.9)
+			most = maxi(most, Game._players.filter(func(a): return a.playing).size())
+			await wait(3.4)
+			var st := e.get_node_or_null("WeaponStatus") as WeaponStatus
+			r["%s %d" % [id, side]] = [snappedf((100000.0 - e.hp) / 20.0, 0.01), snappedf((100000.0 - e2.hp) / 20.0, 0.01), "しるし" if st != null and st._mark > 0.0 else ""]
+			e.free()
+			e2.free()
+	p.global_position = x0
+	p._set_facing(1)
+	await wait(0.3)
+	# 光のしるし → 剣で1.6倍、MPが戻る
+	var a := dummy(30.0)
+	WeaponStatus.on(a).mark(6.0)
+	Game.mp = 10.0
+	WeaponTraits.strike(p, a, 20.0, 1.0, "attack1")
+	var first := 100000.0 - a.hp
+	WeaponTraits.strike(p, a, 20.0, 1.0, "attack1")
+	r["しるしの剣"] = [first, 100000.0 - a.hp - first, Game.mp]
+	a.free()
+	# 氷づけ → 元にもどる
+	a = dummy(60.0)
+	await use_spell("ice_spear", 0.5)
+	r["氷づけ"] = not a.is_physics_processing()
+	await wait(2.0)
+	r["氷がとける"] = a.is_physics_processing()
+	a.free()
+	# 竜巻：軽い敵は浮く
+	a = dummy(50.0)
+	a.poise_max = 30.0
+	await wait(0.2)
+	var y := a.global_position.y
+	var top := y
+	use_spell("wind_blade", 0.1)
+	for i in 60:
+		await wait(0.02)
+		top = minf(top, a.global_position.y)
+	r["巻き上げ px"] = snappedf(y - top, 0.1)
+	a.free()
+	# 魔法しか効かない敵：全部の攻撃魔法と、火の続きが効く。燃えている剣の火は効かない
+	for id in ["light_blade", "fire_ball", "ice_spear", "thunder", "wind_blade"]:
+		p.global_position = x0
+		a = dummy(60.0)
+		a.magic_only = true
+		await use_spell(id, 2.5)
+		r["魔法だけの敵 " + id] = snappedf((100000.0 - a.hp) / 20.0, 0.01)
+		a.free()
+	# いやしの光・バリア
+	p.global_position = x0
+	p.hp = 20.0
+	await use_spell("heal", 4.6)
+	r["回復"] = snappedf((p.hp - 20.0) / Game.max_hp(), 0.01)
+	a = dummy(40.0)
+	await use_spell("barrier", 0.3)
+	var hp0 := p.hp
+	p._invincible = 0.0
+	p.take_hit(30.0, p.global_position.x + 20.0)
+	await wait(0.1)
+	r["バリア"] = [p.hp == hp0, (100000.0 - a.hp) / 20.0, p.tools.barrier, p.has_node("BarrierShell")]
+	a.free()
+	# 弱い敵を倒しても、こわれない
+	for id in ["light_blade", "fire_ball", "ice_spear", "thunder", "wind_blade"]:
+		p.global_position = x0
+		a = dummy(60.0, 5.0)
+		await use_spell(id, 1.5)
+		r["倒す " + id] = not is_instance_valid(a) or a.state == Enemy.State.DEAD
+	for k in r:
+		print("SPELL ", k, " ", r[k])
+	print("SPELL 同時に鳴っている音（最大） ", most, " / ", Game._players.size())
+	get_tree().quit()
+
+
+## 魔法の仕かけ：光の水晶・つたのかべ・ボス
+func spells_world() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	Game.spells = Game.SPELLS.keys()
+	Game.skills.append("light_blade")
+	var p := player()
+	var x0 := p.global_position - Vector2(75, 0)
+	p.global_position = x0
+	p._set_facing(1)
+	await wait(0.3)
+	var n: Node2D = load("res://scenes/props/crystal_switch.tscn").instantiate()
+	n.set("link", "test_crystal")
+	get_tree().current_scene.add_child(n)
+	n.global_position = x0 + Vector2(70, 0)
+	await wait(0.2)
+	await use_spell("light_blade", 1.2)
+	print("WORLD 光の水晶 ", n._on)
+	n.free()
+	var wall := Barrier.new()          # つたのかべ
+	wall.kind = "vines"
+	wall.barrier_id = "test_vines"
+	wall.position = x0 + Vector2(70, 0)
+	var cs := CollisionShape2D.new()
+	cs.shape = RectangleShape2D.new()
+	cs.shape.size = Vector2(32, 48)
+	cs.position = Vector2(0, -24)
+	wall.add_child(cs)
+	get_tree().current_scene.add_child(wall)
+	var behind := dummy(100.0)
+	await wait(0.2)
+	await use_spell("ice_spear", 1.2)
+	print("WORLD つた：氷では開かず、奥の敵にも当たらない ", is_instance_valid(wall) and behind.hp == 100000.0)
+	await use_spell("thunder", 1.2)
+	print("WORLD つた：かべの向こうに雷は落ちない ", behind.hp == 100000.0)
+	await use_spell("fire_ball", 1.2)
+	print("WORLD つた：火で開く ", not is_instance_valid(wall))
+	behind.free()
+	var b: Boss = load("res://scenes/enemies/boss_bishop.tscn").instantiate()
+	get_tree().current_scene.add_child(b)
+	b.global_position = x0 + Vector2(70, -1)
+	await wait(0.3)
+	b.hp = 99999.0
+	b.max_hp = 99999.0
+	b.active = true
+	b.poise_max = 99999.0
+	Game.dev_invincible = true
+	var v := b.move_speed
+	for id in Game.SPELLS:
+		p.global_position = x0
+		var h := b.hp
+		await use_spell(id, 1.6)
+		print("WORLD ボス ", id, " ", snappedf((h - b.hp) / 20.0, 0.01), " 動ける=", b.is_physics_processing())
+	await wait(4.0)
+	print("WORLD ボスの速さが戻る ", b.move_speed == v)
+	get_tree().quit()
+
+
+## 魔法を本当に使って、1コマずつ写真にする（15コマ／秒）。`-- spell_movie thunder,heal` のように選ぶ
+func spell_movie() -> void:
+	var only := OS.get_cmdline_user_args()[1].split(",")
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	for l in get_tree().current_scene.find_children("*", "Label", true, false):
+		l.visible = false
+	var p := player()
+	# 小さい画面だけを描く（全体を描くと1コマ4秒かかる）
+	var sv := SubViewport.new()
+	sv.size = Vector2i(196, 104)
+	sv.world_2d = get_viewport().world_2d
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sv)
+	get_viewport().canvas_cull_mask = 0
+	var x0 := p.global_position - Vector2(75, 0)
+	for id in only:
+		p.global_position = x0
+		p._set_facing(1)
+		await wait(0.3)
+		var ground: Vector2 = p.global_position
+		sv.canvas_transform = Transform2D(0.0, Vector2(40, 90) - ground.round())
+		var par := p.get_parent()
+		var e := dummy(92.0)
+		var e2 := dummy(128.0)
+		await wait(0.2)
+		Game.spells = Game.SPELLS.keys()
+		if not Game.skills.has("light_blade"):
+			Game.skills.append("light_blade")
+		e2.poise_max = 40.0
+		if id == "heal":
+			p.hp = 20.0
+		for i in 36:
+			if i == 2:
+				use_spell(id, 0.0)
+			if id == "barrier" and i == 18:
+				p._invincible = 0.0
+				p.take_hit(10.0, p.global_position.x + 20.0)
+			for k in 3:
+				await get_tree().physics_frame
+			RenderingServer.render_loop_enabled = true
+			await RenderingServer.frame_post_draw
+			RenderingServer.render_loop_enabled = false
+			sv.get_texture().get_image().save_png(out + "m_%s_%02d.png" % [id, i])
+		await wait(0.6)
+		e.free()
+		e2.free()
+	get_tree().quit()
+
+
+## 魔法の説明が、えらぶ輪と持ち物メニューで はみ出さないか（写真2枚。`-- spell_menu ring` か inv）
+func spell_menu() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	Game.spells = Game.SPELLS.keys()
+	Game.skills.append("light_blade")
+	Game.spell_equipped = "barrier"
+	if "ring" in OS.get_cmdline_user_args():
+		hold("ring_spell", true)
+		await wait(0.6)
+		await shot("spell_ring")
+	else:
+		await tap("inventory")
+		await wait(0.2)
+		get_tree().get_first_node_in_group("inventory_menu").switch_tab(-1)
+		await wait(0.1)
+		await shot("spell_inv")
+	get_tree().quit()

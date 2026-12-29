@@ -41,16 +41,6 @@ func _physics_process(delta: float) -> void:
 				p.reflect(2.5 if Game.sub_level("mirror") >= 3 else 1.5)
 				Game.sfx("clang", -2.0)
 				PlayerFx.make(player.get_parent(), p.global_position, "sparkle", {"color": Color(0.8, 0.95, 1.0), "size": 10.0})
-	queue_redraw()
-
-
-func _draw() -> void:
-	if barrier > 0.0:
-		var a := 0.35 + 0.2 * sin(Time.get_ticks_msec() * 0.006)
-		if barrier < 3.0:
-			a *= 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.03)   # 切れる前は ちらつく
-		draw_arc(Vector2(0, -15), 19.0, 0.0, TAU, 24, Color(0.55, 0.8, 1.0, a), 2.0)
-		draw_circle(Vector2(0, -15), 18.0, Color(0.55, 0.8, 1.0, a * 0.2))
 
 
 # ---------------------------------------------------------------- サブ武器
@@ -207,46 +197,8 @@ func fire_spell() -> void:
 	if Game.mp < float(info["mp"]):
 		return
 	Game.mp -= float(info["mp"])
-	var f := float(player.facing)
-	var dmg := _atk(info["power"]) * (1.0 + Game.equip("magic"))    # 装備の「魔法の力」
-	match id:
-		"light_blade":
-			if player.light_blade != null:
-				var b := player.light_blade.instantiate()
-				player.get_parent().add_child(b)
-				b.global_position = _muzzle()
-				b.launch(Vector2(f, 0), dmg)
-			Game.sfx("arrow", -2.0)
-		"fire_ball":
-			_shoot("fire_ball", Vector2(f * 230.0, 0), dmg, {"tags": ["fire", "magic"], "life": 1.3, "radius": 26.0})
-			Game.sfx("swing_heavy", -4.0)
-		"ice_spear":
-			_shoot("ice_spear", Vector2(f * 400.0, 0), dmg, {"tags": ["ice", "magic", "arrow"], "life": 0.9, "pierce": 4})
-			Game.sfx("arrow", 0.0)
-		"wind_blade":
-			_shoot("wind_blade", Vector2(f * 300.0, 0), dmg, {"tags": ["wind", "magic"], "life": 0.8, "pierce": 5, "knock": 220.0, "poise": 2.0})
-			Game.sfx("swing", 0.0)
-		"thunder":
-			var pos := player.global_position + Vector2(f * 80.0, 0)
-			var best := 9999.0
-			for e in get_tree().get_nodes_in_group("enemies"):
-				var d: Vector2 = e.global_position - player.global_position
-				if d.x * f > 0.0 and absf(d.x) < 180.0 and absf(d.y) < 90.0 and d.length() < best and e.get("hp") != null and e.hp > 0.0:
-					best = d.length()
-					pos = e.global_position
-			PlayerFx.make(player.get_parent(), pos, "bolt", {"life": 0.28})
-			PlayerShot.blast(player.get_parent(), pos + Vector2(0, -12), 26.0, dmg, ["thunder", "magic"])
-			player.shake(3.0)
-		"heal":
-			player.hp = minf(Game.max_hp(), player.hp + Game.max_hp() * 0.3)
-			player.hp_changed.emit()
-			player._flash_color(Color(0.6, 1.0, 0.7), 0.7)
-			PlayerFx.make(player.get_parent(), player.global_position + Vector2(0, -14), "sparkle", {"color": Color(0.6, 1.0, 0.7), "size": 18.0, "life": 0.6})
-			Game.sfx("heal", -4.0, 0.0)
-		"barrier":
-			barrier = 20.0
-			player._flash_color(Color(0.55, 0.8, 1.0), 0.6)
-			Game.sfx("skill", -6.0)
+	# 中身は spells.gd（装備の「魔法の力」もここでかける）
+	Spells.cast(player, id, _atk(1.0) * (1.0 + Game.equip("magic")))
 
 
 ## バリアが攻撃を受け止める。受け止めたら true
@@ -254,6 +206,5 @@ func absorb_hit() -> bool:
 	if barrier <= 0.0:
 		return false
 	barrier = 0.0
-	PlayerFx.make(player.get_parent(), player.global_position + Vector2(0, -15), "boom", {"size": 20.0, "color": Color(0.55, 0.8, 1.0)})
-	Game.sfx("clang", -2.0)
+	Spells.shatter(player)       # 割れて、まわりの敵をはじく
 	return true

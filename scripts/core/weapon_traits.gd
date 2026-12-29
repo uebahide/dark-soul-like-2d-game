@@ -129,10 +129,19 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 	damage *= numbers[2]
 	# 強攻撃は もともと盾をくずせる（2.5 以上）。軽い武器でも、そこは残す
 	poise = maxf(poise * numbers[3], 2.5) if poise >= 2.5 else poise * numbers[3]
-	if id == "" or not body is Enemy:
+	if not body is Enemy:
 		return body.take_hit(damage, p.global_position.x, poise, 90.0)
-
 	var e := body as Enemy
+	# 魔法「光の刃」のしるしが付いた敵には、大ダメージ
+	var marks := e.get_node_or_null("WeaponStatus") as WeaponStatus
+	var marked := marks != null and marks._mark > 0.0
+	if marked:
+		damage *= Spells.MARK_POWER
+	if id == "":
+		var hit: bool = e.take_hit(damage, p.global_position.x, poise, 90.0)
+		if hit:
+			_magic_back(e, marks if marked else null)
+		return hit
 	var heavy := attack in ["heavy", "plunge"]
 	var third := attack == "attack3"
 	var guard := e.front_guard
@@ -155,6 +164,7 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 		e.front_guard = guard
 	if not ok:
 		return false
+	_magic_back(e, marks if marked else null)
 
 	var d := _base(p)
 	var c := center(e)
@@ -200,6 +210,14 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 ## 敵の体のまん中
 static func center(e: Enemy) -> Vector2:
 	return e.global_position + Vector2(0, 0 if e.flying else -16)
+
+
+## 剣が当たった：MPが少し戻る。光のしるしが付いていたら はじける
+static func _magic_back(e: Enemy, marks: WeaponStatus) -> void:
+	Game.mp = minf(Game.max_mp(), Game.mp + Spells.HIT_MP)
+	if marks != null and marks.use_mark():
+		SpellFx.cast(e.get_parent(), center(e), "light_blade_hit", {"spell": "light_blade", "life": 0.4})
+		Spells.sound("light_blade", "hit", -2.0)
 
 
 static func _heal(p: Player, ratio: float) -> void:
