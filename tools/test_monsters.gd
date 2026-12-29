@@ -126,6 +126,7 @@ func bone_stage() -> void:
 	var list := get_tree().get_nodes_in_group("enemies").filter(func(e): return e is SkeletonDigger)
 	var bad := []
 	var n := 0
+	var waiting := 0
 	for e: SkeletonDigger in list:
 		p.global_position = e.global_position + Vector2(-60, -4)
 		p.velocity = Vector2.ZERO
@@ -134,6 +135,13 @@ func bone_stage() -> void:
 		if n == 0:
 			await shot("bone_s1_emerge")
 		await wait(3.6 if e is SkeletonFiend else 0.8)     # 怨骨は、土の中を追ってきてから出る
+		for k in 40:        # 待ちぶせ（ambush.gd）の骸骨は、出てくるまで少しかかる
+			if e.can_process() and not e._hidden:
+				break
+			await wait(0.1)
+		if not e.can_process():
+			waiting += 1     # 待ちぶせの場所を通っていないので、かくれたまま（正しい）
+			continue
 		if e._hidden or not e.is_on_floor():
 			bad.append(e.name)
 		if n == 0:
@@ -149,7 +157,7 @@ func bone_stage() -> void:
 			await shot("bone_s3_pile")
 		n += 1
 		e.collision_layer = 0
-	print("BONE STAGE ", stage, " ", list.size(), "体 ", "OK" if bad.is_empty() else "NG: " + str(bad))
+	print("BONE STAGE ", stage, " ", list.size(), "体（待ちぶせ中 ", waiting, "体） ", "OK" if bad.is_empty() else "NG: " + str(bad))
 	get_tree().quit()
 
 
