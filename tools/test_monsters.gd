@@ -4338,3 +4338,91 @@ func rock_crab() -> void:
 	await shot("cb_6_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("rock_crab", ok)
+
+
+## しばり首の海ぞく：2回斬り・短筒と弾ごめ・霧になって うしろへ
+func hanged_pirate() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: HangedPirate = load("res://scenes/enemies/w2_pirate.tscn").instantiate()
+	e.position = p.global_position + Vector2(160, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._mist_wait = 99.0
+		e._shot_wait = 99.0
+		e._loaded = true
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(50.0)
+	await wait(0.3)
+	await shot("hp_0_idle")
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	await wait(0.27)
+	ok["斬る合図"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.15)
+	await shot("hp_1_slash1")
+	var h1 := p.hp
+	ok["1回めが当たる"] = h1 < 100.0
+	p._invincible = 0.0
+	p.global_position.x = x0 - 50.0
+	await wait(0.38)
+	await shot("hp_1_slash2")
+	ok["2回めも当たる"] = p.hp < h1
+	print("FIEND slash=", 100.0 - h1, " + ", h1 - p.hp)
+	await wait(0.5)
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._set_mode("shot")
+	await wait(0.4)
+	ok["うつ合図"] = e._tell() > 0.0
+	await wait(0.13)
+	await shot("hp_2_shot")
+	await wait(0.4)
+	ok["弾が当たる"] = p.hp < 100.0
+	print("FIEND shot=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.2)
+	ok["弾をこめる"] = e._mode == "reload"
+	await shot("hp_3_reload")
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["こめている間は よく効く"] = is_equal_approx(h - e.hp, 28.0)
+	await wait(1.2)
+	ok["こめ終わる"] = e._loaded and e._mode == ""
+	calm.call(40.0)
+	await wait(0.1)
+	e._mist_wait = 0.0
+	press(KEY_A)
+	await wait(0.25)
+	ok["霧になる"] = e._mode == "mist"
+	await shot("hp_4_mist")
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["霧には当たらない"] = e.hp == h
+	await wait(0.65)
+	await shot("hp_5_form")
+	ok["うしろに出る"] = e.global_position.x < p.global_position.x and e.facing == 1
+	await wait(0.35)
+	ok["すぐ斬る"] = e.state == Enemy.State.ATTACK
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x, 3.0)
+	await wait(0.4)
+	await shot("hp_6_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("hanged_pirate", ok)

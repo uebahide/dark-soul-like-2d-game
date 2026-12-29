@@ -585,3 +585,7 @@ func build_unique_enemies() -> void:
 		{"display_name": "舟を背おう岩がに", "bar_height": 88.0, "max_hp": 105.0, "souls": 140, "power": 1.5, "move_speed": 40.0, "poise_max": 3.0, "hurt_time": 0.35, "attack_cooldown": 0.9, "sight_range": 190.0},
 		[{"anim": "snap", "damage": 14.0, "use_range": 74.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.5, "hit_offset": Vector2(48, -22), "hit_size": Vector2(56, 26), "lunge": 90.0, "knockback": 150.0, "sfx": "swing"},
 		 {"anim": "slam", "damage": 20.0, "use_range": 70.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(44, -24), "hit_size": Vector2(56, 50), "lunge": 70.0, "knockback": 210.0, "unblockable": true, "sfx": "swing_heavy"}])
+	# しばり首の海ぞく：往復の2回斬り・短筒（うったあと弾をこめる＝すき）・霧になって うしろへ回る
+	make_enemy("w2_pirate", "hanged_pirate", "res://scripts/enemies/hanged_pirate.gd", Vector2(7, -46), Vector2(12, 44),
+		{"display_name": "しばり首の海ぞく", "bar_height": 80.0, "max_hp": 82.0, "souls": 90, "power": 1.5, "move_speed": 54.0, "poise_max": 2.0, "hurt_time": 0.32, "attack_cooldown": 1.0, "sight_range": 200.0},
+		[{"anim": "slash", "damage": 12.0, "use_range": 62.0, "total": 0.98, "hit_from": 0.35, "hit_to": 0.82, "hit_offset": Vector2(38, -26), "hit_size": Vector2(56, 44), "lunge": 60.0, "knockback": 90.0, "sfx": "swing"}])
