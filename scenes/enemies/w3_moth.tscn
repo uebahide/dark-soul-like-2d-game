@@ -1,76 +1,65 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_ohef0"]
-[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_4dthe"]
-[ext_resource type="PackedScene" path="res://scenes/props/orb.tscn" id="3_ot2ab"]
+[ext_resource type="Script" path="res://scripts/enemies/weeping_moth.gd" id="1_d1bu7"]
+[ext_resource type="SpriteFrames" path="res://resources/weeping_moth_frames.tres" id="3_2c8lh"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_f361n"]
-[ext_resource type="SpriteFrames" path="res://resources/w3_moth_frames.tres" id="5_bv3sl"]
 
-[sub_resource type="Resource" id="Resource_231rs"]
-script = ExtResource("2_4dthe")
-use_range = 150.0
-total = 0.9
-hit_from = 0.38
-hit_to = 0.4
-ranged = true
-sfx = "magic"
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ohef0"]
+size = Vector2(40, 46)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0dat6"]
-size = Vector2(18, 16)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_14co3"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4dthe"]
 resource_local_to_scene = true
 shader = ExtResource("4_f361n")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gf60t"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ot2ab"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W3Moth" type="CharacterBody2D" unique_id=1217341963]
+[node name="W3Moth" type="CharacterBody2D" unique_id=1580737014]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_ohef0")
-display_name = "りんぷんの蛾"
-max_hp = 155.48
-souls = 315
-move_speed = 34.0
-sight_height = 120.0
-leash = 400.0
-attack_cooldown = 1.04
-attacks = Array[ExtResource("2_4dthe")]([SubResource("Resource_231rs")])
-projectile = ExtResource("3_ot2ab")
-shot_offset = Vector2(4, 2)
+script = ExtResource("1_d1bu7")
+display_name = "泣き顔の蛾"
+max_hp = 110.5
+souls = 200
+move_speed = 66.0
+poise_max = 2.0
+sight_range = 220.0
+sight_height = 180.0
+leash = 420.0
+attack_cooldown = 1.2000000000000002
 flying = true
-power = 2.0
+bar_height = 62.0
+power = 1.8
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1559139605]
-shape = SubResource("RectangleShape2D_0dat6")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=691165158]
+shape = SubResource("RectangleShape2D_ohef0")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=818333821]
+[node name="Visuals" type="Node2D" parent="." unique_id=1488998497]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1079088498]
-material = SubResource("ShaderMaterial_14co3")
-sprite_frames = ExtResource("5_bv3sl")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1265925497]
+material = SubResource("ShaderMaterial_4dthe")
+sprite_frames = ExtResource("3_2c8lh")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, 4)
+offset = Vector2(0, 9)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1684155968]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=358532201]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=153952239]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1888339042]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_gf60t")
+shape = SubResource("RectangleShape2D_ot2ab")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1682754268]
-position = Vector2(17, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1061088580]
+position = Vector2(28, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=42299464]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=577230803]
 position = Vector2(0, -10)
-target_position = Vector2(17, 0)
+target_position = Vector2(28, 0)

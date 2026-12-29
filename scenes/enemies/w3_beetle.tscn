@@ -1,92 +1,80 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_bob4v"]
+[ext_resource type="Script" path="res://scripts/enemies/coffin_beetle.gd" id="1_bob4v"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_itmno"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_fkegc"]
-[ext_resource type="SpriteFrames" path="res://resources/w3_beetle_frames.tres" id="4_qupf6"]
+[ext_resource type="SpriteFrames" path="res://resources/coffin_beetle_frames.tres" id="4_itmno"]
 
-[sub_resource type="Resource" id="Resource_roecq"]
+[sub_resource type="Resource" id="Resource_fkegc"]
 script = ExtResource("2_itmno")
-damage = 34.0
-use_range = 52.0
-total = 1.0
-hit_from = 0.5
-hit_to = 0.68
-hit_offset = Vector2(34, -26)
-hit_size = Vector2(56, 52)
-lunge = 50.0
-knockback = 220.0
+anim = "toss"
+use_range = 88.0
+total = 0.9
+hit_from = 0.43
+hit_to = 0.58
+hit_offset = Vector2(68, -36)
+hit_size = Vector2(70, 72)
+lunge = 70.0
+knockback = 190.0
 sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_mn1gm"]
-script = ExtResource("2_itmno")
-anim = "attack2"
-damage = 14.0
-use_range = 34.0
-total = 0.7
-hit_from = 0.3
-hit_to = 0.45
-hit_offset = Vector2(20, -22)
-hit_size = Vector2(30, 38)
-lunge = 120.0
-knockback = 260.0
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qupf6"]
+size = Vector2(70, 44)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jps15"]
-size = Vector2(16, 40)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_n8dbm"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ral8l"]
 resource_local_to_scene = true
 shader = ExtResource("3_fkegc")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_apb1h"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_odhj0"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W3Beetle" type="CharacterBody2D" unique_id=125532358]
+[node name="W3Beetle" type="CharacterBody2D" unique_id=719630439]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_bob4v")
-display_name = "よろい虫"
-max_hp = 642.2
-souls = 630
-move_speed = 30.0
-poise_max = 4.0
-sight_range = 170.0
+display_name = "棺を背おう虫"
+max_hp = 195.0
+souls = 260
+move_speed = 38.0
+poise_max = 5.0
+sight_range = 230.0
 attack_cooldown = 0.8800000000000001
-attacks = Array[ExtResource("2_itmno")]([SubResource("Resource_roecq"), SubResource("Resource_mn1gm")])
-front_guard = 0.9
+attacks = Array[ExtResource("2_itmno")]([SubResource("Resource_fkegc")])
+front_guard = 0.8
 combo_chance = 0.3
-power = 2.0
+bar_height = 88.0
+power = 1.8
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=361743840]
-position = Vector2(0, -20)
-shape = SubResource("RectangleShape2D_jps15")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=588941375]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_qupf6")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=538555409]
+[node name="Visuals" type="Node2D" parent="." unique_id=1698645309]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=442941125]
-material = SubResource("ShaderMaterial_n8dbm")
-sprite_frames = ExtResource("4_qupf6")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=557001515]
+material = SubResource("ShaderMaterial_ral8l")
+sprite_frames = ExtResource("4_itmno")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -44)
+offset = Vector2(9, -61)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=299564719]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1846876929]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=989049791]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=95034468]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_apb1h")
+shape = SubResource("RectangleShape2D_odhj0")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1580645689]
-position = Vector2(16, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=845701837]
+position = Vector2(43, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=614786058]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1792621020]
 position = Vector2(0, -10)
-target_position = Vector2(16, 0)
+target_position = Vector2(43, 0)

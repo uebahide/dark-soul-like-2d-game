@@ -692,3 +692,15 @@ func build_unique_enemies() -> void:
 		{"display_name": "村を背おう沼の主", "boss_id": "swamp_toad", "max_hp": 2250.0, "souls": 9500, "power": 1.6, "move_speed": 36.0, "poise_max": 24.0, "attack_cooldown": 1.0, "stagger_time": 2.3,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "沼の主は 泥に沈んだ", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "claw", "damage": 19.0, "use_range": 122.0, "total": 0.86, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(98, -28), "hit_size": Vector2(92, 58), "lunge": 80.0, "knockback": 210.0, "sfx": "swing_heavy"}])
+	# ここから第3ワールド・ステージ2（根の国）
+	# 棺を背おう虫：正面は かたい。角でつきあげる・うしろには死人の手・つっこんで かべに当たると ひっくり返る
+	make_enemy("w3_beetle", "coffin_beetle", "res://scripts/enemies/coffin_beetle.gd", Vector2(9, -61), Vector2(70, 44),
+		{"display_name": "棺を背おう虫", "bar_height": 88.0, "max_hp": 150.0, "souls": 260, "power": 1.8, "move_speed": 38.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 230.0, "front_guard": 0.8},
+		[{"anim": "toss", "damage": 15.0, "use_range": 88.0, "total": 0.9, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(68, -36), "hit_size": Vector2(70, 72), "lunge": 70.0, "knockback": 190.0, "sfx": "swing_heavy"}])
+	# いばら磔の番人：長いむち・足もとから とげ・いばらのかご（斬ると はじける。待てば しおれて攻めどき）
+	make_enemy("w3_thorn", "bramble_warden", "res://scripts/enemies/bramble_warden.gd", Vector2(20, -74), Vector2(36, 46),
+		{"display_name": "いばら磔の番人", "bar_height": 118.0, "max_hp": 140.0, "souls": 250, "power": 1.8, "move_speed": 34.0, "poise_max": 3.5, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 230.0},
+		[{"anim": "whip", "damage": 14.0, "use_range": 132.0, "total": 0.95, "hit_from": 0.43, "hit_to": 0.6, "hit_offset": Vector2(86, -34), "hit_size": Vector2(124, 60), "knockback": 150.0, "sfx": "swing"}])
+	# 泣き顔の蛾：りんぷんをまく・羽の目が光るとき 背を向ける・つかれて おりてくる
+	make_enemy("w3_moth", "weeping_moth", "res://scripts/enemies/weeping_moth.gd", Vector2(0, 9), Vector2(40, 46),
+		{"display_name": "泣き顔の蛾", "bar_height": 62.0, "max_hp": 85.0, "souls": 200, "power": 1.8, "move_speed": 66.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "sight_range": 220.0, "sight_height": 180.0, "attack_cooldown": 1.5, "leash": 420.0}, [])

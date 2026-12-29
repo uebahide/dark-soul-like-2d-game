@@ -6774,3 +6774,210 @@ func swamp_lord() -> void:
 	await shot("sl_e_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("swamp_lord", ok)
+
+
+func coffin_beetle() -> void:
+	var a: Array = await _w3_spawn("w3_beetle", 150.0)
+	var p: Player = a[0]
+	var e: CoffinBeetle = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	e.move_speed = 0.0
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._rush_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+	calm.call(80.0)
+	await wait(0.4)
+	await shot("cb_0_idle")
+	var h := e.hp
+	e.take_hit(50.0, p.global_position.x)
+	ok["正面の弱い攻撃は はじく"] = h - e.hp < 11.0
+	calm.call(80.0)
+	e._cooldown = 0.0
+	await wait(0.36)
+	ok["角の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.2)
+	await shot("cb_1_toss")
+	ok["角が当たる"] = p.hp < 100.0
+	print("FIEND beetle 角=", 100.0 - p.hp)
+	await wait(0.7)
+	calm.call(-60.0)
+	e._cooldown = 0.0
+	await wait(0.33)
+	ok["うしろの合図は黄"] = e._mode == "back" and e._tell() > 0.0 and not e._tell_red()
+	await wait(0.25)
+	await shot("cb_2_back")
+	ok["死人の手が当たる"] = p.hp < 100.0
+	print("FIEND beetle 死人=", 100.0 - p.hp)
+	await wait(0.7)
+	calm.call(150.0)
+	e._set_mode("scrape")
+	await wait(0.5)
+	ok["つっこむ合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.55)
+	await shot("cb_3_rush")
+	await wait(0.2)
+	ok["つっこみが当たる"] = p.hp < 100.0
+	print("FIEND beetle つっこみ=", 100.0 - p.hp)
+	await wait(1.2)
+	calm.call(80.0)
+	e._set_mode("scrape")
+	await wait(0.3)
+	e.take_hit(50.0, p.global_position.x, 3.0)
+	ok["重い攻撃で ひっくり返る"] = e._mode == "flip"
+	await wait(0.5)
+	await shot("cb_4_flip")
+	h = e.hp
+	e.take_hit(50.0, p.global_position.x)
+	ok["ひっくり返ると よく効く"] = h - e.hp >= 79.0
+	await wait(2.2)
+	# かべ
+	calm.call(80.0)
+	p._invincible = 9999.0
+	var wall := StaticBody2D.new()
+	var cs := CollisionShape2D.new()
+	cs.shape = RectangleShape2D.new()
+	cs.shape.size = Vector2(20, 120)
+	wall.add_child(cs)
+	get_tree().current_scene.add_child(wall)
+	wall.global_position = Vector2(x0 - 170.0, e.global_position.y - 50.0)
+	e._set_mode("scrape")
+	await wait(1.6)
+	ok["かべに当たると ひっくり返る"] = e._mode == "flip"
+	wall.queue_free()
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("cb_5_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("coffin_beetle", ok)
+
+
+func bramble_warden() -> void:
+	var a: Array = await _w3_spawn("w3_thorn", 150.0)
+	var p: Player = a[0]
+	var e: BrambleWarden = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	e.move_speed = 0.0
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._root_wait = 99.0
+		e._close_wait = 99.0
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+	calm.call(120.0)
+	await wait(0.4)
+	await shot("bw_0_idle")
+	e._cooldown = 0.0
+	await wait(0.36)
+	ok["むちの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.15)
+	await shot("bw_1_whip")
+	await wait(0.1)
+	ok["むちが当たる"] = p.hp < 100.0
+	print("FIEND thorn むち=", 100.0 - p.hp)
+	await wait(0.7)
+	calm.call(120.0)
+	e._set_mode("root")
+	await wait(1.05)
+	await shot("bw_2_root")
+	ok["とげが当たる"] = p.hp < 100.0
+	print("FIEND thorn とげ=", 100.0 - p.hp)
+	await wait(1.0)
+	calm.call(50.0)
+	e._cooldown = 0.0
+	e._close_wait = 0.0
+	await wait(0.5)
+	e._cooldown = 99.0
+	await shot("bw_3_close")
+	ok["近づくと とじこもる"] = e._mode == "close"
+	var h := e.hp
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.15)
+	await shot("bw_4_burst")
+	await wait(0.1)
+	ok["斬ると はじける"] = e.hp == h and p.hp < 100.0
+	print("FIEND thorn はじける=", 100.0 - p.hp)
+	await wait(0.8)
+	calm.call(50.0)
+	e._set_mode("close")
+	await wait(1.6)
+	h = e.hp
+	e.take_hit(50.0, p.global_position.x)
+	ok["待てば しおれて、よく効く"] = e._mode == "wilt" and h - e.hp >= 69.0 and p.hp == 100.0
+	await shot("bw_5_wilt")
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("bw_6_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("bramble_warden", ok)
+
+
+func weeping_moth() -> void:
+	var a: Array = await _w3_spawn("w3_moth", 80.0, 104.0)
+	var p: Player = a[0]
+	var e: WeepingMoth = a[1]
+	var ok := {}
+	e._enter(Enemy.State.CHASE)
+	e._cooldown = 99.0
+	await wait(0.6)
+	await shot("wm_0_fly")
+	p._invincible = 0.0
+	p._set_facing(1)
+	e._cooldown = 0.0
+	e._last = ""
+	await wait(1.2)
+	await shot("wm_1_shed")
+	ok["りんぷんをまく"] = e._mode == "shed" and e._drops >= 3
+	await wait(1.4)
+	await shot("wm_2_rest")
+	ok["りんぷんが当たる"] = p.hp < 100.0
+	print("FIEND moth りんぷん=", 100.0 - p.hp)
+	ok["つかれて おりてくる"] = e._mode == "rest" and p.global_position.y - e.global_position.y < 72.0
+	p.global_position.x = e.global_position.x - 26.0
+	p._set_facing(1)
+	var h := e.hp
+	await tap("attack", 0.05)
+	await wait(0.35)
+	ok["おりた蛾に 剣がとどく"] = e.hp < h
+	await wait(3.0)
+	for turn in 2:
+		e._calm(99.0)
+		e.global_position = p.global_position + Vector2(80, -96)
+		e.velocity = Vector2.ZERO
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		p._set_facing(1 if turn == 0 else -1)
+		e._set_mode("stare")
+		await wait(0.8)
+		if turn == 0:
+			ok["目の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+			await shot("wm_3_stare")
+		await wait(0.4)
+		if turn == 0:
+			ok["見ていると やられる"] = p.hp < 100.0
+			print("FIEND moth 目=", 100.0 - p.hp)
+		else:
+			ok["背を向ければ平気"] = p.hp == 100.0
+		await wait(0.6)
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.6)
+	await shot("wm_4_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("weeping_moth", ok)
