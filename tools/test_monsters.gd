@@ -7138,3 +7138,84 @@ func root_worm() -> void:
 	await shot("rw_c_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("root_worm", ok)
+
+
+func lullaby_flower() -> void:
+	var a: Array = await _w3_spawn("w3_flower", 150.0)
+	var p: Player = a[0]
+	var e: LullabyFlower = a[1]
+	var ok := {}
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._wide_wait = 99.0
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(100.0)
+	await wait(0.4)
+	await shot("lf_0_idle")
+	e._cooldown = 0.0
+	await wait(0.3)
+	ok["かみつきの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.16)
+	await shot("lf_1_bite")
+	ok["かみつきが当たる"] = p.hp < 100.0
+	print("FIEND flower かみつき=", 100.0 - p.hp)
+	await wait(0.5)
+	await shot("lf_2_flop")
+	ok["かんだあと 頭が落ちる"] = e._mode == "flop"
+	await wait(1.4)
+	calm.call(180.0)
+	await wait(0.3)
+	e._cooldown = 0.0
+	await wait(0.75)
+	await shot("lf_3_spit")
+	await wait(0.6)
+	ok["種が当たる"] = p.hp < 100.0
+	print("FIEND flower 種=", 100.0 - p.hp)
+	await wait(1.6)
+	for mash in [false, true]:
+		calm.call(64.0)
+		e._set_mode("wide")
+		await wait(0.65)
+		if not mash:
+			ok["すいこみの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+			await shot("lf_4_wide")
+		await wait(0.5)
+		if not mash:
+			ok["のみこまれる"] = e._mode == "hold"
+			await shot("lf_5_hold")
+			await wait(2.0)
+			ok["はき出される"] = e._mode != "hold" and p.visible and Enemy.holder == null
+			print("FIEND flower のみこみ=", 100.0 - p.hp)
+		else:
+			for i in 7:
+				await tap("attack", 0.03)
+				await wait(0.03)
+			ok["連打で ぬけ出す"] = e._mode == "choke" and p.visible and p.hp > 60.0
+		await wait(1.2)
+	calm.call(80.0)
+	e._set_mode("wide")
+	await wait(0.7)
+	await tap("roll", 0.05)
+	await wait(0.4)
+	ok["ころがれば よけられる"] = p.hp == 100.0
+	await wait(1.4)
+	calm.call(120.0)
+	e._set_mode("wide")
+	await wait(0.4)
+	Game.magic_hit = true
+	e.take_hit(20.0, p.global_position.x)
+	Game.magic_hit = false
+	await wait(0.2)
+	await shot("lf_6_choke")
+	ok["ひらいた口に魔法で むせる"] = e._mode == "choke"
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("lf_7_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("lullaby_flower", ok)

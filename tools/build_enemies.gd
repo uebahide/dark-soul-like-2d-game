@@ -708,3 +708,8 @@ func build_unique_enemies() -> void:
 	make_enemy("boss_w3_worm", "root_worm", "res://scripts/enemies/root_worm.gd", Vector2(16, 0), Vector2(46, 44),
 		{"display_name": "根をはむ大虫", "boss_id": "root_worm", "max_hp": 2100.0, "souls": 10000, "power": 1.35, "move_speed": 0.0, "poise_max": 26.0, "attack_cooldown": 1.0, "stagger_time": 2.3, "flying": true,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大虫は 動かなくなった", "reward_skill": "wall_kick"}, [])
+	# ここから第3ワールド・ステージ3（こずえ）
+	# 子守り花の口：歩かない。首をのばして かみつく・すいこんで のみこむ（ひらいた口に 魔法や飛び道具で むせる）・毒の種
+	make_enemy("w3_flower", "lullaby_flower", "res://scripts/enemies/lullaby_flower.gd", Vector2(24, -76), Vector2(44, 46),
+		{"display_name": "子守り花の口", "bar_height": 124.0, "max_hp": 150.0, "souls": 260, "power": 1.8, "move_speed": 0.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 1.0, "sight_range": 250.0},
+		[{"anim": "bite", "damage": 15.0, "use_range": 112.0, "total": 0.62, "hit_from": 0.38, "hit_to": 0.5, "hit_offset": Vector2(82, -30), "hit_size": Vector2(84, 58), "knockback": 170.0, "sfx": "swing_heavy"}])
