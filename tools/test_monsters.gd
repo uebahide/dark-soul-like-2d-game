@@ -181,6 +181,10 @@ func bone_mash() -> void:
 		var e: Enemy = load("res://scenes/enemies/%s.tscn" % who).instantiate()
 		get_tree().current_scene.add_child(e)
 		e.global_position = p.global_position + Vector2(60, -4)
+		if e is Boss:
+			e.arena_left = e.global_position.x - 260.0
+			e.arena_right = e.global_position.x + 260.0
+			e.start_fight()
 		var time := 0.0
 		while time < 20.0 and is_instance_valid(e) and e.state != Enemy.State.DEAD and p.hp > 0.0:
 			var dx := e.global_position.x - p.global_position.x
@@ -2004,4 +2008,151 @@ func soul_reaper() -> void:
 		if not ok[k]:
 			print("FIEND NG  ", k)
 	print("FIEND soul_reaper ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 灰冠の王（ボス）：3つの斬り方・すわりこみ・玉座の守り・第2形態・火の柱・火のあと・倒す
+func ash_king() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: AshKing = load("res://scenes/enemies/boss_ash_king.tscn").instantiate()
+	e.position = p.global_position + Vector2(170, -4)
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 260.0
+	e.arena_right = x0 + 260.0
+	await wait(0.2)
+	e._set_facing(-1)
+	await shot("ak_0_idle")
+	e.start_fight()
+	await wait(0.8)
+	var y0 := e.global_position.y
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._leaping = false
+		e._combo = 0
+		e._sit = 999.0
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+		e.global_position = Vector2(x0, y0)
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+	for a in ["slash", "sweep", "thrust"]:
+		calm.call(80.0 if a != "thrust" else 150.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._begin(e._find_attack(a))
+		await wait(0.33)
+		ok[a + "の黄色い合図"] = e._tell() > 0.0 and not e._tell_red()
+		await shot("ak_1_%s_wind" % a)
+		await wait(0.17)
+		await shot("ak_2_%s" % a)
+		await wait(0.12)
+		ok[a + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.6)
+	# すわりこみ
+	calm.call(120.0)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_move("sit")
+	await wait(0.55)
+	ok["すわりこみの赤い合図"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.2)
+	await shot("ak_3_sit")
+	ok["衝撃波が2つ"] = get_tree().get_nodes_in_group("enemy_shots").size() == 2
+	p._invincible = 9999.0
+	var h := e.hp
+	e.take_hit(10.0, e.global_position.x - 30.0, 0.0)
+	ok["すわると すき"] = absf(h - e.hp - 13.0) < 0.1
+	await wait(1.4)
+	# 玉座の守り
+	calm.call(80.0)
+	h = e.hp
+	e.take_hit(10.0, e.global_position.x + 30.0, 0.0)
+	ok["後ろは玉座が守る"] = absf(h - e.hp - 3.5) < 0.1
+	# 第2形態
+	e.take_hit(e.hp - e.max_hp * 0.49, e.global_position.x - 30.0, 0.0)
+	await wait(0.35)
+	await shot("ak_4_break")
+	await wait(0.4)
+	ok["第2形態の絵"] = e.phase == 2 and str(e.sprite.animation).ends_with("_2")
+	await wait(0.4)
+	calm.call(80.0)
+	h = e.hp
+	e.take_hit(10.0, e.global_position.x + 30.0, 0.0)
+	ok["玉座がないと後ろも効く"] = absf(h - e.hp - 10.0) < 0.1
+	calm.call(150.0)
+	e._begin(e._find_attack("thrust"))
+	await wait(0.75)
+	await shot("ak_5_firethrust")
+	ok["火のあとが残る"] = get_tree().current_scene.find_children("*", "BossHazard", true, false).size() > 0 or e.get_parent().get_children().any(func(c: Node) -> bool: return c is BossHazard)
+	await wait(1.0)
+	calm.call(120.0)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_move("sit")
+	await wait(1.62)
+	await shot("ak_6_pillars")
+	await wait(0.6)
+	ok["火の柱が当たる"] = p.hp < 100.0
+	print("FIEND 火の柱=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	e._on_stagger(0.0, 0.0)
+	await wait(0.4)
+	ok["体勢をくずす"] = e.state == Enemy.State.HURT
+	await shot("ak_7_stagger")
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.2)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("ak_8_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND ash_king ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 灰冠の王を、お城のボス部屋で戦う：14秒立っているだけ → 少しずつ削る → 倒すと技をおぼえる
+func ash_king_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(1, 1)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	await tele(63, 56.8)
+	await wait(0.5)
+	gate.interact(p)
+	await wait(2.0)
+	await shot("aks_0")
+	var used := {}
+	var took := 0.0
+	for i in 140:
+		p.hp = 100.0
+		await wait(0.1)
+		took += 100.0 - p.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
+	used.clear()
+	p._invincible = 9999.0
+	b.take_hit(b.hp - b.max_hp * 0.49, b.global_position.x + b.facing * 20.0, 0.0)
+	for i in 200:
+		await wait(0.1)
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND 2形態 わざ=", used.keys(), " phase=", b.phase)
+	b.take_hit(99999.0, p.global_position.x)
+	await wait(6.0)
+	print("FIEND 倒したあと 技=", Game.has_skill("plunge"), " 消えた=", not is_instance_valid(b))
 	get_tree().quit()

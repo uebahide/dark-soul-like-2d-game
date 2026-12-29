@@ -497,8 +497,19 @@ func _finish_death(dir: float) -> void:
 
 
 # ---------- 判断の道具 ----------
+## 主人公が生きていて、ねらってよいか
 func _player_alive() -> bool:
-	return player != null and is_instance_valid(player) and player.state != Player.State.DEAD
+	return player != null and is_instance_valid(player) and player.state != Player.State.DEAD and not _shut_out()
+
+
+## ボス戦のあいだ、ボス部屋の外にいる敵は手を出さない（霧の門ごしに つかんで外へ引き出すのを防ぐ）
+func _shut_out() -> bool:
+	if self is Boss or souls == 0:
+		return false
+	var level := get_tree().current_scene as Level
+	if level == null or not level.boss_fight or not is_instance_valid(level._boss):
+		return false
+	return global_position.x < level._boss.arena_left - 24.0 or global_position.x > level._boss.arena_right + 24.0
 
 
 func _sees_player() -> bool:

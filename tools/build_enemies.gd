@@ -463,3 +463,12 @@ func build_unique_enemies() -> void:
 	make_enemy("reaper", "soul_reaper", "res://scripts/enemies/reaper.gd", Vector2(9, 2), Vector2(18, 48),
 		{"display_name": "魂刈りの死神", "bar_height": 50.0, "max_hp": 170.0, "souls": 480, "move_speed": 60.0, "poise_max": 4.0, "hurt_time": 0.35, "flying": true, "ghost": true, "sight_range": 220.0, "sight_height": 150.0, "attack_cooldown": 1.3, "leash": 520.0},
 		[{"anim": "reap", "damage": 32.0, "use_range": 78.0, "total": 0.86, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(44, 6), "hit_size": Vector2(86, 66), "lunge": 90.0, "knockback": 190.0, "sfx": "swing_heavy"}])
+	# 灰冠の王（第2ステージのボス）：玉座が背中にとけついている・すわりこみの衝撃波・第2形態で玉座がくだけ、火の剣になる
+	make_enemy("boss_ash_king", "ash_king", "res://scripts/enemies/ash_king.gd", Vector2(28, -91), Vector2(30, 80),
+		{"display_name": "灰冠の王", "max_hp": 700.0, "souls": 1500, "move_speed": 42.0, "poise_max": 14.0, "attack_cooldown": 1.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "reward_skill": "plunge", "shockwave": load("res://scenes/props/shockwave.tscn"), "hazard_color": Color(1.0, 0.45, 0.12), "move_damage": 26.0},
+		[{"anim": "slash", "damage": 30.0, "use_range": 122.0, "total": 0.92, "hit_from": 0.42, "hit_to": 0.56, "hit_offset": Vector2(78, -44), "hit_size": Vector2(118, 88), "lunge": 70.0, "knockback": 220.0, "sfx": "swing_heavy"},
+		 {"anim": "sweep", "damage": 24.0, "use_range": 126.0, "total": 0.72, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(74, -40), "hit_size": Vector2(132, 60), "lunge": 40.0, "knockback": 200.0, "sfx": "swing_heavy"},
+		 {"anim": "thrust", "damage": 28.0, "use_range": 210.0, "min_range": 90.0, "total": 0.86, "hit_from": 0.42, "hit_to": 0.6, "hit_offset": Vector2(82, -34), "hit_size": Vector2(124, 40), "lunge": 520.0, "knockback": 240.0, "sfx": "swing_heavy"},
+		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 130.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
+		 {"anim": "slam", "damage": 34.0, "use_range": 0.0, "total": 0.7, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(56, -24), "hit_size": Vector2(150, 48), "knockback": 260.0, "unblockable": true, "sfx": "slam"}])
