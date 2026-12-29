@@ -687,3 +687,8 @@ func build_unique_enemies() -> void:
 	# 首巣のはち：針をつき出して落ちてくる（外すと ささって攻めどき）・幼虫をはき出す
 	make_enemy("w3_wasp", "skull_wasp", "res://scripts/enemies/skull_wasp.gd", Vector2(3, 8), Vector2(38, 44),
 		{"display_name": "首巣のはち", "bar_height": 62.0, "max_hp": 80.0, "souls": 190, "power": 1.8, "move_speed": 84.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "sight_range": 220.0, "sight_height": 170.0, "attack_cooldown": 1.7, "leash": 420.0}, [])
+	# 村を背おう沼の主（ボス）：前足・舌の女・とびのり・毒の雨・すいこみ・なき声、第2形態で 沼にもぐって足もとから
+	make_enemy("boss_w3_toad", "swamp_lord", "res://scripts/enemies/swamp_lord.gd", Vector2(24, -109), Vector2(116, 84),
+		{"display_name": "村を背おう沼の主", "boss_id": "swamp_toad", "max_hp": 2250.0, "souls": 9500, "power": 1.6, "move_speed": 36.0, "poise_max": 24.0, "attack_cooldown": 1.0, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "沼の主は 泥に沈んだ", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "claw", "damage": 19.0, "use_range": 122.0, "total": 0.86, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(98, -28), "hit_size": Vector2(92, 58), "lunge": 80.0, "knockback": 210.0, "sfx": "swing_heavy"}])

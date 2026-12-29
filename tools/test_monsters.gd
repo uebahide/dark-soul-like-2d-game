@@ -6622,3 +6622,155 @@ func skull_wasp() -> void:
 	await shot("sw_6_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("skull_wasp", ok)
+
+
+func swamp_lord() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: SwampLord = load("res://scenes/enemies/boss_w3_toad.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(270, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e.sprite.play("idle")
+		e._cooldown = 99.0
+		e._special = 99.0
+		e._sink_wait = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for g in ["swamp_brood", "fire_patches"]:
+			for n in get_tree().get_nodes_in_group(g):
+				n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(150.0)
+	await wait(0.4)
+	await shot("sl_0_idle")
+	calm.call(115.0)
+	p._invincible = 0.0
+	e._begin(e._find_attack("claw"))
+	await wait(0.34)
+	ok["前足の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.17)
+	await shot("sl_1_claw")
+	await wait(0.1)
+	ok["前足が当たる"] = p.hp < 100.0
+	print("FIEND claw=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	calm.call(190.0)
+	p._invincible = 0.0
+	e._start_move("lash")
+	await wait(0.3)
+	ok["舌の女の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.2)
+	await shot("sl_2_lash")
+	ok["舌の女が当たる"] = p.hp < 100.0
+	print("FIEND lash=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	ok["そのあと 床にのびる"] = e._move == "open" and e._part.on
+	await shot("sl_3_open")
+	var h := e.hp
+	e._part.take_hit(20.0, p.global_position.x, 0.0)
+	ok["のびた女の人を斬れる"] = is_equal_approx(h - e.hp, 28.0)
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._start_move("hop")
+	await wait(0.95)
+	await shot("sl_4_leap")
+	await wait(0.6)
+	await shot("sl_5_land")
+	ok["とびのりが当たる"] = p.hp < 100.0
+	print("FIEND hop=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	calm.call(180.0)
+	p._invincible = 0.0
+	e._start_move("rain")
+	await wait(0.8)
+	await shot("sl_6_rain")
+	await wait(1.2)
+	await shot("sl_7_poison")
+	ok["毒の雨が当たる"] = p.hp < 100.0
+	print("FIEND rain（2秒 立ちっぱなし）=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.5)
+	calm.call(190.0)
+	p._invincible = 0.0
+	e._start_move("inhale")
+	await wait(0.45)
+	ok["すいこみの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.7)
+	await shot("sl_8_inhale")
+	ok["引きよせられる"] = x0 - p.global_position.x < 170.0
+	await wait(1.0)
+	ok["のみこみが当たる"] = p.hp < 100.0
+	print("FIEND swallow=", 100.0 - p.hp)
+	await wait(0.8)
+	calm.call(200.0)
+	p._invincible = 0.0
+	e._start_move("inhale")
+	await wait(0.3)
+	await press(KEY_LEFT, 2.1)
+	ok["走ってにげれば しのげて、むせる"] = p.hp == 100.0 and e._move == "open"
+	calm.call(180.0)
+	p._invincible = 0.0
+	e._start_move("croak")
+	await wait(0.75)
+	await shot("sl_9_croak")
+	await wait(0.6)
+	ok["なき声が当たる"] = p.hp < 100.0
+	print("FIEND croak=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	calm.call(150.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.4)
+	await shot("sl_a_roar2")
+	ok["家から子ガエル"] = get_tree().get_nodes_in_group("swamp_brood").size() == 3
+	await wait(0.8)
+	calm.call(150.0)
+	await wait(0.4)
+	await shot("sl_b_idle2")
+	calm.call(200.0)
+	p._invincible = 0.0
+	e._start_move("sink")
+	await wait(1.0)
+	await shot("sl_c_sink")
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["もぐっている間は斬れない"] = e.hp == h
+	for i in 200:
+		await get_tree().physics_frame
+		if e._count == 2 and e._t > 0.3:
+			break
+	ok["とび出しの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.4)
+	await shot("sl_d_rise")
+	ok["とび出しが当たる"] = p.hp < 100.0
+	print("FIEND rise=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.2)
+	ok["もとにもどる"] = e._move == "open" and e.collision_layer == 4
+	calm.call(130.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.6)
+	await shot("sl_e_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("swamp_lord", ok)
