@@ -541,3 +541,10 @@ func build_unique_enemies() -> void:
 	make_enemy("dragon", "chained_dragon", "res://scripts/enemies/dragon.gd", Vector2(10, -84), Vector2(84, 52),
 		{"display_name": "鎖の火竜", "bar_height": 112.0, "max_hp": 500.0, "souls": 1200, "move_speed": 38.0, "poise_max": 11.0, "hurt_time": 0.5, "attack_cooldown": 1.1, "sight_range": 270.0, "sight_height": 90.0},
 		[{"anim": "bite", "damage": 32.0, "use_range": 128.0, "total": 0.88, "hit_from": 0.48, "hit_to": 0.6, "hit_offset": Vector2(96, -36), "hit_size": Vector2(78, 50), "lunge": 110.0, "knockback": 220.0, "sfx": "swing_heavy"}])
+	# 火床の巨人（第5ステージのボス）：煙突から火の玉・すいこんで炎・第2形態で床わりと大とび
+	make_enemy("boss_giant", "forge_giant", "res://scripts/enemies/forge_giant.gd", Vector2(14, -102), Vector2(44, 104),
+		{"display_name": "火床の巨人", "boss_id": "forge_giant", "max_hp": 1060.0, "souls": 4000, "move_speed": 42.0, "poise_max": 18.0, "attack_cooldown": 1.05,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "巨人の火は消えた", "reward_skill": "flame_sword",
+		 "shockwave": load("res://scenes/props/shockwave.tscn"), "shockwave_from_phase": 1},
+		[{"anim": "slash", "damage": 34.0, "use_range": 118.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(76, -44), "hit_size": Vector2(110, 84), "lunge": 80.0, "knockback": 250.0, "sfx": "swing_heavy"},
+		 {"anim": "slam", "damage": 40.0, "use_range": 108.0, "total": 1.0, "hit_from": 0.6, "hit_to": 0.72, "hit_offset": Vector2(66, -30), "hit_size": Vector2(100, 60), "lunge": 60.0, "knockback": 270.0, "unblockable": true, "sfx": "slam"}])

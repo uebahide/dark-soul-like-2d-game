@@ -3475,3 +3475,194 @@ func chained_dragon() -> void:
 	await shot("cd_7_dead")
 	ok["倒せる"] = e.state == Enemy.State.DEAD
 	_report("chained_dragon", ok)
+
+
+## 火床の巨人（ボス）：なぎはらい・ふりおろし・煙突・ふいご（当たる／後ろは安全）・第2形態・床わり・大とび・倒す
+func forge_giant() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: ForgeGiant = load("res://scenes/enemies/boss_giant.tscn").instantiate()
+	e.position = p.global_position + Vector2(190, -4)
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 280.0
+	e.arena_right = x0 + 200.0
+	await wait(0.4)
+	var y0 := e.global_position.y
+	e._set_facing(-1)
+	await shot("fg_00_idle")
+	e.start_fight()
+	await wait(1.0)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._special = 999.0
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+		e.global_position = Vector2(x0, y0)
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for g in ["fire_patches", "lava_pillars"]:
+			for f in get_tree().get_nodes_in_group(g):
+				f.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for a in ["slash", "slam"]:
+		calm.call(90.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		e._begin(e._find_attack(a))
+		var from: float = e._find_attack(a).hit_from
+		await wait(from - 0.08)
+		ok[a + "の合図"] = e._tell() > 0.0 and e._tell_red() == (a == "slam")
+		await shot("fg_01_%s_wind" % a)
+		await wait(0.22)
+		await shot("fg_02_%s" % a)
+		ok[a + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(1.0)
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._start_move("chimney")
+	await wait(1.6)
+	await shot("fg_03_chimney")
+	await wait(1.0)
+	ok["火の玉が当たる"] = p.hp < 100.0
+	print("FIEND 煙突=", 100.0 - p.hp)
+	for back in [false, true]:
+		p._invincible = 9999.0
+		calm.call(130.0)
+		e._start_move("bellows")
+		await wait(0.8)
+		if not back:
+			ok["炎の合図"] = e._tell() > 0.0 and e._tell_red()
+			ok["引きよせる"] = absf(p.global_position.x - x0) < 100.0
+			await shot("fg_04_inhale")
+		else:
+			p.global_position.x = x0 + 40.0
+		p._invincible = 0.0
+		await wait(0.6)
+		if not back:
+			await shot("fg_05_blast")
+		await wait(0.5)
+		ok["後ろは安全" if back else "炎が当たる"] = (p.hp == 100.0) == back
+		print("FIEND 炎=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	ok["ひざをつく"] = e.is_open()
+	await shot("fg_06_kneel")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは13.5"] = absf(h - e.hp - 13.5) < 0.1
+	calm.call(100.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	await wait(0.6)
+	await shot("fg_07_break")
+	await wait(1.2)
+	ok["第2形態の絵"] = e.phase == 2 and str(e.sprite.animation).ends_with("_2")
+	# 床わり：立っていると必ず どちらかに当たる。光っていない所へ うつれば当たらない
+	for move_ in [false, true]:
+		calm.call(130.0)
+		await wait(0.1)
+		var near := 0.0
+		p._invincible = 0.0
+		e._start_move("plunge")
+		await wait(0.7)
+		ok["床が割れる"] = get_tree().get_nodes_in_group("lava_pillars").size() > 6
+		if move_:
+			near = 9999.0
+			for f in get_tree().get_nodes_in_group("lava_pillars"):
+				if f.warn > 1.0 and absf(f.global_position.x - p.global_position.x) < absf(near - p.global_position.x):
+					near = f.global_position.x
+			p.global_position.x = near
+			await wait(1.3)
+			p.global_position.x = near + 46.0      # 1回目が消えたら、そこへ うつる
+			await wait(0.9)
+		else:
+			await wait(0.85)
+			await shot("fg_08_pillar")
+			await wait(1.2)
+		ok["うつれば安全" if move_ else "床わりが当たる"] = (p.hp == 100.0) == move_
+		print("FIEND 床わり=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.6)
+	calm.call(200.0)
+	p._invincible = 0.0
+	e._start_move("leap")
+	await wait(0.3)
+	ok["とぶ合図"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.5)
+	await shot("fg_09_leap")
+	await wait(0.65)
+	await shot("fg_10_land")
+	ok["大とびが当たる"] = p.hp < 100.0
+	print("FIEND 大とび=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.2)
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.4)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("fg_11_dead")
+	_report("forge_giant", ok)
+
+
+## 火床の巨人を 本当のボス部屋で：門の外へ出ない・使う技・第2形態・覚える技
+func forge_giant_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(4, 4)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	await tele(69, 19.8)
+	await wait(0.5)
+	gate.interact(p)
+	await wait(2.0)
+	await shot("fgs_0")
+	var used := {}
+	var took := 0.0
+	for i in 140:
+		p.hp = 100.0
+		await wait(0.1)
+		took += 100.0 - p.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
+	used.clear()
+	p._invincible = 9999.0
+	b.take_hit(b.hp - b.max_hp * 0.49, b.global_position.x + b.facing * 20.0, 0.0)
+	while b.phase == 1:
+		await wait(0.1)
+		b.take_hit(b.hp - b.max_hp * 0.49, b.global_position.x + b.facing * 20.0, 0.0)
+	for i in 200:
+		await wait(0.1)
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	await shot("fgs_1")
+	print("FIEND 2形態 わざ=", used.keys(), " phase=", b.phase)
+	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
+		b.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(6.0)
+	print("FIEND 倒したあと 技=", Game.has_skill("flame_sword"), " 消えた=", not is_instance_valid(b))
+	get_tree().quit()
+
+
+## 第5ステージの敵の一覧（場所・床の上か・気づくまで動いていないか）
+func forge_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(4, 4)
+	await wait(1.0)
+	var n := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var key: String = e.display_name
+		n[key] = n.get(key, 0) + 1
+		if not e.flying and not e.is_on_floor():
+			print("FIEND 床の上にいない ", key, " ", e.global_position)
+	print("FIEND forge ", n)
+	get_tree().quit()
