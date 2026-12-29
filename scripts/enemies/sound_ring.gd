@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var p := get_tree().get_first_node_in_group("player") as Player
-	if p != null and not _hit:
+	if p != null and not _hit and damage > 0.0:
 		var d := (p.global_position + Vector2(0, -16)).distance_to(global_position)
 		if absf(d - _r) < THICK:
 			_hit = p.take_hit(damage, global_position.x, 130.0)

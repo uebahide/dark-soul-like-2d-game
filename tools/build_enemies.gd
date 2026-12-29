@@ -637,3 +637,8 @@ func build_unique_enemies() -> void:
 	# 大口の影魚：影にとけて回りこむ・あらわれて のみこみに来る・外すと腹がふくれて動けない
 	make_enemy("w2_deepfish", "shadow_gulper", "res://scripts/enemies/shadow_gulper.gd", Vector2(-18, 6), Vector2(48, 36),
 		{"display_name": "大口の影魚", "bar_height": 34.0, "max_hp": 78.0, "souls": 110, "power": 1.5, "move_speed": 62.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "sight_range": 200.0, "sight_height": 150.0, "attack_cooldown": 1.4, "leash": 460.0}, [])
+	# 百の喉の魔女（ボス）：つめ・音の糸・声のびん・もぐって波・大合唱（第2形態。そのあと声がかれる＝すき）
+	make_enemy("boss_w2_witch", "throat_witch", "res://scripts/enemies/throat_witch.gd", Vector2(4, -89), Vector2(44, 92),
+		{"display_name": "百の喉の魔女", "boss_id": "mermaid_witch", "max_hp": 1560.0, "souls": 5300, "power": 1.4, "move_speed": 46.0, "poise_max": 18.0, "attack_cooldown": 1.25, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "魔女の歌が やんだ", "reward_skill": "mermaid_breath", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "claw", "damage": 19.0, "use_range": 104.0, "total": 0.85, "hit_from": 0.38, "hit_to": 0.54, "hit_offset": Vector2(66, -42), "hit_size": Vector2(100, 80), "lunge": 130.0, "knockback": 200.0, "sfx": "swing_heavy"}])

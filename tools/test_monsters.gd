@@ -5482,3 +5482,143 @@ func shadow_gulper() -> void:
 	await shot("sg_4_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("shadow_gulper", ok)
+
+
+func throat_witch() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: ThroatWitch = load("res://scenes/enemies/boss_w2_witch.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(260, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 250.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(90.0)
+	await wait(0.4)
+	await shot("tw_0_idle")
+	calm.call(85.0)
+	p._invincible = 0.0
+	e._begin(e._find_attack("claw"))
+	await wait(0.31)
+	ok["つめの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.17)
+	await shot("tw_1_claw")
+	await wait(0.08)
+	ok["つめが当たる"] = p.hp < 100.0
+	print("FIEND claw=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	# 音の糸
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._start_move("strings")
+	await wait(0.35)
+	ok["糸の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.7)
+	await shot("tw_2_strings")
+	ok["糸がはられる"] = get_tree().get_nodes_in_group("harp_strings").size() >= 5 and p.hp == 100.0
+	await wait(0.3)
+	await shot("tw_3_ring")
+	ok["糸が当たる"] = p.hp < 100.0
+	print("FIEND strings=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._start_move("strings")
+	await wait(0.5)
+	p.global_position.x += 31.0
+	await wait(1.1)
+	ok["糸の間なら当たらない"] = p.hp == 100.0
+	# 声のびん
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._start_move("jar")
+	await wait(0.7)
+	await shot("tw_4_jar")
+	await wait(0.8)
+	await shot("tw_5_ring")
+	await wait(0.5)
+	ok["声の輪が当たる"] = p.hp < 100.0
+	print("FIEND jar=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	# もぐって波
+	calm.call(100.0)
+	p._invincible = 0.0
+	e._start_move("dive")
+	await wait(0.5)
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["もぐっている間は当たらない"] = e.hp == h
+	await wait(0.5)
+	await shot("tw_6_rise")
+	ok["波がくる"] = get_tree().get_nodes_in_group("tide_waves").size() == 1
+	await wait(1.1)
+	ok["波が当たる"] = p.hp < 100.0
+	print("FIEND wave=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.2)
+	ok["また姿がある"] = e.visuals.visible and e.collision_layer == 4 and e._move == ""
+	# 第2形態
+	calm.call(120.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.4)
+	await shot("tw_7_roar2")
+	await wait(0.8)
+	calm.call(150.0)
+	e._start_move("strings")
+	await wait(1.9)
+	await shot("tw_8_fan")
+	ok["糸が2回つづく"] = e._count == 2
+	await wait(1.4)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("chorus")
+	await wait(1.8)
+	await shot("tw_9_chorus")
+	ok["合唱の輪"] = get_tree().get_nodes_in_group("sound_rings").size() >= 2 and p.hp < 100.0
+	print("FIEND chorus=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(2.0)
+	ok["合唱のあと 声がかれる"] = e._move == "spent"
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["声がかれている間は よく効く"] = is_equal_approx(h - e.hp, 28.0)
+	await shot("tw_a_spent")
+	calm.call(150.0)
+	e._start_move("chorus")
+	await wait(0.9)
+	e.take_hit(120.0, p.global_position.x, 0.0)
+	ok["たくさん斬ると 合唱が止まる"] = e._move == "spent"
+	calm.call(120.0)
+	e._on_stagger(1.0, 0.0)
+	await wait(0.3)
+	await shot("tw_b_stagger")
+	while e.state != Enemy.State.DEAD:
+		e.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(0.6)
+	await shot("tw_c_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("throat_witch", ok)
