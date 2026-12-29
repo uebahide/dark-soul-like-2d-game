@@ -548,3 +548,9 @@ func build_unique_enemies() -> void:
 		 "shockwave": load("res://scenes/props/shockwave.tscn"), "shockwave_from_phase": 1},
 		[{"anim": "slash", "damage": 34.0, "use_range": 118.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(76, -44), "hit_size": Vector2(110, 84), "lunge": 80.0, "knockback": 250.0, "sfx": "swing_heavy"},
 		 {"anim": "slam", "damage": 40.0, "use_range": 108.0, "total": 1.0, "hit_from": 0.6, "hit_to": 0.72, "hit_offset": Vector2(66, -30), "hit_size": Vector2(100, 60), "lunge": 60.0, "knockback": 270.0, "unblockable": true, "sfx": "slam"}])
+	# ここから第6ステージ（凍った王墓）
+	# 氷串の兵：凍って立っている・長い槍・槍を投げたら 胸から つぎの槍をぬく（すき）・床を走る氷のとげ
+	make_enemy("spearman", "ice_spearman", "res://scripts/enemies/spearman.gd", Vector2(16, -47), Vector2(12, 42),
+		{"display_name": "氷串の兵", "bar_height": 78.0, "max_hp": 95.0, "souls": 140, "move_speed": 50.0, "poise_max": 2.5, "hurt_time": 0.32, "attack_cooldown": 1.1, "sight_range": 200.0},
+		[{"anim": "thrust", "damage": 22.0, "use_range": 96.0, "min_range": 34.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(62, -28), "hit_size": Vector2(78, 20), "lunge": 150.0, "knockback": 170.0, "sfx": "swing"},
+		 {"anim": "flurry", "damage": 13.0, "use_range": 74.0, "total": 0.96, "hit_from": 0.17, "hit_to": 0.7, "hit_offset": Vector2(52, -28), "hit_size": Vector2(70, 24), "lunge": 60.0, "knockback": 50.0, "sfx": "swing"}])

@@ -3666,3 +3666,102 @@ func forge_stage() -> void:
 			print("FIEND 床の上にいない ", key, " ", e.global_position)
 	print("FIEND forge ", n)
 	get_tree().quit()
+
+
+## 氷串の兵：凍って立つ・つき・3回つき・槍投げ→引きぬく・氷のとげ（とべば よけられる）・とびのく
+func ice_spearman() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: IceSpearman = load("res://scenes/enemies/spearman.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	await wait(0.6)
+	ok["凍って待つ"] = e._mode == "frozen"
+	e._set_facing(-1)
+	await shot("is_0_frozen")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x)
+	ok["氷が守る"] = absf(h - e.hp - 5.0) < 0.1 and e._mode == "thaw"
+	await wait(0.3)
+	await shot("is_1_thaw")
+	await wait(0.6)
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._armed = true
+		e._plant_wait = 99.0
+		e._back_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for i in 2:
+		calm.call([88.0, 60.0][i])
+		await wait(0.1)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and not e._tell_red()
+		await wait(0.15)
+		await shot("is_2_%s" % a.anim)
+		await wait(0.4)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.8)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._set_mode("throw")
+	await wait(0.42)
+	ok["投げる合図"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.2)
+	await shot("is_3_throw")
+	await wait(0.4)
+	ok["槍が当たる"] = p.hp < 100.0
+	print("FIEND 槍投げ=", 100.0 - p.hp)
+	ok["引きぬく"] = e._mode == "pull" and not e._armed
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは14"] = absf(h - e.hp - 14.0) < 0.1
+	await wait(0.4)
+	await shot("is_4_pull")
+	await wait(0.8)
+	ok["また持つ"] = e._armed
+	for jump in [false, true]:
+		p._invincible = 9999.0
+		calm.call(110.0)
+		await wait(0.2)
+		p._invincible = 0.0
+		e._set_mode("plant")
+		await wait(0.4)
+		ok["とげの合図"] = e._tell() > 0.0 and e._tell_red()
+		await wait(0.5)
+		if jump:
+			p.velocity.y = -330.0
+			p.global_position.y -= 4.0
+		await wait(0.22)
+		if not jump:
+			await shot("is_5_spikes")
+		await wait(0.5)
+		ok["とべば安全" if jump else "とげが当たる"] = (p.hp == 100.0) == jump
+		print("FIEND とげ=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	calm.call(24.0)
+	e._back_wait = 0.0
+	await wait(0.5)
+	ok["とびのく"] = e.global_position.x > x0 + 25.0
+	e.take_hit(999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("is_6_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("ice_spearman", ok)

@@ -1,85 +1,93 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_df0mx"]
+[ext_resource type="Script" path="res://scripts/enemies/spearman.gd" id="1_df0mx"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_lidj4"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_ginak"]
-[ext_resource type="SpriteFrames" path="res://resources/spearman_frames.tres" id="4_bxher"]
+[ext_resource type="SpriteFrames" path="res://resources/ice_spearman_frames.tres" id="4_lidj4"]
 
-[sub_resource type="Resource" id="Resource_485x5"]
+[sub_resource type="Resource" id="Resource_ginak"]
 script = ExtResource("2_lidj4")
-use_range = 36.0
-total = 0.82
-hit_from = 0.36
+anim = "thrust"
+damage = 22.0
+use_range = 96.0
+min_range = 34.0
+total = 0.74
+hit_from = 0.37
 hit_to = 0.52
-hit_offset = Vector2(22, -17)
-hit_size = Vector2(38, 34)
-lunge = 60.0
+hit_offset = Vector2(62, -28)
+hit_size = Vector2(78, 20)
+lunge = 150.0
+knockback = 170.0
 
-[sub_resource type="Resource" id="Resource_i1hel"]
+[sub_resource type="Resource" id="Resource_bxher"]
 script = ExtResource("2_lidj4")
-anim = "attack2"
-damage = 12.0
-use_range = 30.0
-total = 0.64
-hit_from = 0.27
-hit_to = 0.42
-hit_offset = Vector2(20, -20)
-hit_size = Vector2(36, 38)
-lunge = 40.0
+anim = "flurry"
+damage = 13.0
+use_range = 74.0
+total = 0.96
+hit_from = 0.17
+hit_to = 0.7
+hit_offset = Vector2(52, -28)
+hit_size = Vector2(70, 24)
+lunge = 60.0
+knockback = 50.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_7y1vr"]
-size = Vector2(10, 26)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_485x5"]
+size = Vector2(12, 42)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_g1g5g"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i1hel"]
 resource_local_to_scene = true
 shader = ExtResource("3_ginak")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ma32l"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7y1vr"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Spearman" type="CharacterBody2D" unique_id=1927317420]
+[node name="Spearman" type="CharacterBody2D" unique_id=865979649]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_df0mx")
-display_name = "氷の槍兵"
+display_name = "氷串の兵"
 max_hp = 123.5
 souls = 140
 move_speed = 50.0
-poise_max = 2.0
-attack_cooldown = 0.7200000000000001
-attacks = Array[ExtResource("2_lidj4")]([SubResource("Resource_485x5"), SubResource("Resource_i1hel")])
+poise_max = 2.5
+hurt_time = 0.32
+sight_range = 200.0
+attack_cooldown = 0.8800000000000001
+attacks = Array[ExtResource("2_lidj4")]([SubResource("Resource_ginak"), SubResource("Resource_bxher")])
 combo_chance = 0.3
+bar_height = 78.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=843988763]
-position = Vector2(0, -13)
-shape = SubResource("RectangleShape2D_7y1vr")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=610097800]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_485x5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=320390626]
+[node name="Visuals" type="Node2D" parent="." unique_id=1088019487]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1773251682]
-material = SubResource("ShaderMaterial_g1g5g")
-sprite_frames = ExtResource("4_bxher")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=163426834]
+material = SubResource("ShaderMaterial_i1hel")
+sprite_frames = ExtResource("4_lidj4")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -30)
+offset = Vector2(16, -47)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1237498620]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=326873867]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1620662938]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=212449556]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_ma32l")
+shape = SubResource("RectangleShape2D_7y1vr")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2039521261]
-position = Vector2(13, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=346712306]
+position = Vector2(14, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1046566761]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=38800882]
 position = Vector2(0, -10)
-target_position = Vector2(13, 0)
+target_position = Vector2(14, 0)
