@@ -492,3 +492,10 @@ func build_unique_enemies() -> void:
 		{"display_name": "誘い灯の魚人", "bar_height": 60.0, "max_hp": 84.0, "souls": 80, "move_speed": 58.0, "poise_max": 2.5, "hurt_time": 0.35, "attack_cooldown": 0.9, "sight_range": 200.0},
 		[{"anim": "chomp", "damage": 28.0, "use_range": 50.0, "total": 0.72, "hit_from": 0.35, "hit_to": 0.46, "hit_offset": Vector2(38, -24), "hit_size": Vector2(48, 38), "lunge": 170.0, "knockback": 150.0, "unblockable": true, "sfx": "swing_heavy"},
 		 {"anim": "claw", "damage": 12.0, "use_range": 44.0, "total": 0.78, "hit_from": 0.34, "hit_to": 0.68, "hit_offset": Vector2(26, -24), "hit_size": Vector2(42, 42), "lunge": 60.0, "knockback": 60.0, "sfx": "swing"}])
+	# 溺れた獄長（第3ステージのボス）：いかり投げ・水門で部屋に水を入れる・水にもぐって つき上げる・第2形態で首からウナギ
+	make_enemy("boss_warden", "drowned_warden", "res://scripts/enemies/drowned_warden.gd", Vector2(25, -97), Vector2(28, 84),
+		{"display_name": "溺れた獄長", "boss_id": "drowned_warden", "max_hp": 820.0, "souls": 2200, "move_speed": 44.0, "poise_max": 15.0, "attack_cooldown": 0.95,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "獄長は水底に沈んだ", "reward_skill": "air_dash",
+		 "shockwave": load("res://scenes/props/water_wave.tscn"), "shockwave_from_phase": 1},
+		[{"anim": "slash", "damage": 29.0, "use_range": 104.0, "total": 0.86, "hit_from": 0.45, "hit_to": 0.62, "hit_offset": Vector2(66, -44), "hit_size": Vector2(110, 84), "lunge": 70.0, "knockback": 230.0, "sfx": "swing_heavy"},
+		 {"anim": "slam", "damage": 36.0, "use_range": 108.0, "total": 1.0, "hit_from": 0.54, "hit_to": 0.68, "hit_offset": Vector2(70, -30), "hit_size": Vector2(92, 66), "lunge": 40.0, "knockback": 250.0, "unblockable": true, "sfx": "swing_heavy"}])

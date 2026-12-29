@@ -1,126 +1,102 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_fpjl1"]
+[ext_resource type="Script" path="res://scripts/enemies/drowned_warden.gd" id="1_u33b6"]
 [ext_resource type="PackedScene" path="res://scenes/props/water_wave.tscn" id="2_61hv6"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/fishman.tscn" id="3_kocl3"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="4_iefgy"]
+[ext_resource type="SpriteFrames" path="res://resources/drowned_warden_frames.tres" id="5_fpjl1"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="5_mv58e"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_warden_frames.tres" id="6_s5rvp"]
 
-[sub_resource type="Resource" id="Resource_vi0lt"]
+[sub_resource type="Resource" id="Resource_61hv6"]
 script = ExtResource("4_iefgy")
 anim = "slash"
-damage = 34.0
-use_range = 80.0
-total = 0.83
-hit_from = 0.42
-hit_to = 0.58
-hit_offset = Vector2(48, -46)
-hit_size = Vector2(88, 92)
-lunge = 50.0
+damage = 29.0
+use_range = 104.0
+total = 0.86
+hit_from = 0.45
+hit_to = 0.62
+hit_offset = Vector2(66, -44)
+hit_size = Vector2(110, 84)
+lunge = 70.0
 knockback = 230.0
 sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_1oj5k"]
-script = ExtResource("4_iefgy")
-anim = "sweep"
-damage = 27.0
-use_range = 90.0
-total = 0.67
-hit_from = 0.33
-hit_offset = Vector2(28, -38)
-hit_size = Vector2(128, 76)
-lunge = 40.0
-knockback = 210.0
-sfx = "swing_heavy"
-
-[sub_resource type="Resource" id="Resource_luipv"]
-script = ExtResource("4_iefgy")
-anim = "leap"
-damage = 0.0
-use_range = 420.0
-min_range = 110.0
-total = 3.0
-hit_from = 9.0
-hit_to = 9.0
-sfx = ""
-
-[sub_resource type="Resource" id="Resource_w0v0w"]
+[sub_resource type="Resource" id="Resource_kocl3"]
 script = ExtResource("4_iefgy")
 anim = "slam"
-damage = 38.0
-use_range = 0.0
-total = 0.7
-hit_from = 0.0
-hit_to = 0.14
-hit_offset = Vector2(26, -24)
-hit_size = Vector2(120, 48)
-knockback = 260.0
+damage = 36.0
+use_range = 108.0
+total = 1.0
+hit_from = 0.54
+hit_to = 0.68
+hit_offset = Vector2(70, -30)
+hit_size = Vector2(92, 66)
+lunge = 40.0
+knockback = 250.0
 unblockable = true
-sfx = "slam"
+sfx = "swing_heavy"
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_fvrq5"]
-size = Vector2(28, 62)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_iefgy"]
+size = Vector2(28, 84)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_anns8"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mv58e"]
 resource_local_to_scene = true
 shader = ExtResource("5_mv58e")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_quo52"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_s5rvp"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossWarden" type="CharacterBody2D" unique_id=761472479]
+[node name="BossWarden" type="CharacterBody2D" unique_id=648919267]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_fpjl1")
+script = ExtResource("1_u33b6")
 boss_id = "drowned_warden"
 shockwave = ExtResource("2_61hv6")
 shockwave_from_phase = 1
 death_text = "獄長は水底に沈んだ"
 reward_skill = "air_dash"
-summon = ExtResource("3_kocl3")
 moves = PackedStringArray()
 display_name = "溺れた獄長"
-max_hp = 820.0
+max_hp = 1066.0
 souls = 2200
-move_speed = 38.0
-poise_max = 16.0
+move_speed = 44.0
+poise_max = 15.0
 sight_range = 600.0
 sight_height = 300.0
 leash = 2000.0
-attack_cooldown = 1.05
-attacks = Array[ExtResource("4_iefgy")]([SubResource("Resource_vi0lt"), SubResource("Resource_1oj5k"), SubResource("Resource_luipv"), SubResource("Resource_w0v0w")])
+attack_cooldown = 0.76
+attacks = Array[ExtResource("4_iefgy")]([SubResource("Resource_61hv6"), SubResource("Resource_kocl3")])
+combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=811689666]
-position = Vector2(0, -31)
-shape = SubResource("RectangleShape2D_fvrq5")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=685022757]
+position = Vector2(0, -42)
+shape = SubResource("RectangleShape2D_iefgy")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=565921157]
+[node name="Visuals" type="Node2D" parent="." unique_id=605328483]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=961139022]
-material = SubResource("ShaderMaterial_anns8")
-sprite_frames = ExtResource("6_s5rvp")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1979564224]
+material = SubResource("ShaderMaterial_mv58e")
+sprite_frames = ExtResource("5_fpjl1")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -85)
+offset = Vector2(25, -97)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1056043899]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=812151254]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=649128674]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=821892006]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_quo52")
+shape = SubResource("RectangleShape2D_s5rvp")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=265734999]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=982291671]
 position = Vector2(22, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1319315448]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=122126915]
 position = Vector2(0, -10)
 target_position = Vector2(22, 0)

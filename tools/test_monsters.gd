@@ -2543,3 +2543,174 @@ func dungeon_stage() -> void:
 			print("FIEND 床に立っていない ", f, " ", e.global_position)
 	print("FIEND dungeon_stage ", n)
 	get_tree().quit()
+
+
+## 溺れた獄長を、地下牢のボス部屋で戦う：14秒立っているだけ → 少しずつ削る → 倒すと技をおぼえる
+func drowned_warden_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(2, 2)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	await tele(23, 118.8)
+	await wait(0.5)
+	gate.interact(p)
+	await wait(2.0)
+	await shot("dws_0")
+	var used := {}
+	var took := 0.0
+	for i in 140:
+		p.hp = 100.0
+		await wait(0.1)
+		took += 100.0 - p.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
+	used.clear()
+	p._invincible = 9999.0
+	b.take_hit(b.hp - b.max_hp * 0.49, b.global_position.x + b.facing * 20.0, 0.0)
+	for i in 200:
+		await wait(0.1)
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND 2形態 わざ=", used.keys(), " phase=", b.phase)
+	b.take_hit(99999.0, p.global_position.x)
+	await wait(6.0)
+	print("FIEND 倒したあと 技=", Game.has_skill("air_dash"), " 消えた=", not is_instance_valid(b))
+	get_tree().quit()
+
+
+## 溺れた獄長（ボス）：2つの攻撃・いかり投げ（行きと もどり）・水門・もぐって つき上げ・第2形態のウナギ・倒す
+func drowned_warden() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: DrownedWarden = load("res://scenes/enemies/boss_warden.tscn").instantiate()
+	e.position = p.global_position + Vector2(190, -4)
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 280.0
+	e.arena_right = x0 + 240.0
+	await wait(0.3)
+	var y0 := e.global_position.y
+	e._set_facing(-1)
+	await shot("dw_00_idle")
+	e.start_fight()
+	await wait(0.8)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._flood_cool = 999.0
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+		e.global_position = Vector2(x0, y0)
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for a in ["slash", "slam"]:
+		calm.call(84.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		e._begin(e._find_attack(a))
+		await wait(0.36)
+		ok[a + "の合図"] = e._tell() > 0.0 and e._tell_red() == (a == "slam")
+		await shot("dw_01_%s_wind" % a)
+		await wait(0.24)
+		await shot("dw_02_%s" % a)
+		ok[a + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(1.0)
+	# いかり投げ：行きに当たる／行きを ころがり、もどりに当たる
+	calm.call(170.0)
+	await wait(0.1)
+	p._invincible = 0.0
+	e._start_move("throw")
+	await wait(0.3)
+	ok["投げの合図"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.22)
+	await shot("dw_03_throw")
+	await wait(0.2)
+	ok["投げが当たる"] = p.hp < 100.0
+	print("FIEND 投げ=", 100.0 - p.hp)
+	p._invincible = 0.55
+	await wait(0.02)
+	calm.call(170.0)
+	p._invincible = 0.95
+	e._start_move("throw")
+	await wait(1.25)
+	await shot("dw_04_drag")
+	await wait(0.6)
+	ok["もどりが当たる"] = p.hp < 100.0
+	print("FIEND もどり=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	# 水門
+	calm.call(150.0)
+	e._start_move("valve")
+	await wait(0.5)
+	await shot("dw_05_valve")
+	await wait(2.0)
+	ok["水が入る"] = e._flooded()
+	var px := p.global_position.x
+	await wait(0.6)
+	ok["流れに押される"] = absf(p.global_position.x - px) > 8.0
+	await shot("dw_06_flood")
+	# もぐる
+	for dodge in [false, true]:
+		calm.call(120.0)
+		p._invincible = 0.0
+		e._start_move("sub")
+		await wait(0.25)
+		if not dodge:
+			await shot("dw_07_sink")
+		await wait(1.5)
+		if dodge:
+			p.global_position.x -= 75.0
+		else:
+			await shot("dw_08_bubble")
+		await wait(0.47)
+		if not dodge:
+			await shot("dw_09_rise")
+		await wait(0.2)
+		ok["はなれれば よけられる" if dodge else "つき上げが当たる"] = (p.hp == 100.0) == dodge
+		if not dodge:
+			print("FIEND つき上げ=", 100.0 - p.hp)
+			await wait(0.5)
+			ok["ひざをつく"] = e.is_open()
+			var h := e.hp
+			e.take_hit(10.0, p.global_position.x, 0.0)
+			ok["すきは1.35倍"] = absf(h - e.hp - 13.5) < 0.1
+			await shot("dw_10_kneel")
+	p._invincible = 9999.0
+	await wait(1.0)
+	# 第2形態
+	calm.call(100.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	await wait(0.6)
+	await shot("dw_11_break")
+	await wait(0.6)
+	ok["第2形態の絵"] = e.phase == 2 and str(e.sprite.animation).ends_with("_2")
+	calm.call(100.0)
+	p._invincible = 0.0
+	e._start_move("eels")
+	await wait(0.4)
+	await shot("dw_12_eels")
+	ok["ウナギが当たる"] = p.hp < 100.0
+	print("FIEND ウナギ=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.2)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("dw_13_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND drowned_warden ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
