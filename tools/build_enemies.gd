@@ -511,3 +511,10 @@ func build_unique_enemies() -> void:
 		 {"anim": "bash", "damage": 20.0, "use_range": 58.0, "total": 0.74, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(30, -34), "hit_size": Vector2(44, 58), "lunge": 230.0, "knockback": 280.0, "unblockable": true, "sfx": "swing_heavy"},
 		 {"anim": "rush_1", "damage": 26.0, "use_range": 150.0, "min_range": 50.0, "total": 0.74, "hit_from": 0.32, "hit_to": 0.54, "hit_offset": Vector2(56, -36), "hit_size": Vector2(84, 30), "lunge": 430.0, "knockback": 190.0, "sfx": "swing_heavy"},
 		 {"anim": "claw_1", "damage": 15.0, "use_range": 60.0, "total": 0.68, "hit_from": 0.28, "hit_to": 0.6, "hit_offset": Vector2(36, -34), "hit_size": Vector2(62, 54), "lunge": 90.0, "knockback": 90.0, "sfx": "swing"}])
+	# 鐘の司教（第4ステージのボス）：鐘にこもって音の輪・ころがる・第2形態で鐘がくだけ、まぼろしと落ちる鐘
+	make_enemy("boss_bishop", "bell_bishop", "res://scripts/enemies/bell_bishop.gd", Vector2(10, -106), Vector2(64, 72),
+		{"display_name": "鐘の司教", "boss_id": "bell_bishop", "max_hp": 880.0, "souls": 3000, "move_speed": 46.0, "poise_max": 15.0, "attack_cooldown": 1.0,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "鐘の音が止んだ", "reward_skill": "light_blade",
+		 "shockwave": load("res://scenes/props/shockwave.tscn"), "shockwave_from_phase": 1},
+		[{"anim": "slash", "damage": 28.0, "use_range": 122.0, "total": 0.86, "hit_from": 0.45, "hit_to": 0.6, "hit_offset": Vector2(76, -36), "hit_size": Vector2(122, 72), "lunge": 70.0, "knockback": 220.0, "sfx": "swing_heavy"},
+		 {"anim": "slam", "damage": 34.0, "use_range": 92.0, "total": 0.95, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(16, -32), "hit_size": Vector2(180, 64), "lunge": 90.0, "knockback": 260.0, "unblockable": true, "sfx": "slam"}])

@@ -2903,3 +2903,212 @@ func glass_paladin() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND glass_paladin ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 鐘の司教（ボス）：腕・たおれこみ・鐘の音・ころがる・第2形態・うしろに現れる・落ちる鐘・まぼろし・倒す
+func bell_bishop() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: BellBishop = load("res://scenes/enemies/boss_bishop.tscn").instantiate()
+	e.position = p.global_position + Vector2(190, -4)
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 280.0
+	e.arena_right = x0 + 200.0
+	await wait(0.4)
+	var y0 := e.global_position.y
+	e._set_facing(-1)
+	await shot("bb_00_idle")
+	e.start_fight()
+	await wait(1.0)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._special = 999.0
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+		e.global_position = Vector2(x0, y0)
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for a in ["slash", "slam"]:
+		calm.call(86.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		e._begin(e._find_attack(a))
+		await wait(0.38)
+		ok[a + "の合図"] = e._tell() > 0.0 and e._tell_red() == (a == "slam")
+		await shot("bb_01_%s_wind" % a)
+		await wait(0.25)
+		await shot("bb_02_%s" % a)
+		ok[a + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(1.0)
+	# かたい鐘：後ろからは はじかれる
+	calm.call(80.0)
+	var h := e.hp
+	e.take_hit(10.0, x0 + 40.0, 0.0)
+	ok["後ろは2.5"] = absf(h - e.hp - 2.5) < 0.1
+	h = e.hp
+	e.take_hit(10.0, x0 - 40.0, 0.0)
+	ok["前は10"] = absf(h - e.hp - 10.0) < 0.1
+	# 鐘の音
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._start_move("toll")
+	await wait(0.45)
+	ok["音の合図"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.5)
+	await shot("bb_03_ring")
+	await wait(0.9)
+	ok["音が当たる"] = p.hp < 100.0
+	print("FIEND 音=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	ok["ぐったり"] = e.is_open()
+	await shot("bb_04_daze")
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは1.35倍"] = absf(h - e.hp - 13.5) < 0.1
+	# ころがる
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._start_move("roll")
+	await wait(0.5)
+	ok["ころがる合図"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.45)
+	await shot("bb_05_roll")
+	await wait(0.4)
+	ok["ころがりが当たる"] = p.hp < 100.0
+	print("FIEND ころがる=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	ok["かべで ぐったり"] = e.is_open()
+	# 第2形態
+	calm.call(100.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	await wait(0.3)
+	await shot("bb_06_break")
+	await wait(0.9)
+	await shot("bb_07_rise")
+	await wait(0.8)
+	ok["第2形態の絵"] = e.phase == 2 and str(e.sprite.animation).ends_with("_2")
+	calm.call(100.0)
+	await wait(0.1)
+	p._invincible = 0.0
+	e._start_move("blink")
+	await wait(0.95)
+	await shot("bb_08_wind2")
+	await wait(0.25)
+	await shot("bb_09_slash2")
+	ok["うしろから当たる"] = p.hp < 100.0
+	print("FIEND blink=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._start_move("bells")
+	await wait(1.4)
+	await shot("bb_10_bells")
+	await wait(1.6)
+	ok["鐘が当たる"] = p.hp < 100.0
+	print("FIEND 落ちる鐘=", 100.0 - p.hp)
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._start_move("bells")
+	await wait(0.6)
+	p.global_position.x += 31.0
+	await wait(1.7)
+	print("FIEND すきま=", 100.0 - p.hp)
+	ok["すきまは当たらない"] = p.hp == 100.0
+	calm.call(125.0)
+	p._invincible = 0.0
+	e._start_move("choir")
+	await wait(1.2)
+	ok["まぼろしが2人"] = get_tree().get_nodes_in_group("bell_phantoms").size() == 2
+	await shot("bb_11_choir")
+	await wait(1.6)
+	ok["輪が当たる"] = p.hp < 100.0
+	print("FIEND まぼろし=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	calm.call(125.0)
+	e._start_move("choir")
+	await wait(1.0)
+	e.take_hit(10.0, e.global_position.x + e.facing * 20.0, 0.0)
+	await wait(0.4)
+	ok["本物を斬ると消える"] = e.is_open() and get_tree().get_nodes_in_group("bell_phantoms").is_empty()
+	await shot("bb_12_found")
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.4)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("bb_13_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND bell_bishop ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 鐘の司教を 本当のボス部屋で：門の外へ出ない・使う技・第2形態・覚える技
+func bell_bishop_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(3, 3)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	await tele(69, 21.8)
+	await wait(0.5)
+	gate.interact(p)
+	await wait(2.0)
+	await shot("bbs_0")
+	var used := {}
+	var took := 0.0
+	for i in 140:
+		p.hp = 100.0
+		await wait(0.1)
+		took += 100.0 - p.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
+	used.clear()
+	p._invincible = 9999.0
+	b.take_hit(b.hp - b.max_hp * 0.49, b.global_position.x + b.facing * 20.0, 0.0)
+	while b.phase == 1:
+		await wait(0.1)
+		b.take_hit(b.hp - b.max_hp * 0.49, b.global_position.x + b.facing * 20.0, 0.0)
+	for i in 200:
+		await wait(0.1)
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	await shot("bbs_1")
+	print("FIEND 2形態 わざ=", used.keys(), " phase=", b.phase)
+	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
+		b.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(6.0)
+	print("FIEND 倒したあと 技=", Game.has_skill("light_blade"), " 消えた=", not is_instance_valid(b))
+	get_tree().quit()
+
+
+## 第4ステージの敵の一覧（場所・床の上か・気づくまで動いていないか）
+func cathedral_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(3, 3)
+	await wait(1.0)
+	var n := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var key: String = e.display_name
+		n[key] = n.get(key, 0) + 1
+		if not e.flying and not e.is_on_floor():
+			print("FIEND 床の上にいない ", key, " ", e.global_position)
+	print("FIEND cathedral ", n)
+	get_tree().quit()
