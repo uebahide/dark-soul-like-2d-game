@@ -7598,3 +7598,77 @@ func cocoon_tree() -> void:
 	await shot("ct_6_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("cocoon_tree", ok)
+
+
+func mist_children() -> void:
+	var a: Array = await _w3_spawn("w3_mist", 90.0, 60.0)
+	var p: Player = a[0]
+	var e: MistChildren = a[1]
+	var ok := {}
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._ring_wait = 99.0
+		e._side = signf(gap)
+		e.global_position = p.global_position + Vector2(gap, -44)
+		e.velocity = Vector2.ZERO
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(84.0)
+	e._enter(Enemy.State.CHASE)
+	await wait(0.4)
+	await shot("mc_0_idle")
+	calm.call(60.0)
+	e._set_facing(-1)
+	e._set_mode("clap")
+	await wait(0.5)
+	ok["はさむ合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("mc_1_open")
+	await wait(0.17)
+	await shot("mc_2_clap")
+	await wait(0.1)
+	ok["はさむのが当たる"] = p.hp < 100.0
+	print("FIEND mist はさむ=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(84.0)
+	e._start_ring()
+	await wait(1.0)
+	ok["3つに分かれる"] = e._fakes.size() == 2
+	await shot("mc_3_ring")
+	await wait(0.72)
+	await shot("mc_4_dash")
+	await wait(1.6)
+	ok["つっこみが当たる"] = p.hp < 100.0
+	print("FIEND mist つっこみ=", 100.0 - p.hp)
+	ok["にせものは消える"] = e._fakes.is_empty()
+	await wait(0.4)
+	calm.call(84.0)
+	e._start_ring()
+	await wait(0.9)
+	Game.magic_hit = true
+	e.take_hit(20.0, p.global_position.x)
+	await wait(0.3)
+	await shot("mc_5_core")
+	ok["本物に魔法で 芯がむき出し"] = e._mode == "core" and e._fakes.is_empty()
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	Game.magic_hit = false
+	ok["芯には よく効く"] = is_equal_approx(h - e.hp, 34.0)
+	await wait(2.2)
+	calm.call(50.0)
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	await wait(0.2)
+	await shot("mc_6_scatter")
+	await wait(0.75)
+	await shot("mc_7_behind")
+	ok["剣は効かず、うしろに集まる"] = e.hp == h and e.global_position.x < p.global_position.x
+	Game.magic_hit = true
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	Game.magic_hit = false
+	await wait(0.3)
+	await shot("mc_8_death")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("mist_children", ok)

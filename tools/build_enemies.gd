@@ -732,3 +732,6 @@ func build_unique_enemies() -> void:
 	make_enemy("w3_treant", "cocoon_tree", "res://scripts/enemies/cocoon_tree.gd", Vector2(20, -76), Vector2(48, 46),
 		{"display_name": "みの虫の古木", "bar_height": 150.0, "max_hp": 210.0, "souls": 330, "power": 1.8, "move_speed": 26.0, "poise_max": 7.0, "hurt_time": 0.35, "attack_cooldown": 1.2, "sight_range": 230.0},
 		[{"anim": "swing", "damage": 16.0, "use_range": 118.0, "total": 0.95, "hit_from": 0.43, "hit_to": 0.6, "hit_offset": Vector2(84, -34), "hit_size": Vector2(104, 62), "knockback": 220.0, "sfx": "swing_heavy"}])
+	# 霧の子ら：魔法だけ効く。3つに分かれて回り、順番につっこむ（火の芯が本物）・手ではさむ・斬ると ちって うしろに集まる
+	make_enemy("w3_mist", "mist_children", "res://scripts/enemies/mist_children.gd", Vector2(4, 6), Vector2(36, 48),
+		{"display_name": "霧の子ら", "bar_height": 66.0, "max_hp": 80.0, "souls": 280, "power": 1.8, "move_speed": 62.0, "poise_max": 2.0, "hurt_time": 0.4, "flying": true, "magic_only": true, "sight_range": 220.0, "sight_height": 170.0, "attack_cooldown": 1.5, "leash": 420.0}, [])
