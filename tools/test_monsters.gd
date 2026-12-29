@@ -185,7 +185,7 @@ func bone_mash() -> void:
 
 
 ## 血ぬれの怨骨：土の下から追う → 飛び出す → とびかかり → 往復の斬り → 追いかける頭とつめ → 怒り → とげ → 頭をこわす
-func fiend() -> void:
+func fiend_moves() -> void:
 	Game.new_game()
 	Game.seen_intro = []
 	Game.go_dev_room()

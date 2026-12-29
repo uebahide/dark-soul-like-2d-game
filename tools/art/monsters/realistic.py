@@ -81,3 +81,51 @@ def sheet(root,name,anims,cols=8):
     im.save(os.path.join(root,'assets','sprites',name+'.png'))
     mp=os.path.join(root,'tools','sprite_meta.json');m=json.load(open(mp));m[name]=dict(w=W,h=H,cols=cols,anims=an);json.dump(m,open(mp,'w'))
     print(name,len(al),'frames',im.size)
+
+# ---------- 小さい部品をたくさん重ねる敵（骸骨など）用。部品のまわりだけ計算するので速い ----------
+class Parts:
+    """tube＝[(x,y,太さ)…] の管、poly＝[(x,y)…] の面。重ねた部品の下に影が落ちる"""
+    def __init__(s,W,H):
+        s.W,s.H=W,H;s.rgb=np.zeros((H*S,W*S,3),'f');s.a=np.zeros((H*S,W*S),'f')
+        r=np.random.RandomState(3);s.n=r.rand(H*S,W*S).astype('f')
+        def soft(k,seed):
+            t=np.random.RandomState(seed).rand(H*S//k+2,W*S//k+2)*255
+            t=np.asarray(Image.fromarray(t.astype('uint8')).resize((W*S+k,H*S+k),Image.BICUBIC),'f')[:H*S,:W*S];return (t-t.mean())/t.std()
+        s.blot=soft(S*2,5);s.grit=soft(max(2,S//3),6)
+    def _mask(s,tubes,polys,pad):
+        xs=[];ys=[]
+        for t in tubes: xs+=[p[0]-p[2] for p in t]+[p[0]+p[2] for p in t];ys+=[p[1]-p[2] for p in t]+[p[1]+p[2] for p in t]
+        for q in polys: xs+=[p[0] for p in q];ys+=[p[1] for p in q]
+        x0=max(0,int((min(xs)-pad)*S));y0=max(0,int((min(ys)-pad)*S));x1=min(s.W*S,int((max(xs)+pad)*S)+1);y1=min(s.H*S,int((max(ys)+pad)*S)+1)
+        if x1-x0<4 or y1-y0<4: return None,None
+        im=Image.new('L',(x1-x0,y1-y0));d=ImageDraw.Draw(im)
+        for q in polys: d.polygon([(p[0]*S-x0,p[1]*S-y0) for p in q],fill=255)
+        for t in tubes:
+            q=spline(t,6) if len(t)>2 else [np.array(p,float) for p in t]
+            for i in range(len(q)-1):
+                a,b=q[i],q[i+1]
+                for k in np.linspace(0,1,max(2,int(np.hypot(*(b-a)[:2])*S/2.5))):
+                    x,y,r=a+(b-a)*k;x=x*S-x0;y=y*S-y0;r=max(r,.15)*S;d.ellipse([x-r,y-r,x+r,y+r],fill=255)
+        return im,(slice(y0,y1),slice(x0,x1))
+    def put(s,base,tubes=(),polys=(),rad=1.6,shade=1.,grit=.06,blot=.0,blotc=(90,60,40),lines=0,ang=90,drop=.5):
+        im,z=s._mask(tubes,polys,2)
+        if im is None: return
+        m=np.asarray(im,'f')/255
+        if drop:    # 下の部品に落ちる影
+            sh=np.asarray(im.filter(ImageFilter.GaussianBlur(S*.7)),'f')/255;s.rgb[z]*=(1-np.clip(np.roll(sh,(int(S*.5),int(S*.2)),(0,1)),0,1)*drop)[...,None]
+        h=np.sqrt(np.clip(np.asarray(im.filter(ImageFilter.GaussianBlur(rad*S*.45)),'f')/255*2-1,0,1))*rad*S*1.05
+        gy,gx=np.gradient(h);nz=1/np.sqrt(gx*gx+gy*gy+1);L=np.clip(.4+(gx*.42+gy*.78+.5)*nz*.6,.12,1.15)
+        L=L*(1+s.grit[z]*grit)
+        if lines:
+            c,d=math.cos(math.radians(ang)),math.sin(math.radians(ang));n=s.n[z];acc=np.zeros_like(n)
+            for i in range(S*2): acc=acc+np.roll(n,(int(round(i*d)),int(round(i*c))),(0,1))
+            L=L*(1+(acc-acc.mean())/(acc.std()+1e-6)*lines)
+        col=np.array(base,'f')[None,None]*np.ones(m.shape+(1,),'f')
+        if blot:
+            k=np.clip(s.blot[z]*.5+.35,0,1)[...,None]*blot;col=col*(1-k)+np.array(blotc,'f')*k
+        s.rgb[z]=s.rgb[z]*(1-m[...,None])+col*(L*shade)[...,None]*m[...,None];s.a[z]=np.maximum(s.a[z],m)
+    def tint(s,c,k,tubes=(),polys=(),blur=.3):
+        im,z=s._mask(tubes,polys,2)
+        if im is None: return
+        m=(np.asarray(im.filter(ImageFilter.GaussianBlur(S*blur)),'f')/255*k*s.a[z])[...,None];s.rgb[z]=s.rgb[z]*(1-m)+np.array(c,'f')*m
+    finish=Art.finish
