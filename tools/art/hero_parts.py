@@ -84,6 +84,34 @@ SHAPES = {
 sys.path.insert(0, here)
 import hero_weapons                 # 第2・第3ワールドの武器（1本ずつ描いた形）
 for name, (fn, L) in hero_weapons.WEAPONS.items(): SHAPES[name] = ch(weapon=dict(kind='custom', len=L, w=3, fn=fn))
+# ふったときの弧の色：(うすい色, 明るい色)
+SLASH = {
+    'bone_sword': ((170, 160, 130), (250, 244, 220)),
+    'fang_dagger': ((180, 60, 60), (255, 220, 200)),
+    'iron_sword': ((120, 126, 140), (225, 230, 238)),
+    'steel_sword': ((90, 140, 230), (235, 246, 255)),
+    'silk_rapier': ((170, 160, 200), (255, 250, 255)),
+    'magic_sword': ((140, 70, 230), (235, 205, 255)),
+    'spirit_blade': ((50, 170, 160), (210, 255, 240)),
+    'knight_sword': ((110, 140, 190), (255, 250, 225)),
+    'ember_sword': ((225, 70, 20), (255, 214, 110)),
+    'dragon_sword': ((20, 150, 110), (170, 255, 200)),
+    'pirate_cutlass': ((200, 140, 30), (255, 240, 160)),
+    'shell_dagger': ((200, 150, 190), (255, 245, 250)),
+    'coral_sword': ((230, 80, 100), (255, 205, 195)),
+    'pearl_rapier': ((190, 180, 215), (255, 255, 255)),
+    'anchor_blade': ((40, 70, 190), (170, 210, 255)),
+    'abyss_blade': ((40, 40, 130), (130, 240, 255)),
+    'sea_trident': ((30, 130, 210), (185, 245, 255)),
+    'venom_dagger': ((90, 150, 30), (215, 250, 110)),
+    'mist_dagger': ((140, 140, 200), (240, 242, 255)),
+    'thorn_rapier': ((40, 120, 60), (180, 240, 160)),
+    'petal_rapier': ((220, 70, 160), (255, 205, 235)),
+    'amber_sword': ((225, 130, 20), (255, 235, 140)),
+    'beetle_greatsword': ((30, 110, 80), (150, 240, 170)),
+    'heartwood_sword': ((110, 170, 60), (225, 255, 170)),
+}
+for name, col in SLASH.items(): SHAPES[name]['slashcol'] = col
 def poses(name):                    # 長い武器は、走る・防御・休む のコマで先が絵の外に切れるので、持つ角度を少し寝かせる
     L = hero_weapons.WEAPONS.get(name, (None, 0))[1]; out = {}
     for n, (fps, loop, ps) in pl.items():

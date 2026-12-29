@@ -2085,3 +2085,28 @@ func dropdown() -> void:
 	await shot("drop_help")
 	print("DROP DONE")
 	get_tree().quit()
+
+
+## 持ち物メニューの武器タブ（ふりの速さと個性の表示）
+func invw() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	Game.owned = ["venom_dagger", "anchor_blade", "thorn_rapier", "bone_sword", "steel_armor"]
+	Game.equipped = {"weapon": "bone_sword"}
+	await tap("inventory")
+	await wait(0.3)
+	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	inv.switch_tab(1)
+	await wait(0.1)
+	await shot("invw_1")
+	await tap("ui_right")
+	await tap("ui_right")
+	await wait(0.1)
+	await shot("invw_2")
+	inv.switch_tab(1)
+	await wait(0.1)
+	await shot("invw_armor")
+	print("INVW DONE")
+	get_tree().quit()

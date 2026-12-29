@@ -44,6 +44,7 @@ var _head: Label
 var _stats: Array[Label] = []
 var _action: Label
 var _foot: Label
+var _trait: Label
 var _stars: Array[Polygon2D] = []
 var _more: Label
 var _grid_nodes: Array[Control] = []      # ステータスのタブでは かくす物
@@ -117,6 +118,7 @@ func _ready() -> void:
 		_stats.append(_label(Vector2(px + 8, 113 + i * 18), Vector2(304, 20)))
 	_action = _label(Vector2(px, 208), Vector2(312, 20), C_GOLD)
 	_foot = _label(Vector2(268, 250), Vector2(208, 20), C_DIM)
+	_trait = _label(Vector2(10, 228), Vector2(466, 20))      # 武器の個性（中身は scripts/core/weapon_traits.gd）
 	_more = _label(Vector2(10, 142), Vector2(146, 20), C_DIM)
 	_grid_nodes.append(_more)
 	for row in [[176, "矢印キー：選ぶ"], [194, "金のしるし＝装備中"]]:
@@ -256,6 +258,7 @@ func _kind() -> String:
 
 
 func _refresh() -> void:
+	_trait.text = ""
 	_show_stars(0)
 	for i in TABS.size():
 		_tab_labels[i].add_theme_color_override("font_color", C_GOLD if i == _tab else C_DIM)
@@ -319,6 +322,9 @@ func _refresh() -> void:
 	var on: bool = Game.equipped.get(item["slot"], "") == id
 	_name.text = "%s（%s）" % [item["name"], Game.SLOTS[item["slot"]]]
 	_desc.text = "効果：" + item["desc"]
+	if WeaponTraits.TRAITS.has(id):      # 武器は、ふりの速さと個性も出す
+		_name.text = "%s（ふり：%s）" % [item["name"], WeaponTraits.pace(id)[0]]
+		_trait.text = "個性：" + WeaponTraits.TRAITS[id][1]
 	_head.text = "はずすと：" if on else "装備すると："
 	_action.text = "装備中　　E：はずす" if on else "E：装備する"
 	# いまのステータスと、切りかえたあとのステータスをくらべる
