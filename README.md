@@ -80,9 +80,10 @@
 - 魔法が当たっている間は `Game.magic_hit` が true。魔法しか効かない敵を作るときに使う
 
 ## 音楽
-- 壮大なファンタジー風（弦・ホルン・合唱・太鼓・笛・ハープ）。メロディはすべて自作で、Python のプログラムで音を合成している
-- `tools/art/music3.py`：第1ワールドの6曲と `music_boss`。`tools/art/music4.py`：第2・第3ワールドの12曲（`music_w2_◯◯`・`music_w3_◯◯`）と、ボス戦の9曲（`music_boss_◯◯`）。楽器の音は `tools/art/music_lib.py`
-- 作り直すとき：`python3 tools/art/music4.py`（1曲だけなら `python3 tools/art/music4.py boss_rush`）。Python の numpy と ffmpeg が必要
+- 楽譜（メロディ・和音・リズム）はすべて自作。`tools/art/music3.py`（第1ワールドの6曲と `music_boss`）と `tools/art/music4.py`（第2・第3ワールドの12曲 `music_w2_◯◯`・`music_w3_◯◯` と、ボス戦の9曲 `music_boss_◯◯`）に書いてある
+- 音は、本物の楽器の録音素材で鳴らしている（`tools/art/music_real.py`）。素材は MuseScore_General（MITライセンス。`assets/audio/CREDITS.txt`。人に配るときはこの文書も入れる）
+- 作り直すとき：`python3 tools/art/music_real.py`（1曲だけなら `python3 tools/art/music_real.py boss_rush`）。Python の numpy、ffmpeg、fluidsynth と素材が必要（Ubuntu なら `apt install fluidsynth musescore-general-soundfont-lossless`）
+- `music3.py`・`music4.py` をそのまま動かすと、録音を使わない昔の音になる（同じファイルを上書きするので注意）
 - 曲を差しかえるだけなら、`assets/audio/music_◯◯.ogg` を同じ名前で置きかえればよい
 
 ## 開発者用の機能（チート）
@@ -106,7 +107,7 @@
 | 本体 | ステージ・仕掛け（`tools/build_project.gd`、`scripts/world/`、`scenes/levels/`、`scenes/props/`）、主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新 |
 | モンスター担当 | 敵とボスの見た目・動き：`scripts/enemies/`、`tools/build_enemies.gd`、`scenes/enemies/`、`tools/art/chars.py`・`worlds_chars.py`、`assets/sprites/` の敵の絵、`tools/sprite_meta.json` の敵の行、`tools/test_monsters.gd` |
 | 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/core/weapon_traits.gd`・`weapon_status.gd`・`weapon_fx.gd`（武器の個性・残る効果・光）、`tools/art/weapon_sounds.py` と `assets/audio/weapon_*`、サブ武器の `scripts/player/subs.gd`・`sub_fx.gd`・`game.gd` の `SUBWEAPONS`、`tools/art/sub_sounds.py` と `assets/audio/sub_*`、魔法の `scripts/player/spells.gd`・`spell_fx.gd`・`game.gd` の `SPELLS`、`tools/art/spell_sounds.py` と `assets/audio/spell_*`、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`・`hero_weapons.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
-| 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`voice_sounds.py`（敵の声 `voice_種類_場面.wav`）・`audio.py`・`audio2.py` |
+| 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`music_real.py`・`voice_sounds.py`（敵の声 `voice_種類_場面.wav`）・`audio.py`・`audio2.py` |
 
 決まり：
 - 作業の前に `git pull --rebase origin main`。小さく commit して main へ送る

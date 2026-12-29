@@ -43,6 +43,25 @@ def snare(): t = tt(.22); n = rs.uniform(-1, 1, len(t)); return (n - lp(n, 6)) *
 def cym(): t = tt(2.2); n = rs.uniform(-1, 1, len(t)); return (n - lp(n, 3)) * np.exp(-t * 2.2) * .5
 def surf(d): n = int(SR * d); return lp(rs.uniform(-1, 1, n), 9) * np.sin(np.pi * np.arange(n) / n) ** 2 * 2.5
 
+def cluster(f, d):                                             # だんだん大きくなって、ぷつっと切れる音のかたまり
+    t = tt(d); return sum(harm(f * m, t, [1, .5, .35, .25, .2, .15], .5, rs.uniform(4, 8), rs.uniform(0, 6)) for m in (1, 1.06, 1.125, 1.19, 1.42)) * (t / d) ** 2.2 * ar(len(t), .05, .02) * .4
+def fiddle(f, d):
+    t = tt(d * .92 + .03); x = harm(f, t, [.8, 1, .75, .6, .55, .35, .3, .22, .16, .12], .14 if d > .2 else 0, 6)
+    return (x + lp(rs.uniform(-1, 1, len(t)), 3) * .5 * np.exp(-t * 45)) * ar(len(t), .01, .03) * (.7 + .5 * np.exp(-t * 14)) * .5
+def frame(f, g): t = tt(.28); return (np.sin(2 * np.pi * np.cumsum(f * (1 + .35 * np.exp(-t * 30))) / SR) * np.exp(-t * 13) + lp(rs.uniform(-1, 1, len(t)), 3) * np.exp(-t * 55) * .5) * g
+def clap(): t = tt(.16); n = rs.uniform(-1, 1, len(t)); return (lp(n, 2) - lp(n, 9)) * (np.exp(-t * 40) + .7 * np.exp(-np.abs(t - .012) * 90))
+def voice(f0, f1, d, form, br=.25):                            # 5人でどなる声
+    t = tt(d); y = 0
+    for _ in range(5):
+        k = rs.uniform(.96, 1.04); f = k * (f1 + (f0 - f1) * np.exp(-t * 7)); p = 2 * np.pi * np.cumsum(f) / SR
+        y = y + sum((sum(g * np.exp(-((n * f0 - c) / w) ** 2 / 2) for c, w, g in form) + .02) * np.sin(n * p + rs.uniform(0, 6)) for n in range(1, 26))
+    return (y / 5 + lp(rs.uniform(-1, 1, len(t)), 4) * br * np.exp(-t * 12)) * ar(len(t), .02, .1)
+HO, HA, OO = [(420, 90, 1), (820, 110, .7), (2500, 200, .12)], [(720, 110, 1), (1200, 130, .8), (2600, 200, .25)], [(320, 80, 1), (700, 90, .4)]
+ho = lambda: voice(150, 105, .38, HO); ha = lambda: voice(185, 130, .3, HA, .4); om = lambda d: voice(73.4, 73.4, d, OO, 0)
+def odaiko(): t = tt(1.6); return np.sin(2 * np.pi * np.cumsum(50 + 55 * np.exp(-t * 18)) / SR) * np.exp(-t * 3) * .9 + .7 * np.sin(2 * np.pi * np.cumsum(125 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 7) + lp(rs.uniform(-1, 1, len(t)), 10) * np.exp(-t * 25)
+def shime(): t = tt(.12); return (np.sin(2 * np.pi * 620 * t) + .5 * np.sin(2 * np.pi * 1010 * t)) * np.exp(-t * 45) + (lp(rs.uniform(-1, 1, len(t)), 2)) * np.exp(-t * 70) * .5
+def rim(): return wood(900)
+def box(f, d): return celesta(f * 1.012, d) * .8 + celesta(f * .994, d) * .5                        # 調子の外れたオルゴール
 # ---- ならべる道具 ----
 class S4(Song):
     k = 1.0                                                       # 転調（1＝そのまま）
@@ -237,14 +256,12 @@ def fill(s, at, f='A2'):
 def _():
     s = S4(52, 60); r = np.random.RandomState(5)                   # 1拍＝1秒
     def rumble(d): t = tt(d); return (.5 * np.sin(2 * np.pi * 41 * t) + .5 * np.sin(2 * np.pi * 43.3 * t) + .6 * harm(110, t, [1, .6, .5, .3, .3, .2], .3, 3) + .6 * harm(116.5, t, [1, .6, .5, .3, .3, .2], .3, 2.3) + .5 * np.sin(2 * np.pi * 61.5 * t) + .35 * np.sin(2 * np.pi * 87 * t + 3 * np.sin(2 * np.pi * .7 * t))) * ar(len(t), min(2, d / 3), .05)
-    def cluster(f, d):                                             # だんだん大きくなって、ぷつっと切れる音のかたまり
-        t = tt(d); return sum(harm(f * m, t, [1, .5, .35, .25, .2, .15], .5, r.uniform(4, 8), r.uniform(0, 6)) for m in (1, 1.06, 1.125, 1.19, 1.42)) * (t / d) ** 2.2 * ar(len(t), .05, .02) * .4
     def whisper(d):
         n = int(SR * d); x = r.uniform(-1, 1, n); F = np.fft.rfft(x); f = np.fft.rfftfreq(n, 1 / SR); F *= sum(np.exp(-((f - c) / w) ** 2) for c, w in ((1900, 350), (3300, 500), (900, 200)))
         x = np.fft.irfft(F, n); e = np.clip(np.interp(np.arange(n), np.linspace(0, n, int(d * 7) + 2), r.uniform(-.3, 1, int(d * 7) + 2)), 0, 1); return x / np.abs(x).max() * e
     def scrape(f, d): t = tt(d); p = 2 * np.pi * np.cumsum(f * (1 + .12 * np.sin(2 * np.pi * 1.3 * t) + .05 * lp(r.uniform(-1, 1, len(t)), 200) * 12)) / SR; return (np.sin(p) + .7 * np.sin(2.76 * p) + .4 * np.sin(4.1 * p)) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 31 * t))) * ar(len(t), .2, .1) * .5
     def boom(): t = tt(2.6); return np.sin(2 * np.pi * np.cumsum(34 + 90 * np.exp(-t * 9)) / SR) * np.exp(-t * 1.6) * 1.6 + lp(r.uniform(-1, 1, len(t)), 3) * np.exp(-t * 9)
-    def heart(at, g): s.put(taiko() * .6 + np.pad(tom(120), (0, 12800)), at, g * .7); s.put(taiko() * .6 + np.pad(tom(105), (0, 12800)), at + .28, g * .45)
+    def heart(at, g): s.put(taiko(), at, g * .42); s.put(tom(120), at, g * .7); s.put(taiko(), at + .28, g * .27); s.put(tom(105), at + .28, g * .45)
     # 場面ごと：(始まり, 終わり)。間は本当の静けさ
     for a, b in ((0, 11), (13, 24.5), (26, 37), (39.5, 50.5)): s.put(rumble(b - a), a, .16)
     for i in range(11): heart(i, .7)
@@ -260,11 +277,6 @@ def _():
 
 @song('boss_rush')                                                 # 疾走感：速いバイオリンの踊りの曲（8分の6拍子）。1拍＝8分音符
 def _():
-    def fiddle(f, d):
-        t = tt(d * .92 + .03); x = harm(f, t, [.8, 1, .75, .6, .55, .35, .3, .22, .16, .12], .14 if d > .2 else 0, 6)
-        return (x + lp(rs.uniform(-1, 1, len(t)), 3) * .5 * np.exp(-t * 45)) * ar(len(t), .01, .03) * (.7 + .5 * np.exp(-t * 14)) * .5
-    def frame(f, g): t = tt(.28); return (np.sin(2 * np.pi * np.cumsum(f * (1 + .35 * np.exp(-t * 30))) / SR) * np.exp(-t * 13) + lp(rs.uniform(-1, 1, len(t)), 3) * np.exp(-t * 55) * .5) * g
-    def clap(): t = tt(.16); n = rs.uniform(-1, 1, len(t)); return (lp(n, 2) - lp(n, 9)) * (np.exp(-t * 40) + .7 * np.exp(-np.abs(t - .012) * 90))
     A_ = N('E4:2 B4 B4 A4 B4 | D5:2 B4 A4 F#4 D4 | E4:2 B4 B4 C#5 D5 | E5 D5 B4 A4 F#4 D4 | E4:2 B4 B4 A4 B4 | D5 E5 F#5 E5 D5 B4 | A4 B4 D5 B4 A4 F#4 | E4:3 E4 F#4 D4'); rA = 'E D E D E D D E'
     B_ = N('E5:2 F#5 G5 F#5 E5 | F#5 E5 D5 A4 D5 F#5 | E5 F#5 G5 A5 G5 F#5 | E5 D5 B4 E5:3 | G5:2 G5 F#5:2 D5 | E5 F#5 E5 D5 B4 A4 | B4 D5 E5 F#5 D5 A4 | B4:2 F#4 E4:3'); rB = 'E D A E G A D E'
     T_ = N('A4 C#5 E5 A5 E5 C#5 | G4 B4 D5 G5 D5 B4 | A4 C#5 E5 A5 B5 A5 | G5 E5 D5 E5:3 | A5:2 G5 E5 D5 C#5 | D5 B4 G4 B4 D5 G5 | E5 D5 C#5 B4 C#5 D5 | C#5 A4:2 A4:3'); rT = 'A G A E A G E A'
@@ -285,17 +297,6 @@ def _():
 
 @song('boss_might')                                                # 強そう：太鼓の群れと、低い男たちのかけ声だけ
 def _():
-    def voice(f0, f1, d, form, br=.25):                            # 5人でどなる声
-        t = tt(d); y = 0
-        for _ in range(5):
-            k = rs.uniform(.96, 1.04); f = k * (f1 + (f0 - f1) * np.exp(-t * 7)); p = 2 * np.pi * np.cumsum(f) / SR
-            y = y + sum((sum(g * np.exp(-((n * f0 - c) / w) ** 2 / 2) for c, w, g in form) + .02) * np.sin(n * p + rs.uniform(0, 6)) for n in range(1, 26))
-        return (y / 5 + lp(rs.uniform(-1, 1, len(t)), 4) * br * np.exp(-t * 12)) * ar(len(t), .02, .1)
-    HO, HA, OO = [(420, 90, 1), (820, 110, .7), (2500, 200, .12)], [(720, 110, 1), (1200, 130, .8), (2600, 200, .25)], [(320, 80, 1), (700, 90, .4)]
-    ho = lambda: voice(150, 105, .38, HO); ha = lambda: voice(185, 130, .3, HA, .4); om = lambda d: voice(73.4, 73.4, d, OO, 0)
-    def odaiko(): t = tt(1.6); return np.sin(2 * np.pi * np.cumsum(50 + 55 * np.exp(-t * 18)) / SR) * np.exp(-t * 3) * .9 + .7 * np.sin(2 * np.pi * np.cumsum(125 + 60 * np.exp(-t * 20)) / SR) * np.exp(-t * 7) + lp(rs.uniform(-1, 1, len(t)), 10) * np.exp(-t * 25)
-    def shime(): t = tt(.12); return (np.sin(2 * np.pi * 620 * t) + .5 * np.sin(2 * np.pi * 1010 * t)) * np.exp(-t * 45) + (lp(rs.uniform(-1, 1, len(t)), 2)) * np.exp(-t * 70) * .5
-    def rim(): return wood(900)
     s = S4(80, 104)
     BIG = {0: [0, 3], 1: [0, 1.5, 3], 2: [0, 1.5, 2.5, 3], 3: [0, .75, 1.5, 2.25, 3, 3.5]}
     for b in range(20):
@@ -322,7 +323,6 @@ def _():
 def _():
     class Warp(S4):
         def put(s, x, at, g=1.0): S4.put(s, x, (at + 5 * np.sin(2 * np.pi * at / s.beats * 3)) % s.beats, g)   # 速くなったり遅くなったり
-    def box(f, d): return celesta(f * 1.012, d) * .8 + celesta(f * .994, d) * .5                        # 調子の外れたオルゴール
     s = Warp(168, 196)
     X = N('G5 F#5 G5 | Eb5 D5 C#5 | D5 Bb4 G4 | C#5:2 D5 | G5 Ab5 G5 | F#5 C5 A4 | Bb4 A4 F#4 | G4:3'); cx = 'Gm Cm Gm A Cm D D Gm'
     Y = N('D5:.5 Eb5:.5 D5:.5 C#5:.5 D5 | G5:3 | C5:.5 D5:.5 C5:.5 B4:.5 C5 | Ab5:3 | G5:.5 F5:.5 Eb5:.5 D5:.5 C5:.5 B4:.5 | C5 Eb5 Ab5 | F#5:.5 G5:.5 A5:.5 G5:.5 F#5:.5 Eb5:.5 | D5:3'); cy = 'Gm Gm Ab Ab Cm Ab D D'
