@@ -396,4 +396,4 @@ func build_unique_enemies() -> void:
 	# 飢えた狼：うろつく・低くかまえて とびかかる・よけられると すべる・遠ぼえで仲間を呼ぶ
 	make_enemy("wolf", "hungry_wolf", "res://scripts/enemies/wolf.gd", Vector2(4, -30), Vector2(30, 24),
 		{"display_name": "飢えた狼", "max_hp": 46.0, "souls": 45, "move_speed": 58.0, "poise_max": 1.0, "hurt_time": 0.22, "sight_range": 190.0, "leash": 340.0, "bar_height": 46.0},
-		[{"anim": "attack", "damage": 11.0, "use_range": 34.0, "total": 0.55, "hit_from": 0.28, "hit_to": 0.4, "hit_offset": Vector2(28, -22), "hit_size": Vector2(34, 26), "lunge": 60.0, "knockback": 130.0, "sfx": "hit"}])
+		[{"anim": "attack", "damage": 9.0, "use_range": 34.0, "total": 0.55, "hit_from": 0.28, "hit_to": 0.4, "hit_offset": Vector2(28, -22), "hit_size": Vector2(34, 26), "lunge": 60.0, "knockback": 130.0, "sfx": "hit"}])

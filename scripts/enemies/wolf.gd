@@ -11,7 +11,7 @@ extends Enemy
 @export_group("狼")
 @export var prowl_distance := 84.0      ## うろつくときの主人公との距離
 @export var run_speed := 150.0          ## 呼ばれたとき・後ろへ回りこむときの速さ
-@export var leap_damage := 14.0         ## とびかかりのダメージ
+@export var leap_damage := 12.0         ## とびかかりのダメージ
 @export var leap_range := 125.0         ## この距離より近いと とびかかる
 @export var crouch_time := 0.5          ## かまえている秒数（合図）
 @export var skid_time := 0.95           ## よけられたとき、すべって動けない秒数
@@ -73,8 +73,8 @@ func _state_chase(delta: float) -> void:
 		_side = _free_side(-toward)
 
 	# すきを見つけたら、待たずに とびかかる
-	var opening: bool = player.state == Player.State.HEAL or (player.facing == toward and dist < 100.0)
-	if opening:
+	var opening: bool = player.state == Player.State.HEAL or (player.facing == toward and dist < 110.0)
+	if opening and dist > 50.0:
 		_cooldown = minf(_cooldown, 0.2)
 
 	# 反対側へ回りこむ：主人公の横を走りぬける
@@ -83,6 +83,7 @@ func _state_chase(delta: float) -> void:
 		if _can_walk(float(toward)):
 			velocity.x = move_toward(velocity.x, toward * run_speed, 900.0 * delta)
 			_play("run")
+			_cooldown = maxf(_cooldown, 0.5)      # 走りぬけた直後には かみつかない
 			return
 		_side = -toward     # 行けない（がけ・かべ）ので、こちら側でねらう
 

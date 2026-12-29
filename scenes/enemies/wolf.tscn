@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_16i6k"]
 script = ExtResource("2_dp6w4")
-damage = 11.0
+damage = 9.0
 use_range = 34.0
 total = 0.55
 hit_from = 0.28

@@ -133,7 +133,7 @@ func bone_stage() -> void:
 		await wait(0.7)
 		if n == 0:
 			await shot("bone_s1_emerge")
-		await wait(0.8)
+		await wait(3.6 if e is SkeletonFiend else 0.8)     # 怨骨は、土の中を追ってきてから出る
 		if e._hidden or not e.is_on_floor():
 			bad.append(e.name)
 		if n == 0:
