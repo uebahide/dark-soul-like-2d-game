@@ -108,7 +108,7 @@
 | 本体 | 主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新、携帯用のボタン（`tools/web/`） |
 | モンスター担当 | 敵とボスの見た目・動き：`scripts/enemies/`、`tools/build_enemies.gd`、`scenes/enemies/`、`tools/art/chars.py`・`worlds_chars.py`、`assets/sprites/` の敵の絵、`tools/sprite_meta.json` の敵の行、`tools/test_monsters.gd` |
 | 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/core/weapon_traits.gd`・`weapon_status.gd`・`weapon_fx.gd`（武器の個性・残る効果・光）、`tools/art/weapon_sounds.py` と `assets/audio/weapon_*`、サブ武器の `scripts/player/subs.gd`・`sub_fx.gd`・`game.gd` の `SUBWEAPONS`、`tools/art/sub_sounds.py` と `assets/audio/sub_*`、魔法の `scripts/player/spells.gd`・`spell_fx.gd`・`game.gd` の `SPELLS`、`tools/art/spell_fx_art.py` と `assets/sprites/spells/`、`tools/art/spell_sounds.py` と `assets/audio/spell_*`、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`・`hero_weapons.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
-| 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`music_real.py`・`voice_sounds.py`（敵の声 `voice_種類_場面.wav`）・`audio.py`・`audio2.py` |
+| 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`music_real.py`・`voice_sounds.py`（敵の声 `voice_種類_場面.wav`）・`bell_sound.py`（弔いのかね）・`audio.py`・`audio2.py` |
 
 決まり：
 - 作業の前に `git pull --rebase origin main`。小さく commit して main へ送る
