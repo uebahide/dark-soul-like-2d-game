@@ -1,4 +1,4 @@
-# 第2・第3ワールドの絵。いまある景色とアイコンの色を変えて作る（python3 tools/art/worlds_art.py）
+# 第2・第3ワールドの素材アイコンと、ワールドを選ぶ画面の小さな世界の絵（python3 tools/art/worlds_art.py）
 import os, colorsys
 from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -20,19 +20,7 @@ def recolor(src, dst, hue, sat=1.0, val=1.0, mix=1.0):
             px[x, y] = (int(r * 255), int(g * 255), int(b * 255), a)
     im.save(dst)
 
-# 景色：名前 → [もとの景色, 色あい, あざやかさ, 明るさ]
-THEMES = {
-    # 第2ワールド：沈んだ海の都
-    'beach': ['forest', .53, 1.25, 1.2], 'coral': ['dungeon', .93, 1.5, 1.15], 'town': ['castle', .50, 1.4, 1.0],
-    'temple': ['cathedral', .56, 1.3, 1.05], 'abyss': ['tomb', .66, 1.5, .8], 'seathrone': ['castle', .60, 1.6, 1.1],
-    # 第3ワールド：毒の沼と大樹の森
-    'swamp': ['forest', .25, 1.5, .95], 'roots': ['dungeon', .08, 1.3, .95], 'canopy': ['forest', .33, 1.7, 1.15],
-    'hollow': ['cathedral', .09, 1.5, 1.0], 'mush': ['tomb', .80, 1.6, 1.0], 'crown': ['cathedral', .30, 1.4, 1.1],
-}
-for name, (src, hue, sat, val) in THEMES.items():
-    recolor(A + 'tiles/%s_tiles.png' % src, A + 'tiles/%s_tiles.png' % name, hue, sat, val, .85)
-    for part in ('sky', 'far', 'near'):
-        recolor(A + 'background/%s_%s.png' % (src, part), A + 'background/%s_%s.png' % (name, part), hue, sat, val, .8)
+# 景色（地面のタイルと背景）は worlds_bg.py が専用の絵を描く。ここでは作らない。
 
 # 素材のアイコン：名前 → [もとのアイコン, 色あい, あざやかさ, 明るさ]
 MATS = {
