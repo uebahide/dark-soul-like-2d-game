@@ -5338,3 +5338,147 @@ func door_knight() -> void:
 	await shot("dk_7_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("door_knight", ok)
+
+
+func bride_mermaid() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: BrideMermaid = load("res://scenes/enemies/w2_mermaid.tscn").instantiate()
+	e.position = p.global_position + Vector2(220, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._song_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(70.0)
+	await wait(0.4)
+	await shot("bm_0_idle")
+	for i in 2:
+		calm.call(50.0 if i == 0 else 75.0)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(0.33)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and e._tell_red() == a.unblockable
+		await wait(0.14)
+		await shot("bm_%d_%s" % [i + 1, a.anim])
+		await wait(0.08)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.7)
+	calm.call(75.0)
+	p._invincible = 0.0
+	e._start_attack(e.attacks[1])
+	await wait(0.24)
+	press(KEY_UP)
+	await wait(0.38)
+	ok["尾は とびこえられる"] = p.hp == 100.0
+	p._invincible = 9999.0
+	await wait(0.6)
+	# 歌
+	calm.call(150.0)
+	e._set_mode("call")
+	await wait(1.3)
+	await shot("bm_3_sing")
+	ok["歌で引きよせられる"] = p.global_position.x > x0 - 150.0 + 25.0
+	e.take_hit(10.0, p.global_position.x)
+	ok["斬ると むせる"] = e._mode == "choke"
+	await wait(0.3)
+	await shot("bm_4_choke")
+	calm.call(110.0)
+	p._invincible = 0.0
+	e._set_mode("sing")
+	await wait(1.5)
+	await shot("bm_5_end")
+	ok["引きよせて かみつく"] = p.hp < 100.0
+	p._invincible = 9999.0
+	await wait(0.6)
+	calm.call(120.0)
+	e._cooldown = 0.0
+	e._song_wait = 0.0
+	await wait(0.1)
+	ok["ひとりでに歌う"] = e._mode == "call"
+	calm.call(60.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("bm_6_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("bride_mermaid", ok)
+
+
+func shadow_gulper() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: ShadowGulper = load("res://scenes/enemies/w2_deepfish.tscn").instantiate()
+	e.position = p.global_position + Vector2(120, -44)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	var at := e.global_position
+	var calm := func() -> void:
+		e._calm(99.0)
+		e._lit = 0.0
+		e.global_position = at
+		e.velocity = Vector2.ZERO
+		e._side = 1.0
+		p.global_position.x = at.x - 110.0
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call()
+	await wait(1.0)
+	ok["影にとける"] = e.sprite.modulate.a < 0.2
+	await shot("sg_0_hidden")
+	calm.call()
+	p._invincible = 0.0
+	e._set_mode("show")
+	await wait(0.45)
+	ok["のみこみの合図は赤"] = e._tell() > 0.0 and e._tell_red() and e.sprite.modulate.a > 0.9
+	await shot("sg_1_show")
+	await wait(0.35)
+	await shot("sg_2_gulp")
+	await wait(0.3)
+	ok["のみこみが当たる"] = p.hp < 100.0
+	print("FIEND gulp=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.9)
+	ok["腹がふくれる"] = e._mode == "full"
+	await shot("sg_3_full")
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x)
+	ok["ふくれていると よく効く"] = 5000.0 - e.hp > 70.0
+	ok["剣がとどく高さ"] = e._floor_gap() < 56.0
+	print("FIEND 床からの高さ=", e._floor_gap())
+	calm.call()
+	e._cooldown = 0.0
+	await wait(0.3)
+	ok["ひとりでに あらわれる"] = e._mode == "show"
+	calm.call()
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.7)
+	await shot("sg_4_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("shadow_gulper", ok)

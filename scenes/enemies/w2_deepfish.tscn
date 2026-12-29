@@ -1,76 +1,65 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_brif7"]
-[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_kkcpl"]
-[ext_resource type="PackedScene" path="res://scenes/props/orb.tscn" id="3_6pb3w"]
+[ext_resource type="Script" path="res://scripts/enemies/shadow_gulper.gd" id="1_y1y5q"]
+[ext_resource type="SpriteFrames" path="res://resources/shadow_gulper_frames.tres" id="3_36xr0"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_5mv6g"]
-[ext_resource type="SpriteFrames" path="res://resources/w2_deepfish_frames.tres" id="5_o5mi5"]
 
-[sub_resource type="Resource" id="Resource_231rs"]
-script = ExtResource("2_kkcpl")
-use_range = 150.0
-total = 0.9
-hit_from = 0.38
-hit_to = 0.4
-ranged = true
-sfx = "magic"
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_brif7"]
+size = Vector2(48, 36)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0dat6"]
-size = Vector2(18, 16)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_14co3"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kkcpl"]
 resource_local_to_scene = true
 shader = ExtResource("4_5mv6g")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gf60t"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6pb3w"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W2Deepfish" type="CharacterBody2D" unique_id=1217341963]
+[node name="W2Deepfish" type="CharacterBody2D" unique_id=248027012]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_brif7")
-display_name = "深海の目"
-max_hp = 107.64
-souls = 198
-move_speed = 34.0
-sight_height = 120.0
-leash = 400.0
-attack_cooldown = 1.04
-attacks = Array[ExtResource("2_kkcpl")]([SubResource("Resource_231rs")])
-projectile = ExtResource("3_6pb3w")
-shot_offset = Vector2(4, 2)
+script = ExtResource("1_y1y5q")
+display_name = "大口の影魚"
+max_hp = 101.4
+souls = 110
+move_speed = 62.0
+poise_max = 2.0
+sight_range = 200.0
+sight_height = 150.0
+leash = 460.0
+attack_cooldown = 1.1199999999999999
 flying = true
+bar_height = 34.0
 power = 1.5
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1559139605]
-shape = SubResource("RectangleShape2D_0dat6")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1985912548]
+shape = SubResource("RectangleShape2D_brif7")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=818333821]
+[node name="Visuals" type="Node2D" parent="." unique_id=1808579458]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1079088498]
-material = SubResource("ShaderMaterial_14co3")
-sprite_frames = ExtResource("5_o5mi5")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=892671852]
+material = SubResource("ShaderMaterial_kkcpl")
+sprite_frames = ExtResource("3_36xr0")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, 4)
+offset = Vector2(-18, 6)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1684155968]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=720359288]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=153952239]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=186247321]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_gf60t")
+shape = SubResource("RectangleShape2D_6pb3w")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1682754268]
-position = Vector2(17, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1942105143]
+position = Vector2(32, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=42299464]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=517258348]
 position = Vector2(0, -10)
-target_position = Vector2(17, 0)
+target_position = Vector2(32, 0)

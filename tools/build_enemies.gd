@@ -629,3 +629,11 @@ func build_unique_enemies() -> void:
 		{"display_name": "戸をかかえた水死騎士", "bar_height": 88.0, "max_hp": 175.0, "souls": 190, "power": 1.5, "move_speed": 36.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 220.0},
 		[{"anim": "swing", "damage": 15.0, "use_range": 82.0, "total": 0.78, "hit_from": 0.34, "hit_to": 0.5, "hit_offset": Vector2(52, -34), "hit_size": Vector2(76, 60), "lunge": 80.0, "knockback": 160.0, "sfx": "swing_heavy"},
 		 {"anim": "smash", "damage": 21.0, "use_range": 88.0, "total": 1.15, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(58, -28), "hit_size": Vector2(72, 56), "lunge": 90.0, "knockback": 200.0, "sfx": "slam"}])
+	# 裂け顔の花嫁人魚：歌で引きよせる（斬ると むせる）・顔を裂いて かみつく・尾で足ばらい
+	make_enemy("w2_mermaid", "bride_mermaid", "res://scripts/enemies/bride_mermaid.gd", Vector2(8, -63), Vector2(26, 60),
+		{"display_name": "裂け顔の花嫁人魚", "bar_height": 90.0, "max_hp": 105.0, "souls": 150, "power": 1.5, "move_speed": 30.0, "poise_max": 2.5, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 230.0},
+		[{"anim": "bite", "damage": 19.0, "use_range": 56.0, "total": 0.8, "hit_from": 0.39, "hit_to": 0.52, "hit_offset": Vector2(38, -40), "hit_size": Vector2(60, 56), "lunge": 130.0, "knockback": 150.0, "unblockable": true, "sfx": "hit"},
+		 {"anim": "slap", "damage": 14.0, "use_range": 86.0, "total": 0.8, "hit_from": 0.39, "hit_to": 0.5, "hit_offset": Vector2(56, -11), "hit_size": Vector2(84, 20), "knockback": 170.0, "sfx": "swing"}])
+	# 大口の影魚：影にとけて回りこむ・あらわれて のみこみに来る・外すと腹がふくれて動けない
+	make_enemy("w2_deepfish", "shadow_gulper", "res://scripts/enemies/shadow_gulper.gd", Vector2(-18, 6), Vector2(48, 36),
+		{"display_name": "大口の影魚", "bar_height": 34.0, "max_hp": 78.0, "souls": 110, "power": 1.5, "move_speed": 62.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "sight_range": 200.0, "sight_height": 150.0, "attack_cooldown": 1.4, "leash": 460.0}, [])
