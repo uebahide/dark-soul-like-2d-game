@@ -532,3 +532,12 @@ func build_unique_enemies() -> void:
 	make_enemy("ember_bat", "cinder_bat", "res://scripts/enemies/ember_bat.gd", Vector2(0, -2), Vector2(20, 16),
 		{"display_name": "火の粉コウモリ", "bar_height": 30.0, "max_hp": 30.0, "souls": 50, "move_speed": 84.0, "poise_max": 1.0, "flying": true, "sight_range": 150.0, "sight_height": 130.0, "attack_cooldown": 1.6, "leash": 400.0},
 		[{"anim": "swoop", "damage": 15.0, "use_range": 90.0, "total": 0.8, "hit_from": 0.32, "hit_to": 0.6, "hit_offset": Vector2(4, 2), "hit_size": Vector2(26, 22), "lunge": 230.0, "knockback": 90.0, "sfx": "swing"}])
+	# るつぼ頭の番人：とけた鉄をこぼす・空になると速くて やわらかい・金とこは遠くまで
+	make_enemy("forge_guard", "crucible_guard", "res://scripts/enemies/forge_guard.gd", Vector2(18, -63), Vector2(26, 62),
+		{"display_name": "るつぼ頭の番人", "bar_height": 108.0, "max_hp": 230.0, "souls": 340, "move_speed": 30.0, "poise_max": 6.0, "hurt_time": 0.4, "attack_cooldown": 1.1, "sight_range": 200.0},
+		[{"anim": "punch", "damage": 25.0, "use_range": 58.0, "total": 0.76, "hit_from": 0.38, "hit_to": 0.52, "hit_offset": Vector2(38, -40), "hit_size": Vector2(58, 44), "lunge": 150.0, "knockback": 210.0, "sfx": "swing_heavy"},
+		 {"anim": "anvil", "damage": 33.0, "use_range": 112.0, "min_range": 40.0, "total": 0.94, "hit_from": 0.48, "hit_to": 0.6, "hit_offset": Vector2(74, -20), "hit_size": Vector2(56, 44), "lunge": 40.0, "knockback": 230.0, "unblockable": true, "sfx": "swing_heavy"}])
+	# 鎖の火竜：かみつき・火をはく（あとで ぐったり）・つばさで ふきとばす
+	make_enemy("dragon", "chained_dragon", "res://scripts/enemies/dragon.gd", Vector2(10, -84), Vector2(84, 52),
+		{"display_name": "鎖の火竜", "bar_height": 112.0, "max_hp": 500.0, "souls": 1200, "move_speed": 38.0, "poise_max": 11.0, "hurt_time": 0.5, "attack_cooldown": 1.1, "sight_range": 270.0, "sight_height": 90.0},
+		[{"anim": "bite", "damage": 32.0, "use_range": 128.0, "total": 0.88, "hit_from": 0.48, "hit_to": 0.6, "hit_offset": Vector2(96, -36), "hit_size": Vector2(78, 50), "lunge": 110.0, "knockback": 220.0, "sfx": "swing_heavy"}])

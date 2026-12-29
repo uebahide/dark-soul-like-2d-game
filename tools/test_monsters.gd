@@ -3316,3 +3316,162 @@ func cinder_bat() -> void:
 		print("FIEND はじける=", 100.0 - p.hp)
 		ok["倒れた%s" % twice] = not is_instance_valid(e) or e.state == Enemy.State.DEAD
 	_report("cinder_bat", ok)
+
+
+## るつぼ頭の番人：こぶし・金とこ・とけた鉄・空になると速い・ひざをつく・倒す
+func crucible_guard() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: CrucibleGuard = load("res://scenes/enemies/forge_guard.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 999.0
+	e._wait = 999.0
+	var full := e._speed
+	e._speed = 0.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	await shot("cg_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._wait = 99.0
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for i in 2:
+		calm.call([52.0, 90.0][i])
+		await wait(0.1)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and e._tell_red() == (i == 1)
+		await shot("cg_1_%s_wind" % a.anim)
+		await wait(0.2)
+		await shot("cg_2_%s" % a.anim)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.9)
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["鉄があると7"] = absf(h - e.hp - 7.0) < 0.1
+	calm.call(60.0)
+	p._invincible = 0.0
+	e._set_mode("pour")
+	await wait(0.4)
+	ok["こぼす合図"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.35)
+	await shot("cg_3_pour")
+	ok["鉄が当たる"] = p.hp < 100.0
+	print("FIEND pour=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	ok["空になる"] = e._empty > 0.0 and str(e.sprite.animation).ends_with("_1")
+	e._speed = full
+	await wait(0.05)
+	ok["速くなる"] = e.move_speed > full * 1.9
+	e._speed = 0.0
+	await shot("cg_4_empty")
+	h = e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["空だと12"] = absf(h - e.hp - 12.0) < 0.1
+	e._empty = 0.0
+	e._steady = 0.0
+	e.take_hit(10.0, p.global_position.x, 20.0)
+	await wait(0.4)
+	ok["ひざをつく"] = e._mode == "kneel" and e._empty > 0.0
+	await shot("cg_5_kneel")
+	e.take_hit(999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("cg_6_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("crucible_guard", ok)
+
+
+## 鎖の火竜：かみつき・火をはく（当たる／首の下は安全）・ぐったり・つばさ・倒す
+func chained_dragon() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: ChainedDragon = load("res://scenes/enemies/dragon.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._cooldown = 999.0
+	e._wait = 999.0
+	e._buffet_wait = 999.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	await shot("cd_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._wait = 99.0
+		e._buffet_wait = 99.0
+		e.velocity = Vector2.ZERO
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(110.0)
+	await wait(0.1)
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	await wait(0.4)
+	ok["かみつきの合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("cd_1_wind")
+	await wait(0.2)
+	await shot("cd_2_bite")
+	ok["かみつき"] = p.hp < 100.0
+	print("FIEND bite=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.8)
+	for under in [false, true]:
+		calm.call(66.0 if under else 170.0)
+		p._invincible = 0.0
+		e._set_mode("breath")
+		await wait(0.7)
+		if not under:
+			ok["火の合図"] = e._tell() > 0.0 and e._tell_red()
+			await shot("cd_3_glow")
+		await wait(0.8)
+		if not under:
+			await shot("cd_4_fire")
+		await wait(0.6)
+		ok["首の下は安全" if under else "火が当たる"] = (p.hp == 100.0) == under
+		print("FIEND 火=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		ok["ぐったり"] = e._mode == "tired"
+	await wait(0.3)
+	await shot("cd_5_tired")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 1.0)
+	ok["すきは15"] = absf(h - e.hp - 15.0) < 0.1
+	calm.call(-40.0)
+	e._buffet_wait = 0.0
+	p._invincible = 0.0
+	await wait(0.95)
+	await shot("cd_6_buffet")
+	ok["つばさ"] = p.hp < 100.0
+	print("FIEND buffet=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("cd_7_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("chained_dragon", ok)
