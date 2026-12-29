@@ -5964,3 +5964,213 @@ func whale_golem() -> void:
 	await shot("wg_5_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("whale_golem", ok)
+
+
+func drowned_lamp() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: DrownedLamp = load("res://scenes/enemies/w2_wisp.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -60)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var at := e.global_position
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._bold = 0.0
+		e.global_position = at
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = at.x - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(110.0)
+	await wait(0.4)
+	await shot("dl_0_idle")
+	calm.call(110.0)
+	p._invincible = 0.0
+	e._set_mode("spit")
+	await wait(0.35)
+	await shot("dl_1_spit")
+	ok["火のしずくの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.95)
+	await shot("dl_2_fire")
+	ok["火のしずくが当たる"] = p.hp < 100.0
+	print("FIEND spit=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.6)
+	calm.call(110.0)
+	p._invincible = 0.0
+	e._set_mode("gather")
+	await wait(0.5)
+	ok["突きぬけの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.32)
+	await shot("dl_3_dash")
+	await wait(0.4)
+	ok["突きぬけが当たる"] = p.hp < 100.0
+	print("FIEND dash=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	ok["そのあと 灯が消える"] = e._mode == "dim"
+	await shot("dl_4_dim")
+	calm.call(80.0)
+	e.hp = 5000.0
+	e._set_mode("spit")
+	e.take_hit(50.0, p.global_position.x)
+	ok["剣では傷つかないが 火が消える"] = e.hp == 5000.0 and e._mode == "dim"
+	Game.magic_hit = true
+	e.take_hit(50.0, p.global_position.x)
+	ok["消えている間は 魔法がよく効く"] = is_equal_approx(5000.0 - e.hp, 80.0)
+	Game.magic_hit = false
+	await wait(1.7)
+	ok["また灯がともる"] = e._mode == ""
+	calm.call(110.0)
+	e._cooldown = 0.0
+	await wait(0.1)
+	ok["ひとりでに攻める"] = e._mode != ""
+	calm.call(80.0)
+	e.hp = 5.0
+	Game.magic_hit = true
+	e.take_hit(50.0, p.global_position.x)
+	Game.magic_hit = false
+	await wait(0.5)
+	await shot("dl_5_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("drowned_lamp", ok)
+
+
+func abyss_angler() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: AbyssAngler = load("res://scenes/enemies/boss_w2_lantern.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(270, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e._dark_wait = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for n in get_tree().get_nodes_in_group("lost_souls"):
+			n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(150.0)
+	await wait(0.4)
+	await shot("aa_0_idle")
+	calm.call(110.0)
+	p._invincible = 0.0
+	e._begin(e._find_attack("bite"))
+	await wait(0.34)
+	ok["かみつきの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.17)
+	await shot("aa_1_bite")
+	await wait(0.08)
+	ok["かみつきが当たる"] = p.hp < 100.0
+	print("FIEND bite=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	# いのり
+	calm.call(220.0)
+	p._invincible = 0.0
+	e._start_move("lure")
+	await wait(1.3)
+	await shot("aa_2_lure")
+	ok["体が引きよせられる"] = x0 - p.global_position.x < 190.0
+	await wait(0.6)
+	ok["のみこみの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.35)
+	ok["のみこみが当たる"] = p.hp < 100.0
+	print("FIEND swallow=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	ok["そのあと 灯が落ちる"] = e._move == "open"
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["攻めどきは よく効く"] = is_equal_approx(h - e.hp, 29.0)
+	await shot("aa_3_open")
+	# とびこみ
+	calm.call(170.0)
+	p._invincible = 0.0
+	e._start_move("leap")
+	await wait(1.0)
+	await shot("aa_4_leap")
+	await wait(0.55)
+	await shot("aa_5_flop")
+	ok["とびこみが当たる"] = p.hp < 100.0
+	print("FIEND flop=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	# のみこんだ灯
+	calm.call(200.0)
+	e._start_move("spit")
+	await wait(0.8)
+	var souls := get_tree().get_nodes_in_group("lost_souls")
+	ok["人の灯が3つ"] = souls.size() == 3
+	await shot("aa_6_souls")
+	souls[0].take_hit(10.0, p.global_position.x)
+	await wait(0.5)
+	ok["灯は斬れば消える"] = get_tree().get_nodes_in_group("lost_souls").size() == 2
+	p._invincible = 0.0
+	await wait(2.6)
+	ok["灯が当たる"] = p.hp < 100.0
+	print("FIEND soul=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	# 第2形態
+	calm.call(150.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.5)
+	await shot("aa_7_roar2")
+	await wait(0.8)
+	for k in 3:
+		calm.call(150.0)
+		await wait(0.3)
+		p._invincible = 0.0
+		e._start_move("dark")
+		await wait(0.7)
+		e._dark.real = k
+		h = e.hp
+		e.take_hit(20.0, p.global_position.x)
+		var hidden := e.hp == h and not e.visuals.visible
+		await wait(0.6)
+		if k == 0:
+			await shot("aa_8_dark")
+			ok["やみの間は姿がない"] = hidden
+		await wait(0.65)
+		if k == 1:
+			await shot("aa_9_rush")
+		await wait(0.6)
+		ok["やみから %d の灯が当たる" % k] = p.hp < 100.0
+		print("FIEND dark", k, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(1.0)
+		ok["姿がもどる %d" % k] = e.visuals.visible and e.collision_layer == 4 and e._move == "open" and get_tree().get_nodes_in_group("abyss_dark").is_empty()
+	calm.call(130.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.6)
+	await shot("aa_a_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("abyss_angler", ok)

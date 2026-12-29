@@ -658,3 +658,11 @@ func build_unique_enemies() -> void:
 	make_enemy("w2_golem", "whale_golem", "res://scripts/enemies/whale_golem.gd", Vector2(30, -90), Vector2(40, 72),
 		{"display_name": "くじら骨のゴーレム", "bar_height": 140.0, "max_hp": 210.0, "souls": 230, "power": 1.5, "move_speed": 30.0, "poise_max": 5.0, "hurt_time": 0.5, "attack_cooldown": 1.6, "sight_range": 240.0, "magic_only": false},
 		[{"anim": "slam", "damage": 18.0, "use_range": 118.0, "total": 0.95, "hit_from": 0.5, "hit_to": 0.64, "hit_offset": Vector2(82, -28), "hit_size": Vector2(130, 60), "knockback": 130.0, "sfx": "slam"}])
+	# 水死火のランタン：魔法でしか傷つかない。火のしずく・火だけになって突きぬける。剣で斬ると 火が吹き消える
+	make_enemy("w2_wisp", "drowned_lamp", "res://scripts/enemies/drowned_lamp.gd", Vector2(0, -8), Vector2(30, 44),
+		{"display_name": "水死火のランタン", "bar_height": 44.0, "max_hp": 62.0, "souls": 130, "power": 1.5, "move_speed": 54.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "magic_only": true, "aura": 0.0, "sight_range": 210.0, "sight_height": 160.0, "attack_cooldown": 1.4, "leash": 460.0}, [])
+	# 迷い灯の大口（ボス）：かみつき・引きよせる灯・とびこみ・のみこんだ灯・まっくらやみ（第2形態。赤くまたたく灯から来る）
+	make_enemy("boss_w2_lantern", "abyss_angler", "res://scripts/enemies/abyss_angler.gd", Vector2(24, -104), Vector2(112, 84),
+		{"display_name": "迷い灯の大口", "boss_id": "lantern_fish", "max_hp": 1780.0, "souls": 6800, "power": 1.4, "move_speed": 42.0, "poise_max": 22.0, "attack_cooldown": 1.0, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "深海の光が 消えた", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "bite", "damage": 19.0, "use_range": 132.0, "total": 0.86, "hit_from": 0.42, "hit_to": 0.57, "hit_offset": Vector2(88, -30), "hit_size": Vector2(104, 62), "lunge": 90.0, "knockback": 200.0, "sfx": "swing_heavy"}])
