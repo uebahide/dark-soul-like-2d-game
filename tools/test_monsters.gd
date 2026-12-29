@@ -614,3 +614,39 @@ func voices() -> void:
 			last = EnemyVoice._last
 	print("FIEND voices 足りない声=", missing, "  狼3匹で10秒間に鳴った声=", n)
 	get_tree().quit()
+
+
+## 鏡の盾ではね返した矢が、敵に1回だけ当たるか（10の矢を1.5倍＝15）
+func reflect_once() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var lost := []
+	for i in 2:
+		var es := []
+		for k in i + 1:   # 2回目は、敵が2匹重なっているとき
+			var e: Enemy = load("res://scenes/enemies/soldier.tscn").instantiate()
+			get_tree().current_scene.add_child(e)
+			e.global_position = p.global_position + Vector2(90, -4)
+			e.set_physics_process(false)
+			es.append(e)
+		await wait(0.2)
+		var before := 0.0
+		for e in es:
+			before += e.hp
+		var a: Node2D = load("res://scenes/props/arrow.tscn").instantiate()
+		get_tree().current_scene.add_child(a)
+		a.global_position = p.global_position + Vector2(40, -16)
+		a.launch(Vector2.LEFT, 10.0)
+		a.reflect(1.5)
+		await wait(0.6)
+		for e in es:
+			before -= e.hp
+			e.queue_free()
+		lost.append(before)
+		await wait(0.1)
+	print("FIEND reflect_once 減ったHP=", lost, " ", "OK" if lost == [15.0, 15.0] else "NG")
+	get_tree().quit()

@@ -14,6 +14,7 @@ extends Area2D
 var _dir := Vector2.RIGHT
 var _damage := 10.0
 var _stuck := false
+var _spent := false      ## もう当たった（消えるのは次のコマなので、2回当たらないように）
 var reflected := false   ## 鏡の盾ではね返された弾（敵に当たるようになる）
 
 
@@ -71,18 +72,20 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if _stuck:
+	if _stuck or _spent:
 		return
 	if reflected:
 		if body is Player:
 			return
 		if body.has_method("take_hit"):
+			_spent = true
 			body.take_hit(_damage, global_position.x - _dir.x * 8.0, 1.5, 80.0)
 			Game.sfx("hit", -4.0)
 			queue_free()
 			return
 	if body is Player:
 		if body.take_hit(_damage, global_position.x - _dir.x * 8.0, knockback, unblockable):
+			_spent = true
 			queue_free()
 	elif stop_on_wall:
 		_stuck = true
