@@ -2336,3 +2336,96 @@ func staring_eye() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND staring_eye ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 水ぶくれの屍：2つの攻撃・うつぶせ・ふくらんで はれつ（主人公と敵に当たる）・はれつ前に倒す
+func water_corpse() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var make := func(dx: float) -> WaterCorpse:
+		var n: WaterCorpse = load("res://scenes/enemies/bloated.tscn").instantiate()
+		n.position = p.global_position + Vector2(dx, -4)
+		get_tree().current_scene.add_child(n)
+		n.leash = 3000.0
+		n._cooldown = 99.0
+		return n
+	var e: WaterCorpse = make.call(120.0)
+	var x0 := e.global_position.x
+	await wait(0.4)
+	await shot("wc_0_idle")
+	for i in 2:
+		e._calm(99.0)
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - [40.0, 66.0][i]
+		p.velocity = Vector2.ZERO
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._start_attack(e.attacks[i])
+		await wait(e.attacks[i].hit_from - 0.12)
+		await shot("wc_1_wind%d" % i)
+		await wait(0.22)
+		await shot("wc_2_hit%d" % i)
+		ok[e.attacks[i].anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", e.attacks[i].anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		if i == 0:
+			await wait(0.4)
+			ok["うつぶせになる"] = e._mode == "flat"
+			var h := e.hp
+			e.take_hit(10.0, p.global_position.x, 0.0, 0.0)
+			ok["うつぶせは1.4倍"] = absf(h - e.hp - 14.0) < 0.1
+			await shot("wc_3_flat")
+		await wait(1.6)
+	# はれつ
+	var other: Enemy = load("res://scenes/enemies/skeleton.tscn").instantiate()
+	other.position = Vector2(x0 - 150.0, p.global_position.y - 4.0)
+	get_tree().current_scene.add_child(other)
+	other.set_physics_process(false)
+	e._calm(99.0)
+	e.global_position.x = x0
+	p.global_position.x = x0 - 130.0
+	p.velocity = Vector2.ZERO
+	p._invincible = 0.0
+	p.hp = 100.0
+	var oh := other.hp
+	e.take_hit(e.hp - e.max_hp * 0.3, p.global_position.x, 0.0, 0.0)
+	await wait(0.6)
+	ok["ふくらむ"] = e._mode == "swell"
+	await wait(0.7)
+	await shot("wc_4_rush")
+	for i in 60:
+		await wait(0.05)
+		if e.state == Enemy.State.DEAD:
+			break
+	await shot("wc_5_burst")
+	await wait(0.2)
+	await shot("wc_6_after")
+	ok["はれつが当たる"] = p.hp < 100.0
+	ok["まわりの敵にも当たる"] = not is_instance_valid(other) or other.hp < oh
+	print("FIEND はれつ=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	# はれつ前に倒す
+	p.global_position.x = x0 - 100.0
+	e = make.call(100.0)
+	await wait(0.3)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e.take_hit(e.max_hp * 0.7, p.global_position.x, 0.0, 0.0)
+	await wait(0.9)
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.8)
+	await shot("wc_7_dead")
+	ok["先に倒せば はれつしない"] = p.hp == 100.0 and e.state == Enemy.State.DEAD and e._boom < 0.0
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND water_corpse ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()

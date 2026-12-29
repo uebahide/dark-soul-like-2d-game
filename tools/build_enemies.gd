@@ -482,3 +482,8 @@ func build_unique_enemies() -> void:
 	make_enemy("gazer", "staring_eye", "res://scripts/enemies/gazer.gd", Vector2(2, 20), Vector2(30, 30),
 		{"display_name": "またたかぬ目", "bar_height": 34.0, "max_hp": 78.0, "souls": 90, "move_speed": 40.0, "poise_max": 1.5, "flying": true, "sight_range": 200.0, "sight_height": 130.0, "attack_cooldown": 1.0, "leash": 420.0},
 		[{"anim": "bite", "damage": 19.0, "use_range": 46.0, "total": 0.72, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(18, 4), "hit_size": Vector2(44, 40), "lunge": 150.0, "knockback": 130.0, "sfx": "swing"}])
+	# 水ぶくれの屍：水をはいて流す・腹からたおれこむ・体力がへると ふくらんで走ってきて はれつ
+	make_enemy("bloated", "water_corpse", "res://scripts/enemies/bloated.gd", Vector2(5, -43), Vector2(24, 42),
+		{"display_name": "水ぶくれの屍", "bar_height": 66.0, "max_hp": 120.0, "souls": 110, "move_speed": 28.0, "poise_max": 3.5, "hurt_time": 0.4, "attack_cooldown": 1.2, "sight_range": 190.0},
+		[{"anim": "flop", "damage": 30.0, "use_range": 66.0, "total": 0.76, "hit_from": 0.52, "hit_to": 0.62, "hit_offset": Vector2(22, -16), "hit_size": Vector2(66, 34), "lunge": 0.0, "knockback": 200.0, "unblockable": true, "sfx": ""},
+		 {"anim": "vomit", "damage": 14.0, "use_range": 84.0, "min_range": 30.0, "total": 0.9, "hit_from": 0.42, "hit_to": 0.74, "hit_offset": Vector2(48, -26), "hit_size": Vector2(62, 52), "knockback": 330.0, "sfx": "swing"}])

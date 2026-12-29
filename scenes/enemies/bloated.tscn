@@ -1,88 +1,92 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_rugid"]
+[ext_resource type="Script" path="res://scripts/enemies/bloated.gd" id="1_rugid"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_efaa5"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_mxd1t"]
-[ext_resource type="SpriteFrames" path="res://resources/bloated_frames.tres" id="4_ca6u3"]
+[ext_resource type="SpriteFrames" path="res://resources/water_corpse_frames.tres" id="4_efaa5"]
 
-[sub_resource type="Resource" id="Resource_6jmqx"]
+[sub_resource type="Resource" id="Resource_mxd1t"]
 script = ExtResource("2_efaa5")
-damage = 26.0
-use_range = 38.0
-total = 0.82
-hit_from = 0.36
-hit_to = 0.52
-hit_offset = Vector2(24, -18)
-hit_size = Vector2(42, 36)
-lunge = 50.0
+anim = "flop"
+damage = 30.0
+use_range = 66.0
+total = 0.76
+hit_from = 0.52
+hit_to = 0.62
+hit_size = Vector2(66, 34)
 knockback = 200.0
-sfx = "swing_heavy"
+unblockable = true
+sfx = ""
 
-[sub_resource type="Resource" id="Resource_tphmx"]
+[sub_resource type="Resource" id="Resource_ca6u3"]
 script = ExtResource("2_efaa5")
-anim = "attack2"
-damage = 18.0
-use_range = 30.0
-total = 0.64
-hit_from = 0.27
-hit_to = 0.42
-hit_offset = Vector2(20, -20)
-hit_size = Vector2(36, 38)
-lunge = 40.0
+anim = "vomit"
+damage = 14.0
+use_range = 84.0
+min_range = 30.0
+total = 0.9
+hit_from = 0.42
+hit_to = 0.74
+hit_offset = Vector2(48, -26)
+hit_size = Vector2(62, 52)
+knockback = 330.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_alfri"]
-size = Vector2(16, 26)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6jmqx"]
+size = Vector2(24, 42)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_atdoj"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tphmx"]
 resource_local_to_scene = true
 shader = ExtResource("3_mxd1t")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_wfopr"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_alfri"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Bloated" type="CharacterBody2D" unique_id=1140881588]
+[node name="Bloated" type="CharacterBody2D" unique_id=404189048]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_rugid")
-display_name = "膨れ屍"
+display_name = "水ぶくれの屍"
 max_hp = 156.0
 souls = 110
-move_speed = 30.0
-poise_max = 3.0
+move_speed = 28.0
+poise_max = 3.5
+hurt_time = 0.4
+sight_range = 190.0
 attack_cooldown = 0.96
-attacks = Array[ExtResource("2_efaa5")]([SubResource("Resource_6jmqx"), SubResource("Resource_tphmx")])
+attacks = Array[ExtResource("2_efaa5")]([SubResource("Resource_mxd1t"), SubResource("Resource_ca6u3")])
 combo_chance = 0.3
+bar_height = 66.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=775992863]
-position = Vector2(0, -13)
-shape = SubResource("RectangleShape2D_alfri")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=455467646]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_6jmqx")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=777577335]
+[node name="Visuals" type="Node2D" parent="." unique_id=32983300]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=65210311]
-material = SubResource("ShaderMaterial_atdoj")
-sprite_frames = ExtResource("4_ca6u3")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=741068105]
+material = SubResource("ShaderMaterial_tphmx")
+sprite_frames = ExtResource("4_efaa5")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -30)
+offset = Vector2(5, -43)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1842258881]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=2076802804]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1451084360]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1717275023]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_wfopr")
+shape = SubResource("RectangleShape2D_alfri")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1768955508]
-position = Vector2(16, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=750482365]
+position = Vector2(20, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1981787528]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=991291653]
 position = Vector2(0, -10)
-target_position = Vector2(16, 0)
+target_position = Vector2(20, 0)
