@@ -449,12 +449,17 @@ func _state_attack(delta: float) -> void:
 			tools.fire_sub()
 		else:
 			tools.fire_spell()
+	# ---- 武器の個性（weapon_traits.gd）：武器ごとの ふりの速さ
+	var pace := WeaponTraits.speed(_attack)
+	_t += delta * (pace - 1.0)
+	delta *= pace
+	# ----
 	var active: bool = _t >= a["hit_from"] and _t <= a["hit_to"]
 	if is_on_floor():
 		var target_speed: float = facing * a["push"] if active else 0.0
 		velocity.x = move_toward(velocity.x, target_speed, 1400.0 * delta)
 	if _t >= a["hit_from"] and _t - delta < a["hit_from"]:
-		Game.sfx(a["sfx"], -4.0)
+		Game.sfx(WeaponTraits.on_swing(self, _attack, a["sfx"]), -4.0)     # 武器の個性（weapon_traits.gd）
 	if active:
 		_check_hits(a)
 
@@ -482,6 +487,7 @@ func _state_plunge(delta: float, a: Dictionary) -> void:
 			_hit_done.clear()
 			_check_hits(a)
 			Game.sfx("slam", -8.0)
+			WeaponTraits.on_swing(self, _attack, "")     # 武器の個性（weapon_traits.gd）
 			shake(4.0)
 	else:
 		_landed_t += delta
@@ -505,8 +511,8 @@ func _check_hits(a: Dictionary) -> void:
 		var dmg: float = base_damage * a["power"] * Game.damage_mult()
 		if Game.has_skill("flame_sword") and _attack in ["heavy", "plunge"]:
 			dmg *= flame_power
-		if body.take_hit(dmg, global_position.x, a["poise"], 90.0):
-			Game.sfx("hit", -2.0)
+		if WeaponTraits.strike(self, body, dmg, a["poise"], _attack):     # 武器の個性（weapon_traits.gd）
+			Game.sfx(WeaponTraits.hit_sound(), -2.0)
 			Game.hitstop(0.09 if _attack == "heavy" else 0.05)
 			shake(4.0 if _attack == "heavy" else 2.0)
 
@@ -639,6 +645,7 @@ func stop_rest() -> void:
 func _enter(new_state: State) -> void:
 	state = new_state
 	_t = 0.0
+	sprite.speed_scale = WeaponTraits.speed(_attack) if new_state == State.ATTACK else 1.0     # 武器の個性（weapon_traits.gd）
 
 
 func _play(anim: String) -> void:

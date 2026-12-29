@@ -235,6 +235,8 @@ func _refresh_equipment(id: String) -> void:
 	var it: Dictionary = Game.EQUIPMENT[id]
 	_name.text = it["name"]
 	_desc.text = it["desc"]
+	if WeaponTraits.TRAITS.has(id):      # 武器は、いちばん下に個性とふりの速さを出す（weapon_traits.gd）
+		_bag.text = "お金 %d　残り火 %d　ふり：%s\n個性：%s" % [Game.gold, Game.souls, WeaponTraits.pace(id)[0], WeaponTraits.TRAITS[id][1]]
 	_show_cost({} if Game.owned.has(id) else it)
 	if Game.equipped.get(it["slot"], "") == id:
 		_state.text = "装備中（E：はずす）"
