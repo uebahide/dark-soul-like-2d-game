@@ -3,7 +3,7 @@ extends "res://tools/test_runner.gd"
 ##   castle_look [番号]  … お城の場面の写真（4つずつ。番号 0〜3）
 ##   castle_play  … 仕かけ（シャンデリア・レバー・昇降機・歯車）が動くか
 
-const CASTLE_SPOTS := [["gate", 12, 88], ["hall", 36, 88], ["dais", 52, 82], ["hall2", 80, 88], ["pass", 110, 88], ["cellar", 62, 101], ["lib1", 135, 87], ["lib2", 138, 62],
+const CASTLE_SPOTS := [["gate", 14, 88], ["hall", 26, 89], ["dais", 52, 82], ["hall2", 80, 88], ["pass", 110, 88], ["cellar", 62, 101], ["lib1", 135, 87], ["lib2", 138, 62],
 	["libtop", 143, 37], ["wall1", 108, 29], ["wall2", 80, 24], ["wall3", 45, 27], ["tower1", 12, 33], ["tower2", 7, 7], ["throne", 36, 56], ["boss", 90, 56]]
 
 
