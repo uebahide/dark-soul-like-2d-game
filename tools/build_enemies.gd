@@ -446,3 +446,6 @@ func build_unique_enemies() -> void:
 		{"display_name": "ろうそくの衛兵", "bar_height": 68.0, "max_hp": 55.0, "souls": 40, "move_speed": 40.0, "poise_max": 2.0, "hurt_time": 0.32, "attack_cooldown": 0.9, "sight_range": 170.0},
 		[{"anim": "swing", "damage": 15.0, "use_range": 56.0, "total": 0.86, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(34, -28), "hit_size": Vector2(50, 50), "lunge": 80.0, "knockback": 150.0, "sfx": "swing"},
 		 {"anim": "chop", "damage": 21.0, "use_range": 74.0, "min_range": 30.0, "total": 0.74, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(38, -20), "hit_size": Vector2(48, 40), "lunge": 190.0, "knockback": 180.0, "sfx": "swing_heavy"}])
+	# 皮ばりコウモリ（城のコウモリ）：天じょうにぶら下がる・音の輪でさがす（止まれば見つからない）・すいついて血をすう
+	make_enemy("bat", "skin_bat", "res://scripts/enemies/bat.gd", Vector2(0, 0), Vector2(20, 20),
+		{"display_name": "皮ばりコウモリ", "max_hp": 18.0, "souls": 15, "move_speed": 80.0, "poise_max": 1.0, "hurt_time": 0.3, "flying": true, "sight_range": 150.0, "sight_height": 130.0, "attack_cooldown": 2.0, "leash": 400.0, "bar_height": 30.0}, [])

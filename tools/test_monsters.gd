@@ -1626,3 +1626,92 @@ func candle_guard() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND candle_guard ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 皮ばりコウモリ：ぶら下がる・起きる・止まっていれば見つからない・動くと とびこむ・血をすう・ふりはらう・倒す
+func skin_bat() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var ok := {}
+	p._invincible = 0.0
+	# 天じょうを作る
+	var roof := StaticBody2D.new()
+	var cs := CollisionShape2D.new()
+	cs.shape = RectangleShape2D.new()
+	cs.shape.size = Vector2(80, 8)
+	roof.add_child(cs)
+	get_tree().current_scene.add_child(roof)
+	roof.global_position = p.global_position + Vector2(100, -110)
+	await wait(0.1)
+	var e: SkinBat = load("res://scenes/enemies/bat.tscn").instantiate()
+	e.position = p.global_position + Vector2(100, -60)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	await wait(0.3)
+	ok["ぶら下がる"] = e._mode == "hang"
+	await shot("sb_0_hang")
+	Input.action_press("move_right")
+	await wait(0.75)
+	Input.action_release("move_right")
+	ok["下を通ると起きる"] = e._mode != "hang"
+	await shot("sb_1_wake")
+	await wait(0.6)
+	# 止まっていれば見つからない
+	p.hp = 100.0
+	e._set_mode("echo", "echo")
+	await wait(0.4)
+	await shot("sb_2_echo")
+	await wait(0.5)
+	ok["止まっていれば見つからない"] = e._mode != "dive" and p.hp == 100.0
+	# 動くと とびこむ → 血をすう
+	e._calm(99.0)
+	await wait(0.5)
+	e.global_position = p.global_position + Vector2(50, -75)
+	Input.action_press("move_left")
+	e._set_mode("echo", "echo")
+	var t := 0.0
+	while t < 2.0 and e._mode != "latch":
+		await wait(0.03)
+		t += 0.03
+		if e._mode == "dive" and not ok.has("動くと とびこむ"):
+			ok["動くと とびこむ"] = true
+			await shot("sb_3_dive")
+	Input.action_release("move_left")
+	ok["すいつく"] = e._mode == "latch"
+	var h := p.hp
+	await wait(0.6)
+	await shot("sb_4_latch")
+	ok["血をすう"] = p.hp < h
+	print("FIEND コウモリ とびこみと1口=", 100.0 - p.hp)
+	await tap("attack", 0.1)
+	await wait(0.15)
+	ok["剣で ふりはらう"] = e._mode == "daze" or e.state in [Enemy.State.HURT, Enemy.State.DEAD]
+	await shot("sb_5_daze")
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.6)
+	ok["倒せる"] = not is_instance_valid(e) or e.state == Enemy.State.DEAD
+	await shot("sb_6_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND skin_bat ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 第2ステージの敵が、本物のステージで ちゃんと置かれているか
+func castle_stage() -> void:
+	await load_stage(1, 1)
+	var n := {}
+	var hang := 0
+	await wait(0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var f: String = e.scene_file_path.get_file()
+		n[f] = n.get(f, 0) + 1
+		if e is SkinBat:
+			hang += 1 if e._mode == "hang" else 0
+			print("FIEND コウモリ ", (e.global_position / 16.0).floor(), " ", e._mode)
+	print("FIEND castle_stage ", n, " ぶら下がり=", hang)
+	get_tree().quit()
