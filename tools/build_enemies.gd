@@ -425,3 +425,9 @@ func build_unique_enemies() -> void:
 		{"display_name": "肉切りのオーク", "bar_height": 70.0, "max_hp": 105.0, "souls": 120, "move_speed": 44.0, "poise_max": 3.0, "hurt_time": 0.4, "attack_cooldown": 1.1, "sight_range": 200.0},
 		[{"anim": "chop", "damage": 26.0, "use_range": 64.0, "total": 0.74, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(48, -24), "hit_size": Vector2(50, 48), "lunge": 90.0, "knockback": 190.0, "sfx": "swing_heavy"},
 		 {"anim": "swing", "damage": 18.0, "use_range": 66.0, "total": 0.74, "hit_from": 0.42, "hit_to": 0.56, "hit_offset": Vector2(46, -32), "hit_size": Vector2(60, 34), "lunge": 70.0, "knockback": 150.0, "sfx": "swing_heavy"}])
+	# 墓背負い（トロール）：たたきつけの衝撃波・なぎはらい・背中の墓石を投げる（投げると背中が弱点になる）
+	make_enemy("troll", "grave_troll", "res://scripts/enemies/troll.gd", Vector2(13, -74), Vector2(36, 66),
+		{"display_name": "墓背負いのトロール", "bar_height": 104.0, "max_hp": 310.0, "souls": 600, "move_speed": 30.0, "poise_max": 9.0, "hurt_time": 0.5, "attack_cooldown": 1.3, "sight_range": 230.0, "sight_height": 90.0,
+		 "projectile": load("res://scenes/props/arrow.tscn"), "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "slam", "damage": 38.0, "use_range": 92.0, "total": 0.84, "hit_from": 0.58, "hit_to": 0.7, "hit_offset": Vector2(66, -26), "hit_size": Vector2(76, 52), "lunge": 60.0, "knockback": 260.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "sweep", "damage": 26.0, "use_range": 96.0, "total": 0.84, "hit_from": 0.5, "hit_to": 0.64, "hit_offset": Vector2(66, -40), "hit_size": Vector2(92, 40), "lunge": 50.0, "knockback": 230.0, "sfx": "swing_heavy"}])

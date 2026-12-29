@@ -1242,3 +1242,103 @@ func butcher_orc() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND butcher_orc ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 墓背負いのトロール：たたきつけと衝撃波 → 動けない → 墓石を投げる → 背中が弱点 → ひざをつく → 倒す
+func grave_troll() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: GraveTroll = load("res://scenes/enemies/troll.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.move_speed = 0.0
+	await wait(0.1)
+	e._set_facing(-1)
+	e._calm(99.0)
+	await wait(0.3)
+	await shot("troll_0_idle")
+	# たたきつけ
+	p.global_position.x = e.global_position.x - 70.0
+	await wait(0.1)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_attack(e.attacks[0])
+	await wait(0.5)
+	ok["赤い合図"] = e._tell() > 0.0 and e._tell_red()
+	await shot("troll_1_wind")
+	await wait(0.18)
+	await shot("troll_2_slam")
+	ok["たたきつけが当たる"] = p.hp < 100.0 and p.hp > 0.0
+	print("FIEND たたきつけ=", 100.0 - p.hp)
+	ok["衝撃波が2つ"] = get_tree().get_nodes_in_group("enemy_shots").size() == 2
+	await wait(0.4)
+	ok["そのあと動けない"] = e._mode == "down"
+	p._invincible = 9999.0
+	await wait(1.4)
+	# 衝撃波はジャンプでよけられる
+	p.global_position.x = e.global_position.x - 170.0
+	p.velocity = Vector2.ZERO
+	await wait(0.1)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._calm(99.0)
+	e._start_attack(e.attacks[0])
+	await wait(0.86)
+	await tap("jump", 0.3)
+	await wait(0.8)
+	ok["衝撃波はジャンプでよけられる"] = p.hp == 100.0
+	# 墓石を投げる
+	e._calm(99.0)
+	await wait(0.2)
+	e._set_mode("take")
+	await wait(0.7)
+	await shot("troll_3_take")
+	await wait(0.35)
+	await shot("troll_4_throw")
+	ok["墓石がへる"] = e.graves == 2 and str(e.sprite.animation).ends_with("_2")
+	await wait(0.8)
+	ok["投げた墓石が当たる"] = p.hp < 100.0
+	print("FIEND 墓石=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	# 背中
+	e._calm(99.0)
+	e._steady = 99.0
+	e.graves = 3
+	var h := e.hp
+	e.take_hit(10.0, e.global_position.x + 30.0)
+	ok["石がある背中は かたい"] = absf(h - e.hp - 4.0) < 0.1
+	e.take_hit(1.0, e.global_position.x + 30.0, 3.0)
+	ok["強攻撃で石がくだける"] = e.graves == 2
+	e.graves = 0
+	h = e.hp
+	e.take_hit(10.0, e.global_position.x + 30.0)
+	ok["石がないと1.7倍"] = absf(h - e.hp - 17.0) < 0.1
+	# ふり向くのがおそい
+	p.global_position.x = e.global_position.x + 60.0
+	await wait(0.3)
+	var slow := e.facing == -1
+	await wait(0.45)
+	ok["ふり向くのがおそい"] = slow and e.facing == 1
+	# 体勢をくずす
+	e._steady = 0.0
+	e._poise = 0.0
+	for k in 4:
+		e.take_hit(1.0, p.global_position.x, 3.0)
+	ok["ひざをつく"] = e._mode == "kneel"
+	await wait(0.4)
+	await shot("troll_5_kneel")
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.0)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("troll_6_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND grave_troll ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
