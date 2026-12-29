@@ -377,9 +377,19 @@ func build_world_enemies() -> void:
 ## 第2・第3ワールドの敵は「作り直す前の敵」を土台にしているので、土台ができたあと、ここで上書きする。
 func build_unique_enemies() -> void:
 	# 墓場の骸骨：土からはい出る・のびる腕・頭なげ・組み上がり
-	make_enemy("skeleton", "bone_digger", "res://scripts/enemies/skeleton.gd", Vector2(30, -54), Vector2(12, 30),
+	make_enemy("skeleton", "bone_digger", "res://scripts/enemies/skeleton.gd", Vector2(30, -45), Vector2(12, 30),
 		{"display_name": "墓場の骸骨", "max_hp": 38.0, "souls": 35, "move_speed": 40.0, "poise_max": 1.0, "revives": 99, "revive_time": 3.2,
-		 "attack_cooldown": 1.2, "bar_height": 62.0},
-		[{"anim": "attack", "damage": 14.0, "use_range": 84.0, "min_range": 26.0, "total": 1.1, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(56, -24), "hit_size": Vector2(72, 46), "lunge": 0.0, "knockback": 150.0, "sfx": "swing"},
+		 "attack_cooldown": 1.2, "bar_height": 54.0},
+		[{"anim": "attack", "damage": 14.0, "use_range": 76.0, "min_range": 26.0, "total": 1.1, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(52, -22), "hit_size": Vector2(64, 42), "lunge": 0.0, "knockback": 150.0, "sfx": "swing"},
 		 {"anim": "attack2", "damage": 10.0, "use_range": 30.0, "total": 0.65, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -24), "hit_size": Vector2(26, 26), "lunge": 70.0, "knockback": 110.0, "sfx": "hit"},
 		 {"anim": "throw", "damage": 11.0, "use_range": 150.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.62, "hit_to": 0.66, "ranged": true, "sfx": ""}])
+	# 血ぬれの怨骨：墓場の骸骨の、強くて凶悪な なかま。土の下から追ってくる・とびかかり・往復の斬りつけ・追いかける頭
+	make_enemy("skeleton_fiend", "bone_fiend", "res://scripts/enemies/skeleton_fiend.gd", Vector2(30, -54), Vector2(12, 36),
+		{"display_name": "血ぬれの怨骨", "max_hp": 92.0, "souls": 160, "move_speed": 58.0, "poise_max": 2.0, "revives": 99, "revive_time": 2.2,
+		 "attack_cooldown": 0.9, "bar_height": 62.0, "sight_range": 190.0, "wake_range": 150.0, "headless_damage": 1.3,
+		 "skull_texture": load("res://assets/sprites/fiend_skull.png"), "skull_height": 42.0, "skull_chase": 3.2, "skull_time": 1.7},
+		[{"anim": "attack", "damage": 20.0, "use_range": 84.0, "min_range": 26.0, "total": 1.05, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(56, -24), "hit_size": Vector2(72, 46), "lunge": 0.0, "knockback": 160.0, "sfx": "swing_heavy"},
+		 {"anim": "attack3", "damage": 17.0, "use_range": 84.0, "min_range": 26.0, "total": 0.75, "hit_from": 0.27, "hit_to": 0.44, "hit_offset": Vector2(52, -34), "hit_size": Vector2(76, 60), "lunge": 40.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "attack2", "damage": 16.0, "use_range": 30.0, "total": 0.6, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -28), "hit_size": Vector2(28, 32), "lunge": 90.0, "knockback": 120.0, "sfx": "hit"},
+		 {"anim": "pounce", "damage": 24.0, "use_range": 170.0, "min_range": 60.0, "total": 9.0, "hit_from": 9.0, "hit_to": 9.0, "knockback": 210.0, "sfx": ""},
+		 {"anim": "throw", "damage": 15.0, "use_range": 170.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.62, "hit_to": 0.66, "ranged": true, "sfx": ""}])

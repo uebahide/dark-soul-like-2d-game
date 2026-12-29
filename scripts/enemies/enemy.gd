@@ -56,6 +56,7 @@ var hp := 0.0
 var facing := -1
 var state := State.IDLE
 var home := Vector2.ZERO
+var _home_set := false
 var player: Player = null
 var gravity := 780.0
 
@@ -115,6 +116,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _home_set:
+		# 出したあとで場所を決める場合（開発パネル・手下）もあるので、最初のコマで持ち場を決める
+		_home_set = true
+		home = global_position
 	_hint_wait -= delta
 	_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)

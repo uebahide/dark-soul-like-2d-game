@@ -154,15 +154,18 @@ func bone_stage() -> void:
 
 
 ## 「近づいて A を連打」だけで勝てるか。5回戦って、体力がどれだけ減ったかを出す（headless で数秒）
+## 後ろに skeleton_fiend を付けると、強い方で試す
 func bone_mash() -> void:
+	var args := OS.get_cmdline_user_args()
+	var who: String = args[1] if args.size() > 1 else "skeleton"
 	Game.new_game()
 	Game.seen_intro = []
 	Game.go_dev_room()
 	await wait(1.2)
 	var p := player()
 	for round_ in 5:
-		p.hp = 100.0
-		var e: SkeletonDigger = load("res://scenes/enemies/skeleton.tscn").instantiate()
+		p.hp = 1000.0     # とちゅうで倒れないように多くして、減った量を見る
+		var e: SkeletonDigger = load("res://scenes/enemies/%s.tscn" % who).instantiate()
 		get_tree().current_scene.add_child(e)
 		e.global_position = p.global_position + Vector2(60, -4)
 		var time := 0.0
@@ -174,8 +177,150 @@ func bone_mash() -> void:
 			await tap("attack", 0.05)
 			await wait(0.05)
 			time += 0.1
-		print("MASH ", round_, "  秒=%.1f  主人公の体力=%d  骸骨=%s" % [time, p.hp, "倒した" if not is_instance_valid(e) or e.state == Enemy.State.DEAD else "生きてる"])
+		print("MASH ", round_, "  秒=%.1f  受けたダメージ=%d（主人公の体力は100）  骸骨=%s" % [time, 1000 - p.hp, "倒した" if not is_instance_valid(e) or e.state == Enemy.State.DEAD else "生きてる"])
 		if is_instance_valid(e):
 			e.queue_free()
 		await wait(0.3)
+	get_tree().quit()
+
+
+## 血ぬれの怨骨：土の下から追う → 飛び出す → とびかかり → 往復の斬り → 追いかける頭とつめ → 怒り → とげ → 頭をこわす
+func fiend() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var e: SkeletonFiend = load("res://scenes/enemies/skeleton_fiend.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(130, -4)
+	e.leash = 2000.0
+	var ok := {}
+	await wait(0.5)
+	var x0 := e.global_position.x
+	await wait(0.4)
+	ok["土の下を追ってくる"] = e._phase == "tunnel" and e.global_position.x < x0 - 15.0
+	p._invincible = 0.0
+	var before: float = p.hp
+	for k in 60:
+		await wait(0.05)
+		if e._phase == "burst":
+			break
+	await wait(0.1)
+	await shot("fiend_1_burst")
+	ok["足もとから飛び出して当たる"] = p.hp < before
+	p._invincible = 9999.0
+	var all := {}
+	for a in e.attacks:
+		all[a.anim] = a
+	var none: Array[AttackData] = []
+	e.attacks = none
+	await wait(2.0)
+	# とびかかり
+	p.global_position.x = e.global_position.x - 120.0
+	await wait(0.1)
+	e._start_attack(all["pounce"])
+	ok["身をかがめる"] = e._mode == "crouch"
+	p._invincible = 0.0
+	before = p.hp
+	await wait(0.3)
+	await shot("fiend_2_crouch")
+	await wait(0.45)
+	await shot("fiend_3_pounce")
+	for k in 40:
+		await wait(0.05)
+		if e._mode == "stuck":
+			break
+	ok["とびかかりが当たる"] = p.hp < before
+	ok["着地のあと動けない"] = e._mode == "stuck"
+	p._invincible = 9999.0
+	await wait(1.8)
+	ok["また動く"] = e._mode == "" and e.state == Enemy.State.CHASE
+	# のびる腕 → 斬り上げ
+	e.attacks = [all["attack3"]] as Array[AttackData]
+	e.chain_chance = 1.0
+	e._cooldown = 9.0
+	p.global_position.x = e.global_position.x - 62.0
+	await wait(0.1)
+	e._set_facing(-1)
+	e._start_attack(all["attack"])
+	e.combo_chance = 0.0
+	await wait(1.15)
+	ok["斬り上げにつながる"] = e._attack.anim == "attack3" and e.state == Enemy.State.ATTACK
+	await wait(0.22)
+	await shot("fiend_4_sweep")
+	e.attacks = none
+	await wait(1.8)
+	# 追いかける頭と つめ
+	p.global_position.x = e.global_position.x - 90.0
+	await wait(0.1)
+	e._set_facing(-1)
+	e._start_attack(all["throw"])
+	await wait(0.9)
+	ok["頭が飛ぶ"] = e.is_headless()
+	x0 = absf(e.global_position.x - p.global_position.x)
+	await wait(0.7)
+	await shot("fiend_5_claw")
+	ok["頭がない間も近づく"] = absf(e.global_position.x - p.global_position.x) < x0
+	await wait(3.0)
+	ok["頭がもどる"] = not e.is_headless()
+	# 怒り
+	var sp := e.move_speed
+	e.take_hit(e.hp - e.max_hp * 0.4, p.global_position.x, 0.0)
+	ok["怒って速くなる"] = e._mode == "roar" and e.move_speed > sp
+	await wait(0.3)
+	await shot("fiend_6_roar")
+	await wait(1.2)
+	e.take_hit(999.0, p.global_position.x)
+	await wait(2.6)
+	ok["とげを出して組み上がる"] = get_tree().current_scene.find_children("*", "BossHazard", true, false).size() > 0 or e._rising
+	await shot("fiend_7_spikes")
+	await wait(1.5)
+	ok["組み上がった"] = not e._down and e.state != Enemy.State.DEAD
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.3)
+	e.take_hit(1.0, p.global_position.x)
+	ok["2回目で終わり"] = e.state == Enemy.State.DEAD
+	await wait(3.0)
+	ok["消える"] = not is_instance_valid(e) and get_tree().get_nodes_in_group("enemy_shots").is_empty()
+	var bad := ok.keys().filter(func(k): return not ok[k])
+	print("FIEND ", "OK" if bad.is_empty() else "NG: " + str(bad), "  ", ok.size(), "項目")
+	get_tree().quit()
+
+
+## 全部の敵とボスを1体ずつ出して、4秒動かす。エラーが出ないかと、ふつうの敵が近づいてくるかを見る（headless で数秒）
+func all_enemies() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var base := p.global_position
+	var still := []
+	var n := 0
+	for f in DirAccess.get_files_at("res://scenes/enemies"):
+		if not f.ends_with(".tscn"):
+			continue
+		var e: Enemy = load("res://scenes/enemies/" + f).instantiate()
+		get_tree().current_scene.add_child(e)
+		p.global_position = base
+		e.global_position = base + Vector2(110, -30.0 if e.flying else -4.0)
+		if e is Boss:
+			e.arena_left = base.x - 200.0
+			e.arena_right = base.x + 200.0
+			e.start_fight()
+		var x0 := e.global_position.x
+		await wait(4.0)
+		if is_instance_valid(e):
+			if absf(e.global_position.x - x0) < 5.0 and e.state == Enemy.State.IDLE and e.move_speed > 0.0:
+				still.append(f)
+			e.queue_free()
+		for g in ["enemies", "enemy_shots"]:
+			for o in get_tree().get_nodes_in_group(g):
+				o.queue_free()
+		n += 1
+		await wait(0.1)
+	print("FIEND all_enemies ", n, "体  動かなかった敵=", still)
 	get_tree().quit()

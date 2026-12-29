@@ -6,12 +6,17 @@ extends Enemy
 ## ・自分の頭を投げる（throw）。頭がもどるまで体はふらふらで、受けるダメージが増える
 ## ・倒すと ばらばらになるが、頭が残っていると組み上がる。くずれている間に もう一度攻撃すると終わり
 ## ・斬られると、骨を鳴らして後ろへはねる。そのあと少しの間は ひるまないので、連打だけでは勝てない
+## 強くて凶悪な なかま「血ぬれの怨骨」は skeleton_fiend.gd（これを受けついでいる）
 ## 絵は tools/art/monsters/skeleton.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("骸骨")
 @export var buried := true              ## true なら、土の中にかくれて待つ
 @export var wake_range := 92.0          ## はい出てくる距離（横）
 @export var headless_damage := 1.5      ## 頭がない間に受けるダメージの倍率
+@export var skull_texture: Texture2D = preload("res://assets/sprites/bone_skull.png")   ## 投げる頭の絵
+@export var skull_height := 34.0        ## 頭の高さ（投げるとき・もどるとき）
+@export var skull_chase := 0.0          ## 0より大きいと、投げた頭が主人公を追いかける（曲がる強さ）
+@export var skull_time := 0.62          ## 頭が飛んでいる秒数（このあと体へもどる）
 @export var hop_back := 185.0           ## 斬られたとき、後ろへはねる速さ
 @export var brave_time := 1.8           ## はねたあと、ひるまない秒数（この間に反撃してくる）
 
@@ -78,7 +83,7 @@ func _wake() -> void:
 func _shoot(a: AttackData) -> void:
 	_skull = SkeletonSkull.new()
 	get_parent().add_child(_skull)
-	_skull.global_position = global_position + Vector2(facing * 26.0, -40.0) * _size
+	_skull.global_position = global_position + Vector2(facing * 26.0, -skull_height) * _size
 	var aim := Vector2(facing, 0.0)
 	if _player_alive():
 		aim = (player.global_position + Vector2(0, -16) - _skull.global_position).normalized()

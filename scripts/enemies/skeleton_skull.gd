@@ -3,8 +3,7 @@ extends Area2D
 ## 墓場の骸骨が投げる「自分の頭」。まっすぐ飛び、行ききると体へもどる。行きも帰りも当たる。
 
 const SPEED := 230.0
-const OUT_TIME := 0.62      ## この秒数だけ飛んでから、もどる
-const MAX_TIME := 3.0       ## なにかあっても、この秒数で必ずもどす
+const MAX_TIME := 3.0       ## もどりはじめてから、長くてもこの秒数で体につく
 
 var _body: SkeletonDigger
 var _dir := Vector2.RIGHT
@@ -13,6 +12,8 @@ var _time := 0.0
 var _back := false
 var _hit := false
 var _sprite: Sprite2D
+var _out := 0.62           # この秒数だけ飛んでから、もどる
+var _chase := 0.0          # 主人公のほうへ曲がる強さ
 
 
 func _ready() -> void:
@@ -26,7 +27,6 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 	_sprite = Sprite2D.new()
-	_sprite.texture = load("res://assets/sprites/bone_skull.png")
 	add_child(_sprite)
 
 
@@ -34,6 +34,9 @@ func throw(body: SkeletonDigger, dir: Vector2, damage: float, size: float) -> vo
 	_body = body
 	_dir = dir.normalized()
 	_damage = damage
+	_out = body.skull_time
+	_chase = body.skull_chase
+	_sprite.texture = body.skull_texture
 	scale = Vector2.ONE * size
 	_sprite.material = body.sprite.material      # 体と同じ色あいに見せる
 	modulate = body.modulate
@@ -61,16 +64,22 @@ func _physics_process(delta: float) -> void:
 		return
 	rotation += 14.0 * delta * signf(_dir.x)
 	if _back:
-		var to := _body.global_position + Vector2(_body.facing * 18.0, -42.0) * scale.x - global_position
-		if to.length() < 10.0 or _time > MAX_TIME:
+		var to := _body.global_position + Vector2(_body.facing * 16.0, -_body.skull_height) * scale.x - global_position
+		if to.length() < 10.0 or _time > _out + MAX_TIME:
 			_body.catch_skull()
 			queue_free()
 			return
 		position += to.normalized() * SPEED * 0.85 * delta
 	else:
-		# だんだんおそくなって、ふわっと止まる
-		position += _dir * SPEED * maxf(0.15, 1.0 - _time / OUT_TIME * 0.8) * delta
-		if _time >= OUT_TIME:
+		if _chase > 0.0 and _body._player_alive():
+			# 追いかける頭：主人公のほうへ曲がりつづける
+			var want := (_body.player.global_position + Vector2(0, -16) - global_position).normalized()
+			_dir = _dir.slerp(want, clampf(_chase * delta, 0.0, 1.0)).normalized()
+			position += _dir * SPEED * 0.62 * delta
+		else:
+			# だんだんおそくなって、ふわっと止まる
+			position += _dir * SPEED * maxf(0.15, 1.0 - _time / _out * 0.8) * delta
+		if _time >= _out:
 			_turn_back()
 	for b in get_overlapping_bodies():
 		if b is Player:
