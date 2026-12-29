@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh0l1eii2ysfp"
-path="res://.godot/imported/trident.png-07df5a91abfecdfe7a5497b4916a58a4.ctex"
+uid="uid://d0eoahe3lyvh2"
+path="res://.godot/imported/sea_trident_m.png-7c398bcc7dcbc3d3a27ae3d12fc4719e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero/trident.png"
-dest_files=["res://.godot/imported/trident.png-07df5a91abfecdfe7a5497b4916a58a4.ctex"]
+source_file="res://assets/sprites/hero/sea_trident_m.png"
+dest_files=["res://.godot/imported/sea_trident_m.png-7c398bcc7dcbc3d3a27ae3d12fc4719e.ctex"]
 
 [params]
 

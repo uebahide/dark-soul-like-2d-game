@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccl0sciuw4s0j"
-path="res://.godot/imported/heart_sword.png-99ecdce6019b31a43a65bd2832c5c6c4.ctex"
+uid="uid://cu1int7bvjnul"
+path="res://.godot/imported/shell_dagger.png-2ac5ec6e7cb93555cc1c436aa18b65df.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero/heart_sword.png"
-dest_files=["res://.godot/imported/heart_sword.png-99ecdce6019b31a43a65bd2832c5c6c4.ctex"]
+source_file="res://assets/sprites/hero/shell_dagger.png"
+dest_files=["res://.godot/imported/shell_dagger.png-2ac5ec6e7cb93555cc1c436aa18b65df.ctex"]
 
 [params]
 

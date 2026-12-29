@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byj183llncfks"
-path="res://.godot/imported/heart_sword_m.png-6ca8baff97d9f2dd4ec6cf044e37b19e.ctex"
+uid="uid://b5qsc2h24cab2"
+path="res://.godot/imported/heartwood_sword_m.png-6783f426dac35d8941314155ab7281fd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero/heart_sword_m.png"
-dest_files=["res://.godot/imported/heart_sword_m.png-6ca8baff97d9f2dd4ec6cf044e37b19e.ctex"]
+source_file="res://assets/sprites/hero/heartwood_sword_m.png"
+dest_files=["res://.godot/imported/heartwood_sword_m.png-6783f426dac35d8941314155ab7281fd.ctex"]
 
 [params]
 

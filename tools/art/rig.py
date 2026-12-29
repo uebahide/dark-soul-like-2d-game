@@ -135,6 +135,7 @@ def draw(ch,p,W,H,ground):
             sd=(math.cos(math.radians(a)),-math.sin(math.radians(a)));e0=add(haF,V(a,L*.72));e1=tip;h=wd
             c.part([('poly',[add(e0,(sd[0]*h,sd[1]*h)),add(e1,(sd[0]*h,sd[1]*h)),add(e1,(-sd[0]*h,-sd[1]*h)),add(e0,(-sd[0]*h,-sd[1]*h))])],R['blade'],True,.36)
             if ch.get('fuller'): c.part([('limb',add(e0,V(a,L*.06)),add(e1,V(a,-L*.06)),h*.5,h*.5)],(ch.get('fullercol',(255,120,40)),)*3,False,.4)
+        elif w['kind']=='custom': w['fn'](c,haF,a,s,R)   # 1本ずつ描く武器（hero_weapons.py）
         elif w['kind']=='staff':
             c.part([('limb',add(haF,V(a,-L*.45)),add(haF,V(a,L*.85)),1.1*s,1.1*s)],R['wood'],False)
             c.part([('ell',tip,wd,wd)],R['blade']);c.px(tip[0],tip[1],(255,255,255))

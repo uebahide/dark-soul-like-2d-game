@@ -65,8 +65,6 @@ SHAPES = {
     'knight_sword': ch(weapon=dict(kind='sword', len=24, w=4.2, guard=4.0)),
     'ember_sword': ch(weapon=dict(kind='sword', len=25, w=4.8, guard=3.4), fuller=1, fullercol=(255, 230, 120)),
     'dragon_sword': ch(weapon=dict(kind='sword', len=26, w=4.4, guard=3.8), fuller=1, fullercol=(120, 255, 210)),
-    'trident': ch(weapon=dict(kind='sword', len=29, w=1.8, guard=5.0)),
-    'heart_sword': ch(weapon=dict(kind='sword', len=28, w=5.4, guard=4.2), fuller=1, fullercol=(200, 250, 170)),
     'leather_armor': ch(pauldron=1.9, bulk=.92, skirt=1.35),
     'robe': ch(pauldron=1.5, bulk=.94, skirt=1.9),
     'steel_armor': ch(pauldron=3.5, bulk=1.08),
@@ -83,13 +81,25 @@ SHAPES = {
     'dragon_helm': ch(head=dragonhead),
     'ash_cape': ch(capeL=23, capeW=9),
 }
+sys.path.insert(0, here)
+import hero_weapons                 # 第2・第3ワールドの武器（1本ずつ描いた形）
+for name, (fn, L) in hero_weapons.WEAPONS.items(): SHAPES[name] = ch(weapon=dict(kind='custom', len=L, w=3, fn=fn))
+def poses(name):                    # 長い武器は、走る・防御・休む のコマで先が絵の外に切れるので、持つ角度を少し寝かせる
+    L = hero_weapons.WEAPONS.get(name, (None, 0))[1]; out = {}
+    for n, (fps, loop, ps) in pl.items():
+        ps = [dict(p) for p in ps]
+        for p in ps:
+            if L >= 17 and n == 'run': p['wep'] -= 24 + (L - 17) * 1.2
+            if L >= 17 and n in ('guard', 'rest'): p['wep'] = 62
+        out[n] = (fps, loop, ps)
+    return out
 sheet(PL, pl, 96, 72, 66, '/tmp/hero_base.png'); base = np.array(Image.open('/tmp/hero_base.png').convert('RGBA'))
 real = np.array(Image.open(os.path.join(OUT, '..', 'player.png')).convert('RGBA'))
 assert (base == real).all(), 'player.png が chars.py と合っていない。先に chars.py で描き直す'
 only = sys.argv[1:]
 for name, c in SHAPES.items():
     if only and name not in only: continue
-    sheet(c, pl, 96, 72, 66, '/tmp/hero_v.png'); v = np.array(Image.open('/tmp/hero_v.png').convert('RGBA'))
+    sheet(c, poses(name), 96, 72, 66, '/tmp/hero_v.png'); v = np.array(Image.open('/tmp/hero_v.png').convert('RGBA'))
     diff = (v != base).any(axis=2)
     patch = np.zeros_like(v); patch[diff] = v[diff]
     mask = np.zeros_like(v); mask[diff] = (255, 255, 255, 255)

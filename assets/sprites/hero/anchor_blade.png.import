@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvlbip1n0mx3h"
-path="res://.godot/imported/trident_m.png-059e5a40a87d260f6e08f170ab6b0a90.ctex"
+uid="uid://c6orc2w187s8r"
+path="res://.godot/imported/anchor_blade.png-63a75ad8bc69fd6c0150493b9eaddc22.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero/trident_m.png"
-dest_files=["res://.godot/imported/trident_m.png-059e5a40a87d260f6e08f170ab6b0a90.ctex"]
+source_file="res://assets/sprites/hero/anchor_blade.png"
+dest_files=["res://.godot/imported/anchor_blade.png-63a75ad8bc69fd6c0150493b9eaddc22.ctex"]
 
 [params]
 
