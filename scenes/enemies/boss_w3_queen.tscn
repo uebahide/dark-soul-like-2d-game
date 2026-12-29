@@ -1,14 +1,15 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_6iu0g"]
-[ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_whb1a"]
-[ext_resource type="PackedScene" path="res://scenes/props/fireball.tscn" id="3_0r3dl"]
-[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="4_eenr5"]
-[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="5_hamb2"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_giant_frames.tres" id="6_ppm2i"]
+[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_whb1a"]
+[ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_0r3dl"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/w3_shroom.tscn" id="3_eenr5"]
+[ext_resource type="PackedScene" path="res://scenes/props/fireball.tscn" id="4_hamb2"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="5_ppm2i"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="6_6ieu0"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_w3_queen_frames.tres" id="7_x1yyk"]
 
 [sub_resource type="Resource" id="Resource_a81eg"]
-script = ExtResource("4_eenr5")
+script = ExtResource("5_ppm2i")
 anim = "slash"
 damage = 40.0
 use_range = 96.0
@@ -22,7 +23,7 @@ knockback = 250.0
 sfx = "swing_heavy"
 
 [sub_resource type="Resource" id="Resource_hijvo"]
-script = ExtResource("4_eenr5")
+script = ExtResource("5_ppm2i")
 anim = "sweep"
 damage = 32.0
 use_range = 106.0
@@ -35,7 +36,7 @@ knockback = 230.0
 sfx = "swing_heavy"
 
 [sub_resource type="Resource" id="Resource_weoy1"]
-script = ExtResource("4_eenr5")
+script = ExtResource("5_ppm2i")
 anim = "cast"
 damage = 22.0
 use_range = 420.0
@@ -47,7 +48,7 @@ ranged = true
 sfx = "arrow"
 
 [sub_resource type="Resource" id="Resource_gjrbf"]
-script = ExtResource("4_eenr5")
+script = ExtResource("5_ppm2i")
 anim = "leap"
 damage = 0.0
 use_range = 420.0
@@ -58,7 +59,7 @@ hit_to = 9.0
 sfx = ""
 
 [sub_resource type="Resource" id="Resource_xokn2"]
-script = ExtResource("4_eenr5")
+script = ExtResource("5_ppm2i")
 anim = "slam"
 damage = 42.0
 use_range = 0.0
@@ -76,7 +77,7 @@ size = Vector2(34, 78)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_skmqy"]
 resource_local_to_scene = true
-shader = ExtResource("5_hamb2")
+shader = ExtResource("6_6ieu0")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
@@ -84,16 +85,21 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW3Queen" type="CharacterBody2D" unique_id=1239103278]
+[node name="BossW3Queen" type="CharacterBody2D" unique_id=1894562748]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_6iu0g")
+script = ExtResource("1_whb1a")
 boss_id = "spore_queen"
-shockwave = ExtResource("2_whb1a")
+shockwave = ExtResource("2_0r3dl")
 shockwave_from_phase = 1
 death_text = "女王は 胞子になって散った"
-rain = ExtResource("3_0r3dl")
+summon = ExtResource("3_eenr5")
+summon_count = 3
+rain = ExtResource("4_hamb2")
+moves = PackedStringArray("clouds", "ring")
+move_damage = 16.0
+hazard_color = Color(1, 0.5, 0.85, 1)
 display_name = "胞子の女王"
 max_hp = 2520.0
 souls = 14399
@@ -103,37 +109,36 @@ sight_range = 600.0
 sight_height = 300.0
 leash = 2000.0
 attack_cooldown = 1.1
-attacks = Array[ExtResource("4_eenr5")]([SubResource("Resource_a81eg"), SubResource("Resource_hijvo"), SubResource("Resource_weoy1"), SubResource("Resource_gjrbf"), SubResource("Resource_xokn2")])
-projectile = ExtResource("3_0r3dl")
-tint = Color(1.2, 0.6, 1.3, 1)
+attacks = Array[ExtResource("5_ppm2i")]([SubResource("Resource_a81eg"), SubResource("Resource_hijvo"), SubResource("Resource_weoy1"), SubResource("Resource_gjrbf"), SubResource("Resource_xokn2")])
+projectile = ExtResource("4_hamb2")
 power = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1807914620]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1466000518]
 position = Vector2(0, -39)
 shape = SubResource("RectangleShape2D_dl757")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1559780366]
+[node name="Visuals" type="Node2D" parent="." unique_id=1344019209]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=567412572]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1172297588]
 material = SubResource("ShaderMaterial_skmqy")
-sprite_frames = ExtResource("6_ppm2i")
+sprite_frames = ExtResource("7_x1yyk")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -105)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=998708303]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1016339306]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=456558787]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=492098919]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_55bny")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2057891403]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=667950482]
 position = Vector2(25, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=795169982]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1852880292]
 position = Vector2(0, -10)
 target_position = Vector2(25, 0)

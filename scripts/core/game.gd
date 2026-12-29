@@ -21,6 +21,13 @@ const SKILLS := {
 	"light_blade": {"name": "光の刃", "how": "F で光を飛ばす", "key": "F"},
 	"flame_sword": {"name": "炎の剣", "how": "強攻撃（S）が炎をまとう", "key": "Sが強化"},
 	"frost_step": {"name": "氷渡り", "how": "氷の上ですべらない", "key": "氷で安定"},
+	# 第2ワールド
+	"mermaid_breath": {"name": "人魚の息", "how": "水の中で息が切れず、速く泳げる", "key": "水中で自由"},
+	"parry": {"name": "受け流し", "how": "攻撃が当たる直前に W。敵がよろける", "key": "直前にW"},
+	# 第3ワールド
+	"wall_kick": {"name": "壁けり", "how": "空中で かべにふれて ↑", "key": "かべで↑"},
+	"poison_ward": {"name": "毒よけ", "how": "毒の沼でダメージを受けない", "key": "毒が平気"},
+	"tree_blessing": {"name": "大樹の加護", "how": "HPが少しずつ回復する", "key": "自動で回復"},
 }
 ## 開発者用の機能（F1＝開発者の部屋へ、F2＝開発パネル）。人に配るときは false にする
 const DEV_MODE := true
@@ -107,6 +114,33 @@ const EQUIPMENT := {
 	"ember_ring": {"slot": "accessory", "name": "残り火の指輪", "desc": "もらえる残り火＋25％", "kind": "ring", "tint": "ember", "souls_up": 0.25, "gold": 400, "souls": 400, "mats": {"ember": 4, "magic": 3}},
 	"spirit_ring": {"slot": "accessory", "name": "霊の指輪", "desc": "スタミナ＋40", "kind": "ring", "tint": "spirit", "stamina": 40.0, "gold": 500, "souls": 300, "mats": {"spirit": 6}},
 	"dragon_charm": {"slot": "accessory", "name": "竜の護符", "desc": "攻撃力＋15％、受けるダメージ−10％", "kind": "charm", "tint": "dragon", "atk": 0.15, "def": 0.1, "gold": 1000, "souls": 1200, "mats": {"scale": 2, "magic": 4}},
+	# ==== 第2ワールド（沈んだ海の都）の素材で作る装備
+	"pirate_cutlass": {"slot": "weapon", "name": "海ぞくの曲刀", "desc": "攻撃力＋90％、もらえるお金＋20％、リーチ＋15％", "kind": "sword", "tint": "gold", "atk": 0.9, "gold_up": 0.2, "form": "steel_sword", "reach": 1.15, "gold": 1500, "mats": {"doubloon": 8, "shell": 6}},
+	"coral_sword": {"slot": "weapon", "name": "さんごの剣", "desc": "攻撃力＋100％、魔法の力＋15％、リーチ＋10％", "kind": "sword", "tint": "coral", "atk": 1.0, "magic": 0.15, "form": "magic_sword", "reach": 1.1, "gold": 1700, "mats": {"coral": 8, "jelly": 5}},
+	"sea_trident": {"slot": "weapon", "name": "海王の槍", "desc": "攻撃力＋120％、リーチ＋55％", "kind": "rapier", "tint": "sea", "atk": 1.2, "form": "trident", "reach": 1.55, "gold": 2400, "souls": 1500, "mats": {"seaking": 1, "mermaid": 6, "coral": 6}},
+	"crab_armor": {"slot": "armor", "name": "かに甲らのよろい", "desc": "受けるダメージ−45％", "kind": "armor", "tint": "coral", "def": 0.45, "form": "steel_armor", "gold": 1600, "mats": {"crabshell": 10, "shell": 6}},
+	"mermaid_robe": {"slot": "armor", "name": "人魚の衣", "desc": "受けるダメージ−30％、最大MP＋30、MP回復＋30％", "kind": "robe", "tint": "sea", "def": 0.3, "mp": 30.0, "mregen": 0.3, "form": "robe", "gold": 1800, "mats": {"mermaid": 6, "seaweed": 8}},
+	"shell_shield": {"slot": "shield", "name": "大貝の盾", "desc": "防御のスタミナ消費−70％", "kind": "shield", "tint": "pearl", "guard": 0.7, "form": "steel_shield", "gold": 1400, "mats": {"shell": 12, "crabshell": 4}},
+	"pearl_crown": {"slot": "helmet", "name": "真珠のかんむり", "desc": "最大HP＋70、最大MP＋20", "kind": "crown", "tint": "pearl", "hp": 70.0, "mp": 20.0, "form": "magic_crown", "gold": 1500, "mats": {"pearl": 6, "doubloon": 4}},
+	"deep_helm": {"slot": "helmet", "name": "深海のかぶと", "desc": "最大HP＋100、水の中で息が長く続く", "kind": "helm", "tint": "deep", "hp": 100.0, "breath": 8.0, "form": "iron_helm", "gold": 1900, "mats": {"deeplight": 5, "crabshell": 6}},
+	"seaweed_shoes": {"slot": "shoes", "name": "海そうのくつ", "desc": "足の速さ＋18％、泳ぎが速くなる", "kind": "shoes", "tint": "sea", "speed": 0.18, "swim": 0.35, "gold": 1200, "mats": {"seaweed": 10, "jelly": 4}},
+	"jelly_charm": {"slot": "accessory", "name": "くらげのお守り", "desc": "MP回復＋60％", "kind": "charm", "tint": "deep", "mregen": 0.6, "gold": 1100, "mats": {"jelly": 8, "seaweed": 4}},
+	"pearl_ring": {"slot": "accessory", "name": "真珠の指輪", "desc": "最大MP＋40", "kind": "ring", "tint": "pearl", "mp": 40.0, "gold": 1500, "mats": {"pearl": 5, "deeplight": 2}},
+	"seaking_amulet": {"slot": "accessory", "name": "海王の首かざり", "desc": "攻撃力＋20％、魔法の力＋30％", "kind": "necklace", "tint": "sea", "atk": 0.2, "magic": 0.3, "gold": 2400, "souls": 1500, "mats": {"seaking": 1, "mermaid": 4}},
+	# ==== 第3ワールド（毒の沼と大樹の森）の素材で作る装備
+	"venom_dagger": {"slot": "weapon", "name": "毒牙の短剣", "desc": "攻撃力＋110％、足の速さ＋10％、リーチ−15％", "kind": "dagger", "tint": "toad", "atk": 1.1, "speed": 0.1, "form": "fang_dagger", "reach": 0.85, "gold": 2400, "mats": {"venom": 10, "toadskin": 5}},
+	"thorn_rapier": {"slot": "weapon", "name": "いばらの細剣", "desc": "攻撃力＋130％、スタミナ回復＋20％、リーチ＋30％", "kind": "rapier", "tint": "thorn", "atk": 1.3, "regen": 0.2, "form": "silk_rapier", "reach": 1.3, "gold": 2800, "mats": {"thorn": 10, "amber": 4}},
+	"heartwood_sword": {"slot": "weapon", "name": "大樹の大剣", "desc": "攻撃力＋170％、リーチ＋50％", "kind": "greatsword", "tint": "heart", "atk": 1.7, "form": "heart_sword", "reach": 1.5, "gold": 4000, "souls": 3000, "mats": {"heartwood": 1, "beetle": 8, "amber": 6}},
+	"toad_armor": {"slot": "armor", "name": "毒ガエル皮のよろい", "desc": "受けるダメージ−42％、毒の沼のダメージ半分", "kind": "armor", "tint": "toad", "def": 0.42, "poison": 0.5, "form": "leather_armor", "gold": 2200, "mats": {"toadskin": 12, "venom": 4}},
+	"beetle_armor": {"slot": "armor", "name": "甲虫のよろい", "desc": "受けるダメージ−55％", "kind": "armor", "tint": "thorn", "def": 0.55, "form": "dragon_armor", "gold": 3000, "mats": {"beetle": 10, "amber": 4}},
+	"leaf_robe": {"slot": "armor", "name": "精霊の葉の衣", "desc": "受けるダメージ−35％、最大MP＋40、魔法の力＋20％", "kind": "robe", "tint": "leaf", "def": 0.35, "mp": 40.0, "magic": 0.2, "form": "robe", "gold": 3000, "mats": {"leaf": 6, "petal": 6}},
+	"beetle_shield": {"slot": "shield", "name": "甲虫の大盾", "desc": "防御のスタミナ消費−80％、受けるダメージ−5％", "kind": "shield", "tint": "thorn", "guard": 0.8, "def": 0.05, "form": "steel_shield", "gold": 2600, "mats": {"beetle": 8, "thorn": 6}},
+	"spore_hood": {"slot": "helmet", "name": "きのこのずきん", "desc": "最大HP＋90、MP回復＋30％", "kind": "hood", "tint": "petal", "hp": 90.0, "mregen": 0.3, "form": "hide_hood", "gold": 2200, "mats": {"spore": 10, "petal": 3}},
+	"amber_crown": {"slot": "helmet", "name": "こはくのかんむり", "desc": "最大HP＋120、もらえる残り火＋20％", "kind": "crown", "tint": "amber", "hp": 120.0, "souls_up": 0.2, "form": "magic_crown", "gold": 3000, "mats": {"amber": 8, "leaf": 3}},
+	"mist_shoes": {"slot": "shoes", "name": "霧のくつ", "desc": "足の速さ＋25％、スタミナ回復＋25％", "kind": "shoes", "tint": "mist", "speed": 0.25, "regen": 0.25, "gold": 2600, "mats": {"mist": 6, "toadskin": 5}},
+	"petal_cape": {"slot": "accessory", "name": "花びらのマント", "desc": "スタミナ回復＋45％、魔法の力＋15％", "kind": "cape", "tint": "petal", "regen": 0.45, "magic": 0.15, "form": "ash_cape", "gold": 2400, "mats": {"petal": 8, "spore": 4}},
+	"amber_ring": {"slot": "accessory", "name": "こはくの指輪", "desc": "もらえるお金＋40％、残り火＋20％", "kind": "ring", "tint": "amber", "gold_up": 0.4, "souls_up": 0.2, "gold": 2000, "mats": {"amber": 10}},
+	"heart_charm": {"slot": "accessory", "name": "大樹の護符", "desc": "攻撃力＋25％、受けるダメージ−15％、最大HP＋40", "kind": "charm", "tint": "heart", "atk": 0.25, "def": 0.15, "hp": 40.0, "gold": 4000, "souls": 3000, "mats": {"heartwood": 1, "leaf": 5, "mist": 4}},
 }
 ## 装備の色。名前ごとに 暗い色・ふつうの色・明るい色（0〜255）。装備の "tint" でこの名前を選ぶ。
 const TINTS := {
@@ -124,6 +158,18 @@ const TINTS := {
 	"wind": [[30, 110, 130], [80, 190, 210], [190, 245, 250]],
 	"ash": [[50, 50, 58], [110, 108, 120], [170, 168, 180]],
 	"gold": [[150, 110, 30], [240, 196, 70], [255, 240, 170]],
+	# 第2・第3ワールド
+	"coral": [[150, 40, 60], [236, 100, 110], [255, 190, 180]],
+	"pearl": [[150, 140, 160], [232, 224, 236], [255, 252, 255]],
+	"sea": [[20, 80, 120], [50, 160, 200], [160, 236, 250]],
+	"deep": [[24, 28, 80], [60, 70, 170], [150, 190, 255]],
+	"toad": [[60, 80, 30], [130, 160, 60], [200, 226, 120]],
+	"thorn": [[24, 60, 40], [50, 116, 70], [130, 190, 130]],
+	"leaf": [[40, 110, 40], [100, 200, 90], [200, 250, 170]],
+	"heart": [[90, 40, 24], [170, 90, 50], [236, 170, 110]],
+	"petal": [[130, 30, 100], [220, 80, 170], [255, 180, 230]],
+	"amber": [[150, 80, 10], [240, 160, 40], [255, 226, 130]],
+	"mist": [[100, 100, 150], [180, 180, 230], [240, 240, 255]],
 }
 ## その装備が、主人公の絵のどの部分の色を変えるか。
 ## 部分の名前：blade 刃／armor よろい／helm かぶと／plume かぶとの羽／shield 盾／boot くつ／cape マント／cloth 服／trim 金のかざり
@@ -342,6 +388,11 @@ func level_cost() -> int:
 
 # ---------- 素材・お金・装備 ----------
 ## 装備している物の効果を合計する（例：equip("atk")）
+## MPの上限（装備の mp で増える）
+func max_mp() -> float:
+	return MAX_MP + equip("mp")
+
+
 func equip(key: String) -> float:
 	var total := 0.0
 	for slot in equipped:
@@ -583,7 +634,7 @@ func new_game() -> void:
 	checkpoint_id = ""
 	arrive_door = ""
 	gold = 0; materials = {}; owned = []; equipped = {}
-	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = MAX_MP
+	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -725,7 +776,7 @@ func load_game() -> bool:
 	sub_equipped = str(data.get("sub_equipped", ""))
 	spells = data.get("spells", [])
 	spell_equipped = str(data.get("spell_equipped", ""))
-	mp = MAX_MP
+	mp = max_mp()
 	smith_return_level = str(data.get("smith_return_level", ""))
 	smith_return_bonfire = str(data.get("smith_return_bonfire", ""))
 	flasks = flasks_max

@@ -24,7 +24,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_cool = maxf(0.0, _cool - delta)
-	Game.mp = minf(Game.MAX_MP, Game.mp + Game.MP_REGEN * delta)
+	Game.mp = minf(Game.max_mp(), Game.mp + Game.MP_REGEN * (1.0 + Game.equip("mregen")) * delta)
 	barrier = maxf(0.0, barrier - delta)
 	# たいまつを装備している間は、まわりが明るい
 	var torch := Game.sub_equipped == "torch"
@@ -208,7 +208,7 @@ func fire_spell() -> void:
 		return
 	Game.mp -= float(info["mp"])
 	var f := float(player.facing)
-	var dmg := _atk(info["power"])
+	var dmg := _atk(info["power"]) * (1.0 + Game.equip("magic"))    # 装備の「魔法の力」
 	match id:
 		"light_blade":
 			if player.light_blade != null:

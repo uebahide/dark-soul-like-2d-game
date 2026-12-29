@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="3_wvqql"]
 [ext_resource type="PackedScene" path="res://scenes/props/orb.tscn" id="4_ndedc"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="5_ntjcv"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_bishop_frames.tres" id="6_y3bil"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_w2_witch_frames.tres" id="6_y3bil"]
 
 [sub_resource type="Resource" id="Resource_y4dp7"]
 script = ExtResource("3_wvqql")
@@ -84,7 +84,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW2Witch" type="CharacterBody2D" unique_id=1726134067]
+[node name="BossW2Witch" type="CharacterBody2D" unique_id=2136123224]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -92,8 +92,12 @@ script = ExtResource("1_p6d8d")
 boss_id = "mermaid_witch"
 shockwave = ExtResource("2_7707q")
 death_text = "魔女の歌が やんだ"
+reward_skill = "mermaid_breath"
 volley = 2
 teleports = true
+moves = PackedStringArray("ring", "pull")
+move_damage = 16.0
+hazard_color = Color(0.5, 0.9, 1, 1)
 display_name = "人魚の魔女"
 max_hp = 1462.0
 souls = 7649
@@ -105,35 +109,34 @@ leash = 2000.0
 attack_cooldown = 1.0
 attacks = Array[ExtResource("3_wvqql")]([SubResource("Resource_y4dp7"), SubResource("Resource_alehg"), SubResource("Resource_5ux3b"), SubResource("Resource_dwnxk"), SubResource("Resource_k42sp")])
 projectile = ExtResource("4_ndedc")
-tint = Color(0.6, 1.2, 1.3, 1)
 power = 1.5
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=919362746]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1100559440]
 position = Vector2(0, -30)
 shape = SubResource("RectangleShape2D_ib35k")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=336473844]
+[node name="Visuals" type="Node2D" parent="." unique_id=949970199]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=308976596]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1953430699]
 material = SubResource("ShaderMaterial_ympvh")
 sprite_frames = ExtResource("6_y3bil")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1732727274]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1077906346]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1027089854]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=383126069]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_urfgp")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=173773841]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=957013863]
 position = Vector2(20, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1463874208]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1462481060]
 position = Vector2(0, -10)
 target_position = Vector2(20, 0)

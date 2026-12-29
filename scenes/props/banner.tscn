@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/banner.png" id="1_giw3a"]
 
-[node name="Banner" type="Sprite2D" unique_id=1615079533]
+[node name="Banner" type="Sprite2D" unique_id=1933913345]
 z_index = -5
 texture = ExtResource("1_giw3a")
 offset = Vector2(0, 28)

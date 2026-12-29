@@ -1295,7 +1295,7 @@ func hint(x: float, y: float, text: String) -> void:
 ## 水や溶岩の四角（マス単位）。top は上の行、rows は深さ
 func pool(kind: String, x0: int, x1: int, top: float, rows: float) -> void:
 	var a := Area2D.new()
-	a.name = "Water" if kind == "water" else "Lava"
+	a.name = {"water": "Water", "lava": "Lava", "deep_water": "DeepWater", "poison": "Poison"}[kind]
 	a.collision_layer = 0
 	a.collision_mask = 2
 	a.z_index = 3
@@ -1307,13 +1307,13 @@ func pool(kind: String, x0: int, x1: int, top: float, rows: float) -> void:
 	body.name = "Body"
 	body.size = size
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.color = Color(0.2, 0.5, 0.6, 0.45) if kind == "water" else Color(1.0, 0.42, 0.1, 0.95)
+	body.color = {"water": Color(0.2, 0.5, 0.6, 0.45), "lava": Color(1.0, 0.42, 0.1, 0.95), "deep_water": Color(0.1, 0.32, 0.55, 0.5), "poison": Color(0.42, 0.16, 0.55, 0.72)}[kind]
 	a.add_child(body)
 	var top_line := ColorRect.new()
 	top_line.name = "Surface"
 	top_line.size = Vector2(size.x, 2)
 	top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_line.color = Color(0.6, 0.9, 0.95, 0.7) if kind == "water" else Color(1.0, 0.85, 0.4)
+	top_line.color = {"water": Color(0.6, 0.9, 0.95, 0.7), "lava": Color(1.0, 0.85, 0.4), "deep_water": Color(0.6, 0.9, 1.0, 0.8), "poison": Color(0.8, 1.0, 0.4, 0.8)}[kind]
 	a.add_child(top_line)
 	if kind == "lava":
 		var n := int(size.x / 48.0) + 1
@@ -2415,70 +2415,97 @@ func build_level_smith() -> void:
 ## 新しいワールドの敵は、いまいる敵の「色ちがい・強さちがい」で作る。
 ## hp・souls はもとの敵にかける倍率。props は enemy.gd の数字（tint＝色、power＝攻撃の倍率、
 ## counter＝反撃する確率、magic_only＝魔法しか効かない、front_guard＝正面の守り）
-func variant(src: String, dst: String, hp: float, souls: float, props: Dictionary) -> void:
+func variant(src: String, dst: String, hp: float, souls: float, props: Dictionary, extra_attacks: Array = []) -> void:
 	var e: Node = inst("res://scenes/enemies/%s.tscn" % src)
 	e.scene_file_path = ""
 	e.name = dst.capitalize().replace(" ", "")
 	e.set("max_hp", float(e.get("max_hp")) * hp)
 	e.set("souls", int(float(e.get("souls")) * souls))
+	# 専用の絵（tools/art/worlds_chars.py が描いた assets/sprites/◯◯.png）に差しかえる
+	if ResourceLoader.exists("res://resources/%s_frames.tres" % dst):
+		(e.get_node("Visuals/Sprite") as AnimatedSprite2D).sprite_frames = load("res://resources/%s_frames.tres" % dst)
 	for k in props:
 		e.set(k, props[k])
+	if not extra_attacks.is_empty():
+		var list: Array[AttackData] = []
+		for a in e.get("attacks"):
+			list.append(a)
+		for a in extra_attacks:
+			list.append(attack(a))
+		e.set("attacks", list)
 	save_scene(e, "res://scenes/enemies/%s.tscn" % dst)
 
 
 func build_world_enemies() -> void:
-	# ---- 第2ワールド：沈んだ海の都（難易度2）。体力1.8倍・攻撃1.5倍。盾で守る敵と、反撃する敵が出はじめる
+	var orb: PackedScene = load("res://scenes/props/orb.tscn")
+	var spit := {"anim": "attack2", "damage": 16.0, "use_range": 170.0, "min_range": 50.0, "total": 0.9, "hit_from": 0.45, "hit_to": 0.5, "ranged": true, "sfx": "magic"}
+	# ---- 第2ワールド：沈んだ海の都（難易度2）。体力1.8倍・攻撃1.5倍。
+	# [もとの敵, ファイル名, 名前, 特別な力（enemy.gd の数字）, 足す攻撃]
 	var w2 := [
-		["crawler", "w2_crab", "岩がに", Color(1.0, 0.55, 0.4), {"front_guard": 0.7}],
-		["skeleton", "w2_pirate", "海ぞくの亡霊", Color(0.5, 0.95, 0.9), {}],
-		["bat", "w2_jelly", "電気くらげ", Color(0.7, 0.8, 1.4), {"move_speed": 30.0}],
-		["spider", "w2_eel", "うつぼ", Color(0.45, 0.75, 0.5), {}],
-		["fishman", "w2_fishman", "魚人の槍兵", Color(0.6, 0.8, 1.3), {}],
-		["priest", "w2_mermaid", "人魚の歌い手", Color(0.6, 1.2, 1.2), {}],
-		["bloated", "w2_clam", "大貝", Color(1.2, 1.1, 1.3), {"front_guard": 0.8}],
-		["wolf", "w2_shark", "陸ざめ", Color(0.6, 0.72, 0.9), {}],
-		["gazer", "w2_deepfish", "深海の目", Color(0.5, 0.6, 1.4), {}],
-		["heavy_knight", "w2_knight", "おぼれた騎士", Color(0.5, 0.95, 0.8), {"counter": 0.45}],
-		["spearman", "w2_serpent", "海へびの衛兵", Color(0.4, 1.0, 0.95), {"counter": 0.3}],
-		["troll", "w2_golem", "さんごのゴーレム", Color(1.2, 0.65, 0.8), {}],
-		["ghost", "w2_wisp", "海の鬼火", Color(0.5, 1.3, 1.4), {"magic_only": true}],
+		["crawler", "w2_crab", "岩がに", {"front_guard": 0.7}],
+		["skeleton", "w2_pirate", "海ぞくの亡霊", {"dodge": 0.45}],
+		["bat", "w2_jelly", "電気くらげ", {"move_speed": 30.0, "aura": 12.0, "death_cloud": Color(0.7, 0.9, 1.0, 1.0)}],
+		["spider", "w2_eel", "うつぼ", {}],
+		["fishman", "w2_fishman", "魚人の槍兵", {}],
+		["priest", "w2_mermaid", "人魚の歌い手", {}],
+		["bloated", "w2_clam", "大貝", {"front_guard": 0.8, "projectile": orb, "shot_offset": Vector2(12, -14)}, [spit]],
+		["wolf", "w2_shark", "陸ざめ", {"leap": 150.0}],
+		["gazer", "w2_deepfish", "深海の目", {}],
+		["heavy_knight", "w2_knight", "おぼれた騎士", {"counter": 0.45}],
+		["spearman", "w2_serpent", "海へびの衛兵", {"counter": 0.3, "dodge": 0.3}],
+		["troll", "w2_golem", "さんごのゴーレム", {"spike_attack": true}, [spit.merged({"damage": 26.0, "use_range": 190.0, "min_range": 80.0, "total": 1.1, "sfx": "slam"})]],
+		["ghost", "w2_wisp", "海の鬼火", {"magic_only": true, "aura": 10.0}],
 	]
 	for v in w2:
-		variant(v[0], v[1], 1.8, 2.2, {"display_name": v[2], "tint": v[3], "power": 1.5}.merged(v[4], true))
-	# ---- 第3ワールド：毒の沼と大樹の森（難易度3）。体力2.6倍・攻撃2倍。反撃・かたい守り・魔法しか効かない敵が多い
+		variant(v[0], v[1], 1.8, 2.2, {"display_name": v[2], "power": 1.5}.merged(v[3], true), v[4] if v.size() > 4 else [])
+	# ---- 第3ワールド：毒の沼と大樹の森（難易度3）。体力2.6倍・攻撃2倍。
 	var w3 := [
-		["bloated", "w3_toad", "毒ガエル", Color(0.6, 1.1, 0.5), {}],
-		["crawler", "w3_snake", "沼へび", Color(0.7, 0.9, 0.4), {}],
-		["skeleton", "w3_shroom", "きのこの兵", Color(1.1, 0.6, 1.2), {"revives": 2}],
-		["heavy_knight", "w3_beetle", "よろい虫", Color(0.5, 0.8, 0.45), {"front_guard": 0.9}],
-		["orc", "w3_flower", "食人花", Color(1.3, 0.5, 0.8), {"counter": 0.55}],
-		["priest", "w3_witch", "森の魔女", Color(0.6, 1.0, 0.5), {}],
-		["bat", "w3_wasp", "毒ばち", Color(1.4, 1.2, 0.3), {"move_speed": 62.0}],
-		["spearman", "w3_thorn", "いばらの番人", Color(0.6, 0.9, 0.4), {"counter": 0.5}],
-		["ghost", "w3_mist", "霧の精霊", Color(0.9, 0.8, 1.4), {"magic_only": true}],
-		["troll", "w3_treant", "動く古木", Color(0.85, 0.65, 0.4), {}],
-		["paladin", "w3_guard", "森の守り手", Color(0.6, 1.0, 0.6), {"counter": 0.5}],
-		["gazer", "w3_moth", "りんぷんの蛾", Color(1.2, 0.9, 1.3), {}],
+		["bloated", "w3_toad", "毒ガエル", {"leap": 210.0, "move_speed": 44.0, "death_cloud": Color(0.6, 0.3, 0.8, 1.0)}],
+		["crawler", "w3_snake", "沼へび", {"dodge": 0.5, "leap": 120.0}],
+		["skeleton", "w3_shroom", "きのこの兵", {"revives": 2, "death_cloud": Color(1.0, 0.5, 0.85, 1.0)}],
+		["heavy_knight", "w3_beetle", "よろい虫", {"front_guard": 0.9}],
+		["orc", "w3_flower", "食人花", {"counter": 0.55}],
+		["priest", "w3_witch", "森の魔女", {"dodge": 0.5}],
+		["bat", "w3_wasp", "毒ばち", {"move_speed": 62.0}],
+		["spearman", "w3_thorn", "いばらの番人", {"counter": 0.5}],
+		["ghost", "w3_mist", "霧の精霊", {"magic_only": true, "aura": 14.0}],
+		["troll", "w3_treant", "動く古木", {"spike_attack": true}, [spit.merged({"damage": 30.0, "use_range": 200.0, "min_range": 80.0, "total": 1.1, "sfx": "slam"})]],
+		["paladin", "w3_guard", "森の守り手", {"counter": 0.5}],
+		["gazer", "w3_moth", "りんぷんの蛾", {}],
 	]
 	for v in w3:
-		variant(v[0], v[1], 2.6, 3.5, {"display_name": v[2], "tint": v[3], "power": 2.0}.merged(v[4], true))
-	# ---- ボス。[もとのボス, ファイル名, 名前, boss_id, 色, 体力の倍率, 攻撃の倍率, 倒したときの言葉, ほかの力]
+		variant(v[0], v[1], 2.6, 3.5, {"display_name": v[2], "power": 2.0}.merged(v[3], true), v[4] if v.size() > 4 else [])
+	# ---- ボス。[もとのボス, ファイル名, 名前, boss_id, 体力の倍率, 攻撃の倍率, 倒したときの言葉, 特別な力]
+	# moves＝新しい動き（boss.gd）、reward_skill＝倒すと覚える技、summon＝形態が変わるときに呼ぶ手下
 	var bosses := [
-		["boss_ash_king", "boss_w2_captain", "海ぞく船長の亡霊", "ghost_captain", Color(0.5, 1.0, 0.95), 1.9, 1.4, "船長は 波に消えた", {}],
-		["boss_giant", "boss_w2_octopus", "大ダコ", "great_octopus", Color(1.2, 0.5, 0.6), 1.5, 1.4, "大ダコは 海の底へ沈んだ", {}],
-		["boss_bishop", "boss_w2_witch", "人魚の魔女", "mermaid_witch", Color(0.6, 1.2, 1.3), 1.7, 1.5, "魔女の歌が やんだ", {}],
-		["boss_warden", "boss_w2_idol", "石の海神像", "sea_idol", Color(0.7, 0.9, 1.2), 1.8, 1.5, "海神像は くずれおちた", {"front_guard": 0.5}],
-		["boss_grave_wolf", "boss_w2_lantern", "ちょうちんの大魚", "lantern_fish", Color(0.5, 0.6, 1.5), 3.0, 1.7, "深海の光が 消えた", {}],
-		["boss_first_king", "boss_w2_king", "沈んだ都の王", "sea_king", Color(0.5, 0.9, 1.4), 1.6, 1.5, "海の王は 泡になった", {"counter": 0.25}],
-		["boss_grave_wolf", "boss_w3_toad", "沼の主の大ガエル", "swamp_toad", Color(0.6, 1.2, 0.5), 4.2, 2.1, "沼の主は 泥に沈んだ", {}],
-		["boss_warden", "boss_w3_worm", "根をはむ大虫", "root_worm", Color(1.0, 0.8, 0.5), 2.7, 1.9, "大虫は 動かなくなった", {}],
-		["boss_bishop", "boss_w3_witch", "森の大魔女", "forest_witch", Color(0.6, 1.1, 0.5), 2.6, 2.0, "魔女は 木の葉になって散った", {}],
-		["boss_ash_king", "boss_w3_knight", "うろの騎士", "hollow_knight", Color(1.1, 0.85, 0.5), 3.2, 2.0, "騎士は うろへ還った", {"counter": 0.35}],
-		["boss_giant", "boss_w3_queen", "胞子の女王", "spore_queen", Color(1.2, 0.6, 1.3), 2.4, 2.0, "女王は 胞子になって散った", {}],
-		["boss_first_king", "boss_w3_heart", "大樹の心臓", "heart_of_tree", Color(0.7, 1.2, 0.6), 2.4, 2.1, "大樹は 静かに眠りについた", {"counter": 0.3}],
+		["boss_ash_king", "boss_w2_captain", "海ぞく船長の亡霊", "ghost_captain", 1.9, 1.4, "船長は 波に消えた",
+			{"moves": PackedStringArray(["charge", "ring"]), "hazard_color": Color(0.5, 1.0, 0.95), "summon": load("res://scenes/enemies/w2_pirate.tscn"), "summon_count": 2}],
+		["boss_giant", "boss_w2_octopus", "大ダコ", "great_octopus", 1.5, 1.4, "大ダコは 海の底へ沈んだ",
+			{"moves": PackedStringArray(["spikes", "clouds"]), "hazard_color": Color(0.85, 0.4, 0.5)}],
+		["boss_bishop", "boss_w2_witch", "人魚の魔女", "mermaid_witch", 1.7, 1.5, "魔女の歌が やんだ",
+			{"moves": PackedStringArray(["ring", "pull"]), "hazard_color": Color(0.5, 0.9, 1.0), "reward_skill": "mermaid_breath"}],
+		["boss_warden", "boss_w2_idol", "石の海神像", "sea_idol", 1.8, 1.5, "海神像は くずれおちた",
+			{"moves": PackedStringArray(["spikes", "ward"]), "hazard_color": Color(0.4, 0.85, 0.9), "front_guard": 0.5}],
+		["boss_grave_wolf", "boss_w2_lantern", "ちょうちんの大魚", "lantern_fish", 3.0, 1.7, "深海の光が 消えた",
+			{"moves": PackedStringArray(["dive", "charge"]), "hazard_color": Color(1.0, 0.95, 0.6)}],
+		["boss_first_king", "boss_w2_king", "沈んだ都の王", "sea_king", 1.6, 1.5, "海の王は 泡になった",
+			{"moves": PackedStringArray(["pull", "spikes", "ward"]), "hazard_color": Color(0.4, 0.8, 1.0), "counter": 0.25, "reward_skill": "parry"}],
+		["boss_grave_wolf", "boss_w3_toad", "沼の主の大ガエル", "swamp_toad", 4.2, 2.1, "沼の主は 泥に沈んだ",
+			{"moves": PackedStringArray(["charge", "clouds"]), "hazard_color": Color(0.6, 0.3, 0.8)}],
+		["boss_warden", "boss_w3_worm", "根をはむ大虫", "root_worm", 2.7, 1.9, "大虫は 動かなくなった",
+			{"moves": PackedStringArray(["dive", "spikes"]), "hazard_color": Color(0.7, 0.5, 0.3), "reward_skill": "wall_kick"}],
+		["boss_bishop", "boss_w3_witch", "森の大魔女", "forest_witch", 2.6, 2.0, "魔女は 木の葉になって散った",
+			{"moves": PackedStringArray(["ring", "clouds"]), "hazard_color": Color(0.6, 1.0, 0.4), "reward_skill": "poison_ward"}],
+		["boss_ash_king", "boss_w3_knight", "うろの騎士", "hollow_knight", 3.2, 2.0, "騎士は うろへ還った",
+			{"moves": PackedStringArray(["charge", "ward"]), "hazard_color": Color(1.0, 0.8, 0.4), "counter": 0.35}],
+		["boss_giant", "boss_w3_queen", "胞子の女王", "spore_queen", 2.4, 2.0, "女王は 胞子になって散った",
+			{"moves": PackedStringArray(["clouds", "ring"]), "hazard_color": Color(1.0, 0.5, 0.85), "summon": load("res://scenes/enemies/w3_shroom.tscn"), "summon_count": 3}],
+		["boss_first_king", "boss_w3_heart", "大樹の心臓", "heart_of_tree", 2.4, 2.1, "大樹は 静かに眠りについた",
+			{"moves": PackedStringArray(["spikes", "ring", "ward"]), "hazard_color": Color(0.5, 0.9, 0.4), "counter": 0.3, "summon": load("res://scenes/enemies/w3_thorn.tscn"), "summon_count": 2, "reward_skill": "tree_blessing"}],
 	]
 	for b in bosses:
-		variant(b[0], b[1], b[5], b[5] * 1.5, {"display_name": b[2], "boss_id": b[3], "tint": b[4], "power": b[6], "death_text": b[7], "reward_skill": ""}.merged(b[8], true))
+		variant(b[0], b[1], b[4], b[4] * 1.5, {"display_name": b[2], "boss_id": b[3], "power": b[5], "death_text": b[6], "reward_skill": "", "tint": Color.WHITE,
+			"move_damage": 16.0}.merged(b[7], true))
 
 
 ## 新しいワールドのステージの一覧。1行が1ステージ。

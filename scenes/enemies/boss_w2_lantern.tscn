@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/wolf.tscn" id="2_t17lf"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="3_6bf03"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_vtqi0"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_wolf_frames.tres" id="5_rdrfk"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_w2_lantern_frames.tres" id="5_rdrfk"]
 
 [sub_resource type="Resource" id="Resource_ac0h7"]
 script = ExtResource("3_6bf03")
@@ -86,7 +86,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW2Lantern" type="CharacterBody2D" unique_id=1973736900]
+[node name="BossW2Lantern" type="CharacterBody2D" unique_id=1832745945]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -94,6 +94,9 @@ script = ExtResource("1_qsega")
 boss_id = "lantern_fish"
 death_text = "深海の光が 消えた"
 summon = ExtResource("2_t17lf")
+moves = PackedStringArray("dive", "charge")
+move_damage = 16.0
+hazard_color = Color(1, 0.95, 0.6, 1)
 display_name = "ちょうちんの大魚"
 max_hp = 1560.0
 souls = 4050
@@ -104,35 +107,34 @@ sight_height = 300.0
 leash = 2000.0
 attack_cooldown = 1.15
 attacks = Array[ExtResource("3_6bf03")]([SubResource("Resource_ac0h7"), SubResource("Resource_0lgi5"), SubResource("Resource_qn8tv"), SubResource("Resource_kcukp"), SubResource("Resource_abyx1")])
-tint = Color(0.5, 0.6, 1.5, 1)
 power = 1.7
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=342551161]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1311996284]
 position = Vector2(0, -22)
 shape = SubResource("RectangleShape2D_j8lmk")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1526978661]
+[node name="Visuals" type="Node2D" parent="." unique_id=1647004046]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=634593986]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=138918578]
 material = SubResource("ShaderMaterial_3yiel")
 sprite_frames = ExtResource("5_rdrfk")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -65)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1548342678]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1360078471]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=359683647]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=686359803]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_rqblg")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=282574019]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=68934399]
 position = Vector2(40, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1613004893]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=774288171]
 position = Vector2(0, -10)
 target_position = Vector2(40, 0)

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/fishman.tscn" id="3_ytpcp"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="4_4p3q2"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="5_xo432"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_warden_frames.tres" id="6_y3uk2"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_w3_worm_frames.tres" id="6_y3uk2"]
 
 [sub_resource type="Resource" id="Resource_vi0lt"]
 script = ExtResource("4_4p3q2")
@@ -72,7 +72,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW3Worm" type="CharacterBody2D" unique_id=368999705]
+[node name="BossW3Worm" type="CharacterBody2D" unique_id=622399201]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -81,7 +81,11 @@ boss_id = "root_worm"
 shockwave = ExtResource("2_ied7k")
 shockwave_from_phase = 1
 death_text = "大虫は 動かなくなった"
+reward_skill = "wall_kick"
 summon = ExtResource("3_ytpcp")
+moves = PackedStringArray("dive", "spikes")
+move_damage = 16.0
+hazard_color = Color(0.7, 0.5, 0.3, 1)
 display_name = "根をはむ大虫"
 max_hp = 2214.0
 souls = 8910
@@ -92,35 +96,34 @@ sight_height = 300.0
 leash = 2000.0
 attack_cooldown = 1.05
 attacks = Array[ExtResource("4_4p3q2")]([SubResource("Resource_vi0lt"), SubResource("Resource_1oj5k"), SubResource("Resource_luipv"), SubResource("Resource_w0v0w")])
-tint = Color(1, 0.8, 0.5, 1)
 power = 1.9
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1590260807]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1036102790]
 position = Vector2(0, -31)
 shape = SubResource("RectangleShape2D_fvrq5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1855263820]
+[node name="Visuals" type="Node2D" parent="." unique_id=502649956]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=674132333]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1298182548]
 material = SubResource("ShaderMaterial_anns8")
 sprite_frames = ExtResource("6_y3uk2")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1818080890]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=885550881]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=801929701]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=585390535]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_quo52")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=18578804]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1444192652]
 position = Vector2(22, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=811981203]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=570586780]
 position = Vector2(0, -10)
 target_position = Vector2(22, 0)

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_fkv14"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_7w56c"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_eriv0"]
-[ext_resource type="SpriteFrames" path="res://resources/bloated_frames.tres" id="4_fegfb"]
+[ext_resource type="SpriteFrames" path="res://resources/w3_toad_frames.tres" id="4_fegfb"]
 
 [sub_resource type="Resource" id="Resource_6jmqx"]
 script = ExtResource("2_7w56c")
@@ -43,7 +43,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W3Toad" type="CharacterBody2D" unique_id=202876913]
+[node name="W3Toad" type="CharacterBody2D" unique_id=787612658]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -51,40 +51,41 @@ script = ExtResource("1_fkv14")
 display_name = "毒ガエル"
 max_hp = 405.6
 souls = 385
-move_speed = 30.0
+move_speed = 44.0
 poise_max = 3.0
 attack_cooldown = 0.96
 attacks = Array[ExtResource("2_7w56c")]([SubResource("Resource_6jmqx"), SubResource("Resource_tphmx")])
-tint = Color(0.6, 1.1, 0.5, 1)
 combo_chance = 0.3
 power = 2.0
+leap = 210.0
+death_cloud = Color(0.6, 0.3, 0.8, 1)
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=2125694744]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=55002458]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_alfri")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=405646756]
+[node name="Visuals" type="Node2D" parent="." unique_id=1565618262]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2140299024]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=69819453]
 material = SubResource("ShaderMaterial_atdoj")
 sprite_frames = ExtResource("4_fegfb")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1216607312]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=579790917]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=303252154]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=734279597]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_wfopr")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=814815990]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1903045850]
 position = Vector2(16, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2138070409]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=821801387]
 position = Vector2(0, -10)
 target_position = Vector2(16, 0)

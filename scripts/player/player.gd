@@ -59,6 +59,9 @@ var last_safe_pos := Vector2.ZERO  # 最後に地面に立っていた場所
 var controllable := true
 var speed_mult := 1.0              # 水の中などで遅くなるとき、1より小さくする
 var slippery := false              # 氷の上ですべるとき true（ステージが決める）
+var swim_areas: Array = []         # いま入っている深い水（deep_water.gd が出し入れする）
+var breath := BREATH_MAX           # 水の中で息が続く残り時間（秒）
+const BREATH_MAX := 9.0
 
 var _air_jump := true        # 二段ジャンプをまだ使えるか
 var _air_dash := true        # 空中ダッシュをまだ使えるか
@@ -82,6 +85,10 @@ var _coyote := 0.0
 var _step_t := 0.0
 var _was_on_floor := true
 var _flash := 0.0
+var _wall_t := 0.0           # 壁けりのあと、少しの間は横の入力を弱める
+var _drown_t := 0.0
+var _regen_hp_t := 0.0
+var _breath_bar: Node2D
 
 @onready var visuals: Node2D = $Visuals
 @onready var sprite: AnimatedSprite2D = $Visuals/Sprite
@@ -94,6 +101,10 @@ func _ready() -> void:
 	tools = PlayerTools.new()
 	tools.name = "Tools"
 	add_child(tools)
+	_breath_bar = Node2D.new()      # 息のゲージ（水にもぐっている間だけ、頭の上に出る）
+	_breath_bar.z_index = 6
+	_breath_bar.draw.connect(_draw_breath)
+	add_child(_breath_bar)
 	# 装備に合わせて見た目の色を変える（シェーダーは assets/shaders/player_look.gdshader）
 	var look := sprite.material as ShaderMaterial
 	if look != null:
@@ -123,7 +134,15 @@ func _physics_process(delta: float) -> void:
 	_read_buffered_input()
 	_update_flash(delta)
 
-	if not is_on_floor():
+	_wall_t = maxf(0.0, _wall_t - delta)
+	_update_water(delta)
+	if is_swimming() and state != State.DEAD:
+		# 深い水の中：ゆっくり沈む。↑ でひとかき
+		velocity.y = move_toward(velocity.y, 70.0, gravity * 0.45 * delta)
+		_coyote = 0.0
+		_air_jump = true
+		_air_dash = true
+	elif not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, 520.0)
 		_coyote = maxf(0.0, _coyote - delta)
 	else:
@@ -212,7 +231,16 @@ func _state_free(delta: float) -> void:
 		if _dash_t <= 0.0:
 			velocity.x = facing * run_speed
 		return
-	velocity.x = move_toward(velocity.x, dir * run_speed * speed_mult * (1.0 + Game.equip("speed")), accel * delta)
+	var top_speed := run_speed * speed_mult * (1.0 + Game.equip("speed"))
+	if is_swimming():
+		top_speed = run_speed * (0.62 + Game.equip("swim") + (0.3 if Game.has_skill("mermaid_breath") else 0.0))
+		accel = 420.0
+	if _wall_t > 0.0:
+		accel *= 0.15
+	velocity.x = move_toward(velocity.x, dir * top_speed, accel * delta)
+	# 技：壁けり。かべにふれて落ちている間は、ずり落ちる速さがおそい
+	if not is_on_floor() and not is_swimming() and velocity.y > 0.0 and dir != 0.0 and Game.has_skill("wall_kick") and _wall_side() == int(signf(dir)):
+		velocity.y = minf(velocity.y, 55.0)
 
 	if is_on_floor():
 		if absf(velocity.x) > 12.0:
@@ -242,7 +270,22 @@ func _state_free(delta: float) -> void:
 
 	match _queued:
 		"jump":
-			if _coyote > 0.0:
+			if is_swimming():
+				# 泳ぐ：水の中では ひとかき。水面では 水から飛び出す
+				_take_queued()
+				velocity.y = -jump_speed * (0.5 if is_underwater() else 0.95)
+				Game.sfx("step", -8.0, 0.2)
+			elif _coyote <= 0.0 and Game.has_skill("wall_kick") and _wall_side() != 0:
+				# 技：壁けり。かべをけって、反対側へ跳ぶ
+				_take_queued()
+				var side := _wall_side()
+				velocity = Vector2(-side * run_speed * 1.25, -jump_speed * 0.94)
+				_set_facing(-side)
+				_wall_t = 0.17
+				_air_dash = true
+				Game.sfx("jump", -6.0)
+				_flash_color(Color(0.8, 1.0, 0.7), 0.4)
+			elif _coyote > 0.0:
 				_take_queued()
 				velocity.y = -jump_speed * (0.85 if speed_mult < 1.0 else 1.0)
 				_coyote = 0.0
@@ -465,6 +508,17 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 
 	# 盾で受ける：正面からの攻撃だけ防げる。スタミナが足りないと崩される
 	if state == State.GUARD and not unblockable and push_dir != float(facing):
+		# 技：受け流し。防御をかまえた直後（0.22秒以内）に受けると、スタミナを使わず、敵がよろける
+		if _t <= 0.22 and Game.has_skill("parry"):
+			Game.sfx("clang", 2.0, 0.0)
+			Game.hitstop(0.12)
+			shake(3.0)
+			_flash_color(Color(1.0, 1.0, 0.7), 0.8)
+			_invincible = 0.35
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e is Enemy and absf(e.global_position.x - global_position.x) < 80.0 and absf(e.global_position.y - global_position.y) < 60.0 and (e.global_position.x - global_position.x) * facing > 0.0:
+					e.parried()
+			return true
 		var cost := damage * 1.1 * (1.0 - Game.equip("guard"))
 		if stamina >= cost:
 			_use_stamina(cost)
@@ -587,3 +641,60 @@ func _apply_equipment_look() -> void:
 			var at := frames.get_frame_texture(anim, i) as AtlasTexture
 			if at != null:
 				at.atlas = tex
+
+
+# ---------- 水・息 ----------
+## 深い水の中にいるか（deep_water.gd の水に体が入っている）
+func is_swimming() -> bool:
+	return not swim_areas.is_empty()
+
+
+## 頭まで水にもぐっているか
+func is_underwater() -> bool:
+	for a in swim_areas:
+		if is_instance_valid(a) and global_position.y - 22.0 > a.global_position.y:
+			return true
+	return false
+
+
+func _update_water(delta: float) -> void:
+	var limit := BREATH_MAX + Game.equip("breath")
+	if is_underwater() and not Game.has_skill("mermaid_breath") and state != State.DEAD:
+		breath = maxf(0.0, breath - delta)
+		if breath <= 0.0:
+			# 息が切れた：少しずつダメージ
+			_drown_t -= delta
+			if _drown_t <= 0.0:
+				_drown_t = 0.8
+				hp = maxf(0.0, hp - Game.max_hp() * 0.08)
+				hp_changed.emit()
+				Game.sfx("hurt", -6.0)
+				_flash_color(Color(0.5, 0.7, 1.0), 0.8)
+				if hp <= 0.0:
+					_die()
+	else:
+		breath = minf(limit, breath + delta * 6.0)
+	_breath_bar.visible = breath < limit - 0.05
+	_breath_bar.queue_redraw()
+	# 技：大樹の加護。HPが少しずつ回復する
+	if Game.has_skill("tree_blessing") and state != State.DEAD and hp < Game.max_hp():
+		_regen_hp_t += delta
+		if _regen_hp_t >= 0.5:
+			_regen_hp_t = 0.0
+			hp = minf(Game.max_hp(), hp + Game.max_hp() * 0.006)
+			hp_changed.emit()
+
+
+func _draw_breath() -> void:
+	var limit := BREATH_MAX + Game.equip("breath")
+	_breath_bar.draw_rect(Rect2(-11, -44, 22, 4), Color(0.05, 0.05, 0.1, 0.8))
+	_breath_bar.draw_rect(Rect2(-10, -43, 20.0 * clampf(breath / limit, 0.0, 1.0), 2), Color(0.5, 0.85, 1.0) if breath > 2.5 else Color(1.0, 0.4, 0.4))
+
+
+## 体のすぐ横に かべがあるか。右なら 1、左なら -1、無ければ 0
+func _wall_side() -> int:
+	if test_move(global_transform, Vector2(3, 0)):
+		return 1
+	if test_move(global_transform, Vector2(-3, 0)):
+		return -1
+	return 0

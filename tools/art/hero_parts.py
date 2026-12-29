@@ -65,6 +65,8 @@ SHAPES = {
     'knight_sword': ch(weapon=dict(kind='sword', len=24, w=4.2, guard=4.0)),
     'ember_sword': ch(weapon=dict(kind='sword', len=25, w=4.8, guard=3.4), fuller=1, fullercol=(255, 230, 120)),
     'dragon_sword': ch(weapon=dict(kind='sword', len=26, w=4.4, guard=3.8), fuller=1, fullercol=(120, 255, 210)),
+    'trident': ch(weapon=dict(kind='sword', len=29, w=1.8, guard=5.0)),
+    'heart_sword': ch(weapon=dict(kind='sword', len=28, w=5.4, guard=4.2), fuller=1, fullercol=(200, 250, 170)),
     'leather_armor': ch(pauldron=1.9, bulk=.92, skirt=1.35),
     'robe': ch(pauldron=1.5, bulk=.94, skirt=1.9),
     'steel_armor': ch(pauldron=3.5, bulk=1.08),

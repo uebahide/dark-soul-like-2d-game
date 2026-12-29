@@ -40,7 +40,7 @@ def bracelet(n, c, t): icon(n, (lambda d: d.ellipse((4, 7, 20, 19), outline=255,
 def necklace(n, c, t): icon(n, (lambda d: d.arc((4, -8, 20, 14), 0, 180, fill=255, width=1), 'gold'), (P([(9, 12), (15, 12), (12, 21)]), c))
 def charm(n, c, t): icon(n, (lambda d: d.arc((5, -6, 19, 12), 0, 180, fill=255, width=1), 'gold'), (P([(12, 9), (18, 15), (12, 22), (6, 15)]), c), (E((10, 13, 14, 17)), t))
 def ring(n, c, gem): icon(n, (lambda d: d.ellipse((5, 8, 19, 22), outline=255, width=3), c), (P([(12, 2), (16, 6), (12, 10), (8, 6)]), gem))
-PAL.update(hide=(150, 98, 58), silk=(206, 198, 226), spirit=(120, 220, 200))
+PAL.update(hide=(150, 98, 58), silk=(206, 198, 226), spirit=(120, 220, 200), coral=(236, 100, 110), pearl=(232, 224, 236), sea=(50, 160, 200), deep=(60, 70, 170), toad=(130, 160, 60), thorn=(50, 116, 70), leaf=(100, 200, 90), heart=(170, 90, 50), petal=(220, 80, 170), amber=(240, 160, 40), mist=(180, 180, 230))
 TRIM = dict(bone='wood', fang='wood', hide='wood', silk='white', iron='steel', steel='gold', magic='gold', spirit='white', ember='gold', dragon='gold', wolf='bone', wind='white', ash='gold', gold='magic')
 DRAW = dict(sword=sword, dagger=dagger, rapier=rapier, greatsword=great, armor=armor, robe=robe, shield=shield, helm=helm, hood=hood, mask=mask, crown=crown, shoes=shoes, boots=boots, cape=cape, ring=ring, bracelet=bracelet, necklace=necklace, charm=charm)
 # 装備の一覧は scripts/core/game.gd の EQUIPMENT から読む（"kind" が形、"tint" が色）
@@ -48,7 +48,7 @@ import re
 gd = open(os.path.join(os.path.dirname(OUT[:-1]), '..', 'scripts', 'core', 'game.gd'), encoding='utf-8').read()
 for m in re.finditer(r'^\t"(\w+)": \{"slot": "\w+", .*?"kind": "(\w+)", "tint": "(\w+)"', gd, re.M):
     name, kind, tint = m.groups()
-    if kind == 'ring': ring(name, 'gold' if tint == 'gold' else 'iron', 'white' if tint == 'gold' else tint)
+    if kind == 'ring': ring(name, 'gold' if tint in ('gold', 'pearl', 'amber') else 'iron', 'white' if tint == 'gold' else tint)
     else: DRAW[kind](name, tint, TRIM.get(tint, 'gold'))
 # 素材・お金・残り火
 icon('bone', (lambda d: (d.line([(6, 18), (18, 6)], fill=255, width=3), [d.ellipse(b, fill=255) for b in [(3, 16, 7, 20), (5, 19, 9, 23), (15, 1, 19, 5), (18, 4, 22, 8)]]), 'bone'))

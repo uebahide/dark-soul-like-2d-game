@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 	var spell := Game.current_spell()
 	_mp_back.visible = spell != ""
 	_mp_bar.visible = spell != ""
-	_mp_bar.size.x = 60.0 * Game.mp / Game.MAX_MP
+	_mp_bar.size.x = 60.0 * clampf(Game.mp / Game.max_mp(), 0.0, 1.0)
 	var tool_ids := ["sub_" + Game.sub_equipped if Game.sub_equipped != "" else "", "spell_" + spell if spell != "" else ""]
 	for i in 2:
 		_tool_icons[i].visible = tool_ids[i] != ""

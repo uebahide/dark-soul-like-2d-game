@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_h15f0"]
-[ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_xs2rq"]
-[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="3_j85vv"]
-[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_1353o"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_frames.tres" id="5_y7elq"]
+[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_xs2rq"]
+[ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_j85vv"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/w2_pirate.tscn" id="3_1353o"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="4_y7elq"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="5_qs273"]
+[ext_resource type="SpriteFrames" path="res://resources/boss_w2_captain_frames.tres" id="6_uoivo"]
 
 [sub_resource type="Resource" id="Resource_dahx2"]
-script = ExtResource("3_j85vv")
+script = ExtResource("4_y7elq")
 anim = "slash"
 damage = 30.0
 use_range = 78.0
@@ -21,7 +22,7 @@ knockback = 220.0
 sfx = "swing_heavy"
 
 [sub_resource type="Resource" id="Resource_wqtbj"]
-script = ExtResource("3_j85vv")
+script = ExtResource("4_y7elq")
 anim = "sweep"
 damage = 24.0
 use_range = 88.0
@@ -34,7 +35,7 @@ knockback = 200.0
 sfx = "swing_heavy"
 
 [sub_resource type="Resource" id="Resource_k4d1a"]
-script = ExtResource("3_j85vv")
+script = ExtResource("4_y7elq")
 anim = "thrust"
 damage = 28.0
 use_range = 175.0
@@ -49,7 +50,7 @@ knockback = 240.0
 sfx = "swing_heavy"
 
 [sub_resource type="Resource" id="Resource_o7j5t"]
-script = ExtResource("3_j85vv")
+script = ExtResource("4_y7elq")
 anim = "leap"
 damage = 0.0
 use_range = 420.0
@@ -60,7 +61,7 @@ hit_to = 9.0
 sfx = ""
 
 [sub_resource type="Resource" id="Resource_4sy8n"]
-script = ExtResource("3_j85vv")
+script = ExtResource("4_y7elq")
 anim = "slam"
 damage = 34.0
 use_range = 0.0
@@ -78,7 +79,7 @@ size = Vector2(26, 62)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8pidf"]
 resource_local_to_scene = true
-shader = ExtResource("4_1353o")
+shader = ExtResource("5_qs273")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
@@ -86,14 +87,18 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW2Captain" type="CharacterBody2D" unique_id=512946297]
+[node name="BossW2Captain" type="CharacterBody2D" unique_id=612084770]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_h15f0")
+script = ExtResource("1_xs2rq")
 boss_id = "ghost_captain"
-shockwave = ExtResource("2_xs2rq")
+shockwave = ExtResource("2_j85vv")
 death_text = "船長は 波に消えた"
+summon = ExtResource("3_1353o")
+moves = PackedStringArray("charge", "ring")
+move_damage = 16.0
+hazard_color = Color(0.5, 1, 0.95, 1)
 display_name = "海ぞく船長の亡霊"
 max_hp = 1330.0
 souls = 4274
@@ -103,36 +108,35 @@ sight_range = 600.0
 sight_height = 300.0
 leash = 2000.0
 attack_cooldown = 1.0
-attacks = Array[ExtResource("3_j85vv")]([SubResource("Resource_dahx2"), SubResource("Resource_wqtbj"), SubResource("Resource_k4d1a"), SubResource("Resource_o7j5t"), SubResource("Resource_4sy8n")])
-tint = Color(0.5, 1, 0.95, 1)
+attacks = Array[ExtResource("4_y7elq")]([SubResource("Resource_dahx2"), SubResource("Resource_wqtbj"), SubResource("Resource_k4d1a"), SubResource("Resource_o7j5t"), SubResource("Resource_4sy8n")])
 power = 1.4
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=2078734013]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1356139719]
 position = Vector2(0, -31)
 shape = SubResource("RectangleShape2D_rp60k")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=2114420863]
+[node name="Visuals" type="Node2D" parent="." unique_id=562259187]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=159302204]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=404837489]
 material = SubResource("ShaderMaterial_8pidf")
-sprite_frames = ExtResource("5_y7elq")
+sprite_frames = ExtResource("6_uoivo")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1001286709]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1294704193]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=904064482]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=942688940]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_wmpt3")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=978971698]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=451156970]
 position = Vector2(21, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1239948537]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1539927785]
 position = Vector2(0, -10)
 target_position = Vector2(21, 0)

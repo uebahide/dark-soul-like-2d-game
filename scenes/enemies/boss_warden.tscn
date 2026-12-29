@@ -72,7 +72,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossWarden" type="CharacterBody2D" unique_id=368999705]
+[node name="BossWarden" type="CharacterBody2D" unique_id=622399201]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -83,6 +83,7 @@ shockwave_from_phase = 1
 death_text = "獄長は水底に沈んだ"
 reward_skill = "air_dash"
 summon = ExtResource("3_kocl3")
+moves = PackedStringArray()
 display_name = "溺れた獄長"
 max_hp = 820.0
 souls = 2200
@@ -94,32 +95,32 @@ leash = 2000.0
 attack_cooldown = 1.05
 attacks = Array[ExtResource("4_iefgy")]([SubResource("Resource_vi0lt"), SubResource("Resource_1oj5k"), SubResource("Resource_luipv"), SubResource("Resource_w0v0w")])
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1590260807]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1036102790]
 position = Vector2(0, -31)
 shape = SubResource("RectangleShape2D_fvrq5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1855263820]
+[node name="Visuals" type="Node2D" parent="." unique_id=502649956]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=674132333]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1298182548]
 material = SubResource("ShaderMaterial_anns8")
 sprite_frames = ExtResource("6_s5rvp")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1818080890]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=885550881]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=801929701]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=585390535]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_quo52")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=18578804]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1444192652]
 position = Vector2(22, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=811981203]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=570586780]
 position = Vector2(0, -10)
 target_position = Vector2(22, 0)

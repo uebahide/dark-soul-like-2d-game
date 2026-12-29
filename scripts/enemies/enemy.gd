@@ -45,6 +45,11 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var power := 1.0                ## 攻撃のダメージの倍率（ワールドが進むほど大きくする）
 @export var counter := 0.0              ## 正面から斬られたとき、この確率（0〜1）で受け流して すぐ反撃する。強攻撃・背後・魔法には反撃できない
 @export var magic_only := false         ## true なら、魔法（F）でしか傷つかない
+@export var leap := 0.0                 ## 0より大きいと、攻撃のとき この強さでとびかかる（カエル・さめ・へび）
+@export var dodge := 0.0                ## 主人公が剣をふったとき、この確率（0〜1）で うしろへとびのく
+@export var death_cloud := Color(0, 0, 0, 0)   ## 色を入れると、倒れたときに その色の雲（毒・胞子・電気）を残す
+@export var aura := 0.0                 ## 0より大きいと、近づいた相手に 体のまわりで はじける攻撃をする（くらげ・鬼火）。数字はダメージ
+@export var spike_attack := false       ## true なら、遠くからの攻撃が「足もとから とげを出す」になる（古木・ゴーレム）
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
 var hp := 0.0
@@ -65,6 +70,9 @@ var _bar_time := 0.0
 var _bar: Node2D
 var _swoop_dir := Vector2.ZERO
 var _hint_wait := 0.0
+var _dodge_seen := false
+var _dodge_inv := 0.0
+var _aura_t := 1.5
 var _down := false          # 倒れて、起き上がりを待っている
 var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
@@ -118,6 +126,7 @@ func _physics_process(delta: float) -> void:
 	if not flying and not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, 520.0)
 
+	_extra_moves(delta)
 	_ai(delta)
 	move_and_slide()
 	_bar.queue_redraw()
@@ -222,7 +231,33 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 		_swoop_dir = (player.global_position + Vector2(0, -14) - global_position).normalized()
 
 
+## 第2・第3ワールドの敵の、追加の動き（とびのく・体のまわりの電気）
+func _extra_moves(delta: float) -> void:
+	_dodge_inv = maxf(0.0, _dodge_inv - delta)
+	if state == State.DEAD or _down or not _player_alive():
+		return
+	var to := player.global_position - global_position
+	if dodge > 0.0:
+		var swinging: bool = player.state == Player.State.ATTACK
+		if swinging and not _dodge_seen and state in [State.IDLE, State.CHASE, State.RECOVER] and absf(to.x) < 52.0 and absf(to.y) < 40.0 and is_on_floor():
+			if randf() < dodge:
+				velocity = Vector2(-signf(to.x) * 190.0, -110.0)
+				_dodge_inv = 0.3
+				_cooldown = minf(_cooldown, 0.25)     # とびのいたら、すぐ反撃
+				_enter(State.RECOVER)
+		_dodge_seen = swinging
+	if aura > 0.0:
+		_aura_t -= delta
+		if _aura_t <= 0.0 and to.length() < 46.0:
+			_aura_t = 2.8
+			_flash = 0.8
+			var h := BossHazard.make(self, global_position + Vector2(0, -10 if not flying else 0), "burst", aura * power, Color(0.6, 0.9, 1.0), {"radius": 34.0, "warn": 0.55, "life": 0.25})
+			h.top_level = false
+
+
 func _start_attack(a: AttackData) -> void:
+	if leap > 0.0 and not flying and not a.ranged and is_on_floor():
+		velocity.y = -leap
 	_attack = a
 	_hit_done = false
 	_shot = false
@@ -281,6 +316,12 @@ func _check_hit(a: AttackData) -> void:
 
 
 func _shoot(a: AttackData) -> void:
+	if spike_attack and _player_alive():
+		# 足もとから とげ：主人公の立っている所に、少し先読みして出す
+		for i in (3 if elite else 2):
+			var x := player.global_position.x + player.velocity.x * 0.35 * i + (i * 14.0 * facing if i > 0 else 0.0)
+			BossHazard.make(get_parent(), Vector2(x, global_position.y), "spike", a.damage * power, modulate.lightened(0.2), {"delay": i * 0.22, "height": 44.0})
+		return
 	if projectile == null:
 		return
 	var p := projectile.instantiate()
@@ -326,7 +367,7 @@ func _state_dead(delta: float) -> void:
 # ---------- ダメージ ----------
 ## プレイヤーの攻撃が当たったときに呼ばれる
 func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90.0) -> bool:
-	if state == State.DEAD:
+	if state == State.DEAD or _dodge_inv > 0.0:
 		return false
 	if _down:
 		# 倒れている骸骨に追い打ち：砕けて、もう起き上がらない
@@ -376,6 +417,17 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	return true
 
 
+## 主人公の「受け流し」を受けた：攻撃を止めて、長くよろける
+func parried() -> void:
+	if state == State.DEAD or _down:
+		return
+	_flash = 1.0
+	_poise = 0.0
+	_cooldown = 1.0
+	_on_stagger(-float(facing), 60.0)
+	_t = -0.9          # ふつうより 0.9秒 長くよろける
+
+
 ## ひるんだとき。ボスはここを上書きする
 func _on_stagger(dir: float, knockback: float) -> void:
 	velocity.x = dir * knockback
@@ -404,6 +456,8 @@ func _finish_death(dir: float) -> void:
 	sprite.play("death")
 	set_deferred("collision_layer", 0)
 	Game.sfx("enemy_death", -4.0)
+	if death_cloud.a > 0.0:
+		BossHazard.make(get_parent(), global_position + Vector2(0, -12), "cloud", 7.0 * power, death_cloud, {"radius": 26.0, "warn": 0.5, "life": 3.5})
 	Game.add_souls(int(round(souls * (1.0 + Game.equip("souls_up")))))
 	if souls > 0:
 		# 素材とお金。強敵は2つ、ボスは3つ、必ず落とす

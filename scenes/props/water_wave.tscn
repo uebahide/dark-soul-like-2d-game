@@ -7,7 +7,7 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vky0w"]
 size = Vector2(14, 20)
 
-[node name="Shockwave" type="Area2D" unique_id=1034260164]
+[node name="Shockwave" type="Area2D" unique_id=846947504]
 modulate = Color(0.4, 0.9, 1.3, 1)
 collision_layer = 0
 collision_mask = 2
@@ -18,16 +18,16 @@ knockback = 180.0
 stop_on_wall = false
 rotate_to_aim = false
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=226464701]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1062997764]
 position = Vector2(0, -10)
 shape = SubResource("RectangleShape2D_vky0w")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=828812383]
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=1074267718]
 sprite_frames = ExtResource("2_7bfwc")
 autoplay = "default"
 offset = Vector2(0, -16)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=208241261]
+[node name="Light" type="PointLight2D" parent="." unique_id=1974552123]
 position = Vector2(0, -10)
 color = Color(0.4, 0.8, 1, 1)
 energy = 0.8

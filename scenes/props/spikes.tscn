@@ -10,34 +10,34 @@ size = Vector2(60, 8)
 atlas = ExtResource("2_v1itu")
 region = Rect2(112, 0, 16, 16)
 
-[node name="Spikes" type="Area2D" unique_id=1773029203]
+[node name="Spikes" type="Area2D" unique_id=2108654664]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_lfwqm")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=676315375]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1380188964]
 position = Vector2(32, -4)
 shape = SubResource("RectangleShape2D_2s2vs")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=1721060355]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=924214786]
 texture_repeat = 2
 position = Vector2(0, -16)
 texture = SubResource("AtlasTexture_l5a8i")
 centered = false
 
-[node name="Sprite2" type="Sprite2D" parent="." unique_id=2093159269]
+[node name="Sprite2" type="Sprite2D" parent="." unique_id=676822033]
 texture_repeat = 2
 position = Vector2(16, -16)
 texture = SubResource("AtlasTexture_l5a8i")
 centered = false
 
-[node name="Sprite3" type="Sprite2D" parent="." unique_id=1776817363]
+[node name="Sprite3" type="Sprite2D" parent="." unique_id=822892771]
 texture_repeat = 2
 position = Vector2(32, -16)
 texture = SubResource("AtlasTexture_l5a8i")
 centered = false
 
-[node name="Sprite4" type="Sprite2D" parent="." unique_id=1274681042]
+[node name="Sprite4" type="Sprite2D" parent="." unique_id=1424034823]
 texture_repeat = 2
 position = Vector2(48, -16)
 texture = SubResource("AtlasTexture_l5a8i")

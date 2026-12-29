@@ -100,7 +100,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossFirstKing" type="CharacterBody2D" unique_id=1314644106]
+[node name="BossFirstKing" type="CharacterBody2D" unique_id=458705036]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -113,6 +113,7 @@ volley = 3
 summon = ExtResource("3_52dlf")
 rain = ExtResource("4_777o8")
 rain_count = 5
+moves = PackedStringArray()
 display_name = "最初の王"
 max_hp = 1250.0
 souls = 6000
@@ -125,32 +126,32 @@ attack_cooldown = 0.95
 attacks = Array[ExtResource("5_t8o3x")]([SubResource("Resource_usenr"), SubResource("Resource_mvjee"), SubResource("Resource_o4t2b"), SubResource("Resource_fmna7"), SubResource("Resource_hkm8m"), SubResource("Resource_fexah")])
 projectile = ExtResource("4_777o8")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1074131692]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=791887017]
 position = Vector2(0, -32)
 shape = SubResource("RectangleShape2D_j5y25")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=163750367]
+[node name="Visuals" type="Node2D" parent="." unique_id=258829196]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1500340387]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=394802556]
 material = SubResource("ShaderMaterial_x66du")
 sprite_frames = ExtResource("7_f2pjm")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -90)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1898156594]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=240488095]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=653640711]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1354891851]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_24g17")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1278013321]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=150673557]
 position = Vector2(21, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1907258613]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=37095665]
 position = Vector2(0, -10)
 target_position = Vector2(21, 0)
