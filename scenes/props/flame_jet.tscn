@@ -8,28 +8,28 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_clin3"]
 size = Vector2(10, 42)
 
-[node name="FlameJet" type="Area2D" unique_id=1337849565]
+[node name="FlameJet" type="Area2D" unique_id=645737264]
 z_index = -2
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_dmk7c")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1592385666]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=291424119]
 position = Vector2(0, -23)
 shape = SubResource("RectangleShape2D_clin3")
 
-[node name="Flame" type="Node2D" parent="." unique_id=1034561377]
+[node name="Flame" type="Node2D" parent="." unique_id=271553810]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Flame" unique_id=2064290887]
+[node name="Sprite" type="AnimatedSprite2D" parent="Flame" unique_id=41119243]
 sprite_frames = ExtResource("2_ojph8")
 autoplay = "default"
 offset = Vector2(0, -24)
 
-[node name="Nozzle" type="Sprite2D" parent="." unique_id=1395949844]
+[node name="Nozzle" type="Sprite2D" parent="." unique_id=664079028]
 texture = ExtResource("3_fqsbx")
 offset = Vector2(0, -4)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1455910238]
+[node name="Light" type="PointLight2D" parent="." unique_id=1889914907]
 position = Vector2(0, -20)
 color = Color(1, 0.55, 0.2, 1)
 texture = ExtResource("4_qjatf")

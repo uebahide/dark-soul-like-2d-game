@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/props/chain.png" id="1_kd48s"]
 
-[node name="Chain" type="Sprite2D" unique_id=286064778]
+[node name="Chain" type="Sprite2D" unique_id=17537894]
 z_index = -5
 texture = ExtResource("1_kd48s")
 offset = Vector2(0, 32)

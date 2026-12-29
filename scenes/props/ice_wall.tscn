@@ -7,20 +7,20 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_16yer"]
 size = Vector2(16, 48)
 
-[node name="IceWall" type="StaticBody2D" unique_id=1100078647]
+[node name="IceWall" type="StaticBody2D" unique_id=1375813177]
 collision_layer = 5
 collision_mask = 0
 script = ExtResource("1_7312u")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1862138724]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1701069071]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_16yer")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=482495803]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=174948657]
 texture = ExtResource("2_5oxtd")
 offset = Vector2(0, -24)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1629492337]
+[node name="Light" type="PointLight2D" parent="." unique_id=1398246502]
 position = Vector2(0, -24)
 color = Color(0.5, 0.8, 1, 1)
 energy = 0.6

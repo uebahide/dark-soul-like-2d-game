@@ -19,42 +19,42 @@ shader_parameter/flash_color = null
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_f1ej7"]
 size = Vector2(38, 36)
 
-[node name="Player" type="CharacterBody2D" unique_id=851612649]
+[node name="Player" type="CharacterBody2D" unique_id=602518410]
 collision_layer = 2
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_tuyoq")
 light_blade = ExtResource("2_fjrip")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=313564785]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1993708907]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_3v2ag")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1754013197]
+[node name="Visuals" type="Node2D" parent="." unique_id=288364080]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=625913104]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1402578182]
 material = SubResource("ShaderMaterial_jej6c")
 sprite_frames = ExtResource("4_ur7pv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -30)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1782735401]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=414748442]
 collision_layer = 0
 collision_mask = 4
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=292674819]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1353901785]
 position = Vector2(22, -18)
 shape = SubResource("RectangleShape2D_f1ej7")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=685623206]
+[node name="Light" type="PointLight2D" parent="." unique_id=1884499198]
 position = Vector2(0, -16)
 color = Color(0.8, 0.84, 1, 1)
 energy = 0.5
 texture = ExtResource("5_y4r1p")
 texture_scale = 1.9
 
-[node name="Camera" type="Camera2D" parent="." unique_id=1644793264]
+[node name="Camera" type="Camera2D" parent="." unique_id=2068799472]
 offset = Vector2(0, -28)
 position_smoothing_enabled = true
 position_smoothing_speed = 7.0

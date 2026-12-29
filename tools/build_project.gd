@@ -2509,47 +2509,61 @@ func build_world_enemies() -> void:
 
 
 ## 新しいワールドのステージの一覧。1行が1ステージ。
-## floors＝階の数、width＝1階の長さ（マス）、dir＝"down"（下へ降りる）か "up"（上へ登る）、open＝屋根のない外
+## plan＝ステージの形。階ごとに「場面」の名前を進む順にならべる（場面の中身は world_seg()。"siphon:40" のように幅を付けられる物もある）
+## shafts＝階と階をつなぐ たて穴の種類。{番号: "kick"} と書いた穴は足場がなく、壁けりで登る
+## dir＝"down"（下へ降りる）か "up"（上へ登る）、open＝屋根のない外
 ## foes＝地上の敵、air＝飛ぶ敵、elite＝強敵にする敵、item＝かくし部屋の中身（"sub:◯◯" "spell:◯◯" か "flask"）
 ## barrier＝かくし部屋をふさぐ物（"vines"＝つた、"crack"＝ひびのかべ、"gate"＝的で開く格子）
 func world_specs() -> Array:
 	var D := Color(0.72, 0.8, 0.9)
 	return [
 		{"file": "w2_1_beach", "stage": "w2_beach", "theme": "beach", "title": "第2ワールド 1", "sub": "難破船の浜", "music": "music_forest", "dark": Color(0.86, 0.9, 1.0),
-			"floors": 1, "width": 230, "dir": "down", "open": true, "foes": ["w2_crab", "w2_pirate", "w2_shark"], "air": ["w2_jelly"], "elite": "w2_pirate",
+			"plan": [["run","tide","deck","pit","swim","pair","steps","tide","deck","fire","gap","dive","arena","columns","pair","deck","swim","run"]],
+			"shafts": {}, "dir": "down", "open": true, "foes": ["w2_crab", "w2_pirate", "w2_shark"], "air": ["w2_jelly"], "elite": "w2_pirate",
 			"boss": "boss_w2_captain", "boss_id": "ghost_captain", "item": "sub:whip", "barrier": "vines", "hint": "盾で守る敵は 強攻撃か 背後から"},
 		{"file": "w2_2_coral", "stage": "w2_coral", "theme": "coral", "title": "第2ワールド 2", "sub": "さんごの洞くつ", "music": "music_dungeon", "dark": D,
-			"floors": 4, "width": 86, "dir": "down", "foes": ["w2_crab", "w2_eel", "w2_fishman", "w2_clam"], "air": ["w2_jelly"], "elite": "w2_fishman",
+			"plan": [["run","swim","tunnel","pit","pair"],["dive","steps","run","swim"],["tunnel","columns","swim","pair"],["pair","dive","arena","pit"]],
+			"shafts": {}, "dir": "down", "foes": ["w2_crab", "w2_eel", "w2_fishman", "w2_clam"], "air": ["w2_jelly"], "elite": "w2_fishman",
 			"boss": "boss_w2_octopus", "boss_id": "great_octopus", "item": "spell:ice_spear", "barrier": "crack"},
 		{"file": "w2_3_town", "stage": "w2_town", "theme": "town", "title": "第2ワールド 3", "sub": "沈んだ町", "music": "music_castle", "dark": D,
-			"floors": 3, "width": 110, "dir": "down", "foes": ["w2_pirate", "w2_fishman", "w2_knight", "w2_mermaid"], "air": ["w2_jelly", "w2_deepfish"], "elite": "w2_knight",
+			"plan": [["pair","steps","swim","arena","gap"],["columns","pair","dive","ledges","run"],["run","bridge","tide","arena","steps"]],
+			"shafts": {}, "dir": "down", "foes": ["w2_pirate", "w2_fishman", "w2_knight", "w2_mermaid"], "air": ["w2_jelly", "w2_deepfish"], "elite": "w2_knight",
 			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "hint": "騎士は 正面から斬ると 反撃する"},
 		{"file": "w2_4_temple", "stage": "w2_temple", "theme": "temple", "title": "第2ワールド 4", "sub": "海底の神殿", "music": "music_cathedral", "dark": D,
-			"floors": 5, "width": 80, "dir": "up", "foes": ["w2_serpent", "w2_knight", "w2_mermaid", "w2_clam"], "air": ["w2_deepfish"], "elite": "w2_serpent",
+			"plan": [["run","columns","pair","swim"],["steps","tunnel","dive"],["siphon:40","pair"],["ledges","bridge","pit","run"],["columns","arena","swim"]],
+			"shafts": {}, "dir": "up", "foes": ["w2_serpent", "w2_knight", "w2_mermaid", "w2_clam"], "air": ["w2_deepfish"], "elite": "w2_serpent",
 			"boss": "boss_w2_idol", "boss_id": "sea_idol", "item": "sub:hookshot", "barrier": "vines"},
 		{"file": "w2_5_abyss", "stage": "w2_abyss", "theme": "abyss", "title": "第2ワールド 5", "sub": "深海のさけ目", "music": "music_tomb", "dark": Color(0.5, 0.56, 0.74),
-			"floors": 4, "width": 96, "dir": "down", "foes": ["w2_shark", "w2_eel", "w2_golem", "w2_serpent"], "air": ["w2_deepfish", "w2_wisp"], "elite": "w2_golem",
+			"plan": [["pair","gap","dive","tunnel"],["siphon:64"],["bridge","columns","pair","pit"],["swim","arena","tunnel","gap"]],
+			"shafts": {}, "dir": "down", "foes": ["w2_shark", "w2_eel", "w2_golem", "w2_serpent"], "air": ["w2_deepfish", "w2_wisp"], "elite": "w2_golem",
 			"boss": "boss_w2_lantern", "boss_id": "lantern_fish", "item": "spell:thunder", "barrier": "crack", "hint": "海の鬼火は 魔法（F）でしか 倒せない"},
 		{"file": "w2_6_seathrone", "stage": "w2_seathrone", "theme": "seathrone", "title": "第2ワールド 6", "sub": "海の王の玉座", "music": "music_cathedral", "dark": D,
-			"floors": 3, "width": 100, "dir": "up", "foes": ["w2_knight", "w2_serpent", "w2_golem", "w2_mermaid"], "air": ["w2_wisp", "w2_deepfish"], "elite": "w2_knight",
+			"plan": [["pair","columns","dive","steps"],["siphon:44","arena"],["ledges","bridge","pair","columns","run"]],
+			"shafts": {}, "dir": "up", "foes": ["w2_knight", "w2_serpent", "w2_golem", "w2_mermaid"], "air": ["w2_wisp", "w2_deepfish"], "elite": "w2_knight",
 			"boss": "boss_w2_king", "boss_id": "sea_king", "item": "flask", "barrier": "gate"},
 		{"file": "w3_1_swamp", "stage": "w3_swamp", "theme": "swamp", "title": "第3ワールド 1", "sub": "毒の沼", "music": "music_forest", "dark": Color(0.8, 0.9, 0.8),
-			"floors": 1, "width": 240, "dir": "down", "open": true, "foes": ["w3_toad", "w3_snake", "w3_shroom"], "air": ["w3_wasp"], "elite": "w3_toad",
+			"plan": [["run","poison","pair","steps","bog","tide","caps","pit","fire","poison","arena","bog","deck","gap","poison","pair","bog","columns","run"]],
+			"shafts": {}, "dir": "down", "open": true, "foes": ["w3_toad", "w3_snake", "w3_shroom"], "air": ["w3_wasp"], "elite": "w3_toad",
 			"boss": "boss_w3_toad", "boss_id": "swamp_toad", "item": "sub:hammer", "barrier": "crack", "hint": "守る敵・反撃する敵に 気をつけて"},
 		{"file": "w3_2_roots", "stage": "w3_roots", "theme": "roots", "title": "第3ワールド 2", "sub": "大樹の根の国", "music": "music_dungeon", "dark": Color(0.74, 0.76, 0.7),
-			"floors": 4, "width": 90, "dir": "down", "foes": ["w3_snake", "w3_shroom", "w3_beetle", "w3_thorn"], "air": ["w3_moth"], "elite": "w3_beetle",
+			"plan": [["run","tunnel","poison","pair","pit"],["bog","steps","tunnel","run"],["columns","poison","ledges","pair"],["tunnel","bog","arena"]],
+			"shafts": {}, "dir": "down", "foes": ["w3_snake", "w3_shroom", "w3_beetle", "w3_thorn"], "air": ["w3_moth"], "elite": "w3_beetle",
 			"boss": "boss_w3_worm", "boss_id": "root_worm", "item": "spell:barrier", "barrier": "vines"},
 		{"file": "w3_3_canopy", "stage": "w3_canopy", "theme": "canopy", "title": "第3ワールド 3", "sub": "こずえの道", "music": "music_forest", "dark": Color(0.84, 0.94, 0.84),
-			"floors": 5, "width": 84, "dir": "up", "foes": ["w3_flower", "w3_beetle", "w3_witch", "w3_thorn"], "air": ["w3_wasp", "w3_moth"], "elite": "w3_flower",
+			"plan": [["run","caps","pair","gap"],["bridge","steps","poison"],["caps","bridge","run"],["columns","pair","ledges","pit"],["bridge","arena","gap"]],
+			"shafts": {1: "kick", 3: "kick"}, "dir": "up", "foes": ["w3_flower", "w3_beetle", "w3_witch", "w3_thorn"], "air": ["w3_wasp", "w3_moth"], "elite": "w3_flower",
 			"boss": "boss_w3_witch", "boss_id": "forest_witch", "item": "sub:gun", "barrier": "gate", "hint": "食人花には 魔法や飛び道具を"},
 		{"file": "w3_4_hollow", "stage": "w3_hollow", "theme": "hollow", "title": "第3ワールド 4", "sub": "大樹のうろ", "music": "music_castle", "dark": Color(0.8, 0.74, 0.66),
-			"floors": 4, "width": 96, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch"], "air": ["w3_mist"], "elite": "w3_guard",
+			"plan": [["pair","tunnel","ledges","poison"],["mire:30","steps","run"],["columns","tunnel","arena","pit"],["caps","bog","pair"]],
+			"shafts": {0: "kick", 2: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch"], "air": ["w3_mist"], "elite": "w3_guard",
 			"boss": "boss_w3_knight", "boss_id": "hollow_knight", "item": "sub:mirror", "barrier": "crack", "hint": "霧の精霊は 魔法（F）でしか 倒せない"},
 		{"file": "w3_5_mush", "stage": "w3_mush", "theme": "mush", "title": "第3ワールド 5", "sub": "光るきのこの谷", "music": "music_tomb", "dark": Color(0.62, 0.56, 0.78),
-			"floors": 5, "width": 88, "dir": "down", "foes": ["w3_shroom", "w3_treant", "w3_guard", "w3_beetle"], "air": ["w3_mist", "w3_moth"], "elite": "w3_treant",
+			"plan": [["run","caps","poison","pair"],["caps","bog","pit","run"],["mire:36","arena"],["columns","caps","tunnel"],["poison","pair","caps","gap"]],
+			"shafts": {}, "dir": "down", "foes": ["w3_shroom", "w3_treant", "w3_guard", "w3_beetle"], "air": ["w3_mist", "w3_moth"], "elite": "w3_treant",
 			"boss": "boss_w3_queen", "boss_id": "spore_queen", "item": "spell:wind_blade", "barrier": "vines"},
 		{"file": "w3_6_crown", "stage": "w3_crown", "theme": "crown", "title": "第3ワールド 6", "sub": "大樹のいただき", "music": "music_cathedral", "dark": Color(0.84, 0.92, 0.8),
-			"floors": 3, "width": 110, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch", "w3_thorn"], "air": ["w3_mist", "w3_wasp"], "elite": "w3_guard",
+			"plan": [["pair","bridge","columns","poison","run"],["mire:26","caps","arena","pit"],["bridge","ledges","pair","columns","gap"]],
+			"shafts": {1: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch", "w3_thorn"], "air": ["w3_mist", "w3_wasp"], "elite": "w3_guard",
 			"boss": "boss_w3_heart", "boss_id": "heart_of_tree", "item": "flask", "barrier": "gate"},
 	]
 
@@ -2583,18 +2597,242 @@ func target(x: float, y: float, link: String) -> void:
 	hazards_group.add_child(t, true)
 
 
-## 新しいワールドのステージを1つ作る。sp は world_specs() の1行
+# ---------------------------------------------------------------- 場面（ステージの部品）
+## 場面の幅（マス）。"siphon:40" のように書いた物は、その数字が幅になる
+const SEG_W := {"run": 8, "pair": 10, "fire": 6, "pit": 7, "gap": 11, "steps": 13, "columns": 16, "deck": 18, "tide": 12, "swim": 16, "dive": 24,
+	"poison": 14, "bog": 20, "tunnel": 14, "bridge": 20, "caps": 18, "ledges": 14, "arena": 16}
+var _sa := 0          # いま作っている場面の入口の列
+var _sd := 1          # 進む向き（1＝右、-1＝左）
+var _si := 0          # 敵を順番に選ぶための数
+var _sfire := 0
+
+
+func seg_width(token: String) -> int:
+	var parts := token.split(":")
+	return int(parts[1]) if parts.size() > 1 else int(SEG_W[parts[0]])
+
+
+## 場面の中の位置 u（入口が0）を、マップの列になおす
+func sx(u: float) -> float:
+	return _sa + _sd * u
+func sfill(u0: int, y0: int, u1: int, y1: int) -> void:
+	fill(mini(int(sx(u0)), int(sx(u1))), y0, maxi(int(sx(u0)), int(sx(u1))), y1)
+func scarve(u0: int, y0: int, u1: int, y1: int) -> void:
+	carve(mini(int(sx(u0)), int(sx(u1))), y0, maxi(int(sx(u0)), int(sx(u1))), y1)
+func splat(u0: int, u1: int, y: int) -> void:
+	plat(mini(int(sx(u0)), int(sx(u1))), maxi(int(sx(u0)), int(sx(u1))), y)
+func spool(kind: String, u0: int, u1: int, top: float, rows: float) -> Node:
+	pool(kind, mini(int(sx(u0)), int(sx(u1))), maxi(int(sx(u0)), int(sx(u1))), top, rows)
+	return hazards_group.get_child(hazards_group.get_child_count() - 1)
+func sspikes(u0: int, u1: int, y: int) -> void:
+	for u in range(u0, u1 + 1):
+		spikes(int(sx(u)), y)
+func sfoe(sp: Dictionary, u: float, y: int, elite := false) -> void:
+	var foes: Array = sp["foes"]
+	foes_at(sp["elite"] if elite else foes[_si % foes.size()], [[int(sx(u)), y]], elite)
+	_si += 1
+func sflier(sp: Dictionary, u: float, y: int) -> void:
+	var air: Array = sp["air"]
+	if not air.is_empty():
+		fliers(air[_si % air.size()], [[sx(u), y]])
+		_si += 1
+func ssouls(u: float, y: int, amount := 500) -> void:
+	treasure("souls", sx(u), y, amount)
+
+
+## 場面を1つ作る。token＝場面の名前、a＝入口の列、d＝進む向き、top＝天井の行、fl＝床の行。
+## phase 0 は地形（かべ・穴）、phase 1 は物（足場・水・敵・宝）。新しい場面は ここに足す。
+func world_seg(token: String, a: int, d: int, top: int, fl: int, phase: int, sp: Dictionary) -> void:
+	_sa = a
+	_sd = d
+	var kind := token.split(":")[0]
+	var w := seg_width(token)
+	var wtop := maxi(top, fl - 9)      # ぶら下がるかべの上のはし（外のステージでは高さ9まで）
+	var terrain := phase == 0
+	match kind:
+		"run":      # 平らな道に敵1体
+			if not terrain:
+				sfoe(sp, 4, fl - 3)
+		"pair":     # 敵2体と飛ぶ敵
+			if not terrain:
+				sfoe(sp, 3, fl - 3)
+				sfoe(sp, 7, fl - 3)
+				sflier(sp, 5, fl - 5)
+		"fire":     # 途中のかがり火
+			if not terrain:
+				_sfire += 1
+				bonfire_at(int(sx(3)), fl - 2, "%s_mid%d" % [level_stage, _sfire])
+		"pit":      # とげの穴
+			if terrain:
+				scarve(2, fl, 4, fl + 2)
+			else:
+				sspikes(2, 4, fl + 3)
+				sfoe(sp, 6, fl - 3)
+		"gap":      # 広い穴（二段ジャンプ）
+			if terrain:
+				scarve(2, fl, 7, fl + 3)
+			else:
+				sspikes(2, 7, fl + 4)
+				sfoe(sp, 9, fl - 3)
+		"steps":    # 石の段と、その先の足場
+			if terrain:
+				sfill(2, fl - 2, 4, fl - 1)
+				sfill(5, fl - 4, 8, fl - 1)
+			else:
+				splat(9, 11, fl - 6)
+				ssouls(10, fl - 8)
+				sfoe(sp, 6.5, fl - 7)
+		"columns":  # とげの上に立つ柱をわたる
+			if terrain:
+				scarve(1, fl, 14, fl + 2)
+				sfill(2, fl - 2, 3, fl + 2)
+				sfill(6, fl - 4, 7, fl + 2)
+				sfill(10, fl - 3, 11, fl + 2)
+			else:
+				sspikes(1, 1, fl + 3)
+				sspikes(4, 5, fl + 3)
+				sspikes(8, 9, fl + 3)
+				sspikes(12, 14, fl + 3)
+				sflier(sp, 8.5, fl - 7)
+		"deck":     # 2段の木の足場（船の甲板・やぐら）
+			if not terrain:
+				splat(1, 16, fl - 4)
+				splat(4, 13, fl - 8)
+				sfoe(sp, 5, fl - 6)
+				sfoe(sp, 11, fl - 10)
+				sfoe(sp, 9, fl - 2)
+				ssouls(8, fl - 10, 700)
+		"tide":     # 浅い水たまり
+			if terrain:
+				scarve(1, fl, 10, fl + 1)
+			else:
+				spool("water", 1, 10, fl, 2)
+				sfoe(sp, 5, fl)
+		"swim":     # 深い水。かべの下をもぐってくぐる
+			if terrain:
+				scarve(2, fl, 13, fl + 5)
+				sfill(7, wtop, 8, fl + 2)
+			else:
+				spool("deep_water", 2, 13, fl, 6)
+				sflier(sp, 4.5, fl + 3)
+				ssouls(11, fl + 4, 400)
+		"dive":     # もっと深い水。かべが2まい
+			if terrain:
+				scarve(2, fl, 21, fl + 7)
+				sfill(6, wtop, 8, fl + 3)
+				sfill(13, wtop, 15, fl + 4)
+				sfill(19, fl + 4, 21, fl + 7)
+			else:
+				spool("deep_water", 2, 21, fl, 8)
+				sflier(sp, 10.5, fl + 5)
+				sflier(sp, 17, fl + 2)
+				ssouls(11, fl + 6, 800)
+		"siphon":   # 長い水中の道。息がもたない（技「人魚の息」が要る）
+			if terrain:
+				scarve(2, fl, w - 3, fl + 6)
+				sfill(5, wtop, w - 6, fl + 2)
+				sfill(w - 4, fl + 4, w - 3, fl + 6)
+				for u in range(12, w - 10, 11):
+					sfill(u, fl + 6, u + 2, fl + 6)
+			else:
+				spool("deep_water", 2, w - 3, fl, 7)
+				for u in range(10, w - 8, 9):
+					sflier(sp, u, fl + 4)
+				ssouls(w / 2.0, fl + 5, 1200)
+				hint(sx(0 if d > 0 else 9), fl - 5, "長い水の道。人魚の息が いる")
+		"poison":   # 毒の池。足場をとんでわたる
+			if terrain:
+				scarve(2, fl, 11, fl + 1)
+			else:
+				spool("poison", 2, 11, fl + 0.4, 1.6)
+				splat(3, 4, fl - 2)
+				splat(8, 9, fl - 3)
+				sflier(sp, 6, fl - 6)
+				sfoe(sp, 12.5, fl - 3)
+		"bog":      # 広い毒の沼。小さな石が2つあるだけ
+			if terrain:
+				scarve(1, fl, 18, fl)
+				sfill(6, fl - 1, 6, fl)
+				sfill(12, fl - 1, 12, fl)
+			else:
+				spool("poison", 1, 18, fl + 0.3, 0.7)
+				sfoe(sp, 9, fl - 2)
+				sflier(sp, 14, fl - 5)
+		"mire":     # 天井の低い 長い毒の道（技「毒よけ」が要る）
+			if terrain:
+				scarve(1, fl, w - 2, fl)
+				sfill(3, top, w - 4, fl - 4)
+			else:
+				spool("poison", 1, w - 2, fl + 0.3, 0.7).set("damage", 20.0)
+				for u in range(8, w - 6, 9):
+					sfoe(sp, u, fl - 2)
+				hint(sx(0 if d > 0 else 9), fl - 5, "毒の ぬま道。毒よけが いる")
+		"tunnel":   # 天井の低い道で戦う
+			if terrain:
+				sfill(1, top, 12, fl - 4)
+			else:
+				sfoe(sp, 4, fl - 2)
+				sfoe(sp, 9, fl - 2)
+		"bridge":   # とげの谷にかかる とぎれた橋
+			if terrain:
+				scarve(1, fl, 18, fl + 5)
+			else:
+				sspikes(1, 18, fl + 6)
+				splat(3, 5, fl)
+				splat(9, 11, fl - 1)
+				splat(15, 16, fl)
+				sflier(sp, 7, fl - 4)
+				sflier(sp, 13, fl - 5)
+		"caps":     # きのこ・枝の足場が3つ
+			if not terrain:
+				splat(2, 5, fl - 3)
+				splat(8, 11, fl - 5)
+				splat(13, 16, fl - 3)
+				for u in [3, 9, 15]:
+					pillar(int(sx(u)), fl - (4 if u == 9 else 2), fl - 1)
+				ssouls(9.5, fl - 7)
+				sfoe(sp, 6, fl - 2)
+				sfoe(sp, 12, fl - 2)
+				sflier(sp, 14, fl - 6)
+		"ledges":   # 足場を登ると、天井のくぼみに宝
+			if terrain:
+				scarve(9, top - 4, 12, top - 1)
+			else:
+				splat(1, 3, fl - 3)
+				splat(5, 7, fl - 5)
+				splat(9, 12, top)
+				ssouls(10.5, top - 2, 900)
+				sfoe(sp, 10, fl - 3)
+		"arena":    # 広場。強敵と手下
+			if not terrain:
+				sfoe(sp, 8, fl - 3, true)
+				sfoe(sp, 4, fl - 3)
+				sfoe(sp, 12, fl - 3)
+
+
+## 新しいワールドのステージを1つ作る。sp は world_specs() の1行。
+## 形は sp["plan"]（階ごとの場面のならび）で決まる。階は右へ・左へと折り返して進む。
 func world_level(sp: Dictionary) -> void:
-	var n: int = sp["floors"]
-	var W: int = sp["width"]
+	var plan: Array = sp["plan"]
+	var kicks: Dictionary = sp.get("shafts", {})
+	var n := plan.size()
 	var open: bool = sp.get("open", false)
 	var stage: String = sp["stage"]
 	var X0 := 14
-	var H := 14 if open else 9       # 部屋の高さ
-	var gap := 24                    # 階と階の間（行）
+	var H := 14 if open else 10      # 部屋の高さ
+	var gap := 26                    # 階と階の間（行）
 	var base := 24
+	var usable := 0                  # 場面をならべる長さ（いちばん長い階に合わせる）
+	for fl_plan in plan:
+		var sum := 0
+		for token in fl_plan:
+			sum += seg_width(token)
+		usable = maxi(usable, sum)
+	var W := X0 + 24 + usable
+	_si = 0
+	_sfire = 0
 	begin_level(str(sp["file"]).capitalize().replace(" ", ""), stage, sp["theme"], sp["title"], sp["sub"], sp["music"], sp["dark"])
-	level_bottom = base + (n - 1) * gap + H + 8
+	level_bottom = base + (n - 1) * gap + H + 14
 	var total_w := W + 55
 	fill(0, 0, total_w, level_bottom)
 	var tops := []                   # 進む順に、各階の天井の行
@@ -2606,28 +2844,27 @@ func world_level(sp: Dictionary) -> void:
 		room(X0, tops[k], W, tops[k] + H - 1, not open)
 		if open:
 			carve(X0, 2, W, tops[k] - 1)     # 外：空まで開ける
-	var shafts := []
+	var shafts := []                 # [左の列, 上の階の天井, 下の階の天井, 種類]
 	for k in n - 1:
 		var sx0: int = W - 8 if right[k] else X0
 		var upper: int = mini(tops[k], tops[k + 1])
 		var lower: int = maxi(tops[k], tops[k + 1])
-		room(sx0, upper + H, sx0 + 8, lower - 1)
-		shafts.append([sx0, upper, lower])
-	# ---- 床の仕かけ（穴・段・水）。場所は rng で決まるが、毎回同じになる
-	var slots := []                  # [階, x, 種類]
+		var kind: String = kicks.get(k, "zig")
+		if kind == "kick":
+			room(sx0 + 3, upper + H, sx0 + 5, lower - 1)      # はば3マスの せまい穴
+		else:
+			room(sx0, upper + H, sx0 + 8, lower - 1)
+		shafts.append([sx0, upper, lower, kind])
+	# ---- 場面の地形
+	var segs := []                   # [場面, 入口の列, 向き, 天井, 床]
 	for k in n:
-		var fl: int = tops[k] + H
-		var x := X0 + 14
-		while x < W - 24:
-			var kind: String = ["pit", "block", "plat", "water", "plat", "block"][rng.randi() % 6]
-			if kind == "pit":
-				carve(x, fl, x + 3, fl + 2)
-			elif kind == "block":
-				fill(x, fl - 2, x + 4, fl - 1)
-			elif kind == "water":
-				carve(x, fl, x + 9, fl + 1)
-			slots.append([k, x, kind])
-			x += 15 + rng.randi() % 4
+		var d := 1 if right[k] else -1
+		var a: int = X0 + 14 if right[k] else W - 14
+		for token in plan[k]:
+			segs.append([token, a, d, tops[k], tops[k] + H])
+			a += d * seg_width(token)
+	for sg in segs:
+		world_seg(sg[0], sg[1], sg[2], sg[3], sg[4], 0, sp)
 	# かくし部屋（左のはし）。右へ進む階のうち、まん中あたりの階に作る
 	var a_floor := 0
 	for k in n:
@@ -2646,62 +2883,61 @@ func world_level(sp: Dictionary) -> void:
 	boss_room_carve(gx, bfl)
 	finish_terrain()
 
+	# ---- たて穴
 	for sh in shafts:
-		zigzag(sh[0], sh[0] + 8, sh[1] + H - 1, sh[2] + H, 4)
-	if sp["dir"] == "up" and a_floor > 0:
+		var sx0: int = sh[0]
+		if sh[3] == "kick":
+			var lfl: int = sh[2] + H         # 下の階の床
+			plat(sx0, sx0 + 2, lfl - 3)      # 穴の入口まで登る足場
+			plat(sx0 + 5, sx0 + 8, lfl - 6)
+			for y in range(sh[1] + H + 1, sh[2] + 1, 3):
+				stand_extra[Vector2i(sx0 + 3, y)] = true      # 道の確認用：壁けりで登れる
+				stand_extra[Vector2i(sx0 + 5, y)] = true
+			hint(sx0 - 1.0, lfl - 12, "壁けり：かべで ジャンプ")
+		else:
+			zigzag(sx0, sx0 + 8, sh[1] + H - 1, sh[2] + H, 4)
+	if sp["dir"] == "up" and a_floor > 0 and kicks.get(a_floor - 1, "zig") != "kick":
 		plat(X0, X0 + 3, afl)        # 登ってきた穴の上に、かくし部屋へ渡る足場
-	for sl in slots:
-		var fl: int = tops[sl[0]] + H
-		var x: int = sl[1]
-		match sl[2]:
-			"pit":
-				spikes(x, fl + 3)
-				spikes(x + 1, fl + 3)
-			"plat":
-				plat(x, x + 4, fl - 4)
-				if rng.randi() % 3 == 0:
-					treasure("souls", x + 2, fl - 6, 400 + 200 * rng.randi_range(1, 4))
-			"water":
-				pool("water", x, x + 9, fl, 2)
+	# ---- 場面の物（足場・水・敵・宝）
+	for sg in segs:
+		world_seg(sg[0], sg[1], sg[2], sg[3], sg[4], 1, sp)
 	# かざり
 	for k in n:
 		var fl: int = tops[k] + H
 		for x in range(X0 + 6, W - 2, 10):
-			torches([[x, fl - 3]])
-			if not open:
-				pillar(x + 3, tops[k], fl - 1)
-	# ---- 敵
-	var foes: Array = sp["foes"]
-	var air: Array = sp["air"]
-	for k in n:
-		var fl: int = tops[k] + H
-		var i := 0
-		for sl in slots:
-			if sl[0] != k:
+			if solid.has(Vector2i(x, fl - 3)) or not solid.has(Vector2i(x, fl)):
 				continue
-			var x: int = sl[1] + 9 + rng.randi() % 3
-			foes_at(foes[(i + k) % foes.size()], [[x, fl - 3]])
-			if i % 2 == 1:
-				foes_at(foes[(i + k + 1) % foes.size()], [[x + 2, fl - 3]])
-			if i % 3 == 0 and not air.is_empty():
-				fliers(air[(i / 3 + k) % air.size()], [[x - 4, fl - 5]])
-			i += 1
-	foes_at(sp["elite"], [[(X0 + W) / 2, bfl - 3]], true)     # 最後の階のまん中に 強敵
-	if n > 2:
-		foes_at(sp["elite"], [[(X0 + W) / 2 + 6, tops[n / 2] + H - 3]], true)
+			torches([[x, fl - 3]])
+			var clear := not open and solid.has(Vector2i(x + 3, fl))
+			for y in range(tops[k], fl):
+				if solid.has(Vector2i(x + 3, y)) or plat_cells.has(Vector2i(x + 3, y)):
+					clear = false
+			if clear:
+				pillar(x + 3, tops[k], fl - 1)
 	# ---- かがり火
 	var start_x: int = X0 + 3 if right[0] else W - 3
 	bonfire_at(start_x + (3 if right[0] else -3), tops[0] + H - 2, stage + "_0", true)
 	for k in range(1, n):
 		bonfire_at(X0 + 11 if right[k] else W - 11, tops[k] + H - 2, "%s_%d" % [stage, k])
-	if n == 1:
-		bonfire_at(W / 2, bfl - 2, stage + "_mid")
 	bonfire_at(W - 4, bfl - 2, stage + "_door")
-	var i_spec := world_specs().find(sp)
 	var all := world_specs()
+	var i_spec := 0
+	for i in all.size():
+		if all[i]["file"] == sp["file"]:
+			i_spec = i
 	var next: String = "res://scenes/levels/%s.tscn" % all[i_spec + 1]["file"] if i_spec % 6 < 5 else ""
 	boss_room(gx, bfl, sp["boss"], sp["boss_id"], stage, next)
 	(points_group.get_node("BonfireBoss") as Node2D).set("bonfire_id", stage + "_boss")
+	# ---- 戻る門（前のステージのボス部屋の出口へ）。ワールドの最初のステージには無い
+	if i_spec % 6 > 0:
+		var prev: Dictionary = all[i_spec - 1]
+		var bx: float = start_x - 2 if right[0] else start_x + 2
+		var door := put(points_group, "props/passage", bx, floor_at(bx, tops[0] + H - 2))
+		door.set("door_id", "back")
+		door.set("target_level", "res://scenes/levels/%s.tscn" % prev["file"])
+		door.set("target_door", "boss_exit")
+		door.set("label", "「%s」へ戻る" % prev["sub"])
+		door.set("glow", Color(0.6, 1.0, 0.6))
 	# ---- かくし部屋の中身と、ふさぐ物
 	var item: String = sp["item"]
 	if item == "flask":
@@ -2714,10 +2950,34 @@ func world_level(sp: Dictionary) -> void:
 		target(X0 + 5.5, afl - 4.5, bid)
 		hint(X0 + 2.0, afl - 8, "的を 弓などで撃つと 格子が開く")
 	if sp.has("hint"):
-		hint(start_x - 2.0 if right[0] else start_x - 14.0, tops[0] + H - 7, sp["hint"])
-	print(sp["file"], ":")
+		hint(start_x + 4.0 if right[0] else start_x - 18.0, tops[0] + H - 7, sp["hint"])
+	print(sp["file"], ":  width ", W, "  enemies ", enemies_group.get_child_count())
 	var goals := {"gate": Vector2i(gx - 1, bfl - 1), "secret door": Vector2i(X0, afl - 1)}
 	for k in range(1, n):
 		goals["bonfire%d" % k] = Vector2i(X0 + 11 if right[k] else W - 11, tops[k] + H - 1)
 	check_route(Vector2i(start_x, tops[0] + H - 1), goals, 6, 7)
+	if OS.has_environment("DUMP_MAP"):       # 形の確認用：DUMP_MAP=1 を付けると /tmp/maps に文字の地図を書く
+		dump_map(sp["file"], total_w)
 	end_level(sp["file"], start_x, tops[0] + H - 2)
+
+
+func dump_map(file: String, width: int) -> void:
+	DirAccess.make_dir_recursive_absolute("/tmp/maps")
+	var f := FileAccess.open("/tmp/maps/%s.txt" % file, FileAccess.WRITE)
+	var marks := {}
+	for g in [[enemies_group, "e"], [points_group, "o"], [hazards_group, "~"]]:
+		for c in (g[0] as Node).get_children():
+			var p := (c as Node2D).position
+			var size := Vector2(16, 16)
+			var body := c.get_node_or_null("Body") as ColorRect
+			if body:
+				size = body.size
+			for xx in range(int(p.x / T), int((p.x + size.x - 1) / T) + 1):
+				for yy in range(int((p.y - (0 if body else 8)) / T), int((p.y - (0 if body else 8) + size.y - 1) / T) + 1):
+					marks[Vector2i(xx, yy)] = ("p" if c.name.begins_with("Poison") else "w") if body else g[1]
+	for y in level_bottom:
+		var line := ""
+		for x in width:
+			var c := Vector2i(x, y)
+			line += "#" if solid.has(c) else ("=" if plat_cells.has(c) else marks.get(c, "."))
+		f.store_line(line)

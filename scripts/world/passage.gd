@@ -14,6 +14,10 @@ extends Interactable
 const STAGE_BOSS := {
 	"stage1_forest": "grave_wolf", "stage2_castle": "ash_king", "stage3_dungeon": "drowned_warden",
 	"stage4_cathedral": "bell_bishop", "stage5_forge": "forge_giant", "stage6_tomb": "first_king",
+	"w2_1_beach": "ghost_captain", "w2_2_coral": "great_octopus", "w2_3_town": "mermaid_witch",
+	"w2_4_temple": "sea_idol", "w2_5_abyss": "lantern_fish", "w2_6_seathrone": "sea_king",
+	"w3_1_swamp": "swamp_toad", "w3_2_roots": "root_worm", "w3_3_canopy": "forest_witch",
+	"w3_4_hollow": "hollow_knight", "w3_5_mush": "spore_queen", "w3_6_crown": "heart_of_tree",
 }
 
 

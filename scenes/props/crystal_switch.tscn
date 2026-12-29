@@ -7,21 +7,21 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7kcoj"]
 size = Vector2(14, 26)
 
-[node name="CrystalSwitch" type="StaticBody2D" unique_id=1612108105]
+[node name="CrystalSwitch" type="StaticBody2D" unique_id=1677268351]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("1_20olt")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=408120720]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=251601086]
 position = Vector2(0, -13)
 shape = SubResource("RectangleShape2D_7kcoj")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=620775395]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=348679307]
 modulate = Color(0.7, 0.6, 1, 1)
 texture = ExtResource("2_1xtge")
 offset = Vector2(0, -14)
 
-[node name="Light" type="PointLight2D" parent="." unique_id=1437086699]
+[node name="Light" type="PointLight2D" parent="." unique_id=552894101]
 position = Vector2(0, -14)
 color = Color(0.7, 0.8, 1, 1)
 energy = 0.5

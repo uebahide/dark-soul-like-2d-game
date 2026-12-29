@@ -7,19 +7,19 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_q2v7h"]
 size = Vector2(12, 4)
 
-[node name="IceShard" type="Area2D" unique_id=358638571]
+[node name="IceShard" type="Area2D" unique_id=381060826]
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("1_nqnr2")
 speed = 215.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1859533641]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1676003975]
 shape = SubResource("RectangleShape2D_q2v7h")
 
-[node name="Sprite" type="Sprite2D" parent="." unique_id=1629674782]
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1065825147]
 texture = ExtResource("2_fq3pn")
 
-[node name="Light" type="PointLight2D" parent="." unique_id=775238407]
+[node name="Light" type="PointLight2D" parent="." unique_id=1760794829]
 color = Color(0.5, 0.85, 1, 1)
 energy = 0.8
 texture = ExtResource("3_w0emu")

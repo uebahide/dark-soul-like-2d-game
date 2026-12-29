@@ -86,7 +86,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW3Knight" type="CharacterBody2D" unique_id=612084770]
+[node name="BossW3Knight" type="CharacterBody2D" unique_id=238161826]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -110,32 +110,32 @@ attacks = Array[ExtResource("3_t88do")]([SubResource("Resource_dahx2"), SubResou
 power = 2.0
 counter = 0.35
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1356139719]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=2108172647]
 position = Vector2(0, -31)
 shape = SubResource("RectangleShape2D_rp60k")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=562259187]
+[node name="Visuals" type="Node2D" parent="." unique_id=1083498879]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=404837489]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1606430282]
 material = SubResource("ShaderMaterial_8pidf")
 sprite_frames = ExtResource("5_7jud5")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1294704193]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1096071726]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=942688940]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=493411836]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_wmpt3")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=451156970]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=60830013]
 position = Vector2(21, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1539927785]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=411502291]
 position = Vector2(0, -10)
 target_position = Vector2(21, 0)
