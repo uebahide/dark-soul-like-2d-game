@@ -593,3 +593,6 @@ func build_unique_enemies() -> void:
 	make_enemy("w2_shark", "land_shark", "res://scripts/enemies/land_shark.gd", Vector2(2, -47), Vector2(40, 34),
 		{"display_name": "人のみ陸ざめ", "bar_height": 66.0, "max_hp": 100.0, "souls": 105, "power": 1.5, "move_speed": 46.0, "poise_max": 2.0, "hurt_time": 0.3, "attack_cooldown": 0.8, "sight_range": 210.0, "leash": 340.0},
 		[{"anim": "bite", "damage": 16.0, "use_range": 66.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.5, "hit_offset": Vector2(46, -22), "hit_size": Vector2(44, 30), "lunge": 130.0, "knockback": 140.0, "sfx": "hit"}])
+	# ねむり首の海月：真下へ いなずま・光っている間に斬ると しびれる・落としたあと しずむ（すき）・仲間と いなずまをつなぐ
+	make_enemy("w2_jelly", "sleeper_jelly", "res://scripts/enemies/sleeper_jelly.gd", Vector2(0, 24), Vector2(36, 40),
+		{"display_name": "ねむり首の海月", "bar_height": 34.0, "max_hp": 48.0, "souls": 50, "power": 1.5, "move_speed": 46.0, "poise_max": 1.5, "hurt_time": 0.35, "flying": true, "sight_range": 180.0, "sight_height": 150.0, "attack_cooldown": 1.4, "leash": 420.0}, [])

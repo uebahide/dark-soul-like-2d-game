@@ -4514,3 +4514,83 @@ func land_shark() -> void:
 	await shot("ls_6_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("land_shark", ok)
+
+
+## ねむり首の海月：真下への いなずま・光っている間は しびれる・しずむ・2匹のいなずま
+func sleeper_jelly() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: SleeperJelly = load("res://scenes/enemies/w2_jelly.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -92)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e._link_wait = 99.0
+	e._cooldown = 99.0
+	await wait(0.6)
+	await shot("sj_0_idle")
+	p.global_position.x = e.global_position.x
+	p.velocity = Vector2.ZERO
+	e._enter(Enemy.State.CHASE)
+	e._cooldown = 0.0
+	p.hp = 100.0
+	for i in 60:
+		await wait(0.05)
+		if e._mode == "charge":
+			break
+	ok["真上に来ると ためる"] = e._mode == "charge"
+	p._invincible = 0.0
+	await wait(0.62)
+	ok["合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("sj_1_charge")
+	await wait(0.3)
+	await shot("sj_2_zap")
+	ok["いなずまが当たる"] = p.hp < 100.0
+	print("FIEND zap=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.4)
+	ok["しずむ"] = e._mode == "spent" and p.global_position.y - e.global_position.y < 66.0
+	await shot("sj_3_spent")
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["しずんでいる間は よく効く"] = is_equal_approx(h - e.hp, 26.0)
+	await wait(1.0)
+	e._set_mode("charge")
+	p.global_position.x = e.global_position.x - 30.0
+	p.hp = 100.0
+	await wait(0.6)
+	p._invincible = 0.0
+	press(KEY_A)
+	await wait(0.05)
+	e.take_hit(20.0, p.global_position.x)
+	ok["光っている間に斬ると しびれる"] = p.hp < 100.0
+	print("FIEND sting=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(3.0)
+	var b: SleeperJelly = load("res://scenes/enemies/w2_jelly.tscn").instantiate()
+	get_tree().current_scene.add_child(b)
+	b.global_position = e.global_position + Vector2(-110, 40)
+	b.leash = 3000.0
+	b._cooldown = 99.0
+	p.global_position.x = e.global_position.x - 60.0
+	b._enter(Enemy.State.CHASE)
+	e._calm(99.0)
+	e._link_wait = 0.0
+	b._link_wait = 99.0
+	await wait(0.1)
+	ok["2匹で つなぐ"] = e._mode == "link" and b._mode == "link"
+	await wait(0.95)
+	await shot("sj_4_link")
+	await wait(0.3)
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x, 3.0)
+	await wait(0.4)
+	await shot("sj_5_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("sleeper_jelly", ok)
