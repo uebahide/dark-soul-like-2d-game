@@ -411,3 +411,8 @@ func build_unique_enemies() -> void:
 		{"display_name": "つかむ手", "max_hp": 72.0, "souls": 70, "move_speed": 0.0, "poise_max": 5.0, "hurt_time": 0.35, "sight_range": 150.0, "sight_height": 70.0, "leash": 400.0, "attack_cooldown": 1.1, "bar_height": 100.0},
 		[{"anim": "slam", "damage": 18.0, "use_range": 84.0, "min_range": 20.0, "total": 0.74, "hit_from": 0.52, "hit_to": 0.64, "hit_offset": Vector2(46, -13), "hit_size": Vector2(62, 26), "lunge": 0.0, "knockback": 170.0, "sfx": "swing_heavy"},
 		 {"anim": "grab", "damage": 6.0, "use_range": 58.0, "total": 1.0, "hit_from": 0.58, "hit_to": 0.74, "hit_offset": Vector2(32, -24), "hit_size": Vector2(44, 40), "lunge": 0.0, "knockback": 0.0, "unblockable": true, "sfx": "swing"}])
+	# 骨の弓の射手（弓兵）：ねらい撃ち・矢の雨・近づかれると刺して とびのく・背中の矢がなくなると すきだらけ
+	make_enemy("archer", "bone_archer", "res://scripts/enemies/archer.gd", Vector2(9, -40), Vector2(12, 36),
+		{"display_name": "骨の弓の射手", "max_hp": 38.0, "souls": 55, "move_speed": 34.0, "poise_max": 1.0, "hurt_time": 0.3, "sight_range": 230.0, "sight_height": 95.0, "attack_cooldown": 0.8, "bar_height": 58.0,
+		 "projectile": load("res://scenes/props/arrow.tscn"), "shot_offset": Vector2(20, -39)},
+		[{"anim": "stab", "damage": 12.0, "use_range": 36.0, "total": 0.7, "hit_from": 0.4, "hit_to": 0.54, "hit_offset": Vector2(30, -26), "hit_size": Vector2(34, 22), "lunge": 70.0, "knockback": 140.0, "sfx": "swing"}])

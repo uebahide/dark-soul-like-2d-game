@@ -936,3 +936,100 @@ func hand_stage() -> void:
 					n += int(e._spot_ok(e.home.x + k * 14.0))
 				print("FIEND ステージ", s + 1, " マス=", Vector2i(e.global_position / 16.0), " ", e._mode, " 生えた=", e._rooted, " 出られる場所=", n, "/21")
 	get_tree().quit()
+
+
+## 骨の弓の射手（弓兵）：ねらい撃ち → 矢の雨 → 刺す → とびのき撃ち → 矢がなくなる → 補充
+func bone_archer() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: BoneArcher = load("res://scenes/enemies/archer.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	await wait(0.1)
+	e._cooldown = 99.0
+	await wait(0.4)
+	# ねらい撃ち
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._set_facing(-1)
+	e._set_mode("aim")
+	await wait(0.5)
+	ok["ねらいの線が出る"] = e._line.visible and e._line.width == 1.0
+	await wait(0.35)
+	ok["向きが決まると光る（黄）"] = e._line.width == 2.0 and e._tell() > 0.0 and not e._tell_red()
+	await shot("archer_1_aim")
+	await wait(0.3)
+	await shot("archer_2_arrow")
+	await wait(0.5)
+	ok["矢が当たる"] = p.hp < 100.0
+	print("FIEND 矢のダメージ=", 100.0 - p.hp)
+	ok["背中の矢がへる"] = e.ammo == 3 and str(e.sprite.animation).ends_with("_3")
+	e._calm(99.0)
+	await wait(0.9)
+	# 線が決まったあとに転がれば、よけられる
+	p.hp = 100.0
+	p._invincible = 0.0
+	e._set_mode("aim")
+	await wait(0.98)
+	await tap("roll", 0.05)
+	await wait(0.9)
+	ok["転がればよけられる"] = p.hp == 100.0
+	e._calm(99.0)
+	# 矢の雨
+	p.hp = 100.0
+	e._set_mode("sky")
+	await wait(0.8)
+	var marks := get_tree().get_nodes_in_group("arrow_rain").size()
+	await wait(0.45)
+	await shot("archer_3_rain")
+	await wait(0.75)
+	await shot("archer_4_stuck")
+	ok["矢の雨が3本、当たる"] = marks == 3 and p.hp < 100.0 and p.hp > 60.0
+	print("FIEND 矢の雨のダメージ=", 100.0 - p.hp)
+	e._calm(99.0)
+	await wait(0.8)
+	# 近づくと、刺して とびのく
+	e.ammo = 4
+	p.global_position.x = e.global_position.x - 30.0
+	p.velocity = Vector2.ZERO
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._cooldown = 0.0
+	await wait(0.4)
+	ok["近いと刺す"] = e.state == Enemy.State.ATTACK
+	await wait(0.13)
+	await shot("archer_5_stab")
+	var x := e.global_position.x
+	await wait(0.45)
+	ok["とびのく"] = e._mode == "hop"
+	await shot("archer_6_hop")
+	await wait(0.5)
+	ok["とびのきながら撃つ"] = e.ammo == 3 and absf(e.global_position.x - x) > 40.0 and p.hp < 100.0
+	p._invincible = 9999.0
+	# 矢がなくなる
+	e.ammo = 0
+	e._calm(0.0)
+	await wait(0.3)
+	ok["矢がないと、さがす"] = e._mode == "empty"
+	await shot("archer_7_empty")
+	var h := e.hp
+	e._steady = 5.0
+	e.take_hit(4.0, p.global_position.x)
+	ok["その間は1.5倍"] = absf(h - e.hp - 6.0) < 0.1
+	await wait(2.4)
+	ok["矢が4本にもどる"] = e.ammo >= 3
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.7)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("archer_8_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND bone_archer ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
