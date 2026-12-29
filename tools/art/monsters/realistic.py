@@ -72,6 +72,28 @@ def tween(ps,k=2,loop=True):
     return o if loop else o+[ps[-1]]
 def preview(im,k=5):
     a=np.array(im).astype(float);a[...,:3]=a[...,:3]**2/255;im=Image.fromarray(a.astype('uint8'),'RGBA');return im.resize((im.width*k,im.height*k),0)
+def slim(im,k=220):
+    """色の数を しぼって、データを小さくする（見た目は ほぼ同じ）"""
+    a=np.array(im.convert('RGBA'));al=a[...,3];u=np.unique(al)
+    if len(u)>12: return im
+    px=a[al>0][:,:3];uq,inv,ct=np.unique(px,axis=0,return_inverse=True,return_counts=True)
+    if len(uq)<=k: b=a.copy();b[al==0]=0;return Image.fromarray(b,'RGBA')
+    f=uq.astype(float);o=Image.fromarray(uq[None].repeat(1,0),'RGB').quantize(k,method=Image.Quantize.MEDIANCUT,kmeans=0,dither=0);c=np.array(o.getpalette()[:k*3],float).reshape(-1,3)
+    w=np.sqrt(ct)
+    for _ in range(12):
+        d=((f[:,None]-c[None])**2).sum(-1);l=d.argmin(1)
+        for j in range(len(c)):
+            m=l==j
+            if m.any(): c[j]=(f[m]*w[m,None]).sum(0)/w[m].sum()
+    l=((f[:,None]-c[None])**2).sum(-1).argmin(1);n=np.round(c[l]).astype('uint8');b=np.zeros_like(a);b[...,3]=al;b[al>0,:3]=n[inv.ravel()]
+    return Image.fromarray(b,'RGBA')
+
+def save_small(im,path):
+    """色が256までなら、色の表つきの PNG で保存する（ずっと小さい）"""
+    a=np.array(im.convert('RGBA'));a[a[...,3]==0]=0;v=a.reshape(-1,4).copy().view('uint32').ravel();u,inv=np.unique(v,return_inverse=True)
+    if len(u)>256: im.save(path,optimize=True);return
+    c=u.view('uint8').reshape(-1,4);q=Image.fromarray(inv.reshape(a.shape[:2]).astype('uint8'),'P');q.putpalette(c[:,:3].tobytes());q.save(path,optimize=True,transparency=bytes(c[:,3].tolist()))
+
 def sheet(root,name,anims,cols=8):
     """anims={名前:(fps,くり返し,[絵…])} を1枚にまとめ、tools/sprite_meta.json に書く"""
     import json,os
@@ -79,7 +101,7 @@ def sheet(root,name,anims,cols=8):
     for n,(fps,loop,fs) in anims.items(): an[n]=dict(start=len(al),n=len(fs),fps=fps,loop=loop);al+=fs
     W,H=al[0].size;im=Image.new('RGBA',(W*cols,H*((len(al)+cols-1)//cols)))
     for i,f in enumerate(al): im.paste(f,(i%cols*W,i//cols*H))
-    im.save(os.path.join(root,'assets','sprites',name+'.png'))
+    save_small(slim(im),os.path.join(root,'assets','sprites',name+'.png'))
     mp=os.path.join(root,'tools','sprite_meta.json');m=json.load(open(mp));m[name]=dict(w=W,h=H,cols=cols,anims=an);json.dump(m,open(mp,'w'))
     print(name,len(al),'frames',im.size)
 
