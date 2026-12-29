@@ -25,7 +25,6 @@ const BITE_GAP := 0.62
 const HOLD_DIST := 38.0                 # つかんでいるときの、主人公との距離
 
 static var _hinted := false             # 「連打」の説明を出したか（1回だけ）
-static var _holder: TornCorpse = null   # いま主人公をつかんでいる屍（1体だけ）
 
 var _mode := ""             # fake / wake / hold / stuck / fallen
 var _set_up := false
@@ -152,8 +151,8 @@ func _state_attack(delta: float) -> void:
 func _check_hit(a: AttackData) -> void:
 	super._check_hit(a)
 	# バリアで防がれたときなどは、つかめない
-	if _hit_done and player.state == Player.State.HURT and not is_instance_valid(_holder):
-		_holder = self
+	if _hit_done and player.state == Player.State.HURT and not is_instance_valid(holder):
+		holder = self
 		_mash = 0
 		_bitten = 0
 		_hold_x = player.global_position.x
@@ -207,8 +206,8 @@ func _shaken_off() -> void:
 
 func _let_go() -> void:
 	visuals.position.x = 0.0
-	if _holder == self:
-		_holder = null
+	if holder == self:
+		holder = null
 
 
 # ---------- ダメージ ----------

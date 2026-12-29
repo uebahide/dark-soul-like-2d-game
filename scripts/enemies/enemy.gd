@@ -54,6 +54,9 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var spike_attack := false       ## true なら、遠くからの攻撃が「足もとから とげを出す」になる（古木・ゴーレム）
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
+## いま主人公をつかんでいる敵（同時に1体だけ。這いずる屍・つかむ手）
+static var holder: Enemy = null
+
 var hp := 0.0
 var facing := -1
 var state := State.IDLE

@@ -10,6 +10,11 @@ extends "res://tools/test_runner.gd"
 func shot(n: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	# 一部の画像だけほしいとき：SHOTS=hold,throw のように名前の一部を書く（そのぶん速い）
+	var only := OS.get_environment("SHOTS")
+	if only != "" and not Array(only.split(",")).any(func(o: String) -> bool: return n.contains(o)):
+		RenderingServer.render_loop_enabled = false
+		return
 	RenderingServer.render_loop_enabled = true
 	for k in 2:
 		await get_tree().process_frame
@@ -801,4 +806,133 @@ func corpse_stage() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is TornCorpse:
 			print("FIEND ", e.name, " マス=", Vector2i(e.global_position / 16.0), " ", e._mode, " 床=", e.is_on_floor(), " 埋まり=", e.test_move(e.global_transform, Vector2.ZERO), " 強敵=", e.elite)
+	get_tree().quit()
+
+
+## つかむ手：かくれる → のびる → たたきつけ → 目が弱点 → もぐって足もとから出る → つかんで投げる
+func grave_hand() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: GraveHand = load("res://scenes/enemies/hand.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	var all := {}
+	for a in e.attacks:
+		all[a.anim] = a
+	e.attacks = [] as Array[AttackData]
+	await wait(0.5)
+	ok["指だけ出してかくれる"] = e._mode == "hide"
+	await shot("hand_1_hide")
+	p.global_position.x = e.global_position.x - 60.0
+	await wait(0.2)
+	ok["近づくとのびる"] = e._mode == "rise"
+	await wait(0.7)
+	await shot("hand_2_up")
+	# たたきつけ
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_attack(all["slam"])
+	await wait(0.42)
+	ok["黄色い合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("hand_3_tell")
+	await wait(0.2)
+	ok["たたきつけが当たる"] = p.hp < 100.0
+	p._invincible = 9999.0
+	await wait(0.35)
+	ok["手がのびたまま"] = e._mode == "flat"
+	# 遠くからでも、のびた手のひらを斬れる
+	p.global_position.x = e.global_position.x - 86.0
+	p.velocity = Vector2.ZERO
+	await tap("move_right", 0.03)
+	var h := e.hp
+	await tap("attack", 0.05)
+	await wait(0.2)
+	await shot("hand_4_flat")
+	ok["のびた手のひらを斬れる"] = e.hp < h
+	h = e.hp
+	e.take_hit(5.0, p.global_position.x, 0.5)
+	ok["目は1.8倍"] = absf(h - e.hp - 9.0) < 0.1
+	e.hp = e.max_hp
+	e.take_hit(5.0, p.global_position.x, 3.0)
+	ok["目を強く斬ると苦しむ"] = e._mode == "pain"
+	await wait(0.3)
+	await shot("hand_5_pain")
+	# もぐって、足もとから出る
+	p.global_position.x = e.global_position.x - 110.0
+	var x0 := e.global_position.x
+	var saw := {}
+	p.hp = 100.0
+	for k in 100:
+		await wait(0.05)
+		saw[e._mode] = true
+		if e._mode == "mound" and saw.size() < 9 and not saw.has("shot") and absf(e.global_position.x - x0) > 40.0:
+			saw["shot"] = true
+			ok["土の中には当たらない"] = not e.take_hit(5.0, p.global_position.x)
+			await shot("hand_6_mound")
+		if e._mode == "burst":
+			p._invincible = 0.0
+		if e._mode == "rise":
+			break
+	ok["土の中を追ってくる"] = saw.has("mound") and saw.has("burst") and absf(e.global_position.x - p.global_position.x) < 60.0
+	ok["足もとから出て当たる"] = p.hp < 100.0
+	await shot("hand_7_erupt")
+	p._invincible = 9999.0
+	await wait(1.2)
+	# つかんで投げる
+	p.global_position.x = e.global_position.x + 40.0
+	p.velocity = Vector2.ZERO
+	await wait(0.1)
+	e._calm(99.0)
+	e._set_facing(1)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_attack(all["grab"])
+	await wait(0.4)
+	ok["つかみは赤い合図"] = e._tell_red() and e._tell() > 0.0
+	for k in 20:
+		await wait(0.05)
+		if e._mode == "hold":
+			break
+	ok["つかむ"] = e._mode == "hold"
+	await wait(0.35)
+	ok["持ち上げる"] = p.global_position.y < e.global_position.y - 20.0
+	await shot("hand_8_hold")
+	var px0 := e.global_position.x
+	await wait(0.45)
+	await shot("hand_9_throw")
+	await wait(0.6)
+	print("FIEND 投げられた：減ったHP=", 100.0 - p.hp, " 飛んだ距離=", p.global_position.x - px0)
+	ok["前へ投げられる"] = p.global_position.x > px0 + 80.0 and p.hp < 90.0 and p.hp > 60.0 and not is_instance_valid(Enemy.holder)
+	p._invincible = 9999.0
+	await wait(1.0)
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.6)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("hand_a_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND grave_hand ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 置いてある「つかむ手」が、ちゃんと地面から生えるか・もぐれる場所があるか（番号＝ステージ。0が森）
+func hand_stage() -> void:
+	var args := OS.get_cmdline_user_args()
+	for s in [int(args[1]) if args.size() > 1 else 0]:
+		await load_stage(s, 6)
+		var p := player()
+		p._invincible = 9999.0
+		await wait(0.6)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is GraveHand:
+				var n := 0
+				for k in range(-10, 11):
+					n += int(e._spot_ok(e.home.x + k * 14.0))
+				print("FIEND ステージ", s + 1, " マス=", Vector2i(e.global_position / 16.0), " ", e._mode, " 生えた=", e._rooted, " 出られる場所=", n, "/21")
 	get_tree().quit()

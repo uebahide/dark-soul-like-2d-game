@@ -406,3 +406,8 @@ func build_unique_enemies() -> void:
 	make_enemy("crawler", "torn_corpse", "res://scripts/enemies/crawler.gd", Vector2(8, -30), Vector2(34, 16),
 		{"display_name": "這いずる屍", "max_hp": 44.0, "souls": 60, "move_speed": 40.0, "poise_max": 2.0, "hurt_time": 0.3, "sight_range": 170.0, "leash": 320.0, "attack_cooldown": 0.9, "bar_height": 40.0},
 		[{"anim": "attack", "damage": 7.0, "use_range": 58.0, "total": 0.86, "hit_from": 0.52, "hit_to": 0.68, "hit_offset": Vector2(38, -6), "hit_size": Vector2(36, 12), "lunge": 130.0, "knockback": 0.0, "unblockable": true, "sfx": "swing"}])
+	# つかむ手：土にかくれて待つ・たたきつけ・つかんで投げる・手のひらの目が弱点・もぐって別の場所から出る
+	make_enemy("hand", "grave_hand", "res://scripts/enemies/hand.gd", Vector2(15, -50), Vector2(16, 58),
+		{"display_name": "つかむ手", "max_hp": 72.0, "souls": 70, "move_speed": 0.0, "poise_max": 5.0, "hurt_time": 0.35, "sight_range": 150.0, "sight_height": 70.0, "leash": 400.0, "attack_cooldown": 1.1, "bar_height": 100.0},
+		[{"anim": "slam", "damage": 18.0, "use_range": 84.0, "min_range": 20.0, "total": 0.74, "hit_from": 0.52, "hit_to": 0.64, "hit_offset": Vector2(46, -13), "hit_size": Vector2(62, 26), "lunge": 0.0, "knockback": 170.0, "sfx": "swing_heavy"},
+		 {"anim": "grab", "damage": 6.0, "use_range": 58.0, "total": 1.0, "hit_from": 0.58, "hit_to": 0.74, "hit_offset": Vector2(32, -24), "hit_size": Vector2(44, 40), "lunge": 0.0, "knockback": 0.0, "unblockable": true, "sfx": "swing"}])
