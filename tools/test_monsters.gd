@@ -1919,3 +1919,89 @@ func headless_knight() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND headless_knight ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 魂刈りの死神：大鎌とすき・消えて後ろに出る・残り火をうばう・倒すと1.5倍でもどる
+func soul_reaper() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: SoulReaper = load("res://scenes/enemies/reaper.tscn").instantiate()
+	e.position = p.global_position + Vector2(100, -36)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	await wait(0.1)
+	var calm := func() -> void:
+		e._calm(99.0)
+		e._blink_cool = 99.0
+		e._snatch_cool = 99.0
+		e.global_position = p.global_position + Vector2(66, -36)
+		e._set_facing(-1)
+	calm.call()
+	await wait(0.3)
+	await shot("sr_0_idle")
+	calm.call()
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_attack(e.attacks[0])
+	await wait(0.42)
+	ok["黄色い合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("sr_1_wind")
+	await wait(0.18)
+	await shot("sr_2_reap")
+	await wait(0.1)
+	ok["大鎌が当たる"] = p.hp < 100.0
+	print("FIEND 大鎌=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.4)
+	ok["鎌のあと すき"] = e._mode == "tired"
+	await shot("sr_3_tired")
+	var h := e.hp
+	e._steady = 99.0
+	e.take_hit(10.0, p.global_position.x, 0.1)
+	ok["すきは1.4倍"] = absf(h - e.hp - 14.0) < 0.1
+	# 消えて後ろへ
+	calm.call()
+	p.facing = 1
+	e._set_mode("blink", "idle")
+	await wait(0.75)
+	ok["消えている間は当たらない"] = not e.take_hit(10.0, p.global_position.x)
+	await shot("sr_4_shadow")
+	await wait(0.4)
+	ok["後ろに出る"] = e.global_position.x < p.global_position.x and e.facing == 1 and e.sprite.modulate.a > 0.1 and e.collision_layer == 4
+	await wait(0.1)
+	await shot("sr_5_rise")
+	await wait(2.0)
+	# 残り火をうばう
+	calm.call()
+	Game.souls = 1000
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._set_mode("snatch", "snatch")
+	await wait(0.4)
+	ok["赤い合図"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.2)
+	await shot("sr_6_snatch")
+	await wait(0.3)
+	ok["残り火をうばう"] = Game.souls == 800 and e.stolen == 200 and e._mode == "eat"
+	print("FIEND うばう ダメージ=", 100.0 - p.hp)
+	await shot("sr_7_eat")
+	p._invincible = 9999.0
+	await wait(1.0)
+	ok["食べて強くなる"] = e._fed and str(e.sprite.animation).ends_with("_1")
+	await shot("sr_8_fed")
+	var gain := e.souls
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.2)
+	print("FIEND 残り火=", Game.souls, " 死神の残り火=", gain)
+	ok["1.5倍でもどる"] = Game.souls >= 1100
+	await shot("sr_9_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND soul_reaper ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
