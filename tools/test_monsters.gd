@@ -1821,3 +1821,101 @@ func maiden_knight() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND maiden_knight ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 首なしの騎士：ふりまわしと はじき・たたきつけと すき・横なぎ・さけび（向きで変わる）・ひざをつく・倒す
+func headless_knight() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: HeadlessKnight = load("res://scenes/enemies/headless.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.move_speed = 0.0
+	await wait(0.1)
+	var calm := func() -> void:
+		e._calm(99.0)
+		e._whirl_cool = 99.0
+		e._scream_cool = 99.0
+		p.velocity = Vector2.ZERO
+	calm.call()
+	await wait(0.3)
+	await shot("hk_0_idle")
+	for i in 2:
+		calm.call()
+		p.global_position.x = e.global_position.x - [110.0, 60.0][i]
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._start_attack(e.attacks[i])
+		await wait(e.attacks[i].hit_from - 0.1)
+		await shot("hk_1_wind%d" % i)
+		await wait(0.22)
+		await shot("hk_2_hit%d" % i)
+		ok[e.attacks[i].anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", e.attacks[i].anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		if i == 0:
+			await wait(0.35)
+			ok["首がめりこむ"] = e._mode == "stuck"
+			var h0 := e.hp
+			e._steady = 99.0
+			e.take_hit(10.0, e.global_position.x - 100.0, 0.1)
+			ok["首をねらうと1.75倍"] = absf(h0 - e.hp - 17.5) < 0.1
+		await wait(1.3)
+	# ふりまわし
+	calm.call()
+	p.global_position.x = e.global_position.x - 40.0
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._set_mode("whirl")
+	await wait(0.3)
+	var h := e.hp
+	ok["回っている間は はじく"] = not e.take_hit(10.0, e.global_position.x - 30.0) and e.hp == h
+	await shot("hk_3_whirl")
+	await wait(0.2)
+	ok["ふりまわしが当たる"] = p.hp < 100.0
+	print("FIEND ふりまわし=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(3.2)
+	# さけび
+	for away in [false, true]:
+		calm.call()
+		p.global_position.x = e.global_position.x - 90.0
+		await wait(0.2)
+		p.facing = -1 if away else 1
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._set_mode("scream")
+		await wait(0.6)
+		ok["さけびの赤い合図"] = e._tell() > 0.0 and e._tell_red()
+		if not away:
+			await shot("hk_4_scream")
+		await wait(0.35)
+		if not away:
+			await shot("hk_5_shriek")
+		ok["さけび：" + ("背を向ければ平気" if away else "向いていると しびれる")] = (p.hp == 100.0) == away
+		p._invincible = 9999.0
+		await wait(1.2)
+	calm.call()
+	e._steady = 0.0
+	e._poise = 0.0
+	for k in 3:
+		e.take_hit(1.0, p.global_position.x, 3.0)
+	ok["ひざをつく"] = e._mode == "kneel"
+	await wait(0.3)
+	await shot("hk_6_kneel")
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.0)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("hk_7_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND headless_knight ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()

@@ -454,3 +454,8 @@ func build_unique_enemies() -> void:
 		{"display_name": "鉄の処女の騎士", "bar_height": 88.0, "max_hp": 170.0, "souls": 180, "move_speed": 32.0, "poise_max": 5.0, "hurt_time": 0.45, "attack_cooldown": 1.1, "sight_range": 180.0},
 		[{"anim": "cleave", "damage": 32.0, "use_range": 84.0, "total": 1.0, "hit_from": 0.58, "hit_to": 0.7, "hit_offset": Vector2(52, -26), "hit_size": Vector2(70, 56), "lunge": 110.0, "knockback": 220.0, "sfx": "swing_heavy"},
 		 {"anim": "sweep", "damage": 22.0, "use_range": 88.0, "total": 0.78, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(54, -38), "hit_size": Vector2(80, 44), "lunge": 60.0, "knockback": 190.0, "sfx": "swing_heavy"}])
+	# 首なしの騎士：自分の首をくさりでふりまわす・遠くまでのびる たたきつけ・首のさけび（背を向ければ平気）
+	make_enemy("headless", "headless_knight", "res://scripts/enemies/headless.gd", Vector2(25, -63), Vector2(16, 46),
+		{"display_name": "首なしの騎士", "bar_height": 78.0, "max_hp": 200.0, "souls": 300, "move_speed": 40.0, "poise_max": 5.0, "hurt_time": 0.4, "attack_cooldown": 1.0, "sight_range": 210.0, "front_guard": 0.0},
+		[{"anim": "slam", "damage": 34.0, "use_range": 136.0, "min_range": 60.0, "total": 0.84, "hit_from": 0.56, "hit_to": 0.68, "hit_offset": Vector2(82, -22), "hit_size": Vector2(100, 44), "lunge": 30.0, "knockback": 220.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "swing", "damage": 21.0, "use_range": 78.0, "total": 0.76, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(48, -30), "hit_size": Vector2(76, 44), "lunge": 60.0, "knockback": 170.0, "sfx": "swing"}])
