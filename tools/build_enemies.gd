@@ -13,6 +13,7 @@ func build_all_enemies() -> void:
 	build_enemies2()
 	build_enemies3()
 	build_world_enemies()
+	build_unique_enemies()    # かならず最後（下の説明を見る）
 
 
 # ---------------------------------------------------------------- 敵
@@ -369,3 +370,16 @@ func build_world_enemies() -> void:
 	for b in bosses:
 		variant(b[0], b[1], b[4], b[4] * 1.5, {"display_name": b[2], "boss_id": b[3], "power": b[5], "death_text": b[6], "reward_skill": "", "tint": Color.WHITE,
 			"move_damage": 16.0}.merged(b[7], true))
+
+
+# ================================================================ 1体ずつ作り直した敵
+## 専用の絵（tools/art/monsters/）と専用の動き（scripts/enemies/◯◯.gd）を持つ敵。
+## 第2・第3ワールドの敵は「作り直す前の敵」を土台にしているので、土台ができたあと、ここで上書きする。
+func build_unique_enemies() -> void:
+	# 墓場の骸骨：土からはい出る・のびる腕・頭なげ・組み上がり
+	make_enemy("skeleton", "bone_digger", "res://scripts/enemies/skeleton.gd", Vector2(30, -45), Vector2(12, 30),
+		{"display_name": "墓場の骸骨", "max_hp": 38.0, "souls": 35, "move_speed": 40.0, "poise_max": 1.0, "revives": 99, "revive_time": 3.2,
+		 "attack_cooldown": 1.2, "bar_height": 54.0},
+		[{"anim": "attack", "damage": 14.0, "use_range": 76.0, "min_range": 26.0, "total": 1.1, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(52, -22), "hit_size": Vector2(64, 42), "lunge": 0.0, "knockback": 150.0, "sfx": "swing"},
+		 {"anim": "attack2", "damage": 10.0, "use_range": 30.0, "total": 0.65, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -24), "hit_size": Vector2(26, 26), "lunge": 70.0, "knockback": 110.0, "sfx": "hit"},
+		 {"anim": "throw", "damage": 11.0, "use_range": 150.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.62, "hit_to": 0.66, "ranged": true, "sfx": ""}])
