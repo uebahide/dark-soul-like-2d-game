@@ -557,7 +557,9 @@ func reload_level() -> void:
 	ring_open = false
 	Engine.time_scale = 1.0
 	get_tree().paused = false
-	get_tree().change_scene_to_file(level_path)
+	# 少しあと（このフレームの最後）で切りかえる。主人公が動いている最中にステージを外すと、
+	# 「body->get_space() is null」というエラーが出るため
+	get_tree().change_scene_to_file.call_deferred(level_path)
 
 
 func go_to_title() -> void:

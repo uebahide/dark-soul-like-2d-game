@@ -21,6 +21,8 @@ func _ready() -> void:
 
 
 func shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless":   # 画面なし（--headless）では画像を飛ばす。待ちつづけて止まるのを防ぐ
+		return
 	RenderingServer.render_loop_enabled = true
 	for k in 5:
 		await get_tree().process_frame
