@@ -618,3 +618,8 @@ func build_unique_enemies() -> void:
 	make_enemy("w2_clam", "pearl_clam", "res://scripts/enemies/pearl_clam.gd", Vector2(4, -52), Vector2(54, 38),
 		{"display_name": "顔真珠の大貝", "bar_height": 62.0, "max_hp": 150.0, "souls": 130, "power": 1.5, "move_speed": 0.0, "poise_max": 9.0, "hurt_time": 0.3, "attack_cooldown": 1.0, "sight_range": 230.0},
 		[{"anim": "snap", "damage": 18.0, "use_range": 62.0, "total": 0.7, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(38, -24), "hit_size": Vector2(56, 40), "lunge": 170.0, "knockback": 170.0, "sfx": "clang"}])
+	# 溺れ首の大ダコ（ボス）：足のたたきつけ（斬り落とせる）・墨の水たまり・床から足・水夫なげ・天井からの落下（第2形態）
+	make_enemy("boss_w2_octopus", "drowned_octopus", "res://scripts/enemies/drowned_octopus.gd", Vector2(6, -81), Vector2(58, 84),
+		{"display_name": "溺れ首の大ダコ", "boss_id": "great_octopus", "max_hp": 1480.0, "souls": 4800, "power": 1.4, "move_speed": 40.0, "poise_max": 20.0, "attack_cooldown": 1.15, "stagger_time": 2.6,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大ダコは 海の底へ沈んだ", "reward_skill": "", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "bite", "damage": 20.0, "use_range": 92.0, "total": 0.92, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(52, -34), "hit_size": Vector2(72, 60), "lunge": 150.0, "knockback": 210.0, "sfx": "hit"}])

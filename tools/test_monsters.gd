@@ -5081,3 +5081,160 @@ func pearl_clam() -> void:
 	await shot("pc_9_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("pearl_clam", ok)
+
+
+func drowned_octopus() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: DrownedOctopus = load("res://scenes/enemies/boss_w2_octopus.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(260, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 250.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(100.0)
+	await wait(0.5)
+	await shot("oc_0_idle")
+	# かみつき
+	calm.call(70.0)
+	p._invincible = 0.0
+	e._begin(e._find_attack("bite"))
+	await wait(0.35)
+	ok["かみつきの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.13)
+	await shot("oc_1_bite")
+	await wait(0.12)
+	ok["かみつきが当たる"] = p.hp < 100.0
+	print("FIEND bite=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	# たたきつけ → 足を斬り落とす
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._start_move("slam")
+	await wait(0.6)
+	ok["たたきつけの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("oc_2_raise")
+	await wait(0.3)
+	await shot("oc_3_slam")
+	ok["たたきつけが当たる"] = p.hp < 100.0
+	print("FIEND slam=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	ok["のびた足が斬れる"] = e._part.on
+	var h := e.hp
+	e._part.take_hit(20.0, p.global_position.x)
+	ok["足を斬ると よく効く"] = is_equal_approx(h - e.hp, 25.0)
+	await wait(0.1)
+	e._part.take_hit(110.0, p.global_position.x)
+	await wait(0.25)
+	await shot("oc_4_cut")
+	ok["斬り落とすと 体がくずれる"] = e._gone[0] > 0.0 and e.state == Enemy.State.HURT
+	ok["残りの足を使う"] = e._free_arm() == 1
+	await wait(1.0)
+	await shot("oc_5_stagger")
+	# とべば よけられる
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._start_move("slam")
+	await wait(0.72)
+	p.global_position.y -= 34.0
+	p.velocity.y = -60.0
+	await wait(0.2)
+	ok["とべば よけられる"] = p.hp == 100.0
+	p._invincible = 9999.0
+	await wait(1.7)
+	ok["足が もどる"] = e._move == "" and not e._part.on
+	e._gone[0] = 0.05
+	await wait(1.2)
+	ok["足が はえてくる"] = e._free_arm() == 0
+	# 墨
+	calm.call(120.0)
+	e._start_move("ink")
+	await wait(0.75)
+	await shot("oc_6_ink")
+	await wait(0.9)
+	var pools := get_tree().get_nodes_in_group("ink_blobs")
+	ok["墨の水たまり"] = pools.size() >= 3
+	await shot("oc_7_pool")
+	for b in pools:
+		b.queue_free()
+	# 床から足
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._start_move("under")
+	await wait(0.7)
+	ok["床の輪が出る"] = get_tree().get_nodes_in_group("octo_bursts").size() > 0 and p.hp == 100.0
+	await wait(0.45)
+	await shot("oc_8_under")
+	ok["床の足が当たる"] = p.hp < 100.0
+	print("FIEND under=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(2.0)
+	# 水夫なげ
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("corpse")
+	await wait(0.5)
+	await shot("oc_9_corpse")
+	await wait(0.5)
+	await shot("oc_a_throw")
+	await wait(0.5)
+	ok["水夫が当たる"] = p.hp < 100.0
+	print("FIEND corpse=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	# 第2形態
+	calm.call(120.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.4)
+	await shot("oc_b_roar2")
+	await wait(0.8)
+	calm.call(120.0)
+	e._start_move("slam")
+	await wait(1.9)
+	ok["2回つづけて たたきつける"] = e._slams == 1 and e._part.on
+	await shot("oc_c_double")
+	await wait(1.8)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("drop")
+	await wait(1.2)
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["天井にいる間は当たらない"] = e.hp == h
+	await shot("oc_d_shadow")
+	await wait(0.72)
+	await shot("oc_e_land")
+	ok["落下が当たる"] = p.hp < 100.0
+	print("FIEND drop=", 100.0 - p.hp)
+	ok["着地のあとは よく効く"] = e.is_open() and e.collision_layer == 4
+	p._invincible = 9999.0
+	await wait(1.7)
+	ok["もとにもどる"] = e._move == "" and e.visuals.position.y == 0.0
+	while e.state != Enemy.State.DEAD:
+		e.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(0.8)
+	await shot("oc_f_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("drowned_octopus", ok)
