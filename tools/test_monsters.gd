@@ -3765,3 +3765,83 @@ func ice_spearman() -> void:
 	await shot("is_6_dead")
 	ok["倒せる"] = e.state == Enemy.State.DEAD
 	_report("ice_spearman", ok)
+
+
+## 背中あわせの近衛：前と後ろの攻撃・回転斬り→引っぱりあう・はがれて ひとりになる・2回斬り
+func twin_guard() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: TwinGuard = load("res://scenes/enemies/ice_knight.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._speed = 0.0
+	e._cooldown = 99.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	e._set_facing(-1)
+	await shot("tg_0_idle")
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._spin_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for n: String in ["cleave", "back", "spin"]:
+		calm.call(70.0 if n != "back" else -75.0)
+		await wait(0.1)
+		ok["ふり向かない"] = e.facing == -1
+		p._invincible = 0.0
+		var a := e._find(n)
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[n + "の合図"] = e._tell() > 0.0 and e._tell_red() == (n == "spin")
+		await wait(0.16)
+		await shot("tg_1_%s" % n)
+		await wait(0.1)
+		ok[n + "が当たる"] = p.hp < 100.0
+		print("FIEND ", n, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.4)
+	ok["引っぱりあう"] = e._mode == "tear"
+	await shot("tg_2_tear")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは15"] = absf(h - e.hp - 15.0) < 0.1
+	calm.call(70.0)
+	e.take_hit(e.hp - e.max_hp * 0.4, p.global_position.x, 0.0)
+	await wait(0.35)
+	ok["はがれる"] = e._solo and e._mode == "split"
+	await shot("tg_3_split")
+	await wait(0.8)
+	ok["ひとりの姿"] = str(e.sprite.animation).ends_with("_1")
+	calm.call(70.0)
+	h = e.hp
+	e.take_hit(10.0, x0 + 50.0, 0.0)
+	ok["背中は14"] = absf(h - e.hp - 14.0) < 0.1
+	p._invincible = 0.0
+	e._start_attack(e._find("chain_1"))
+	await wait(0.32)
+	await shot("tg_4_chain")
+	ok["1回目"] = p.hp < 100.0
+	p.hp = 100.0
+	p._invincible = 0.0
+	p.global_position.x = e.global_position.x - 60.0
+	await wait(0.35)
+	await shot("tg_5_chain2")
+	ok["2回目"] = p.hp < 100.0
+	p._invincible = 9999.0
+	await wait(0.5)
+	e.take_hit(999.0, p.global_position.x)
+	await wait(1.0)
+	await shot("tg_6_dead")
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("twin_guard", ok)

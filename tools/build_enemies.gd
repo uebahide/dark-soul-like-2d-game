@@ -554,3 +554,10 @@ func build_unique_enemies() -> void:
 		{"display_name": "氷串の兵", "bar_height": 78.0, "max_hp": 95.0, "souls": 140, "move_speed": 50.0, "poise_max": 2.5, "hurt_time": 0.32, "attack_cooldown": 1.1, "sight_range": 200.0},
 		[{"anim": "thrust", "damage": 22.0, "use_range": 96.0, "min_range": 34.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(62, -28), "hit_size": Vector2(78, 20), "lunge": 150.0, "knockback": 170.0, "sfx": "swing"},
 		 {"anim": "flurry", "damage": 13.0, "use_range": 74.0, "total": 0.96, "hit_from": 0.17, "hit_to": 0.7, "hit_offset": Vector2(52, -28), "hit_size": Vector2(70, 24), "lunge": 60.0, "knockback": 50.0, "sfx": "swing"}])
+	# 背中あわせの近衛：前は大剣、後ろは鉾・回転斬りのあとが すき・体力がへると はがれて ひとりになる
+	make_enemy("ice_knight", "twin_guard", "res://scripts/enemies/ice_knight.gd", Vector2(2, -59), Vector2(34, 60),
+		{"display_name": "背中あわせの近衛", "bar_height": 104.0, "max_hp": 270.0, "souls": 380, "move_speed": 27.0, "poise_max": 6.0, "hurt_time": 0.4, "attack_cooldown": 1.0, "sight_range": 200.0},
+		[{"anim": "cleave", "damage": 29.0, "use_range": 88.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(62, -32), "hit_size": Vector2(84, 66), "lunge": 50.0, "knockback": 210.0, "sfx": "swing_heavy"},
+		 {"anim": "back", "damage": 24.0, "use_range": 104.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.55, "hit_offset": Vector2(-74, -32), "hit_size": Vector2(92, 26), "knockback": 190.0, "sfx": "swing"},
+		 {"anim": "spin", "damage": 34.0, "use_range": 112.0, "total": 0.74, "hit_from": 0.36, "hit_to": 0.62, "hit_offset": Vector2(0, -36), "hit_size": Vector2(216, 40), "knockback": 240.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "chain_1", "damage": 20.0, "use_range": 96.0, "total": 0.84, "hit_from": 0.25, "hit_to": 0.72, "hit_offset": Vector2(54, -34), "hit_size": Vector2(90, 62), "lunge": 110.0, "knockback": 90.0, "sfx": "swing_heavy"}])
