@@ -1342,3 +1342,198 @@ func grave_troll() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND grave_troll ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 墓守の大狼（ボス）：かみつき・なぎはらい・突進とすき・かねと うで・とびかかり・第2形態・やみ・倒す
+func big_wolf() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: GraveWolf = load("res://scenes/enemies/boss_grave_wolf.tscn").instantiate()
+	e.position = p.global_position + Vector2(170, -4)
+	e.summon = null
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 260.0
+	e.arena_right = x0 + 260.0
+	await wait(0.2)
+	e._set_facing(-1)
+	await shot("bw_0_idle")
+	e.start_fight()
+	e._toll = 999.0
+	e._cooldown = 999.0
+	await wait(0.6)
+	await shot("bw_1_roar")
+	await wait(0.6)
+	var calm := func() -> void:
+		e._cancel_move()
+		e._leaping = false
+		e._combo_left = 0
+		e._toll = 999.0
+		e._vanish = 999.0
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+	# 近くの技
+	for a in ["slash", "sweep"]:
+		calm.call()
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 - 86.0
+		p.velocity = Vector2.ZERO
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._begin(e._find_attack(a))
+		await wait(0.33)
+		ok[a + "の黄色い合図"] = e._tell() > 0.0 and not e._tell_red()
+		await shot("bw_2_%s_wind" % a)
+		await wait(0.14)
+		await shot("bw_3_%s" % a)
+		await wait(0.1)
+		ok[a + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.6)
+	# 突進：当たる → すべって すき
+	calm.call()
+	e.global_position.x = x0 + 60.0
+	p.global_position.x = x0 - 100.0
+	p.velocity = Vector2.ZERO
+	await wait(0.4)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_move("rush")
+	await wait(0.5)
+	ok["突進の合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("bw_4_rush_ready")
+	await wait(0.3)
+	await shot("bw_5_rush")
+	await wait(0.9)
+	ok["突進が当たる"] = p.hp < 100.0
+	print("FIEND 突進=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	ok["すべって すき"] = e.is_open()
+	await shot("bw_6_skid")
+	var h := e.hp
+	e.take_hit(10.0, e.global_position.x, 0.0)
+	ok["すきは1.3倍"] = absf(h - e.hp - 13.0) < 0.1
+	await wait(1.4)
+	ok["突進が終わる"] = e._move == ""
+	# かね：立ち止まると当たり、走れば当たらない
+	for run in [false, true]:
+		calm.call()
+		e.global_position.x = x0 + 150.0
+		p.global_position.x = x0 - 250.0
+		await wait(0.3)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._start_move("toll")
+		if run:
+			Input.action_press("move_right")
+		var t := 0.0
+		while t < 2.9:
+			await wait(0.1)
+			t += 0.1
+			if not run and absf(t - 1.5) < 0.05:
+				await shot("bw_7_toll")
+		Input.action_release("move_right")
+		ok["かね：" + ("走れば当たらない" if run else "止まると当たる")] = (p.hp == 100.0) == run
+		print("FIEND かね 走る=", run, " ", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.6)
+	# とびかかり
+	calm.call()
+	e.global_position.x = x0 + 100.0
+	p.global_position.x = x0 - 80.0
+	await wait(0.4)
+	e._begin(e._find_attack("leap"))
+	await wait(0.45)
+	await shot("bw_8_leap")
+	await wait(0.45)
+	ok["着地でたたきつけ"] = e._attack != null and e._attack.anim == "slam"
+	await shot("bw_9_slam")
+	await wait(0.8)
+	# 第2形態
+	e._toll = 999.0
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	await wait(0.7)
+	ok["第2形態の絵"] = e.phase == 2 and str(e.sprite.animation).ends_with("_2")
+	await shot("bw_a_phase2")
+	await wait(0.6)
+	calm.call()
+	e._start_move("vanish")
+	await wait(0.8)
+	h = e.hp
+	e.take_hit(10.0, e.global_position.x)
+	ok["やみの中は当たらない"] = e.hp == h and e.sprite.modulate.a == 0.0
+	await wait(0.7)
+	ok["目だけ光る"] = e._eyes.visible
+	await shot("bw_b_eyes")
+	await wait(0.6)
+	ok["あらわれて突進"] = e._move == "rush" and e.sprite.modulate.a == 1.0 and e.collision_layer == 4
+	await wait(3.0)
+	calm.call()
+	e._start_move("rush")
+	await wait(1.0)
+	e._on_stagger(0.0, 0.0)
+	await wait(0.4)
+	ok["体勢をくずす"] = e.state == Enemy.State.HURT and e._move == "" and e.sprite.speed_scale == 1.0
+	await shot("bw_c_stagger")
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.3)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("bw_d_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND big_wolf ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 本物のボス部屋で大狼と戦う（扉から入る → 立ったまま14秒 → 削って倒す → 技をおぼえる）
+func big_wolf_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(0, 0)
+	var p := player()
+	var gate: Node2D = get_tree().get_first_node_in_group("boss_gates")
+	var b: GraveWolf = get_tree().get_first_node_in_group("boss")
+	p.global_position = gate.global_position + Vector2(-16, 0)
+	await wait(0.4)
+	gate.interact(p)
+	await wait(1.6)
+	print("FIEND 部屋の幅=", b.arena_right - b.arena_left, " 戦い開始=", b.active)
+	await shot("bws_start")
+	b._toll = 3.0
+	var took := 0.0
+	var seen := {}
+	p.hp = 100.0
+	for i in 280:
+		await wait(0.05)
+		seen[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "歩き")] = true
+		took += 100.0 - p.hp
+		p.hp = 100.0
+	print("FIEND 立ったまま14秒のダメージ=", took, " 出した技=", seen.keys())
+	p._invincible = 9999.0
+	seen = {}
+	b.take_hit(b.hp - b.max_hp * 0.48, p.global_position.x, 0.5, 0.0)
+	var low := b.arena_right
+	var high := b.arena_left
+	for i in 500:
+		await wait(0.05)
+		seen[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "歩き")] = true
+		low = minf(low, b.global_position.x)
+		high = maxf(high, b.global_position.x)
+		if i == 120:
+			await shot("bws_phase2")
+	print("FIEND 第2形態25秒 技=", seen.keys(), " 部屋の中=", low >= b.arena_left and high <= b.arena_right, " 床の上=", b.is_on_floor())
+	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
+		b.take_hit(80.0, p.global_position.x, 0.5, 0.0)
+		await wait(0.3)
+	await wait(4.0)
+	print("FIEND big_wolf_stage 倒した=", Game.defeated_bosses.has("grave_wolf"), " 技=", Game.skills)
+	get_tree().quit()

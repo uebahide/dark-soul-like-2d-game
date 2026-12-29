@@ -1,54 +1,41 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_u0gq1"]
+[ext_resource type="Script" path="res://scripts/enemies/grave_wolf.gd" id="1_f1vw7"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/wolf.tscn" id="2_f1vw7"]
+[ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_mwr5f"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="3_mwr5f"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="4_ex7rh"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_wolf_frames.tres" id="5_kxeyw"]
+[ext_resource type="SpriteFrames" path="res://resources/grave_wolf_frames.tres" id="6_ex7rh"]
 
-[sub_resource type="Resource" id="Resource_ac0h7"]
+[sub_resource type="Resource" id="Resource_kxeyw"]
 script = ExtResource("3_mwr5f")
 anim = "slash"
 damage = 22.0
-use_range = 84.0
-total = 0.83
-hit_from = 0.42
-hit_to = 0.58
-hit_offset = Vector2(56, -30)
-hit_size = Vector2(64, 50)
-lunge = 150.0
+use_range = 118.0
+total = 0.85
+hit_from = 0.4
+hit_to = 0.52
+hit_offset = Vector2(82, -38)
+hit_size = Vector2(72, 52)
+lunge = 170.0
 knockback = 200.0
 sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_0lgi5"]
+[sub_resource type="Resource" id="Resource_ac0h7"]
 script = ExtResource("3_mwr5f")
 anim = "sweep"
 damage = 18.0
-use_range = 70.0
-total = 0.67
-hit_from = 0.33
-hit_offset = Vector2(40, -30)
-hit_size = Vector2(90, 60)
-lunge = 40.0
+use_range = 98.0
+total = 0.75
+hit_from = 0.4
+hit_to = 0.54
+hit_offset = Vector2(68, -18)
+hit_size = Vector2(76, 36)
+lunge = 60.0
 knockback = 180.0
 sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_qn8tv"]
-script = ExtResource("3_mwr5f")
-anim = "thrust"
-damage = 24.0
-use_range = 220.0
-min_range = 90.0
-total = 0.83
-hit_from = 0.42
-hit_to = 0.66
-hit_offset = Vector2(40, -26)
-hit_size = Vector2(80, 44)
-lunge = 520.0
-knockback = 240.0
-sfx = "roar"
-
-[sub_resource type="Resource" id="Resource_kcukp"]
+[sub_resource type="Resource" id="Resource_0lgi5"]
 script = ExtResource("3_mwr5f")
 anim = "leap"
 damage = 0.0
@@ -59,7 +46,7 @@ hit_from = 9.0
 hit_to = 9.0
 sfx = ""
 
-[sub_resource type="Resource" id="Resource_abyx1"]
+[sub_resource type="Resource" id="Resource_qn8tv"]
 script = ExtResource("3_mwr5f")
 anim = "slam"
 damage = 26.0
@@ -67,72 +54,75 @@ use_range = 0.0
 total = 0.6
 hit_from = 0.0
 hit_to = 0.14
-hit_offset = Vector2(20, -22)
-hit_size = Vector2(110, 44)
+hit_offset = Vector2(34, -22)
+hit_size = Vector2(150, 44)
 knockback = 240.0
 unblockable = true
 sfx = "slam"
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_j8lmk"]
-size = Vector2(64, 44)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kcukp"]
+size = Vector2(84, 56)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_3yiel"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_abyx1"]
 resource_local_to_scene = true
 shader = ExtResource("4_ex7rh")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_rqblg"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j8lmk"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossGraveWolf" type="CharacterBody2D" unique_id=843205311]
+[node name="BossGraveWolf" type="CharacterBody2D" unique_id=387224913]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_u0gq1")
+script = ExtResource("1_f1vw7")
 boss_id = "grave_wolf"
+shockwave = ExtResource("2_mwr5f")
 death_text = "大狼は土に還った"
 reward_skill = "double_jump"
 summon = ExtResource("2_f1vw7")
 moves = PackedStringArray()
+move_damage = 24.0
 display_name = "墓守の大狼"
-max_hp = 520.0
+max_hp = 676.0
 souls = 900
-move_speed = 64.0
+move_speed = 56.0
 poise_max = 11.0
 sight_range = 600.0
 sight_height = 300.0
 leash = 2000.0
-attack_cooldown = 1.15
-attacks = Array[ExtResource("3_mwr5f")]([SubResource("Resource_ac0h7"), SubResource("Resource_0lgi5"), SubResource("Resource_qn8tv"), SubResource("Resource_kcukp"), SubResource("Resource_abyx1")])
+attack_cooldown = 0.9199999999999999
+attacks = Array[ExtResource("3_mwr5f")]([SubResource("Resource_kxeyw"), SubResource("Resource_ac0h7"), SubResource("Resource_0lgi5"), SubResource("Resource_qn8tv")])
+combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=523341241]
-position = Vector2(0, -22)
-shape = SubResource("RectangleShape2D_j8lmk")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1918877142]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_kcukp")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1752999325]
+[node name="Visuals" type="Node2D" parent="." unique_id=2064699702]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=312704212]
-material = SubResource("ShaderMaterial_3yiel")
-sprite_frames = ExtResource("5_kxeyw")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1002431671]
+material = SubResource("ShaderMaterial_abyx1")
+sprite_frames = ExtResource("6_ex7rh")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -65)
+offset = Vector2(11, -76)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=667843609]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1212240679]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=224629750]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1947352916]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_rqblg")
+shape = SubResource("RectangleShape2D_j8lmk")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1687646729]
-position = Vector2(40, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1639547368]
+position = Vector2(50, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1288086186]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1954155945]
 position = Vector2(0, -10)
-target_position = Vector2(40, 0)
+target_position = Vector2(50, 0)

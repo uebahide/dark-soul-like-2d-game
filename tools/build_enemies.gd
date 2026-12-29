@@ -431,3 +431,12 @@ func build_unique_enemies() -> void:
 		 "projectile": load("res://scenes/props/arrow.tscn"), "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "slam", "damage": 38.0, "use_range": 92.0, "total": 0.84, "hit_from": 0.58, "hit_to": 0.7, "hit_offset": Vector2(66, -26), "hit_size": Vector2(76, 52), "lunge": 60.0, "knockback": 260.0, "unblockable": true, "sfx": "swing_heavy"},
 		 {"anim": "sweep", "damage": 26.0, "use_range": 96.0, "total": 0.84, "hit_from": 0.5, "hit_to": 0.64, "hit_offset": Vector2(66, -40), "hit_size": Vector2(92, 40), "lunge": 50.0, "knockback": 230.0, "sfx": "swing_heavy"}])
+	# 墓守の大狼（第1ステージのボス）：かみつき・なぎはらい・突進・とびかかり・かねと死人のうで・やみにまぎれる
+	make_enemy("boss_grave_wolf", "grave_wolf", "res://scripts/enemies/grave_wolf.gd", Vector2(11, -76), Vector2(84, 56),
+		{"display_name": "墓守の大狼", "boss_id": "grave_wolf", "max_hp": 520.0, "souls": 900, "move_speed": 56.0, "poise_max": 11.0, "attack_cooldown": 1.15,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大狼は土に還った", "reward_skill": "double_jump", "move_damage": 24.0,
+		 "summon": load("res://scenes/enemies/wolf.tscn"), "summon_count": 2, "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "slash", "damage": 22.0, "use_range": 118.0, "total": 0.85, "hit_from": 0.4, "hit_to": 0.52, "hit_offset": Vector2(82, -38), "hit_size": Vector2(72, 52), "lunge": 170.0, "knockback": 200.0, "sfx": "swing_heavy"},
+		 {"anim": "sweep", "damage": 18.0, "use_range": 98.0, "total": 0.75, "hit_from": 0.4, "hit_to": 0.54, "hit_offset": Vector2(68, -18), "hit_size": Vector2(76, 36), "lunge": 60.0, "knockback": 180.0, "sfx": "swing_heavy"},
+		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 130.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
+		 {"anim": "slam", "damage": 26.0, "use_range": 0.0, "total": 0.6, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(34, -22), "hit_size": Vector2(150, 44), "knockback": 240.0, "unblockable": true, "sfx": "slam"}])
