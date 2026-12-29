@@ -4981,3 +4981,103 @@ func puffer_guard() -> void:
 	await shot("pg_6_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("puffer_guard", ok)
+
+
+func pearl_clam() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: PearlClam = load("res://scenes/enemies/w2_clam.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		for b in get_tree().get_nodes_in_group("face_pearls"):
+			b.queue_free()
+		e._calm(99.0)
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.facing = 1
+		p.hp = 100.0
+	calm.call(70.0)
+	await wait(0.3)
+	await shot("pc_0_shut")
+	e.hp = 5000.0
+	e.take_hit(100.0, p.global_position.x)
+	ok["とじた殻は ほとんど斬れない"] = 5000.0 - e.hp < 30.0
+	e._enter(Enemy.State.IDLE)
+	e._play("lure")
+	await wait(0.3)
+	await shot("pc_1_lure")
+	calm.call(48.0)
+	p._invincible = 0.0
+	e._start_attack(e.attacks[0])
+	await wait(0.28)
+	ok["はさむ合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("pc_2_open")
+	await wait(0.2)
+	await shot("pc_3_snap")
+	ok["はさみが当たる"] = p.hp < 100.0
+	print("FIEND snap=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	ok["はさんだあとは 開いたまま"] = e._mode == "gape" and e.is_open()
+	await shot("pc_4_gape")
+	e.hp = 5000.0
+	e.take_hit(100.0, p.global_position.x)
+	ok["開いていると よく効く"] = 5000.0 - e.hp > 100.0
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._set_mode("spit")
+	await wait(0.4)
+	ok["はく合図"] = e._tell() > 0.0
+	await wait(0.35)
+	await shot("pc_5_pearl")
+	await wait(0.9)
+	ok["真珠が当たる"] = p.hp < 100.0
+	print("FIEND pearl=", 100.0 - p.hp)
+	calm.call(120.0)
+	await wait(0.4)
+	calm.call(120.0)
+	p._invincible = 9999.0
+	e.hp = 5000.0
+	e._set_mode("spit")
+	for i in 90:
+		await get_tree().physics_frame
+		var balls := get_tree().get_nodes_in_group("face_pearls")
+		if not balls.is_empty() and absf(balls[0].global_position.x - p.global_position.x) < 62.0:
+			break
+	press(KEY_A)
+	await wait(0.2)
+	await shot("pc_6_return")
+	await wait(0.4)
+	ok["斬ると打ち返せて、気をうしなう"] = e._mode == "stun"
+	await shot("pc_7_stun")
+	calm.call(240.0)
+	e._set_mode("hop")
+	await wait(0.4)
+	await shot("pc_8_hop")
+	await wait(0.6)
+	ok["はねて近づく"] = e.global_position.x < x0 - 15.0
+	calm.call(150.0)
+	e._cooldown = 0.0
+	await wait(0.2)
+	ok["ひとりでに攻める"] = e._mode in ["spit", "hop"] or e.state == Enemy.State.ATTACK
+	calm.call(60.0)
+	e._set_mode("gape")
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.6)
+	await shot("pc_9_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("pearl_clam", ok)

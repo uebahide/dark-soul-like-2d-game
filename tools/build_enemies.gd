@@ -614,3 +614,7 @@ func build_unique_enemies() -> void:
 	make_enemy("w2_fishman", "puffer_guard", "res://scripts/enemies/puffer_guard.gd", Vector2(10, -52), Vector2(24, 46),
 		{"display_name": "針ふぐの銛兵", "bar_height": 80.0, "max_hp": 118.0, "souls": 125, "power": 1.5, "move_speed": 48.0, "poise_max": 2.5, "hurt_time": 0.3, "attack_cooldown": 1.0, "sight_range": 200.0},
 		[{"anim": "thrust", "damage": 15.0, "use_range": 82.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(54, -32), "hit_size": Vector2(70, 22), "lunge": 120.0, "knockback": 150.0, "sfx": "swing"}])
+	# 顔真珠の大貝：光る真珠でさそって はさむ・真珠をはく（打ち返せる）・はねて近づく・殻がとじている間は斬れない
+	make_enemy("w2_clam", "pearl_clam", "res://scripts/enemies/pearl_clam.gd", Vector2(4, -52), Vector2(54, 38),
+		{"display_name": "顔真珠の大貝", "bar_height": 62.0, "max_hp": 150.0, "souls": 130, "power": 1.5, "move_speed": 0.0, "poise_max": 9.0, "hurt_time": 0.3, "attack_cooldown": 1.0, "sight_range": 230.0},
+		[{"anim": "snap", "damage": 18.0, "use_range": 62.0, "total": 0.7, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(38, -24), "hit_size": Vector2(56, 40), "lunge": 170.0, "knockback": 170.0, "sfx": "clang"}])
