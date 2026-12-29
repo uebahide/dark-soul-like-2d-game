@@ -158,7 +158,7 @@ func _draw() -> void:
 	match kind:
 		# ---- となえた瞬間の、足もとの魔法陣（全部の魔法で共通。色がちがう）
 		"circle":
-			var r := 5.0 + 17.0 * s
+			var r := 5.0 + 22.0 * s
 			_ring(0, 0, r, 0.28, c[0], 3.0)
 			_ring(0, 0, r, 0.28, c[1])
 			_ring(0, 0, r * 0.68, 0.28, c[2])
@@ -260,13 +260,13 @@ func _draw() -> void:
 				_line(u.x * .7, 12 + u.y * .7, u.x, 12 + u.y, c[2])
 		# ---- いやしの光：足もとの輪から、葉と光が のぼる
 		"heal":
-			_poly([Vector2(-24, 0), Vector2(-19, -46), Vector2(19, -46), Vector2(24, 0)], c[1], 0.16)
-			_poly([Vector2(-13, 0), Vector2(-9, -56), Vector2(9, -56), Vector2(13, 0)], c[2], 0.16)
+			_poly([Vector2(-26, 0), Vector2(-21, -62), Vector2(21, -62), Vector2(26, 0)], c[1], 0.16)
+			_poly([Vector2(-14, 0), Vector2(-10, -74), Vector2(10, -74), Vector2(14, 0)], c[2], 0.16)
 			_ring(0, 0, 27, 0.26, c[0], 3)
 			_ring(0, 0, 27, 0.26, c[1])
 			_ring(0, 0, 18, 0.26, c[2])
 			for i in 9:
-				var y := fposmod(i * 17.0 + _t * 26.0, 52.0)
+				var y := fposmod(i * 17.0 + _t * 30.0, 68.0)
 				var x := sin(i * 2.4 + _t * 2) * 20
 				if i % 3 == 0:
 					_line(x - 2, -y, x + 2, -y, c[2])
@@ -280,14 +280,14 @@ func _draw() -> void:
 			_a = 1.0
 			var pts := PackedVector2Array()
 			for i in 7:
-				pts.append(Vector2.from_angle(i * PI / 3 + PI / 6) * Vector2(20, 23))
+				pts.append(Vector2.from_angle(i * PI / 3 + PI / 6) * Vector2(25, 31))
 			draw_colored_polygon(pts.slice(0, 6), _c(c[1], 0.17))
 			for i in 6:
 				_line(pts[i].x, pts[i].y, pts[i].x * .5, pts[i].y * .5, c[0])
 				_line(pts[i].x * .5, pts[i].y * .5, pts[i + 1].x * .5, pts[i + 1].y * .5, c[0])
 			draw_polyline(pts, _c(c[0]), 4)
 			draw_polyline(pts, _c(c[2]), 1)
-			_poly([Vector2(-14, -9), Vector2(-2, -18), Vector2(3, -17), Vector2(-13, -4)], W, 0.4)
+			_poly([Vector2(-18, -12), Vector2(-3, -25), Vector2(3, -23), Vector2(-17, -6)], W, 0.4)
 			for i in 6:
 				_dot(pts[i].x, pts[i].y, 1, W)
 		"barrier_hit":

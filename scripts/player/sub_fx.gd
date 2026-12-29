@@ -136,15 +136,15 @@ func _draw() -> void:
 			_dot(0, 0, 1, DARK)
 		"hold_knife":
 			if k < hit_k:
-				_knife_at(Vector2(-4 - 6 * k, -5), -0.5)
+				_knife_at(Vector2(-1, -3), -0.5)
 			else:
 				_fan(Vector2(-6, 0), 8, 20, -1.0, 0.7, IRON_HI, 0.5 * (1.0 - k))
 		"hold_bomb":
 			if k < hit_k:
-				_bomb_at(Vector2(-6 - 8 * k, -6 - 14 * k), 5)
+				_bomb_at(Vector2(0, -6), 5)
 		"hold_boomerang":
 			if k < hit_k:
-				_boomerang_at(Vector2(-8 - 10 * k, -8), -k * 4)
+				_boomerang_at(Vector2(-1, -5), -k * 4)
 		"hold_whip":
 			_a = 1.0
 			_line(-3, 3, 3, -1, WOOD, 3)
@@ -167,7 +167,7 @@ func _draw() -> void:
 			_flame(tip.x, tip.y + 4, 15 + 3 * sin(_t * 40))
 		"hold_hammer":
 			_a = clampf((1.0 - k) * 6.0, 0.0, 1.0)
-			var g := -0.9 - 0.7 * sin(minf(k / 0.25, 1.0) * PI / 2) if k < 0.25 else lerpf(-1.6, 1.75, pow(clampf((k - 0.25) / (hit_k - 0.25), 0.0, 1.0), 2.0))
+			var g := -0.9 - 0.7 * sin(minf(k / 0.25, 1.0) * PI / 2) if k < 0.25 else lerpf(-1.6, 2.15, pow(clampf((k - 0.25) / (hit_k - 0.25), 0.0, 1.0), 2.0))
 			if k > 0.3 and k < hit_k + 0.2:
 				_fan(Vector2(2, 2), 20, 40, -PI / 2 + lerpf(-1.6, 1.0, clampf((k - 0.36) / 0.2, 0.0, 1.0)), -PI / 2 + g, Color8(220, 225, 245), 0.55)
 			_hammer_at(Vector2(2, 2), g)

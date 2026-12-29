@@ -465,7 +465,10 @@ func spells_world() -> void:
 
 ## 魔法を本当に使って、1コマずつ写真にする（15コマ／秒）。`-- spell_movie thunder,heal` のように選ぶ
 func spell_movie() -> void:
-	var only := OS.get_cmdline_user_args()[1].split(",")
+	RenderingServer.render_loop_enabled = false     # 待つ間は描かない（--fixed-fps 60 が要る。GPUの粒を使うようになったら消す）
+	var args := OS.get_cmdline_user_args()
+	var only := args[1].split(",")
+	var only_frames := Array(args[2].split(",")) if args.size() > 2 else []
 	Game.new_game()
 	Game.seen_intro = []
 	Game.go_dev_room()
@@ -475,7 +478,7 @@ func spell_movie() -> void:
 	var p := player()
 	# 小さい画面だけを描く（全体を描くと1コマ4秒かかる）
 	var sv := SubViewport.new()
-	sv.size = Vector2i(196, 104)
+	sv.size = Vector2i(220, 130)
 	sv.world_2d = get_viewport().world_2d
 	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -487,7 +490,7 @@ func spell_movie() -> void:
 		p._set_facing(1)
 		await wait(0.3)
 		var ground: Vector2 = p.global_position
-		sv.canvas_transform = Transform2D(0.0, Vector2(40, 90) - ground.round())
+		sv.canvas_transform = Transform2D(0.0, Vector2(56, 112) - ground.round())
 		var par := p.get_parent()
 		var e := dummy(92.0)
 		var e2 := dummy(128.0)
@@ -506,6 +509,8 @@ func spell_movie() -> void:
 				p.take_hit(10.0, p.global_position.x + 20.0)
 			for k in 3:
 				await get_tree().physics_frame
+			if not only_frames.is_empty() and str(i) not in only_frames:
+				continue
 			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
 			RenderingServer.render_loop_enabled = false
@@ -557,6 +562,7 @@ func spell_menu() -> void:
 
 ## サブ武器を本当に使って、1コマずつ写真にする（15コマ／秒）。`-- sub_movie bow,whip 1 n 6,8,10`＝武器・Lv・名前の頭・写すコマ（省くと全部）
 func sub_movie() -> void:
+	RenderingServer.render_loop_enabled = false     # 待つ間は描かない（--fixed-fps 60 が要る。GPUの粒を使うようになったら消す）
 	var args := OS.get_cmdline_user_args()
 	var lv := int(args[2]) if args.size() > 2 else 1
 	var head: String = args[3] if args.size() > 3 else "n"
@@ -569,7 +575,7 @@ func sub_movie() -> void:
 		l.visible = false
 	var p := player()
 	var sv := SubViewport.new()
-	sv.size = Vector2i(196, 104)
+	sv.size = Vector2i(220, 130)
 	sv.world_2d = get_viewport().world_2d
 	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -581,9 +587,9 @@ func sub_movie() -> void:
 		p._set_facing(1)
 		await wait(0.3)
 		var ground: Vector2 = p.global_position
-		sv.canvas_transform = Transform2D(0.0, Vector2(40, 90) - ground.round())
+		sv.canvas_transform = Transform2D(0.0, Vector2(56, 112) - ground.round())
 		var near: bool = id in ["torch", "hammer", "mirror"]
-		var e := dummy(36.0 if near else (62.0 if id == "whip" else 92.0))
+		var e := dummy(44.0 if near else (78.0 if id == "whip" else 100.0))
 		var e2 := dummy(e.global_position.x - ground.x + 34.0)
 		for d in [e, e2]:
 			d.poise_max = 40.0
@@ -641,7 +647,7 @@ func subs() -> void:
 			p.velocity = Vector2.ZERO
 			p._set_facing(side)
 			await wait(0.25)
-			var gap: float = {"torch": 30.0, "hammer": 34.0, "mirror": 36.0, "whip": 76.0 if lv == 1 else 98.0}.get(id, 80.0)
+			var gap: float = {"torch": 30.0, "hammer": 34.0, "mirror": 36.0, "whip": 82.0 if lv == 1 else 104.0}.get(id, 80.0)
 			var e := dummy(gap * side)
 			var e2 := dummy((gap + (30.0 if id != "whip" else -45.0)) * side)
 			await wait(0.1)

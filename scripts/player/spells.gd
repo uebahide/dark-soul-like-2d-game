@@ -23,21 +23,21 @@ static func cast(p: Player, id: String, unit: float) -> void:
 	var par := p.get_parent()
 	var f := p.facing
 	var at := p.global_position
-	var hand := at + Vector2(f * 14.0, -16.0)
+	var hand := at + Vector2(f * 22.0, -26.0)       # 前に出した手（小さい敵にも当たるように、手より少し下）
 	var dmg: float = unit * float(Game.SPELLS[id]["power"])
 	SpellFx.cast(par, at, "circle", {"spell": id, "life": 0.6})
 	sound(id, "cast")
 	match id:
 		"light_blade":
-			SpellFx.cast(par, hand, id, {"spell": id, "dir": f, "vel": Vector2(f * 300.0, 0), "life": 0.95, "damage": dmg, "area": Vector2(9, 15), "solid": true,
+			SpellFx.cast(par, hand, id, {"spell": id, "dir": f, "vel": Vector2(f * 300.0, 0), "life": 0.95, "damage": dmg, "center": Vector2(0, 2), "area": Vector2(9, 17), "solid": true,
 				"tags": ["light", "magic"], "poise": 1.0, "knock": 60.0, "on_hit": _light_hit})
 		"fire_ball":
-			SpellFx.cast(par, hand, id, {"spell": id, "dir": f, "vel": Vector2(f * 220.0, 0), "life": 1.35, "damage": 0.01, "area": Vector2(8, 8), "solid": true, "pierce": 1,
+			SpellFx.cast(par, hand, id, {"spell": id, "dir": f, "vel": Vector2(f * 220.0, 0), "life": 1.35, "damage": 0.01, "center": Vector2(0, 4), "area": Vector2(8, 10), "solid": true, "pierce": 1,
 				"tags": ["fire", "magic"], "poise": 0.0, "knock": 0.0, "on_end": _fire_burst.bind(par, f, dmg, unit)})
 		"ice_spear":
 			for i in 3:
-				SpellFx.cast(par, hand + Vector2(f * [0, 8, 0][i], [-9, 0, 9][i]), id, {"spell": id, "dir": f, "vel": Vector2(f * 360.0, 0), "life": 0.9, "delay": [0.05, 0.0, 0.1][i], "seed": i,
-					"damage": dmg / 3.0, "area": Vector2(14, 5), "solid": true, "pierce": 3, "tags": ["ice", "arrow", "magic"], "poise": 0.6, "knock": 40.0, "on_hit": _ice_hit})
+				SpellFx.cast(par, hand + Vector2(f * [0, 8, 0][i], [-6, 3, 12][i]), id, {"spell": id, "dir": f, "vel": Vector2(f * 360.0, 0), "life": 0.9, "delay": [0.05, 0.0, 0.1][i], "seed": i,
+					"damage": dmg / 3.0, "center": Vector2(0, 4), "area": Vector2(14, 8), "solid": true, "pierce": 3, "tags": ["ice", "arrow", "magic"], "poise": 0.6, "knock": 40.0, "on_hit": _ice_hit})
 		"thunder":
 			# 狙いを決めて、少しためてから落とす
 			var foe := _nearest(p, hand, 180.0, [], f)
@@ -55,7 +55,7 @@ static func cast(p: Player, id: String, unit: float) -> void:
 			p.tools.barrier = 20.0
 			var shell := SpellFx.cast(p, at, id, {"spell": id, "life": 20.0})
 			shell.name = "BarrierShell"
-			shell.position = Vector2(0, -16)
+			shell.position = Vector2(0, -24)
 		"wind_blade":
 			SpellFx.cast(par, _floor(p, at + Vector2(f * 14.0, -10), 40.0, at + Vector2(f * 14.0, 0)), id, {"spell": id, "dir": f, "vel": Vector2(f * 85.0, 0), "life": 2.1, "damage": dmg / 5.0,
 				"area": Vector2(15, 26), "center": Vector2(0, -28), "again": 0.1, "times": 5, "solid": true, "tags": ["wind", "magic"], "poise": 0.6, "knock": 0.0,
@@ -72,7 +72,7 @@ static func _light_hit(e: Enemy) -> void:
 
 ## 火の玉がはじける：火柱（まわり2.5マス）と、もえる地面
 static func _fire_burst(at: Vector2, par: Node, f: int, dmg: float, unit: float) -> void:
-	var ground := _floor(par, at + Vector2(-f * 4.0, 0), 60.0, at + Vector2(0, 17))
+	var ground := _floor(par, at + Vector2(-f * 4.0, 0), 60.0, at + Vector2(0, 26))
 	var burn := func(e: Enemy) -> void:
 		if e.state != Enemy.State.DEAD:
 			WeaponStatus.on(e).burn(unit * BURN, true)
@@ -145,7 +145,7 @@ static func _heal_step(fx: SpellFx, delta: float, p: Player) -> void:
 static func shatter(p: Player) -> void:
 	_clear_shell(p)
 	var dmg := p.base_damage * Game.damage_mult() * (1.0 + Game.equip("magic")) * float(Game.SPELLS["barrier"]["power"])
-	var at := p.global_position + Vector2(0, -16)
+	var at := p.global_position + Vector2(0, -22)
 	SpellFx.cast(p.get_parent(), at, "barrier_hit", {"spell": "barrier", "life": 0.5})
 	for e in _foes(p):
 		if WeaponTraits.center(e).distance_to(at) < 54.0:
