@@ -603,3 +603,10 @@ func build_unique_enemies() -> void:
 		 "summon": load("res://scenes/enemies/w2_pirate.tscn"), "summon_count": 1, "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "sweep", "damage": 24.0, "use_range": 112.0, "total": 0.92, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(72, -42), "hit_size": Vector2(116, 76), "lunge": 90.0, "knockback": 230.0, "sfx": "swing_heavy"},
 		 {"anim": "smash", "damage": 30.0, "use_range": 106.0, "total": 1.2, "hit_from": 0.6, "hit_to": 0.72, "hit_offset": Vector2(74, -34), "hit_size": Vector2(88, 68), "lunge": 70.0, "knockback": 250.0, "unblockable": true, "sfx": "swing_heavy"}])
+	# ここから第2ワールド・ステージ2（さんごの洞くつ）
+	# どくろ宿のうつぼ：骨に化ける・遠くまでのびる かみつき（低い・高い）・のびた体が弱点・弱ると骨がくだけて はい出す
+	make_enemy("w2_eel", "skull_eel", "res://scripts/enemies/skull_eel.gd", Vector2(44, -46), Vector2(38, 38),
+		{"display_name": "どくろ宿のうつぼ", "bar_height": 62.0, "max_hp": 95.0, "souls": 100, "power": 1.5, "move_speed": 0.0, "poise_max": 2.0, "hurt_time": 0.3, "attack_cooldown": 0.9, "sight_range": 170.0, "leash": 320.0},
+		[{"anim": "low", "damage": 15.0, "use_range": 132.0, "total": 0.8, "hit_from": 0.4, "hit_to": 0.55, "hit_offset": Vector2(78, -13), "hit_size": Vector2(116, 20), "knockback": 140.0, "sfx": "swing"},
+		 {"anim": "high", "damage": 13.0, "use_range": 126.0, "total": 0.62, "hit_from": 0.4, "hit_to": 0.54, "hit_offset": Vector2(72, -35), "hit_size": Vector2(108, 28), "knockback": 120.0, "sfx": "swing"},
+		 {"anim": "freebite", "damage": 13.0, "use_range": 68.0, "total": 0.72, "hit_from": 0.37, "hit_to": 0.52, "hit_offset": Vector2(48, -14), "hit_size": Vector2(56, 24), "lunge": 210.0, "knockback": 110.0, "sfx": "hit"}])

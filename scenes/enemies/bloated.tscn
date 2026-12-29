@@ -44,7 +44,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Bloated" type="CharacterBody2D" unique_id=798892424]
+[node name="Bloated" type="CharacterBody2D" unique_id=637086660]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -61,32 +61,32 @@ attacks = Array[ExtResource("2_efaa5")]([SubResource("Resource_mxd1t"), SubResou
 combo_chance = 0.3
 bar_height = 66.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1464897073]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=144536199]
 position = Vector2(0, -21)
 shape = SubResource("RectangleShape2D_6jmqx")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1817444832]
+[node name="Visuals" type="Node2D" parent="." unique_id=791745251]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1668852285]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=645056703]
 material = SubResource("ShaderMaterial_tphmx")
 sprite_frames = ExtResource("4_efaa5")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(5, -43)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=284737895]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1258024680]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=993286501]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1884740427]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_alfri")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=484709233]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1850299878]
 position = Vector2(20, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=935834904]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1301392355]
 position = Vector2(0, -10)
 target_position = Vector2(20, 0)

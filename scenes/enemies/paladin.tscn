@@ -72,7 +72,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Paladin" type="CharacterBody2D" unique_id=1268405744]
+[node name="Paladin" type="CharacterBody2D" unique_id=1879449643]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -88,32 +88,32 @@ attacks = Array[ExtResource("2_xksur")]([SubResource("Resource_jjr17"), SubResou
 combo_chance = 0.3
 bar_height = 82.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=19471446]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1407132331]
 position = Vector2(0, -25)
 shape = SubResource("RectangleShape2D_ry2uw")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=752754669]
+[node name="Visuals" type="Node2D" parent="." unique_id=97303775]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1391934639]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=290120979]
 material = SubResource("ShaderMaterial_qqi68")
 sprite_frames = ExtResource("4_xksur")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(15, -55)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1113777954]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1492534878]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1291796837]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1389492973]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_n3am4")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=234206344]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1412905877]
 position = Vector2(18, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=245661403]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=853158852]
 position = Vector2(0, -10)
 target_position = Vector2(18, 0)

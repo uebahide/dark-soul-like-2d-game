@@ -4799,3 +4799,91 @@ func world_stage() -> void:
 	await wait(6.0)
 	print("FIEND 倒したあと 消えた=", not is_instance_valid(b))
 	get_tree().quit()
+
+
+## どくろ宿のうつぼ：骨に化ける・低い／高い かみつき・のびた体が弱点・骨がくだける
+func skull_eel() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: SkullEel = load("res://scenes/enemies/w2_eel.tscn").instantiate()
+	e.position = p.global_position + Vector2(220, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	var x0 := e.global_position.x
+	await wait(0.4)
+	ok["骨に化ける"] = e._mode == "hidden"
+	await shot("se_0_hidden")
+	p.global_position.x = x0 - 100.0
+	await wait(0.3)
+	ok["顔を出す"] = e._mode == "peek"
+	await wait(0.4)
+	e._cooldown = 99.0
+	await wait(0.3)
+	await shot("se_1_idle")
+	for n: String in ["high", "low"]:
+		p.global_position.x = x0 - 105.0
+		p.hp = 100.0
+		p._invincible = 0.0
+		e._calm(99.0)
+		var a: AttackData = null
+		for q in e.attacks:
+			if q.anim == n:
+				a = q
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[n + "の合図"] = e._tell() > 0.0
+		await wait(0.17)
+		await shot("se_2_%s" % n)
+		await wait(0.08)
+		ok[n + "が当たる"] = p.hp < 100.0
+		print("FIEND ", n, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+	await wait(0.2)
+	ok["のびきる"] = e._mode == "loose" and e._part.on
+	await shot("se_3_loose")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x)
+	ok["骨は かたい"] = is_equal_approx(h - e.hp, 2.5)
+	h = e.hp
+	p.global_position.x = x0 - 120.0
+	p.velocity = Vector2.ZERO
+	await wait(0.1)
+	press(KEY_A)
+	await wait(0.35)
+	ok["のびた体を剣で斬れる"] = h - e.hp > 5.0
+	print("FIEND 体を斬る=", h - e.hp)
+	await wait(1.5)
+	ok["もどる"] = e._mode == ""
+	e._cooldown = 99.0
+	h = e.hp
+	e.take_hit((e.hp - e.max_hp * 0.4) * 4.0, p.global_position.x)
+	ok["骨がくだける"] = e._mode == "crack"
+	await wait(0.45)
+	await shot("se_4_crack")
+	await wait(0.4)
+	ok["外へ出る"] = e._free
+	e._cooldown = 99.0
+	p.global_position.x = e.global_position.x - 180.0
+	await wait(0.5)
+	ok["はって追う"] = e.global_position.x < x0 - 15.0
+	await shot("se_5_free")
+	p.global_position.x = e.global_position.x - 60.0
+	p.hp = 100.0
+	p._invincible = 0.0
+	e._start_attack(e.attacks[2])
+	await wait(0.45)
+	await shot("se_6_bite")
+	await wait(0.1)
+	ok["かみつく"] = p.hp < 100.0
+	print("FIEND freebite=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	e.take_hit(500.0, p.global_position.x, 3.0)
+	await wait(0.7)
+	await shot("se_7_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("skull_eel", ok)

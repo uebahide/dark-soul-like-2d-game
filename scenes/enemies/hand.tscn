@@ -45,7 +45,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Hand" type="CharacterBody2D" unique_id=2051452737]
+[node name="Hand" type="CharacterBody2D" unique_id=74994352]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -62,32 +62,32 @@ attacks = Array[ExtResource("2_qiib5")]([SubResource("Resource_2whri"), SubResou
 combo_chance = 0.3
 bar_height = 100.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1781384337]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=2004908574]
 position = Vector2(0, -29)
 shape = SubResource("RectangleShape2D_dni16")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1492574073]
+[node name="Visuals" type="Node2D" parent="." unique_id=2018951923]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1050500082]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1418844576]
 material = SubResource("ShaderMaterial_1wq1e")
 sprite_frames = ExtResource("4_qiib5")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(15, -50)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=938375673]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=312569870]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1633672029]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=594073556]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_0t7gx")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1214316878]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1943239662]
 position = Vector2(16, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=513421018]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1964918162]
 position = Vector2(0, -10)
 target_position = Vector2(16, 0)

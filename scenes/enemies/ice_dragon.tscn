@@ -45,7 +45,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="IceDragon" type="CharacterBody2D" unique_id=374996135]
+[node name="IceDragon" type="CharacterBody2D" unique_id=252330]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -62,32 +62,32 @@ attacks = Array[ExtResource("2_crqtx")]([SubResource("Resource_crqtx"), SubResou
 combo_chance = 0.3
 bar_height = 156.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=979939355]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1777546536]
 position = Vector2(0, -39)
 shape = SubResource("RectangleShape2D_jsx2a")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=17101641]
+[node name="Visuals" type="Node2D" parent="." unique_id=240920609]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1278172339]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1431088086]
 material = SubResource("ShaderMaterial_8iiwx")
 sprite_frames = ExtResource("4_8jhlf")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(35, -78)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1098121332]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=581778726]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=687224261]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1952395310]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_tpky6")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=178392273]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1987495336]
 position = Vector2(36, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=330082851]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2011533941]
 position = Vector2(0, -10)
 target_position = Vector2(36, 0)
