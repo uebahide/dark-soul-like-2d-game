@@ -393,3 +393,7 @@ func build_unique_enemies() -> void:
 		 {"anim": "attack2", "damage": 16.0, "use_range": 30.0, "total": 0.6, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -28), "hit_size": Vector2(28, 32), "lunge": 90.0, "knockback": 120.0, "sfx": "hit"},
 		 {"anim": "pounce", "damage": 24.0, "use_range": 170.0, "min_range": 60.0, "total": 9.0, "hit_from": 9.0, "hit_to": 9.0, "knockback": 210.0, "sfx": ""},
 		 {"anim": "throw", "damage": 15.0, "use_range": 170.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.62, "hit_to": 0.66, "ranged": true, "sfx": ""}])
+	# 飢えた狼：うろつく・低くかまえて とびかかる・よけられると すべる・遠ぼえで仲間を呼ぶ
+	make_enemy("wolf", "hungry_wolf", "res://scripts/enemies/wolf.gd", Vector2(4, -30), Vector2(30, 24),
+		{"display_name": "飢えた狼", "max_hp": 46.0, "souls": 45, "move_speed": 58.0, "poise_max": 1.0, "hurt_time": 0.22, "sight_range": 190.0, "leash": 340.0, "bar_height": 46.0},
+		[{"anim": "attack", "damage": 11.0, "use_range": 34.0, "total": 0.55, "hit_from": 0.28, "hit_to": 0.4, "hit_offset": Vector2(28, -22), "hit_size": Vector2(34, 26), "lunge": 60.0, "knockback": 130.0, "sfx": "hit"}])

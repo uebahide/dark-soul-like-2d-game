@@ -1,0 +1,83 @@
+"""リアルな敵を描く道具。8倍の大きさで形を置き、光・毛並み・色をつけてから、ドットの大きさに縮める。
+使い方の見本は wolf.py。これからの敵は全部この描き方で作る（ユーザーの希望）。
+ゲームでは flash.gdshader が「色×色」で出すので、描いた色より暗く見える。preview() で実際の見え方を確かめる。"""
+import math,sys
+import numpy as np
+from PIL import Image,ImageDraw,ImageFilter
+S=8     # 何倍で描いてから縮めるか
+def V(a,l): a=math.radians(a);return (math.sin(a)*l,math.cos(a)*l)      # 0=真下、＋=前
+def add(p,q): return (p[0]+q[0],p[1]+q[1])
+def spline(pts,n=10):
+    P=[pts[0]]+list(pts)+[pts[-1]];o=[]
+    for i in range(1,len(P)-2):
+        a,b,c,d=(np.array(P[k],float) for k in(i-1,i,i+1,i+2))
+        for t in np.linspace(0,1,n,endpoint=False): o.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
+    o.append(np.array(P[-2],float));return o
+class Art:
+    def __init__(s,W,H): s.W,s.H=W,H;s.n=np.random.RandomState(7).rand(H*S,W*S).astype('f');s.rgb=np.zeros((H*S,W*S,3),'f');s.a=np.zeros((H*S,W*S),'f')
+    def mask(s,f):
+        m=Image.new('L',(s.W*S,s.H*S));f(ImageDraw.Draw(m));return np.asarray(m,'f')/255
+    def tube(s,pts):    # 太さの変わる管。点は(x,y,半径)
+        q=spline(pts)
+        def f(d):
+            for i in range(len(q)-1):
+                a,b=q[i],q[i+1];n=max(2,int(np.hypot(*(b-a)[:2])*S/3))
+                for t in np.linspace(0,1,n):
+                    x,y,r=a+(b-a)*t;r=max(r,.3);d.ellipse([(x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S],fill=255)
+        return s.mask(f)
+    def put(s,m,base,rad=3,fur=.32,ang=0,rough=0,belly=None,shade=1.):
+        im=Image.fromarray((m*255).astype('uint8'))
+        if rough:   # 毛先でふちをぎざぎざに
+            n=Image.fromarray((s.n*255).astype('uint8')).filter(ImageFilter.GaussianBlur(S*.35));n=np.asarray(n,'f');n=(n-n.mean())/n.std()
+            b=np.asarray(im.filter(ImageFilter.GaussianBlur(S*rough)),'f')/255;m=((b+n*.13)>.5).astype('f');im=Image.fromarray((m*255).astype('uint8'))
+        h=np.sqrt(np.clip(np.asarray(im.filter(ImageFilter.GaussianBlur(rad*S*.5)),'f')/255*2-1,0,1))*rad*S*1.1
+        gy,gx=np.gradient(h);nz=1/np.sqrt(gx*gx+gy*gy+1);L=(-gx*-.42+-gy*-.78+.5)*nz
+        L=np.clip(.36+L*.62,.08,1.15)
+        # 毛並み：のばした雑音
+        k=int(S*2.6);acc=np.zeros_like(m);c,d=math.cos(math.radians(ang)),math.sin(math.radians(ang))
+        for i in range(k): acc+=np.roll(s.n,(int(round(i*d)),int(round(i*c))),(0,1))
+        acc=(acc-acc.mean())/acc.std();L=L*(1+acc*fur*.5)*shade
+        col=np.array(base,'f')[None,None]*L[...,None]
+        s.rgb=s.rgb*(1-m[...,None])+col*m[...,None];s.a=np.maximum(s.a,m);return m
+    def tint(s,m,c,k,blur=.6):
+        m=np.asarray(Image.fromarray((np.clip(m,0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(S*blur)),'f')/255*k*s.a
+        s.rgb=s.rgb*(1-m[...,None])+np.array(c,'f')*m[...,None]
+    def poly(s,p): return s.mask(lambda d:d.polygon([(x*S,y*S) for x,y in p],fill=255))
+    def finish(s,tone=(.97,.99,1.06),lift=.68):
+        """ドットの大きさに縮めて、色をしぼって、ふちどりする。lift が小さいほど明るい。返すのは numpy の絵"""
+        W,H=s.W,s.H
+        # 縮めて、色をしぼって、ふちどり
+        a=np.asarray(Image.fromarray((s.a*255).astype('uint8')).resize((W,H),Image.BOX),'f')/255
+        pm=np.stack([np.asarray(Image.fromarray(s.rgb[...,c]*s.a).resize((W,H),Image.BOX)) for c in range(3)],-1)
+        c=pm/np.maximum(a,.01)[...,None];on=a>.45
+        c=255*(np.clip((c-96)*1.25+100,0,255)/255)**lift*np.array(tone);lum=c.mean(-1,keepdims=True)
+        q=np.round(lum/15)*15;c=np.clip(c+(q-lum),0,255);c=np.round(c/8)*8
+        im=np.zeros((H,W,4),'uint8');im[on,:3]=np.clip(c[on],0,255);im[on,3]=255
+        pad=np.pad(on,1);ed=(pad[:-2,1:-1]|pad[2:,1:-1]|pad[1:-1,:-2]|pad[1:-1,2:])&~on;im[ed]=(16,12,18,255)
+        def px(q,col):
+            x,y=int(q[0]),int(q[1])
+            if 0<=x<W and 0<=y<H: im[y,x]=(*col,255)
+        return im
+def px(im,q,col):
+    x,y=int(q[0]),int(q[1])
+    if 0<=x<im.shape[1] and 0<=y<im.shape[0]: im[y,x]=(*col,255)
+def tween(ps,k=2,loop=True):
+    """ポーズの間をうめて、なめらかにする（k倍のコマ数）"""
+    o=[];n=len(ps)
+    for i in range(n if loop else n-1):
+        a,b=ps[i],ps[(i+1)%n]
+        for j in range(k):
+            t=j/k;o.append({q:tuple(u+(v-u)*t for u,v in zip(a[q],b[q])) if isinstance(a[q],tuple) else a[q]+(b[q]-a[q])*t for q in a})
+    return o if loop else o+[ps[-1]]
+def preview(im,k=5):
+    a=np.array(im).astype(float);a[...,:3]=a[...,:3]**2/255;im=Image.fromarray(a.astype('uint8'),'RGBA');return im.resize((im.width*k,im.height*k),0)
+def sheet(root,name,anims,cols=8):
+    """anims={名前:(fps,くり返し,[絵…])} を1枚にまとめ、tools/sprite_meta.json に書く"""
+    import json,os
+    al=[];an={}
+    for n,(fps,loop,fs) in anims.items(): an[n]=dict(start=len(al),n=len(fs),fps=fps,loop=loop);al+=fs
+    W,H=al[0].size;im=Image.new('RGBA',(W*cols,H*((len(al)+cols-1)//cols)))
+    for i,f in enumerate(al): im.paste(f,(i%cols*W,i//cols*H))
+    im.save(os.path.join(root,'assets','sprites',name+'.png'))
+    mp=os.path.join(root,'tools','sprite_meta.json');m=json.load(open(mp));m[name]=dict(w=W,h=H,cols=cols,anims=an);json.dump(m,open(mp,'w'))
+    print(name,len(al),'frames',im.size)

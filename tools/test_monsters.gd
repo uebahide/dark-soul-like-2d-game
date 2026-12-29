@@ -349,3 +349,101 @@ func tell_shot() -> void:
 	await shot("tell")
 	print("FIEND tell ", ok)
 	get_tree().quit()
+
+
+## 飢えた狼：うろつく → 下がる → 遠ぼえで呼ぶ → はさむ → かまえる → とびかかる → よけるとすべる → 斬ると はねて下がる
+func wolf() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ws: Array[HungryWolf] = []
+	for x in [120.0, 300.0]:
+		var w: HungryWolf = load("res://scenes/enemies/wolf.tscn").instantiate()
+		w.position = p.global_position + Vector2(x, -4)
+		get_tree().current_scene.add_child(w)
+		w.leash = 2000.0
+		ws.append(w)
+	var a := ws[0]
+	var b := ws[1]
+	var ok := {}
+	await wait(0.6)
+	ok["遠ぼえする"] = a._mode == "howl"
+	await shot("wolf_1_howl")
+	ok["呼ばれるまでは寝ている"] = b.state == Enemy.State.IDLE
+	await wait(0.7)
+	ok["仲間が来る"] = b.state != Enemy.State.IDLE
+	var flank := false
+	var both := false
+	for k in 100:
+		await wait(0.05)
+		a._cooldown = maxf(a._cooldown, 0.5)
+		b._cooldown = maxf(b._cooldown, 0.5)
+		flank = flank or (a.global_position.x - p.global_position.x) * (b.global_position.x - p.global_position.x) < -900.0
+		if flank and k > 60:
+			break
+	ok["前と後ろから はさむ"] = flank
+	await shot("wolf_2_flank")
+	for k in 160:
+		await wait(0.05)
+		both = both or (a._mode in ["crouch", "leap"] and b._mode in ["crouch", "leap"])
+	ok["とびかかるのは1匹ずつ"] = not both
+	b.queue_free()
+	a._calm(9.0)
+	a._side = 0
+	a.velocity.x = 0.0
+	a.global_position = p.global_position + Vector2(40, -2)
+	await wait(0.1)
+	a._cooldown = 9.0
+	p.facing = 1
+	var d0 := absf(a.global_position.x - p.global_position.x)
+	for k in 14:
+		a._cooldown = 9.0
+		await wait(0.05)
+	ok["近づくと下がる"] = absf(a.global_position.x - p.global_position.x) > d0 + 12.0
+	# 当たる
+	a._mode = ""
+	a.global_position = p.global_position + Vector2(90, -2)
+	a._set_facing(-1)
+	a._set_mode("crouch", "crouch")
+	await wait(0.4)
+	ok["かまえて光る"] = a._tell() > 0.0
+	await shot("wolf_3_crouch")
+	p._invincible = 0.0
+	var before: float = p.hp
+	await wait(0.25)
+	await shot("wolf_4_leap")
+	await wait(0.2)
+	ok["とびかかりが当たる"] = p.hp < before
+	await wait(0.15)
+	ok["当てたら はねて下がる"] = a._mode == "back"
+	# よけられる
+	p._invincible = 9999.0
+	await wait(1.0)
+	a.global_position = p.global_position + Vector2(90, -2)
+	a._set_facing(-1)
+	a._set_mode("crouch", "crouch")
+	await wait(1.05)
+	ok["よけると すべる"] = a._mode == "skid"
+	await shot("wolf_5_skid")
+	var hp0 := a.hp
+	a.take_hit(10.0, p.global_position.x)
+	ok["すべっている間は1.6倍"] = absf(hp0 - a.hp - 16.0) < 0.1 and a._mode == "skid"
+	await wait(1.2)
+	a._calm(9.0)
+	a._steady = 0.0
+	a.take_hit(1.0, p.global_position.x)
+	ok["斬ると よろける"] = a.state == Enemy.State.HURT
+	await wait(0.3)
+	ok["よろけたら はねて下がる"] = a._mode == "back"
+	a.take_hit(999.0, p.global_position.x)
+	await wait(0.8)
+	ok["倒せる"] = a.state == Enemy.State.DEAD
+	await shot("wolf_6_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND wolf ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
