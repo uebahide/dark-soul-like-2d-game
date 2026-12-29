@@ -1,0 +1,232 @@
+<!-- touch:begin  携帯・タブレット用の「さわるボタン」。ブラウザ版の index.html に tools/web/add_touch.py で差しこむ。
+     しくみ：ボタンをさわると、キーボードのキーを押したのと同じ合図をゲームに送る（ゲーム側の変更はいらない）。 -->
+<style>
+#tc { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; display: none; pointer-events: none;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+	font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+#tc.on { display: block; }
+#tc .b, #tc #dpw { position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box; }
+#tc .b { border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+	color: #eadfc6; background: radial-gradient(circle at 35% 28%, #4b4753, #23212a 72%);
+	border: 2px solid #8d7b52; box-shadow: 0 2px 6px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.14);
+	line-height: 1.05; text-align: center; white-space: nowrap; }
+#tc .b.pill { border-radius: 999px; flex-direction: row; gap: .4em; }
+#tc .b .l { font-weight: 700; }
+#tc .b .k { opacity: .62; font-size: .68em; margin-top: .2em; letter-spacing: .04em; }
+#tc .b.pill .k { margin-top: 0; }
+#tc .b.atk { border-color: #c0594b; } #tc .b.roll { border-color: #5b8cc2; } #tc .b.heal { border-color: #62a368; }
+#tc .b.mag { border-color: #9471cc; } #tc .b.sub { border-color: #c2913d; } #tc .b.grd { border-color: #93a1b3; }
+#tc .b.dn { filter: brightness(1.75); transform: scale(.93); border-color: #f4d98f; }
+#tc .b.hide { display: none; }
+#tc #dp { position: absolute; border-radius: 50%; box-sizing: border-box; left: 50%; top: 50%; transform: translate(-50%, -50%);
+	background: radial-gradient(circle at 50% 40%, #3b3843, #1d1b23 75%); border: 2px solid #8d7b52;
+	box-shadow: 0 2px 8px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12); }
+#tc #dp i { position: absolute; width: 17%; height: 17%; background: #a99a78; opacity: .75; }
+#tc #dp i.u { left: 41.5%; top: 6%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+#tc #dp i.d { left: 41.5%; bottom: 6%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+#tc #dp i.l { top: 41.5%; left: 6%; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+#tc #dp i.r { top: 41.5%; right: 6%; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+#tc #dp i.on { background: #ffe39a; opacity: 1; }
+#tc #kn { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #6a6574, #34313c); border: 2px solid #b9a777; box-sizing: border-box; }
+#tc.land .b, #tc.land #dp { opacity: .6; }
+#tc.land .b.dn { opacity: .95; }
+</style>
+<div id="tc"><div id="dpw"><div id="dp"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div id="kn"></div></div></div></div>
+<script>
+(function () {
+	'use strict';
+	// --- 音：携帯は「さわったあと」でないと音を出せないので、最初のタッチで音を始める ---
+	var ctxs = [];
+	try {
+		var AC = window.AudioContext || window.webkitAudioContext;
+		if (AC) {
+			var Wrapped = function (opts) { var c = opts === undefined ? new AC() : new AC(opts); ctxs.push(c); return c; };
+			Wrapped.prototype = AC.prototype;
+			window.AudioContext = Wrapped;
+			if (window.webkitAudioContext) { window.webkitAudioContext = Wrapped; }
+		}
+		if (navigator.audioSession) { navigator.audioSession.type = 'playback'; } // iPhone の消音スイッチでも鳴るように
+	} catch (e) { /* 音の準備に失敗しても、ゲームは動かす */ }
+	function unlockAudio() {
+		for (var i = 0; i < ctxs.length; i++) {
+			try { if (ctxs[i].state !== 'running') { ctxs[i].resume(); } } catch (e) { /* 無視 */ }
+		}
+	}
+	['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { window.addEventListener(t, unlockAudio, true); });
+
+	var canvas = document.getElementById('canvas');
+	var tc = document.getElementById('tc');
+	var dpw = document.getElementById('dpw');
+	var dp = document.getElementById('dp');
+	var kn = document.getElementById('kn');
+
+	// --- キーを送る ---
+	var KEYCHAR = { Space: ' ', Escape: 'Escape', Enter: 'Enter', Tab: 'Tab' };
+	function keyChar(code) {
+		if (KEYCHAR[code]) { return KEYCHAR[code]; }
+		if (code.indexOf('Key') === 0) { return code.charAt(3).toLowerCase(); }
+		if (code.indexOf('Digit') === 0) { return code.charAt(5); }
+		return code; // ArrowLeft など
+	}
+	function send(type, code, repeat) {
+		canvas.dispatchEvent(new KeyboardEvent(type, { code: code, key: keyChar(code), repeat: !!repeat, bubbles: true, cancelable: true }));
+	}
+	var held = {};
+	function press(code) { held[code] = (held[code] || 0) + 1; if (held[code] === 1) { send('keydown', code); } }
+	function release(code) { if (!held[code]) { return; } held[code] -= 1; if (held[code] === 0) { send('keyup', code); } }
+	function releaseAll() {
+		for (var c in held) { if (held[c] > 0) { held[c] = 0; send('keyup', c); } }
+		var dn = tc.querySelectorAll('.dn'); for (var i = 0; i < dn.length; i++) { dn[i].classList.remove('dn'); dn[i]._p = null; }
+		setDirs({ l: 0, r: 0, u: 0, d: 0 }); dpId = null; kn.style.transform = '';
+	}
+
+	// --- ボタンの一覧 ---
+	// [名前, 表示, キーの印, 送るキー, 色, 大きさ(横), 大きさ(たて), 寄せる側, 横の位置, 下からの位置]
+	// 大きさと位置の単位は u（画面に合わせて決まる 1 ますの長さ）。寄せる側：R＝右下、L＝左下、TL＝上の左、TR＝上の右
+	var DEFS = [
+		['jump', 'ジャンプ', '↑', 'Space', '', 1.25, 1.25, 'R', 1.5, 0.35],
+		['attack', '攻撃', 'A', 'KeyA', 'atk', 1.25, 1.25, 'R', 2.85, 1.42],
+		['roll', '回避', 'D', 'KeyD', 'roll', 1.25, 1.25, 'R', 0.2, 1.42],
+		['heavy', '強攻撃', 'S', 'KeyS', 'atk', 1.2, 1.2, 'R', 1.52, 2.5],
+		['guard', '防御', 'W', 'KeyW', 'grd', 1.1, 1.1, 'R', 0.2, 2.86],
+		['heal', '回復', 'Q', 'KeyQ', 'heal', 1.05, 1.05, 'R', 2.95, 2.86],
+		['sub', 'サブ', 'G', 'KeyG', 'sub', 1.0, 1.0, 'R', 0.2, 4.2],
+		['ringT', '切替', 'T', 'KeyT', 'sub', 0.76, 0.76, 'R', 1.27, 4.32],
+		['magic', '魔法', 'F', 'KeyF', 'mag', 1.0, 1.0, 'R', 2.25, 4.2],
+		['ringR', '切替', 'R', 'KeyR', 'mag', 0.76, 0.76, 'R', 3.32, 4.32],
+		['interact', '調べる', 'E', 'KeyE', '', 1.15, 1.15, 'L', 0.3, 3.5],
+		['menu', 'メニュー', 'I', 'KeyI', 'pill', 1.75, 0.66, 'TL', 0.3, 5.6],
+		['pause', 'ポーズ', 'Esc', 'Escape', 'pill', 1.75, 0.66, 'TL', 2.2, 5.6],
+		['dev', '開発', '', '', 'pill', 1.1, 0.66, 'TR', 0.2, 5.6],
+		['dev1', '部屋', '1', 'Digit1', 'pill hide', 1.1, 0.66, 'TR', 0.2, 6.45],
+		['dev2', '道具', '2', 'Digit2', 'pill hide', 1.1, 0.66, 'TR', 1.4, 6.45],
+		['dev3', '地図', '3', 'Digit3', 'pill hide', 1.1, 0.66, 'TR', 2.6, 6.45]
+	];
+	var DPAD = { size: 2.6, pad: 0.3, x: 0.05, y: 0.2 }; // 十字パッド（左下）。pad はさわれる範囲のよゆう
+	var btns = [];
+	DEFS.forEach(function (d) {
+		var el = document.createElement('div');
+		el.className = 'b ' + d[4];
+		el.innerHTML = '<span class="l"></span>' + (d[2] ? '<span class="k"></span>' : '');
+		el.firstChild.textContent = d[1];
+		if (d[2]) { el.lastChild.textContent = d[2]; }
+		el._p = null;
+		tc.appendChild(el);
+		btns.push({ el: el, d: d });
+		var code = d[3];
+		el.addEventListener('pointerdown', function (e) {
+			e.preventDefault();
+			if (el._p !== null) { return; }
+			el._p = e.pointerId; el.classList.add('dn');
+			try { el.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+			if (code) { press(code); } else { toggleDev(); }
+		});
+		var up = function (e) {
+			if (el._p !== e.pointerId) { return; }
+			el._p = null; el.classList.remove('dn');
+			if (code) { release(code); }
+		};
+		el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+	});
+	var devOpen = false;
+	function toggleDev() {
+		devOpen = !devOpen;
+		btns.forEach(function (b) { if (/^dev\d/.test(b.d[0])) { b.el.classList.toggle('hide', !devOpen); } });
+	}
+
+	// --- 十字パッド：指をすべらせて向きを変えられる ---
+	var DIRKEY = { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown' };
+	var dirs = { l: 0, r: 0, u: 0, d: 0 };
+	var dpId = null, repTimer = null, repWait = null;
+	function stopRepeat() { clearTimeout(repWait); clearInterval(repTimer); repWait = repTimer = null; }
+	function setDirs(n) {
+		var changed = false;
+		for (var k in DIRKEY) {
+			if (n[k] !== dirs[k]) {
+				changed = true; dirs[k] = n[k];
+				if (n[k]) { press(DIRKEY[k]); } else { release(DIRKEY[k]); }
+				dp.querySelector('i.' + k).classList.toggle('on', !!n[k]);
+			}
+		}
+		if (changed) { // 押しっぱなしで、キーボードと同じようにくり返す（メニューを早く動かせる）
+			stopRepeat();
+			if (dirs.l || dirs.r || dirs.u || dirs.d) {
+				repWait = setTimeout(function () {
+					repTimer = setInterval(function () { for (var k in DIRKEY) { if (dirs[k]) { send('keydown', DIRKEY[k], true); } } }, 110);
+				}, 380);
+			}
+		}
+	}
+	function dpTrack(e) {
+		var r = dp.getBoundingClientRect();
+		var R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+		var ax = Math.abs(dx), ay = Math.abs(dy), dead = R * 0.2;
+		var n = { l: 0, r: 0, u: 0, d: 0 };
+		if (ax > dead && ax > ay * 0.55) { n[dx < 0 ? 'l' : 'r'] = 1; }
+		if (ay > dead && ay > ax * 1.3) { n[dy < 0 ? 'u' : 'd'] = 1; }
+		setDirs(n);
+		var len = Math.sqrt(dx * dx + dy * dy) || 1, m = Math.min(len, R * 0.5) / len;
+		kn.style.transform = 'translate(' + (dx * m) + 'px,' + (dy * m) + 'px)';
+	}
+	dpw.addEventListener('pointerdown', function (e) {
+		e.preventDefault();
+		if (dpId !== null) { return; }
+		dpId = e.pointerId;
+		try { dpw.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+		dpTrack(e);
+	});
+	dpw.addEventListener('pointermove', function (e) { if (e.pointerId === dpId) { e.preventDefault(); dpTrack(e); } });
+	var dpUp = function (e) { if (e.pointerId !== dpId) { return; } dpId = null; setDirs({ l: 0, r: 0, u: 0, d: 0 }); kn.style.transform = ''; };
+	dpw.addEventListener('pointerup', dpUp); dpw.addEventListener('pointercancel', dpUp); dpw.addEventListener('lostpointercapture', dpUp);
+
+	// --- ならべる：たて持ちは「上にゲーム、下にボタン」。よこ持ちはゲームの上にうすく重ねる ---
+	var enabled = false;
+	function layout() {
+		if (!enabled) { return; }
+		var W = window.innerWidth, H = window.innerHeight, gh = W * 9 / 16;
+		var port = H > W && (H - gh) >= W * 0.6;
+		var u;
+		if (port) {
+			u = Math.min(W / 7.5, (H - gh) / 6.5);
+			canvas.style.transform = 'translateY(' + (-Math.round((H - gh) / 2)) + 'px)'; // ゲームの絵をいちばん上へ寄せる
+		} else {
+			u = Math.min(H / 7.3, W / 14, 66);
+			canvas.style.transform = '';
+		}
+		tc.classList.toggle('land', !port);
+		btns.forEach(function (b) {
+			var d = b.d, s = b.el.style, side = d[7];
+			s.width = (d[5] * u) + 'px'; s.height = (d[6] * u) + 'px';
+			s.fontSize = Math.max(9, u * (d[4].indexOf('pill') >= 0 ? 0.25 : 0.235) * Math.min(1, d[5])) + 'px';
+			s.left = s.right = s.top = s.bottom = '';
+			if (side === 'TL' && !port) { s.right = ((d[0] === 'menu' ? 3.4 : 1.5)) * u + 'px'; } // よこ持ち：左上の体力バーをかくさないよう右上へ
+			else if (side === 'R' || side === 'TR') { s.right = (d[8] * u) + 'px'; } else { s.left = (d[8] * u) + 'px'; }
+			if ((side === 'TL' || side === 'TR') && !port) { s.top = ((0.15 + (d[9] > 6 ? 0.8 : 0)) * u) + 'px'; } else { s.bottom = (d[9] * u) + 'px'; }
+		});
+		var hit = (DPAD.size + DPAD.pad * 2) * u;
+		dpw.style.width = dpw.style.height = hit + 'px';
+		dpw.style.left = (DPAD.x * u) + 'px'; dpw.style.bottom = (DPAD.y * u) + 'px';
+		dp.style.width = dp.style.height = (DPAD.size * u) + 'px';
+	}
+	function enable() {
+		if (enabled) { return; }
+		enabled = true; tc.classList.add('on'); layout();
+	}
+	window.addEventListener('resize', layout);
+	window.addEventListener('orientationchange', function () { setTimeout(layout, 250); });
+	if (window.visualViewport) { window.visualViewport.addEventListener('resize', layout); }
+	window.addEventListener('blur', releaseAll);
+	document.addEventListener('visibilitychange', function () { if (document.hidden) { releaseAll(); } });
+	// ボタンの上では、拡大・長押しメニュー・スクロールを止める
+	['touchstart', 'touchmove', 'touchend', 'contextmenu', 'gesturestart', 'dblclick'].forEach(function (t) {
+		tc.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+	});
+
+	var q = new URLSearchParams(location.search);
+	var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+	if (q.get('touch') === '1' || (q.get('touch') !== '0' && coarse)) { enable(); }
+	else if (q.get('touch') !== '0') { window.addEventListener('touchstart', enable, { once: true, passive: true }); } // あとから指でさわったら出す
+})();
+</script>
+<!-- touch:end -->

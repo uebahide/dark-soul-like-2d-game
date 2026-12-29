@@ -104,7 +104,7 @@
 
 | 担当 | 受け持つファイル |
 | --- | --- |
-| 本体 | ステージ・仕掛け（`tools/build_project.gd`、`scripts/world/`、`scenes/levels/`、`scenes/props/`）、主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新 |
+| 本体 | ステージ・仕掛け（`tools/build_project.gd`、`scripts/world/`、`scenes/levels/`、`scenes/props/`）、主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新、携帯用のボタン（`tools/web/`） |
 | モンスター担当 | 敵とボスの見た目・動き：`scripts/enemies/`、`tools/build_enemies.gd`、`scenes/enemies/`、`tools/art/chars.py`・`worlds_chars.py`、`assets/sprites/` の敵の絵、`tools/sprite_meta.json` の敵の行、`tools/test_monsters.gd` |
 | 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/core/weapon_traits.gd`・`weapon_status.gd`・`weapon_fx.gd`（武器の個性・残る効果・光）、`tools/art/weapon_sounds.py` と `assets/audio/weapon_*`、サブ武器の `scripts/player/subs.gd`・`sub_fx.gd`・`game.gd` の `SUBWEAPONS`、`tools/art/sub_sounds.py` と `assets/audio/sub_*`、魔法の `scripts/player/spells.gd`・`spell_fx.gd`・`game.gd` の `SPELLS`、`tools/art/spell_sounds.py` と `assets/audio/spell_*`、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`・`hero_weapons.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
 | 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`music_real.py`・`voice_sounds.py`（敵の声 `voice_種類_場面.wav`）・`audio.py`・`audio2.py` |
@@ -208,6 +208,10 @@
 ## ブラウザ用に書き出す
 
 メニューの「プロジェクト → エクスポート」で「Web」を選び、「プロジェクトのエクスポート」を押します。
+
+携帯やタブレットでも遊べるように、画面にさわるボタン（`tools/web/touch_controls.html`）があります。書き出した `index.html` に
+`python3 tools/web/add_touch.py <index.html の場所>` で差しこみます。ボタンのならびと大きさは、そのファイルの `DEFS` の表で直せます。
+ボタンはキーボードと同じ合図を送るだけなので、ゲーム側は変えなくて大丈夫です。
 （最初の1回だけ「エクスポートテンプレート」のダウンロードを求められます。）
 
 ## 注意
