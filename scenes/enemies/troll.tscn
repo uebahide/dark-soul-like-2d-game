@@ -45,7 +45,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Troll" type="CharacterBody2D" unique_id=30279792]
+[node name="Troll" type="CharacterBody2D" unique_id=1404542086]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -62,32 +62,32 @@ attacks = Array[ExtResource("2_ajosh")]([SubResource("Resource_aa7pl"), SubResou
 combo_chance = 0.3
 bar_height = 78.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=756052589]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=274946119]
 position = Vector2(0, -28)
 shape = SubResource("RectangleShape2D_3yxf0")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=327243787]
+[node name="Visuals" type="Node2D" parent="." unique_id=643218314]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1643871883]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1897809900]
 material = SubResource("ShaderMaterial_yfbnw")
 sprite_frames = ExtResource("4_skn2d")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -65)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1443214982]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1785035367]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1970538266]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1269106104]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_8uc2j")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=80058737]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1337202972]
 position = Vector2(23, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1935008236]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1275251146]
 position = Vector2(0, -10)
 target_position = Vector2(23, 0)

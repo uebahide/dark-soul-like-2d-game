@@ -198,10 +198,29 @@
 ## 第2・第3ワールド
 
 - ワールドの一覧：`scripts/core/game.gd` の `WORLDS`（名前・難易度の星・最初のステージ・ボス）
-- ステージの一覧：`tools/build_project.gd` の `world_specs()`。1行が1ステージ（階の数・長さ・上へ/下へ・敵・ボス・かくし部屋の中身）
-- 敵とボス：同じファイルの `build_world_enemies()`。もとの敵の色・体力・攻撃を変えて作る
+- ステージの一覧：`tools/build_project.gd` の `world_specs()`。1行が1ステージ
+  - `plan`＝ステージの形。階ごとに「場面」の名前を、進む順にならべる。ならべかえるだけで形が変わる
+  - 場面の中身は同じファイルの `world_seg()`（1つの場面＝穴・水・足場・敵のひとまとまり）。新しい場面もここに足す
+    - `run` 平らな道／`pair` 敵2体／`pit` とげの穴／`gap` 広い穴／`steps` 石の段／`columns` 柱わたり／`deck` 2段の足場／`tide` 浅い水
+    - `swim`・`dive` 深い水（かべの下をもぐる）／`siphon:40` 長い水中の道（数字＝長さ。人魚の息が要る）
+    - `poison` 毒の池／`bog` 広い毒の沼／`mire:30` 天井の低い毒の道（毒よけが要る）
+    - `tunnel` 低い天井／`bridge` とぎれた橋／`caps` きのこの足場／`ledges` 天井のくぼみの宝／`arena` 強敵の広場／`fire` 途中のかがり火
+  - `shafts`＝階をつなぐ たて穴。`{1: "kick"}` と書くと、その穴は足場がなく、壁けりで登る
+  - 形を目で確かめる：`DUMP_MAP=1 godot --headless --path . res://tools/builder.tscn -- level worlds` → `/tmp/maps/` に文字の地図
+- 第2ステージからは、入口に「戻る門」（前のステージのボス部屋の出口へ。ボスを倒していると開く）
+- 敵とボス：同じファイルの `build_world_enemies()`。もとの敵の動きを土台に、絵・体力・くせを変えて作る
   - `power`＝攻撃の倍率、`counter`＝正面から斬られたとき反撃する確率、`magic_only`＝魔法しか効かない、`front_guard`＝正面の守り
+  - `leap`＝とびかかる、`dodge`＝剣をよける、`aura`＝体のまわりで はじける、`death_cloud`＝倒れると雲を残す、`spike_attack`＝足もとから とげ
+  - ボスの技は `moves`（`scripts/enemies/boss.gd` の `_start_move()`・`_do_move()`）：`spikes` とげ／`clouds` 雲／`ring` 弾の扇／`pull` うずで引きよせる／`charge` 突進／`dive` もぐって下から／`ward` しばらく魔法しか効かない
+  - とげ・雲・うず などの見た目と当たりは `scripts/enemies/boss_hazard.gd`
+- 敵とボスの絵：`python3 tools/art/worlds_chars.py`（名前を付けると その1体だけ。例 `… worlds_chars.py w2_crab`）
+- 景色（地面のタイルと背景）：`python3 tools/art/worlds_bg.py`。素材のアイコンとワールド選びの絵は `tools/art/worlds_art.py`
+- 絵を描き直したら `godot --headless --path . --import` をしてから作り直す
+- 新しい技（ボスを倒すと覚える）：人魚の息（水の中で息が切れない・速く泳ぐ）／受け流し（防御をかまえた直後に受けると、敵がよろける）／壁けり（かべで↑）／毒よけ（毒の沼が平気）／大樹の加護（HPが少しずつ回復）
+- 深い水：`scripts/world/deep_water.gd`。中では沈み、↑で上へ泳ぐ。もぐっていると頭の上に息のバーが出て、切れるとHPが減る
+- 毒の沼：`scripts/world/poison.gd`（`damage` を大きくすると強い毒）
+- 新しい装備25種：`game.gd` の `EQUIPMENT`。新しい効果は `mp`（最大MP）・`mregen`（MP回復）・`magic`（魔法の威力）・`breath`（息が長く続く秒）・`swim`（泳ぐ速さ）・`poison`（毒を減らす割合）
 - かくし部屋をふさぐ物：`scripts/world/barrier.gd`（つた＝たいまつ・炎の玉・投げナイフ／ひびのかべ＝ばくだん・大づち／格子＝的を撃つ）
 - ワールドを選ぶ画面：`scripts/ui/world_map.gd`（かがり火の「ワールドを選ぶ」）
-- 景色の色：`tools/art/worlds_art.py`（もとの景色の色を変えて作る）
 - 開発者の部屋の右はしに、12ステージへの扉がある
+- 確認用のテスト：`tools/test_runner.gd` の `w23a`（泳ぎ・毒・壁けり・受け流し・装備）、`w23b`（ボス12体の技）、`w23c`（景色と敵の絵）

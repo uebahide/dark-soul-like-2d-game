@@ -1475,3 +1475,363 @@ func tricks() -> void:
 		print("gate after hit: ", get_tree().get_nodes_in_group("switch_gates").size())
 	print("TRICKS DONE")
 	get_tree().quit()
+
+
+# ================================================================ 第2・第3ワールドの追加ぶんの確認
+const W_FILES := ["w2_1_beach", "w2_2_coral", "w2_3_town", "w2_4_temple", "w2_5_abyss", "w2_6_seathrone",
+	"w3_1_swamp", "w3_2_roots", "w3_3_canopy", "w3_4_hollow", "w3_5_mush", "w3_6_crown"]
+
+
+func load_world(file: String) -> void:
+	Game.level_path = "res://scenes/levels/%s.tscn" % file
+	Game.checkpoint_id = ""
+	Game.arrive_door = ""
+	Game.reload_level()
+	await wait(1.5)
+
+
+func find_node_named(prefix: String, nth := 0) -> Node2D:
+	var found := get_tree().current_scene.find_children(prefix + "*", "", true, false)
+	return found[nth] as Node2D if found.size() > nth else null
+
+
+func hold(action: String, on: bool) -> void:
+	if on:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+## 泳ぎ・息・毒・壁けり・受け流し・大樹の加護・新しい装備
+func w23a() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.skills = ["double_jump", "plunge", "air_dash"]
+	# ---- 泳ぎ
+	await load_world("w2_2_coral")
+	var p := player()
+	var dw := find_node_named("DeepWater")
+	var body := dw.get_node("Body") as ColorRect
+	print("deep water at ", dw.position / 16.0, " size ", body.size / 16.0)
+	var left: float = dw.position.x
+	var top: float = dw.position.y
+	await tele(left / 16.0 + 2.0, top / 16.0 - 1.0)
+	await wait(1.6)
+	print("SWIM swimming=", p.is_swimming(), " underwater=", p.is_underwater(), " y=", (p.global_position.y - top) / 16.0, " breath=", p.breath)
+	await shot("w23_swim1")
+	await wait(2.0)
+	var b0: float = p.breath
+	var y0 := p.global_position.y
+	print("SWIM after 3.6s: underwater=", p.is_underwater(), " depth=", (y0 - top) / 16.0, " breath=", b0)
+	for k in 4:
+		await tap("jump")
+		await wait(0.25)
+	print("SWIM stroke: rose ", (y0 - p.global_position.y) / 16.0, " tiles")
+	# 入口の岸から、かべの下をくぐって向こう岸まで泳ぐ
+	await tele(left / 16.0 - 1.5, top / 16.0 - 0.2)
+	var start_x := p.global_position.x
+	var goal_x: float = left + body.size.x + 12.0
+	var time := 0.0
+	hold("move_right", true)
+	while time < 16.0 and p.global_position.x < goal_x:
+		# 浅い所では沈むのを待ち、かべをこえたら上へかく
+		var past_wall := p.global_position.x > left + 7.5 * 16.0
+		if past_wall or p.global_position.y > top + 5.2 * 16.0:
+			await tap("jump", 0.05)
+		await wait(0.15)
+		time += 0.2
+	hold("move_right", false)
+	await wait(0.5)
+	print("SWIM crossing: from ", start_x / 16.0, " to ", p.global_position.x / 16.0, " goal ", goal_x / 16.0, " ok=", p.global_position.x >= goal_x, " on_floor=", p.is_on_floor(), " time=", time)
+	await shot("w23_swim2")
+	# 息が切れる
+	await tele(left / 16.0 + 3.0, top / 16.0 + 4.0)
+	p.breath = 0.3
+	var h0: float = p.hp
+	await wait(2.2)
+	print("DROWN hp ", h0, " -> ", p.hp, " breath=", p.breath)
+	await shot("w23_drown")
+	Game.skills.append("mermaid_breath")
+	p.breath = 5.0
+	p.hp = p.max_hp if "max_hp" in p else 100.0
+	h0 = p.hp
+	await wait(2.0)
+	print("MERMAID hp ", h0, " -> ", p.hp, " breath=", p.breath)
+	# ---- 毒
+	await load_world("w3_1_swamp")
+	p = player()
+	var po := find_node_named("Poison")
+	await tele(po.position.x / 16.0 + 4.0, po.position.y / 16.0 - 1.0)
+	h0 = p.hp
+	await wait(2.5)
+	print("POISON hp ", h0, " -> ", p.hp, " speed_mult=", p.speed_mult)
+	await shot("w23_poison")
+	Game.skills.append("poison_ward")
+	h0 = p.hp
+	await wait(2.0)
+	print("POISON WARD hp ", h0, " -> ", p.hp)
+	# ---- 大樹の加護（少しずつ回復）
+	Game.skills.append("tree_blessing")
+	await tele(20, 37)
+	p.hp = 40.0
+	await wait(3.0)
+	print("TREE BLESSING hp 40 -> ", p.hp)
+	# ---- 壁けり
+	await load_world("w3_3_canopy")
+	p = player()
+	var hint_node: Label = null
+	for l in get_tree().current_scene.find_children("Hint*", "Label", true, false):
+		if (l as Label).text.begins_with("壁けり"):
+			hint_node = l
+			break
+	var sx0: float = hint_node.position.x / 16.0 + 1.0
+	var lfl: float = hint_node.position.y / 16.0 + 12.0
+	print("kick shaft at x=", sx0, " lower floor row=", lfl)
+	for with_skill in [false, true]:
+		if with_skill:
+			Game.skills.append("wall_kick")
+		await tele(sx0 + 5.5, lfl - 6.2)
+		await wait(0.4)
+		var best := p.global_position.y
+		var held := "move_left"
+		hold(held, true)
+		await tap("jump", 0.25)
+		time = 0.0
+		while time < 9.0:
+			await wait(0.05)
+			time += 0.05
+			best = minf(best, p.global_position.y)
+			if p.is_on_floor() and time > 0.6:
+				if p.global_position.y < (lfl - 12.0) * 16.0:
+					break
+				await tap("jump", 0.2)
+				continue
+			var side: int = p._wall_side()
+			if side != 0 and with_skill:
+				await tap("jump", 0.05)
+				hold(held, false)
+				held = "move_right" if side < 0 else "move_left"
+				hold(held, true)
+			elif not with_skill and p.velocity.y > 0.0 and time > 0.3 and time < 0.5:
+				await tap("jump", 0.1)       # 二段ジャンプ
+		hold(held, false)
+		print("WALL KICK skill=", with_skill, ": climbed ", lfl - 1.0 - best / 16.0, " tiles above the lower floor; now at ", p.global_position / 16.0, " on_floor=", p.is_on_floor())
+		if with_skill:
+			await shot("w23_kick")
+	# ---- 受け流し
+	Game.go_dev_room()
+	await wait(1.2)
+	p = player()
+	await tele(70, 25.8)
+	var kn: Node2D = load("res://scenes/enemies/w2_knight.tscn").instantiate()
+	get_tree().current_scene.add_child(kn)
+	kn.global_position = p.global_position + Vector2(30, 0)
+	kn.set_physics_process(false)
+	p.facing = 1
+	await wait(0.3)
+	h0 = p.hp
+	var st0: float = p.stamina
+	hold("guard", true)
+	await wait(0.1)
+	var blocked: bool = p.take_hit(30.0, kn.global_position.x)
+	print("GUARD no skill: state=", p.state, " hp ", h0, " -> ", p.hp, " stamina ", st0, " -> ", p.stamina, " ret=", blocked)
+	hold("guard", false)
+	await wait(1.0)
+	Game.skills.append("parry")
+	st0 = p.stamina
+	hold("guard", true)
+	await wait(0.1)
+	p.take_hit(30.0, kn.global_position.x)
+	print("PARRY: hp ", h0, " -> ", p.hp, " stamina ", st0, " -> ", p.stamina, " knight state=", kn.get("state"))
+	hold("guard", false)
+	kn.queue_free()
+	# ---- 新しい装備
+	var before := [Game.max_mp(), Game.equip("breath"), Game.equip("swim"), Game.equip("poison"), Game.attack_power()]
+	for id in ["sea_trident", "toad_armor", "deep_helm", "seaweed_shoes", "pearl_ring"]:
+		if not Game.owned.has(id):
+			Game.owned.append(id)
+		Game.equipped[Game.EQUIPMENT[id]["slot"]] = id
+	print("EQUIP before ", before, " after ", [Game.max_mp(), Game.equip("breath"), Game.equip("swim"), Game.equip("poison"), Game.attack_power()], " equipped=", Game.equipped)
+	if p.has_method("refresh_look"):
+		p.refresh_look()
+	await wait(0.3)
+	await shot("w23_equip")
+	Game.owned = Game.EQUIPMENT.keys()
+	for m in Game.MATERIALS:
+		Game.materials[m] = 9
+	await press(KEY_I)
+	await wait(0.5)
+	await shot("w23_inv1")
+	for k in 9:
+		await press(KEY_DOWN)
+	await wait(0.3)
+	await shot("w23_inv2")
+	print("W23A DONE")
+	get_tree().quit()
+
+
+## 新しいボス12体：技を1つずつ出させて、当たるか・終わるかを見る。「w23b 0 6」で前半だけ
+func w23b() -> void:
+	var args := OS.get_cmdline_user_args()
+	var from := int(args[1]) if args.size() > 1 else 0
+	var to := int(args[2]) if args.size() > 2 else 12
+	var ids := ["ghost_captain", "great_octopus", "mermaid_witch", "sea_idol", "lantern_fish", "sea_king", "swamp_toad", "root_worm", "forest_witch", "hollow_knight", "spore_queen", "heart_of_tree"]
+	for n in range(from, to):
+		Game.new_game()
+		Game.seen_intro = []
+		Game.skills = ["double_jump", "plunge", "air_dash"]
+		await load_world(W_FILES[n])
+		var p := player()
+		var b := get_tree().get_first_node_in_group("boss") as Boss
+		var gate := get_tree().get_first_node_in_group("boss_gates") as Node2D
+		await tele(gate.global_position.x / 16.0 + 6.0, gate.global_position.y / 16.0 - 0.3)
+		gate.interact(p)
+		await wait(2.2)
+		var line := "BOSS %s %s hp=%.0f moves=%s:" % [W_FILES[n], b.display_name, b.max_hp, str(b.moves)]
+		var k := 0
+		for m in b.moves:
+			p.hp = 1000.0
+			p.global_position = b.global_position + Vector2(-70, 0)
+			b.state = Enemy.State.RECOVER
+			b._start_move(m)
+			var time := 0.0
+			var shot_done := false
+			while time < 9.0 and b._move != "":
+				await wait(0.25)
+				time += 0.25
+				if b.state != Enemy.State.RECOVER and b.state != Enemy.State.DEAD:
+					b.state = Enemy.State.RECOVER       # 技の途中でふつうの攻撃に移らないように
+				if time >= 1.5 and not shot_done:
+					shot_done = true
+					await shot("w23b_%02d_%s" % [n, m])
+			var stuck: bool = b._move != ""
+			await wait(2.0)       # あとから届く弾・とげも数える
+			line += "  %s: %.1fs, damage %.0f%s" % [m, time, 1000.0 - p.hp, " ★終わらない" if stuck else ""]
+			k += 1
+		print(line)
+		# 倒す
+		p._invincible = 9999.0
+		var time2 := 0.0
+		while is_instance_valid(b) and b.state != Enemy.State.DEAD and time2 < 60.0:
+			if b.magic_only and time2 > 20.0:
+				print("  ★まもりが 20秒たっても消えない")
+				b.magic_only = false
+			b.take_hit(b.max_hp * 0.08, p.global_position.x, 0.5, 0.0)
+			await wait(0.5)
+			time2 += 0.5
+		await wait(5.0)
+		print("  dead=", Game.defeated_bosses.has(ids[n]), " skills=", Game.skills.slice(3), " magic_only_after=", b.get("magic_only") if is_instance_valid(b) else "-")
+		get_tree().paused = false
+	print("W23B DONE")
+	get_tree().quit()
+
+
+## 見た目：12ステージの景色と、新しい敵25体のならび
+func w23c() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.dev_invincible = true
+	Game.skills = ["double_jump", "plunge", "air_dash"]
+	for f in ([] if OS.get_cmdline_user_args().has("lineup") else W_FILES):
+		await load_world(f)
+		var p := player()
+		print(f, ": pos=", p.global_position / 16.0, " floor=", p.is_on_floor(), " back door=", find_node_named("Passage") != null)
+		await shot("w23c_%s_a" % f)
+		var spot: Node2D = find_node_named("DeepWater")
+		if spot == null:
+			spot = find_node_named("Poison")
+		if spot:
+			await tele(spot.position.x / 16.0 - 3.0, spot.position.y / 16.0 - 1.0)
+			await wait(0.5)
+			await shot("w23c_%s_b" % f)
+	Game.go_dev_room()
+	await wait(1.2)
+	var names := ["w2_crab", "w2_pirate", "w2_jelly", "w2_eel", "w2_fishman", "w2_mermaid", "w2_clam", "w2_shark", "w2_deepfish", "w2_knight", "w2_serpent", "w2_golem", "w2_wisp",
+		"w3_toad", "w3_snake", "w3_shroom", "w3_beetle", "w3_flower", "w3_witch", "w3_wasp", "w3_thorn", "w3_mist", "w3_treant", "w3_guard", "w3_moth"]
+	var page := 0
+	while page * 9 < names.size():
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		await tele(60, 25.8)
+		var k := 0
+		for nm in names.slice(page * 9, page * 9 + 9):
+			var e: Node2D = load("res://scenes/enemies/%s.tscn" % nm).instantiate()
+			get_tree().current_scene.add_child(e)
+			e.global_position = Vector2(60 * 16 - 200 + k * 50, 26 * 16 - (30 if e.get("flying") else 0))
+			e.set_physics_process(false)
+			k += 1
+		await wait(0.6)
+		await shot("w23c_lineup%d" % page)
+		page += 1
+	var bosses := ["boss_w2_captain", "boss_w2_octopus", "boss_w2_witch", "boss_w2_idol", "boss_w2_lantern", "boss_w2_king",
+		"boss_w3_toad", "boss_w3_worm", "boss_w3_witch", "boss_w3_knight", "boss_w3_queen", "boss_w3_heart"]
+	for pg in 3:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		await tele(60, 25.8)
+		for k in 4:
+			var e: Node2D = load("res://scenes/enemies/%s.tscn" % bosses[pg * 4 + k]).instantiate()
+			get_tree().current_scene.add_child(e)
+			e.global_position = Vector2(60 * 16 - 180 + k * 110, 26 * 16)
+			e.set_physics_process(false)
+		await wait(0.6)
+		await shot("w23c_bosses%d" % pg)
+	print("W23C DONE")
+	get_tree().quit()
+
+
+## 毒と息切れを 敵のいない状態で測りなおす／持ち物の新しい装備のならび
+func w23d() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.skills = ["double_jump", "plunge", "air_dash"]
+	await load_world("w2_2_coral")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var p := player()
+	var dw := find_node_named("DeepWater")
+	await tele(dw.position.x / 16.0 + 3.0, dw.position.y / 16.0 + 4.0)
+	p.breath = 0.3
+	var h0: float = p.hp
+	await wait(2.2)
+	print("DROWN (no enemies) hp ", h0, " -> ", p.hp)
+	Game.skills.append("mermaid_breath")
+	h0 = p.hp
+	await wait(2.0)
+	print("MERMAID (no enemies) hp ", h0, " -> ", p.hp)
+	await load_world("w3_4_hollow")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	p = player()
+	var mire: Node2D = null
+	for n in get_tree().current_scene.find_children("Poison*", "", true, false):
+		if n.get("damage") > 15.0:
+			mire = n
+	await tele(mire.position.x / 16.0 + 6.0, mire.position.y / 16.0 - 1.0)
+	h0 = p.hp
+	await wait(2.4)
+	print("MIRE (no enemies) hp ", h0, " -> ", p.hp)
+	await shot("w23d_mire")
+	Game.skills.append("poison_ward")
+	h0 = p.hp
+	await wait(2.0)
+	print("MIRE + WARD hp ", h0, " -> ", p.hp)
+	Game.go_dev_room()
+	await wait(1.2)
+	Game.owned = Game.EQUIPMENT.keys()
+	for m in Game.MATERIALS:
+		Game.materials[m] = 9
+	await press(KEY_I)
+	await wait(0.4)
+	for tab in 3:
+		await press(KEY_W)
+		await wait(0.3)
+		for k in 14:
+			await press(KEY_RIGHT, 0.05)
+		await wait(0.3)
+		await shot("w23d_inv%d" % tab)
+	await press(KEY_W)
+	await wait(0.3)
+	await shot("w23d_inv_mats")
+	print("W23D DONE")
+	get_tree().quit()

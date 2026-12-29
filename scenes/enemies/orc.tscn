@@ -43,7 +43,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Orc" type="CharacterBody2D" unique_id=1941143945]
+[node name="Orc" type="CharacterBody2D" unique_id=1788096452]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -59,32 +59,32 @@ attacks = Array[ExtResource("2_hbdu5")]([SubResource("Resource_ff5pv"), SubResou
 combo_chance = 0.3
 bar_height = 52.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=941678354]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=863286988]
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_m6j48")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1251075667]
+[node name="Visuals" type="Node2D" parent="." unique_id=881436292]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1531473424]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1505760477]
 material = SubResource("ShaderMaterial_nbio8")
 sprite_frames = ExtResource("4_4svvi")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -39)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1607225883]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1613744125]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1829383737]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1028741078]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_b5xyw")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1521276181]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=862835694]
 position = Vector2(15, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1701387740]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1451638837]
 position = Vector2(0, -10)
 target_position = Vector2(15, 0)

@@ -2714,6 +2714,8 @@ func world_seg(token: String, a: int, d: int, top: int, fl: int, phase: int, sp:
 				sfill(7, wtop, 8, fl + 2)
 			else:
 				spool("deep_water", 2, 13, fl, 6)
+				if level_stage == "w2_beach":
+					hint(sx(1 if d > 0 else 12), fl - 5, "深い水：↑で泳ぐ。息に注意")
 				sflier(sp, 4.5, fl + 3)
 				ssouls(11, fl + 4, 400)
 		"dive":     # もっと深い水。かべが2まい
@@ -2745,6 +2747,8 @@ func world_seg(token: String, a: int, d: int, top: int, fl: int, phase: int, sp:
 				scarve(2, fl, 11, fl + 1)
 			else:
 				spool("poison", 2, 11, fl + 0.4, 1.6)
+				if level_stage == "w3_swamp":
+					hint(sx(1 if d > 0 else 12), fl - 7, "毒の沼：入ると HPが減る")
 				splat(3, 4, fl - 2)
 				splat(8, 9, fl - 3)
 				sflier(sp, 6, fl - 6)
@@ -2865,6 +2869,9 @@ func world_level(sp: Dictionary) -> void:
 			a += d * seg_width(token)
 	for sg in segs:
 		world_seg(sg[0], sg[1], sg[2], sg[3], sg[4], 0, sp)
+	if not open:
+		for k in n:
+			back(X0, tops[k] - 5, W, tops[k] + H + 9)     # くりぬいた穴・水の底にも 奥のかべをはる
 	# かくし部屋（左のはし）。右へ進む階のうち、まん中あたりの階に作る
 	var a_floor := 0
 	for k in n:

@@ -47,6 +47,7 @@ var _next_move := 5.0
 var _move_flag := false
 var _move_x := 0.0
 var _ward: BossHazard
+var _ward_t := 0.0          # 魔法のまもりの残り時間
 
 
 func _ready() -> void:
@@ -358,6 +359,7 @@ func _start_move(m: String) -> void:
 			magic_only = true
 			_ward = BossHazard.make(self, global_position, "ward", 0.0, Color(0.7, 0.8, 1.0), {"radius": 34.0, "height": _bar_height(), "warn": 0.0, "life": 7.0})
 			_ward.top_level = false
+			_ward_t = 7.0
 			Game.banner.emit(display_name, "魔法のまもり：しばらく 魔法（F）しか効かない", Color(0.7, 0.8, 1.0))
 		"dive":
 			set_deferred("collision_layer", 0)
@@ -457,6 +459,8 @@ func _cancel_move() -> void:
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	# 魔法のまもりが消えたら、また剣が効く
-	if magic_only and _ward != null and not is_instance_valid(_ward):
-		magic_only = false
-		_ward = null
+	if _ward_t > 0.0:
+		_ward_t -= delta
+		if _ward_t <= 0.0:
+			magic_only = false
+			_ward = null

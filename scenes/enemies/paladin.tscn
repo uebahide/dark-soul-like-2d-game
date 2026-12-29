@@ -44,7 +44,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Paladin" type="CharacterBody2D" unique_id=1668223364]
+[node name="Paladin" type="CharacterBody2D" unique_id=1081388537]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -60,32 +60,32 @@ attacks = Array[ExtResource("2_xksur")]([SubResource("Resource_cr5al"), SubResou
 front_guard = 0.8
 combo_chance = 0.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1084359024]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1772761542]
 position = Vector2(0, -20)
 shape = SubResource("RectangleShape2D_ry2uw")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1657189056]
+[node name="Visuals" type="Node2D" parent="." unique_id=1324694880]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1053952654]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=147993874]
 material = SubResource("ShaderMaterial_qqi68")
 sprite_frames = ExtResource("4_oc1ma")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -44)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1858684297]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1523213160]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=818247717]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=809261315]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_n3am4")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=387748434]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=389119373]
 position = Vector2(16, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=951938309]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1353943522]
 position = Vector2(0, -10)
 target_position = Vector2(16, 0)
