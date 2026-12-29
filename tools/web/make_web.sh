@@ -7,9 +7,8 @@ G="$1"; OUT="$2"; cd "$(dirname "$0")/../.."
 timeout 250 "$G" --headless --path . --import > /tmp/web_import.log 2>&1 || true
 timeout 300 "$G" --headless --path . --export-release Web build/web/index.html > /tmp/web_export.log 2>&1
 grep -i "SCRIPT ERROR\|Parse Error" /tmp/web_import.log /tmp/web_export.log && { echo "スクリプトのエラーあり"; exit 1; }
-cp build/web/index.pck "$OUT/pack.wasm"
 python3 tools/web/add_touch.py "$OUT/index.html"
-SZ=$(stat -c %s "$OUT/pack.wasm")
-sed -i "s/\"pack.wasm\":[0-9]*/\"pack.wasm\":$SZ/" "$OUT/index.html"
+python3 tools/web/split_pack.py build/web/index.pck "$OUT" ${PACK_MB:-24}   # 大きければ pack2.wasm … に分ける
+SZ=$(stat -c %s build/web/index.pck)
 mkdir -p "$OUT/music"; rm -f "$OUT"/music/*.ogg; cp assets/audio/music*.ogg "$OUT/music/"
-echo "pack.wasm $SZ bytes / music $(ls "$OUT/music" | wc -l) files $(du -sm "$OUT/music" | cut -f1) MB"
+echo "index.pck $SZ bytes / music $(ls "$OUT/music" | wc -l) files $(du -sm "$OUT/music" | cut -f1) MB"
