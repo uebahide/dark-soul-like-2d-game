@@ -1033,3 +1033,97 @@ func bone_archer() -> void:
 			print("FIEND NG  ", k)
 	print("FIEND bone_archer ", ok.values().count(true), "/", ok.size())
 	get_tree().quit()
+
+
+## 人面鴉（カラス）：つつく → 仲間と飛び立つ → 急降下 → 地面にささる → 羽 → 倒す
+func face_crow() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var es: Array[FaceCrow] = []
+	for k in 2:
+		var c: FaceCrow = load("res://scenes/enemies/crow.tscn").instantiate()
+		c.position = p.global_position + Vector2(160 + k * 60, -80)
+		get_tree().current_scene.add_child(c)
+		es.append(c)
+	var e := es[0]
+	await wait(0.4)
+	ok["地面でつつく"] = e._mode == "perch" and absf(e.global_position.y - p.global_position.y + 27.0) < 3.0
+	await shot("crow_1_perch")
+	p.global_position.x = e.global_position.x - 90.0
+	await wait(0.15)
+	ok["仲間といっしょに飛び立つ"] = es[0]._mode == "up" and es[1]._mode == "up"
+	await wait(0.3)
+	await shot("crow_2_up")
+	es[1].queue_free()
+	await wait(1.2)
+	ok["頭の上をまわる"] = e.global_position.y < p.global_position.y - 50.0
+	# 急降下が当たる
+	e._calm(99.0)
+	await wait(0.5)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._set_mode("caw", "caw")
+	await wait(0.4)
+	ok["黄色い合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("crow_3_caw")
+	await wait(0.22)
+	await shot("crow_4_dive")
+	await wait(0.5)
+	ok["急降下が当たる"] = p.hp < 100.0
+	print("FIEND 急降下のダメージ=", 100.0 - p.hp)
+	# よけると地面にささる
+	p._invincible = 9999.0
+	e._calm(99.0)
+	await wait(1.0)
+	e._set_mode("caw", "caw")
+	await wait(0.45)
+	p.global_position.x -= 70.0
+	for k in 20:
+		await wait(0.05)
+		if e._mode == "stuck":
+			break
+	ok["よけると地面にささる"] = e._mode == "stuck"
+	await wait(0.2)
+	await shot("crow_5_stuck")
+	var h := e.hp
+	e.take_hit(5.0, p.global_position.x)
+	ok["その間は1.6倍"] = absf(h - e.hp - 8.0) < 0.1
+	await wait(1.5)
+	ok["ぬけて飛ぶ"] = e._mode != "stuck"
+	# 羽
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._calm(99.0)
+	await wait(1.0)
+	e._set_facing(1 if p.global_position.x > e.global_position.x else -1)
+	e._set_mode("fan", "fan")
+	await wait(0.62)
+	ok["羽を3本とばす"] = get_tree().get_nodes_in_group("enemy_shots").size() == 3
+	await shot("crow_6_fan")
+	await wait(0.6)
+	ok["羽が当たる"] = p.hp < 100.0
+	e.take_hit(999.0, p.global_position.x)
+	await wait(0.8)
+	ok["倒すと落ちる"] = e.state == Enemy.State.DEAD and e.is_on_floor()
+	await shot("crow_7_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND face_crow ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 森のカラスが、ちゃんと地面におりているか
+func crow_stage() -> void:
+	await load_stage(0, 6)
+	player()._invincible = 9999.0
+	await wait(0.6)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is FaceCrow:
+			print("FIEND カラス マス=", Vector2i(e.global_position / 16.0), " ", e._mode, " 埋まり=", e.test_move(e.global_transform, Vector2.ZERO))
+	get_tree().quit()

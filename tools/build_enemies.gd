@@ -416,3 +416,7 @@ func build_unique_enemies() -> void:
 		{"display_name": "骨の弓の射手", "max_hp": 38.0, "souls": 55, "move_speed": 34.0, "poise_max": 1.0, "hurt_time": 0.3, "sight_range": 230.0, "sight_height": 95.0, "attack_cooldown": 0.8, "bar_height": 58.0,
 		 "projectile": load("res://scenes/props/arrow.tscn"), "shot_offset": Vector2(20, -39)},
 		[{"anim": "stab", "damage": 12.0, "use_range": 36.0, "total": 0.7, "hit_from": 0.4, "hit_to": 0.54, "hit_offset": Vector2(30, -26), "hit_size": Vector2(34, 22), "lunge": 70.0, "knockback": 140.0, "sfx": "swing"}])
+	# 人面鴉（カラス）：地面で死肉をつつく・仲間といっしょに飛び立つ・急降下（外すと くちばしがささる）・羽をとばす
+	make_enemy("crow", "face_crow", "res://scripts/enemies/crow.gd", Vector2(0, -1), Vector2(22, 18),
+		{"display_name": "人面鴉", "max_hp": 20.0, "souls": 25, "move_speed": 95.0, "poise_max": 1.0, "hurt_time": 0.3, "flying": true, "sight_range": 170.0, "sight_height": 130.0, "attack_cooldown": 2.0, "leash": 420.0, "bar_height": 30.0,
+		 "projectile": load("res://scenes/props/arrow.tscn")}, [])

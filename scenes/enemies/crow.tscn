@@ -1,75 +1,66 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_26d28"]
-[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_wscv2"]
+[ext_resource type="Script" path="res://scripts/enemies/crow.gd" id="1_26d28"]
+[ext_resource type="PackedScene" path="res://scenes/props/arrow.tscn" id="2_wscv2"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_v5ss0"]
-[ext_resource type="SpriteFrames" path="res://resources/crow_frames.tres" id="4_elv0u"]
+[ext_resource type="SpriteFrames" path="res://resources/face_crow_frames.tres" id="4_v5ss0"]
 
-[sub_resource type="Resource" id="Resource_6be65"]
-script = ExtResource("2_wscv2")
-damage = 9.0
-use_range = 90.0
-hit_from = 0.3
-hit_to = 0.65
-hit_offset = Vector2(0, 0)
-hit_size = Vector2(18, 16)
-lunge = 190.0
-knockback = 90.0
-sfx = ""
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_elv0u"]
+size = Vector2(22, 18)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jhk0t"]
-size = Vector2(12, 10)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_v4vva"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6be65"]
 resource_local_to_scene = true
 shader = ExtResource("3_v5ss0")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_8ko84"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jhk0t"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Crow" type="CharacterBody2D" unique_id=140036484]
+[node name="Crow" type="CharacterBody2D" unique_id=1409953144]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_26d28")
-display_name = "墓場のカラス"
-max_hp = 18.2
-souls = 15
-move_speed = 80.0
-sight_range = 130.0
-sight_height = 120.0
-leash = 400.0
-attack_cooldown = 1.04
-attacks = Array[ExtResource("2_wscv2")]([SubResource("Resource_6be65")])
+display_name = "人面鴉"
+max_hp = 26.0
+souls = 25
+move_speed = 95.0
+hurt_time = 0.3
+sight_range = 170.0
+sight_height = 130.0
+leash = 420.0
+attack_cooldown = 1.6
+projectile = ExtResource("2_wscv2")
 flying = true
+bar_height = 30.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=865507535]
-shape = SubResource("RectangleShape2D_jhk0t")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=434751303]
+shape = SubResource("RectangleShape2D_elv0u")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1503555823]
+[node name="Visuals" type="Node2D" parent="." unique_id=1675041060]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1706153276]
-material = SubResource("ShaderMaterial_v4vva")
-sprite_frames = ExtResource("4_elv0u")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1738192234]
+material = SubResource("ShaderMaterial_6be65")
+sprite_frames = ExtResource("4_v5ss0")
 animation = &"idle"
 autoplay = "idle"
+offset = Vector2(0, -1)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=43913113]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=319340522]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1341083529]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=241884977]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_8ko84")
+shape = SubResource("RectangleShape2D_jhk0t")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=229609285]
-position = Vector2(14, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=792759734]
+position = Vector2(19, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1633228015]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=839481621]
 position = Vector2(0, -10)
-target_position = Vector2(14, 0)
+target_position = Vector2(19, 0)
