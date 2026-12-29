@@ -1,0 +1,223 @@
+"""リアルな飾りと仕かけの絵（ステージ担当）。python3 tools/art/props_real.py [名前…]
+敵の絵と同じ道具（monsters/realistic.py の Parts：8倍で描いて光と影をつけ、縮める）を使う。"""
+import os,sys,math
+import numpy as np
+from PIL import Image,ImageDraw,ImageFilter
+H0=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H0,H0+'/monsters']
+from realistic import Parts
+import env_real as E
+P=E.R+'/props/'
+IRON=(92,94,108);DARKIRON=(58,60,72);WOOD=(112,76,48);DWOOD=(78,52,36);STONE=(126,122,132);GOLD=(196,150,70);BONE=(190,180,156);BRASS=(176,132,64)
+def box(x0,y0,x1,y1): return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+def ring(cx,cy,rx,ry,r,n=28,a0=0,a1=360): return [(cx+math.cos(math.radians(a0+(a1-a0)*i/n))*rx,cy+math.sin(math.radians(a0+(a1-a0)*i/n))*ry,r) for i in range(n+1)]
+def out(p,name,lift=.86,tone=(1,.99,1.02)):
+    im=Image.fromarray(p.finish(tone,lift));
+    if name: im.save(P+name+'.png',optimize=True)
+    return im
+def flame(im,cx,by,h,w,f,n,seed=0):
+    """ゆらぐ炎を im にかく。f/n で1周する"""
+    a=np.array(im).astype('f');H,W=a.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype('f');t=(by-yy)/h;ph=f/n*2*math.pi
+    sway=(np.sin(ph+t*5+seed)*.9+np.sin(ph*2-t*9+seed*2)*.5)*np.clip(t,0,1)*w*.38
+    lick=1+.16*np.sin(ph*2+xx*1.7+seed)+.12*np.sin(ph+xx*2.9)
+    hw=w*np.clip(1-t/lick,0,1)**.62*np.clip(t*5+.55,0,1);d=np.abs(xx-cx-sway)/np.maximum(hw,.01);v=np.where((t>-.06)&(t<lick)&(hw>.3),np.clip(1.15-d,0,1),0)
+    heat=v*(1.25-t*.75);cols=np.array([(120,26,14),(214,72,22),(250,140,38),(255,206,92),(255,246,206)],'f');k=np.clip(heat*4.6-.35,0,4)
+    c=np.stack([np.interp(k,range(5),cols[:,i]) for i in range(3)],-1);al=np.clip(v*3.2,0,1)[...,None];m=al*(k[...,None]>.05)
+    a[...,:3]=a[...,:3]*(1-m)+np.round(c/8)*8*m;a[...,3]=np.maximum(a[...,3],m[...,0]*255*(np.clip(1.5-t*.8,.45,1)));return Image.fromarray(np.clip(a,0,255).astype('uint8'))
+def strip(fs,name):
+    w,h=fs[0].size;s=Image.new('RGBA',(w*len(fs),h))
+    for i,f in enumerate(fs): s.paste(f,(i*w,0))
+    s.save(P+name+'.png',optimize=True)
+def torch():
+    p=Parts(24,40);p.put(DWOOD,[[(12,38,1.1),(12,20,1.7)]],lines=.2);p.put(IRON,[[(6,34,.7),(9,36,.8),(12,32,.9)]]);p.put(IRON,polys=[box(4,27,7,39)]);p.put(DARKIRON,[[(9,25,.8),(15,25,.8)],[(9,20,.8),(15,20,.8)]])
+    p.put(IRON,polys=[[(7.5,16),(16.5,16),(15,22),(9,22)]]);b=out(p,None);strip([flame(b,12,17,15,4.4,f,8) for f in range(8)],'torch')
+def candle():
+    p=Parts(20,24);WAX=(214,200,166)
+    for x,t,r in((5,13,1.5),(10,9,1.8),(15,15,1.4)): p.put(WAX,[[(x,22,r+.3),(x,t,r)]],shade=1.05)
+    p.put(WAX,[[(2,22.6,1.2),(10,22,1.6),(18,22.6,1.1)]]);b=out(p,None)
+    for x,t in((5,12),(10,8),(15,14)): b=flame(b,x,t,5.5,1.7,x,16,x)
+    b.save(P+'candle.png')
+def chain():
+    p=Parts(8,64)
+    for y in range(-4,68,8): p.put(IRON,[ring(4,y+4,1.9,3.2,.55,14)],blot=.5,blotc=(96,52,34));p.put(DARKIRON,[[(4,y+7,.6),(4,y+9.5,.6)]])
+    im=np.array(out(p,None));Image.fromarray(im).save(P+'chain.png')
+def banner():
+    W,H=28,72;yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;fold=np.sin((xx+np.sin(yy*.07)*1.6)*.95)+.4*np.sin(xx*2.1+yy*.03);L=.78+.24*fold-.004*yy
+    c=np.array((138,30,38),'f')*L[...,None];n=E.fbm(H*4,W*4,5,1.6);c*=(1+n*.05)[...,None]
+    d=np.abs(xx-14)/7+np.abs(yy-27)/11;g=((d<1)&(d>.72))|(np.abs(xx-14)<.9)&(yy>14)&(yy<52)|(np.abs(yy-27)<.9)&(np.abs(xx-14)<8)|((np.abs(xx-14)>9.6)&(np.abs(xx-14)<10.6))
+    c=np.where(g[...,None],np.array(GOLD,'f')*L[...,None]*1.05,c)
+    edge=62+np.where(np.abs(xx-14)<11,-np.abs(((xx-3)%7.4)-3.7)*1.8,0)+n*1.2;m=(np.abs(xx-14)<11.4)&(yy>3)&(yy<edge);hole=(E.fbm(H*4,W*4,9,2.6)>1.9)&(yy>40);m&=~hole
+    a=m.astype('f');c=(c*a[...,None]).reshape(H,4,W,4,3).mean((1,3));al=a.reshape(H,4,W,4).mean((1,3));c=c/np.maximum(al,.01)[...,None]
+    im=np.dstack([np.round(np.clip(c,0,255)/7)*7,(al>.45)*255]).clip(0,255).astype('uint8');im=Image.fromarray(im)
+    p=Parts(28,72);p.put(BRASS,[[(1.5,2.5,1.1),(26.5,2.5,1.1)]]);im.alpha_composite(out(p,None));im.save(P+'banner.png',optimize=True)
+def statue():
+    p=Parts(48,88);S=STONE;k=dict(grit=.10,blot=.35,blotc=(70,84,70))
+    p.put(S,polys=[box(5,78,43,87)],**k);p.put(S,polys=[box(9,71,39,78)],**k)
+    p.put(S,polys=[[(15,71),(16,40),(32,40),(34,71)]],lines=.28,ang=90,**k)            # 長い衣
+    p.put(S,[[(15,34,4.6),(24,30,6),(33,34,4.6)],[(24,30,7),(24,46,6)]],**k)
+    p.put(S,[[(14,35,3.4),(13,46,2.6),(21,51,2.2)],[(34,35,3.4),(35,46,2.6),(27,51,2.2)]],**k)
+    p.put(S,[[(24,18,5.2),(24,23,4.4)]],**k);p.put(S,polys=[[(17.5,21),(18.5,12),(24,7),(29.5,12),(30.5,21),(27.5,27),(27.5,17),(20.5,17),(20.5,27)]],**k)
+    p.put((40,38,46),polys=[box(20.8,18,27.2,20)]);p.put((168,166,176),polys=[[(22.6,50),(25.4,50),(25,76),(24,79),(23,76)]]);p.put(S,[[(18,50,1.2),(30,50,1.2)],[(24,43,1.1),(24,50,1.1)]]);out(p,'statue')
+def throne():
+    p=Parts(64,96);K=(92,78,92)
+    p.put(K,polys=[[(12,94),(13,24),(22,9),(32,3),(42,9),(51,24),(52,94)]],grit=.1);p.put((112,28,38),polys=[[(19,62),(19,28),(26,17),(32,13),(38,17),(45,28),(45,62)]],lines=.12)
+    p.put(K,polys=[box(6,62,58,72)]);p.put((122,30,40),polys=[box(16,58,48,64)]);p.put(K,polys=[box(10,72,54,95)],lines=.1,ang=0);p.put(K,[[(8,44,3.4),(8,64,3)],[(56,44,3.4),(56,64,3)]])
+    p.put(GOLD,[[(13,24,1),(22,9,1.1),(32,3,1.3),(42,9,1.1),(51,24,1)],[(6,62,1),(58,62,1)],[(10,74,.8),(54,74,.8)]])
+    for x,y in((13,23),(22,8),(32,4),(42,8),(51,23),(8,42),(56,42)): p.put(GOLD,[[(x,y,2),(x,y+.1,2)]])
+    out(p,'throne')
+def skulls():
+    p=Parts(32,18)
+    for a,b in(((3,16),(14,14)),((12,17),(27,15)),((20,13),(30,16.5))): p.put(BONE,[[(*a,1.1),(*b,.9)]],blot=.4)
+    for x,y in((8,11),(18,12),(25,13.5),(14,6.5)):
+        p.put(BONE,[[(x,y,3.6),(x+.6,y-.2,3.5)],[(x+.8,y+2.6,2.2),(x+1.2,y+3.2,1.9)]],blot=.35);p.put((24,18,20),[[(x-.6,y+.6,.95),(x-.6,y+.7,.95)],[(x+2.2,y+.6,.95),(x+2.2,y+.7,.95)]],drop=0)
+    out(p,'skulls')
+def portcullis():
+    p=Parts(48,80)
+    for x in range(4,48,10): p.put(IRON,[[(x,-2,1.5),(x,72,1.5),(x,79,.4)]],blot=.6,blotc=(98,54,36))
+    for y in(8,28,48,66): p.put(DARKIRON,[[(-2,y,1.5),(50,y,1.5)]],blot=.6,blotc=(98,54,36));[p.put(IRON,[[(x,y,1.1),(x,y+.1,1.1)]]) for x in range(4,48,10)]
+    out(p,'portcullis')
+def gate():      # 近道・水晶のとびら
+    p=Parts(20,48);p.put(DWOOD,polys=[box(3,0,17,48)],lines=.25,ang=90)
+    for x in(7.6,12.4): p.put((40,28,22),[[(x,0,.35),(x,48,.35)]],drop=0)
+    for y in(7,24,41): p.put(IRON,polys=[box(2,y-2,18,y+2)],blot=.5,blotc=(98,54,36));[p.put(IRON,[[(x,y,.9),(x,y+.1,.9)]]) for x in(5,10,15)]
+    out(p,'gate')
+def platforms():
+    p=Parts(48,12);p.put(DARKIRON,polys=[box(0,4,48,9)]);p.put(WOOD,polys=[box(0,0,48,5)],lines=.25,ang=0)
+    for x in(12,24,36): p.put((40,28,22),[[(x,0,.4),(x,5,.4)]],drop=0)
+    for x in(3,24,45): p.put(IRON,[[(x,6.5,1.2),(x,6.6,1.2)]])
+    out(p,'platform')
+    p=Parts(32,14)
+    for a,b,q in((0,11,11),(11.4,21,12),(21.4,32,10)): p.put((146,136,136),polys=[[(a,0),(b,0),(b-.6,q-1),((a+b)/2,q+1),(a+.8,q-1.5)]],grit=.12,rad=1.2)
+    p.put((40,34,40),[[(14,2,.3),(16,5,.3),(15,9,.3)],[(26,1,.3),(24,5,.3)]],drop=0);out(p,'falling_floor')
+def chandelier():
+    p=Parts(88,48)
+    p.put(DARKIRON,[[(44,0,1),(44,12,1)],[(44,10,.7),(10,32,.7)],[(44,10,.7),(78,32,.7)],[(44,10,.7),(30,36,.7)],[(44,10,.7),(58,36,.7)]])
+    p.put(BRASS,[ring(44,34,37,6,1.7)],blot=.3,blotc=(70,50,30));p.put(BRASS,[[(44,10,3),(44,15,2)],[(44,38,3),(44,43,1)]])
+    pts=[(7,33),(18,38),(31,40),(44,41),(57,40),(70,38),(81,33)]
+    for x,y in pts: p.put((214,200,166),[[(x,y-2,1.3),(x,y-9,1.2)]]);p.put(BRASS,[[(x-2,y-1,1),(x+2,y-1,1)]])
+    b=out(p,None);fs=[]
+    for f in range(4):
+        q=b
+        for i,(x,y) in enumerate(pts): q=flame(q,x,y-10,6,1.8,f,4,i*1.3)
+        fs.append(q)
+    strip(fs+[b],'chandelier')
+def cleat():     # くさりの止め具（たたくとシャンデリアが落ちる）
+    p=Parts(28,40);p.put(DWOOD,polys=[box(5,4,23,38)],lines=.2);p.put(IRON,[[(8,8,.9),(8,9,.9)],[(20,8,.9),(20,9,.9)],[(8,34,.9),(8,35,.9)],[(20,34,.9),(20,35,.9)]])
+    p.put(BRASS,[ring(14,21,7,7,1.5)]);p.put(IRON,[[(14,21,1.4),(22,13,1.1)]]);p.put((190,50,40),[[(22,13,1.9),(23,12,1.9)]]);p.put(IRON,[[(14,21,2),(14,21.1,2)]])
+    out(p,'cleat')
+def gear():
+    for n,R,T in(('gear_big',62,18),('gear_small',34,12)):
+        W=R*2+4;c=W/2;p=Parts(W,W);teeth=[]
+        for i in range(T):
+            a=2*math.pi*i/T;q=[];
+            for da,r in((-.10,R-9),(-.065,R),(.065,R),(.10,R-9)): q.append((c+math.cos(a+da*18/T)*r,c+math.sin(a+da*18/T)*r))
+            teeth.append(q)
+        k=dict(grit=.09,blot=.55,blotc=(98,60,36));p.put(BRASS,polys=teeth,**k);p.put(BRASS,[ring(c,c,R-12,R-12,4.2,48)],**k)
+        for i in range(6): a=math.pi/3*i;p.put(DARKIRON,[[(c,c,3.2),(c+math.cos(a)*(R-14),c+math.sin(a)*(R-14),2)]],**k)
+        p.put(BRASS,[[(c,c,8 if R>50 else 5),(c,c+.1,8 if R>50 else 5)]],**k);p.put(DARKIRON,[[(c,c,3),(c,c+.1,3)]]);out(p,n)
+def trapdoor():
+    p=Parts(64,16);p.put(DWOOD,polys=[box(0,0,64,13)],lines=.28,ang=0)
+    for x in(16,32,48): p.put((40,28,22),[[(x,0,.4),(x,13,.4)]],drop=0)
+    for x in(5,59): p.put(IRON,polys=[box(x-3,-1,x+3,14)],blot=.5,blotc=(98,54,36))
+    p.put(IRON,[ring(32,6,3,3,.8)]);out(p,'trapdoor')
+def merlon():     # 城壁の、のこぎり形の低いかべ
+    p=Parts(28,24);r=np.random.RandomState(2);S=(118,110,120)
+    for y,xs in((16,(0,13,28)),(8,(0,8,20,28)),(0,(1,15,27))):
+        for a,b in zip(xs,xs[1:]): p.put(tuple(int(v*r.uniform(.86,1.1)) for v in S),polys=[box(a+.3,y+.3,b-.3,y+8)],grit=.12,blot=.3,blotc=(70,76,64),rad=1.3)
+    p.put((156,146,150),polys=[box(0,-.5,28,2)],grit=.1);out(p,'merlon')
+def barrel():
+    p=Parts(30,34);p.put(WOOD,polys=[[(6,2),(24,2),(28,17),(24,33),(6,33),(2,17)]],lines=.28,ang=90,rad=5)
+    for x in(9,15,21): p.put((44,30,22),[[(x,3,.35),(15+(x-15)*1.25,17,.35),(x,32,.35)]],drop=0)
+    for y,w in((6,10.4),(14,12.6),(21,12.6),(29,10.4)): p.put(IRON,[[(15-w,y,.9),(15,y+1,1),(15+w,y,.9)]],blot=.5,blotc=(98,54,36))
+    out(p,'barrel')
+def crate():
+    p=Parts(28,26);p.put(WOOD,polys=[box(1,1,27,25)],lines=.25,ang=0);p.put(DWOOD,[[(4,22,1.4),(24,4,1.4)]],lines=.2)
+    for q in(box(1,1,27,4.5),box(1,21.5,27,25),box(1,1,4.5,25),box(23.5,1,27,25)): p.put(WOOD,polys=[q],lines=.2)
+    out(p,'crate')
+def bookshelf():      # 横48・たて64。たてにくり返せる
+    p=Parts(48,64);r=np.random.RandomState(4);p.put((46,32,26),polys=[box(0,0,48,64)],lines=.15)
+    cols=[(122,40,38),(46,72,58),(56,58,96),(132,98,52),(82,46,70),(96,84,70),(60,40,34)]
+    for s in range(4):
+        y=s*16+13;x=4
+        while x<43:
+            w=r.uniform(2,4.2);h=r.uniform(8,11.5)
+            if r.rand()<.13: x+=r.uniform(3,7);continue
+            t=r.uniform(-1,1)*(r.rand()<.25)*2;c=cols[r.randint(7)];p.put(c,polys=[[(x,y),(x+w,y),(x+w+t,y-h),(x+t,y-h)]],rad=1)
+            if r.rand()<.6: p.put(GOLD,[[(x+.6+t*.7,y-h*.75,.3),(x+w-.6+t*.7,y-h*.75,.3)]],drop=0)
+            x+=w+.25
+        p.put(DWOOD,polys=[box(0,y,48,y+3)],lines=.2,ang=0)
+    for x in(0,45): p.put(DWOOD,polys=[box(x,-2,x+3,66)],lines=.2)
+    out(p,'bookshelf')
+def armor():
+    p=Parts(30,50);S=(140,144,158);p.put(DWOOD,polys=[box(6,45,24,50)]);p.put(DARKIRON,[[(11,44,2),(12,30,2.6)],[(19,44,2),(18,30,2.6)]]);p.put(S,[[(15,18,6),(15,28,4.6)]],blot=.3);p.put(S,[[(8,16,3.6),(7,26,2)],[(22,16,3.6),(23,26,2)]],blot=.3)
+    p.put(S,[[(15,7,4),(15,10,3.6)]]);p.put((20,18,24),polys=[box(12,7.4,18.4,9)]);p.put((130,30,38),[[(15,3,1.6),(10,1.5,1.2),(6,4,.6)]]);p.put(S,[[(24,4,.5),(24,44,.6)]]);out(p,'armor')
+def rubble():
+    p=Parts(48,20);r=np.random.RandomState(8)
+    for i in range(20):
+        x=24+r.normal()*8.5;s=r.uniform(2,4.4);y=17.5-max(0,(1-abs(x-24)/20))*(19-i)*.62
+        p.put((120+r.randint(20),112+r.randint(16),116),polys=[[(x+math.cos(a)*s*r.uniform(.7,1.15),min(19.5,y+math.sin(a)*s*.75)) for a in np.linspace(0,6.28,7)[:-1]]],grit=.12,rad=1.2)
+    out(p,'rubble')
+def column():
+    W=36
+    for n,H,f in(('column_top',28,0),('column_mid',64,1),('column_base',24,2)):
+        yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;c0=W/2;hw=np.full_like(xx,10.)
+        if f==0: hw=np.where(yy<6,17,np.where(yy<9,14.5,np.where(yy<18,10+(18-yy)*.42,np.where(yy<21,11.6,10))))
+        if f==2: hw=np.where(yy>15,16.5,np.where(yy>10,13.6,np.where(yy>7,11.6,10)))
+        u=(xx-c0)/hw;m=np.abs(u)<1;nx=np.clip(u,-1,1);L=.30+.85*np.clip(-nx*.62+np.sqrt(1-nx*nx)*.62,0,1)
+        shaft=(hw<10.5);L=np.where(shaft,L*(1+.16*np.cos(np.arcsin(nx)*14)),L);gy=np.gradient(hw,axis=0)*4;L*=np.where(gy>.3,.68,np.where(gy<-.3,1.3,1))
+        j=np.minimum((yy+0)%32,32-(yy%32)) if f==1 else 9+0*yy;L*=.6+.4*np.clip(j/.9,0,1)
+        if f==0: L*=np.clip(.62+yy*.03,0,1)
+        n1=E.fbm(H*4,W*4,7+f,1.6);n2=E.fbm(H*4,W*4,17+f,2.4,sx=.5,sy=3.);c=np.array((128,122,134),'f')*(L*(1+n1*.06)*(1-.2*np.clip(n2,0,1)))[...,None]
+        a=m.astype('f');cc=(c*a[...,None]).reshape(H,4,W,4,3).mean((1,3));al=a.reshape(H,4,W,4).mean((1,3));cc/=np.maximum(al,.01)[...,None]
+        Image.fromarray(np.dstack([np.round(cc/6)*6,(al>.5)*255]).clip(0,255).astype('uint8')).save(P+n+'.png',optimize=True)
+def frame(name,W,H,sd,bars,seed,ring_w=7,ragged=0.):
+    """窓わく。sd(x,y)＝あなの内がわが負。ピンク＝奥の壁（シェーダーが石の絵にかえる）、すき通る所＝外の景色"""
+    k=3;yy,xx=np.mgrid[0:H*k,0:W*k].astype('f')/k;n=E.fbm(H*k,W*k,seed,2.0);d=sd(xx,yy)+n*ragged;n1=E.fbm(H*k,W*k,seed+1,1.5)
+    gy,gx=np.gradient(d,1/k);c=np.zeros((H*k,W*k,3),'f');c[:]=(255,0,255);al=np.ones((H*k,W*k),'f')
+    inr=(d>0)&(d<ring_w+(n1*1.6 if ragged else 0));ang=np.arctan2(yy-H*.42,xx-W/2);j=np.abs(((ang*W*.5/11)%1)-.5) if not ragged else .3+0*ang
+    L=(.62+.42*(-gx*.4-gy*.75))*np.clip(1.15-np.abs(d/ring_w-.45)*.55,0,2)*np.where(j>.46,.5,1)*(1+n1*.09)
+    c[inr]=(np.array((132,122,128),'f')*L[...,None])[inr]
+    rev=(d<=0)&(d>-4.5);Lr=np.clip(.35+gx*-.55+gy*.1+.12,.2,1.25)          # 石の厚み：夕日が当たる内がわ
+    c[rev]=(np.array((206,128,92),'f')*Lr[...,None]*(1+n1[...,None]*.06))[rev];hole=d<=-4.5;al[hole]=0
+    if bars is not None:
+        b=bars(xx,yy)&hole;c[b]=(np.array((44,34,44),'f')*(1+n1*.1)[...,None])[b];al[b]=1
+    pink=(d>=ring_w+(n1*1.6 if ragged else 0));sh=(d>=ring_w)&(d<ring_w+1.2)
+    c[sh&~inr]=(26,22,30);pink&=~sh
+    a4=al.reshape(H,k,W,k).mean((1,3));pk=pink.reshape(H,k,W,k).mean((1,3))>.5;w=(al*(~pink))[...,None];cc=(c*w).reshape(H,k,W,k,3).sum((1,3))/np.maximum(w.reshape(H,k,W,k,1).sum((1,3)),.01)
+    cc=np.round(cc/6)*6;cc[pk]=(255,0,255);Image.fromarray(np.dstack([cc,(a4>.5)*255]).clip(0,255).astype('uint8')).save(P+name+'.png',optimize=True)
+def windows():
+    def arch(W,H,m,point=1.25):       # とがりアーチ
+        cx=W/2;hw=cx-m;R=hw*point*1.0;oy=m+math.sqrt(max(1,(R)**2-(R-hw)**2))
+        def sd(x,y):
+            u=np.abs(x-cx);top=np.hypot(u+R-hw,y-oy)-R;return np.where(y<oy,top,np.maximum(u-hw,y-(H-m)))
+        return sd
+    def bars(W,cols,rows): return lambda x,y:(np.abs(((x-W/2)/cols+.5)%1-.5)*cols<.9)|(np.abs((y%rows)-rows/2)<.8)
+    frame('window_big',112,176,arch(112,176,12),lambda x,y:((np.abs(np.abs(x-56)-15)<1.3)|(np.abs((y%34)-17)<.8)),3)
+    frame('window_tall',48,112,arch(48,112,9),bars(48,30,26),5,6)
+    def hole(x,y):      # 石が1つずつ ぬけたような、ぎざぎざの穴
+        r=np.random.RandomState(6);row=np.floor(y/11).astype(int);L=r.uniform(-9,9,40)[row];Rr=r.uniform(-9,9,40)[row];q=np.sqrt(np.clip(1-((np.floor(y/11)*11+5-62)/54)**2,0,1))*62
+        d=np.maximum(np.maximum((88-q+L)-x,x-(88+q+Rr)),np.maximum(11-y,y-110));return E.blur(np.where(q<5,20,d).astype('f'),3.2)
+    frame('wall_hole',176,128,hole,None,8,6,ragged=.7)
+    a30=math.radians(30)
+    def hands(x,y):
+        u,v=x-80,y-80;d=np.hypot(u,v);an=np.arctan2(v,u);tick=(np.abs(((an/a30+.5)%1)-.5)*a30*d<1.5)&(d>48)
+        def hand(deg,l,w): c,s_=math.cos(math.radians(deg)),math.sin(math.radians(deg));t=u*c+v*s_;return (t>-10)&(t<l)&(np.abs(-u*s_+v*c)<w*(1.2-t/l))
+        return tick|(np.abs(d-46)<.9)|(d<5)|hand(-62,52,3)|hand(38,34,3.6)
+    frame('window_clock',160,160,lambda x,y:np.hypot(x-80,y-80)-68,hands,9,8)
+    # 窓からさす光（足して明るくする絵）
+    yy,xx=np.mgrid[0:150,0:150].astype('f');t=yy/150;l=60-t*58;m=np.clip((xx-l)/9,0,1)*np.clip((l+72-xx)/9,0,1)*(1-t)**1.1*np.clip(t*7,0,1)*(.8+.2*np.sin((xx+yy*.39)*.42));a=np.clip(m*105,0,255)
+    Image.fromarray(np.dstack([np.full_like(a,255),np.full_like(a,176),np.full_like(a,110),a]).astype('uint8')).save(P+'sunbeam.png',optimize=True)
+    Image.fromarray(np.dstack([np.full((9,1),255)]*3+[np.linspace(40,220,9)[:,None]]).astype('uint8')).save(P+'rain.png')
+def atlas():     # 木の足場ととげ（タイルの絵の中）
+    p=Parts(48,16);p.put(WOOD,polys=[box(-2,0,50,5)],lines=.28,ang=0)
+    for x in(13,27,38): p.put((40,28,22),[[(x,0,.4),(x+.4,5,.4)]],drop=0)
+    im=np.array(out(p,None))
+    b=Parts(48,16);b.put(WOOD,polys=[box(-2,0,50,5)],lines=.28,ang=0)
+    for x in(13,27,38): b.put((40,28,22),[[(x,0,.4),(x+.4,5,.4)]],drop=0)
+    b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.2)
+    s=Parts(16,16)
+    for k in range(4): s.put((150,152,166),polys=[[(k*4+.3,16),(k*4+2,3+k%2*1.5),(k*4+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9)
+    for th in('castle',):
+        t=E.R+'/tiles/%s_tiles.png'%th;A=Image.open(t).convert('RGBA');A.paste(out(b,None),(64,0));A.paste(out(s,None),(112,0));A.save(t)
+ALL=['torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+if __name__=='__main__':
+    for n in sys.argv[1:] or ALL: globals()[n]()

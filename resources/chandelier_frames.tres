@@ -1,0 +1,51 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/props/chandelier.png" id="1_2lk57"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_iirul"]
+atlas = ExtResource("1_2lk57")
+region = Rect2(0, 0, 88, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_63ryj"]
+atlas = ExtResource("1_2lk57")
+region = Rect2(88, 0, 88, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wpbwd"]
+atlas = ExtResource("1_2lk57")
+region = Rect2(176, 0, 88, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2dqxu"]
+atlas = ExtResource("1_2lk57")
+region = Rect2(264, 0, 88, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_upc6f"]
+atlas = ExtResource("1_2lk57")
+region = Rect2(352, 0, 88, 48)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_iirul")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_63ryj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wpbwd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2dqxu")
+}],
+"loop": 1,
+"name": &"lit",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_upc6f")
+}],
+"loop": 0,
+"name": &"out",
+"speed": 1.0
+}]

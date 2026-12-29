@@ -104,7 +104,8 @@
 
 | 担当 | 受け持つファイル |
 | --- | --- |
-| 本体 | ステージ・仕掛け（`tools/build_project.gd`、`scripts/world/`、`scenes/levels/`、`scenes/props/`）、主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新、携帯用のボタン（`tools/web/`） |
+| ステージ担当 | ステージの地形・景色・仕掛け・天気：`tools/build_project.gd` の `build_level_◯◯`・`world_specs`・`world_seg`、`scripts/world/`、`scenes/levels/`、`scenes/props/`、`assets/tiles/`・`assets/background/`・`assets/props/`、`assets/shaders/terrain.gdshader`、`tools/art/env_real.py`（石の壁と背景）・`props_real.py`（飾り）、`tools/test_stages.gd` |
+| 本体 | 主人公（`scripts/player/`）、画面（`scripts/ui/`。錬成メニューを除く）、`scripts/core/game.gd`、`tools/build_base.gd`、`tools/test_runner.gd`、ブラウザ版の更新、携帯用のボタン（`tools/web/`） |
 | モンスター担当 | 敵とボスの見た目・動き：`scripts/enemies/`、`tools/build_enemies.gd`、`scenes/enemies/`、`tools/art/chars.py`・`worlds_chars.py`、`assets/sprites/` の敵の絵、`tools/sprite_meta.json` の敵の行、`tools/test_monsters.gd` |
 | 装備・錬成担当 | `scripts/core/items.gd`（装備・素材・錬成・落とし物のデータ）、`scripts/core/weapon_traits.gd`・`weapon_status.gd`・`weapon_fx.gd`（武器の個性・残る効果・光）、`tools/art/weapon_sounds.py` と `assets/audio/weapon_*`、サブ武器の `scripts/player/subs.gd`・`sub_fx.gd`・`game.gd` の `SUBWEAPONS`、`tools/art/sub_sounds.py` と `assets/audio/sub_*`、魔法の `scripts/player/spells.gd`・`spell_fx.gd`・`game.gd` の `SPELLS`、`tools/art/spell_fx_art.py` と `assets/sprites/spells/`、`tools/art/spell_sounds.py` と `assets/audio/spell_*`、`scripts/ui/smith_menu.gd`、`game.gd` の「素材・お金・装備」の関数、`tools/rebalance_recipes.py`・`recipes_base.json`、`tools/art/icons.py`・`hero_parts.py`・`hero_weapons.py`、`assets/icons/`、`assets/sprites/hero/`、`tools/test_items.gd` |
 | 音楽担当 | `assets/audio/`、`tools/art/music_lib.py`・`music3.py`・`music4.py`・`music_real.py`・`voice_sounds.py`（敵の声 `voice_種類_場面.wav`）・`audio.py`・`audio2.py` |
@@ -113,7 +114,7 @@
 - 作業の前に `git pull --rebase origin main`。小さく commit して main へ送る
 - 組み立て（builder）で作り直すと、中身が同じでもシーンの `unique_id` が全部変わる。**自分の受け持ちのシーンだけ commit し、ほかは `git checkout -- scenes resources` で戻す**
   - 敵だけ作り直す：`-- enemies`（`scenes/enemies/` だけ変わる）
-  - `-- all`・`-- scenes`・`-- level` は本体だけが使う
+  - `-- level ◯◯` と `-- env`（飾り `scenes/props/` だけ作り直す）はステージ担当、`-- all`・`-- scenes` は本体だけが使う
 - ブラウザ版（Artifact）の更新は本体だけ。main に送ったら本体に知らせる
 - テストは `res://tools/test.tscn -- <シナリオ名>`。シナリオは担当ごとのファイルに書く（名前で自動的に選ばれる）
 
@@ -214,13 +215,20 @@
 ボタンはキーボードと同じ合図を送るだけなので、ゲーム側は変えなくて大丈夫です。
 （最初の1回だけ「エクスポートテンプレート」のダウンロードを求められます。）
 
+## リアルな景色のステージの作り方
+
+1. `tools/art/env_real.py` に石の絵（`◯◯_wall`・`◯◯_rock`・`◯◯_cap`）と背景（`◯◯_sky`・`◯◯_far`・`◯◯_near`）を足して動かす
+2. できた wall と rock の `.import` を `compress/mode=1`・`lossy_quality=0.85` にする（ブラウザ版を軽くするため）
+3. `tools/build_project.gd` の `REAL_THEMES` に名前を足し、`-- level ◯◯` で組み立てる
+- 外が見える所は `opening()`（大窓・くずれた壁）、天気は `weather()`（leaves・rain・snow・ash・fireflies、雷も）
+
 ## 注意
 
 - `tools/build_project.gd` は、最初にシーンを自動で組み立てたときのスクリプトです。
   もう一度動かすと、エディタで直した内容が上書きされます。ふだんは使いません。
   （1つのステージだけ作り直すなら `-- level forest` のように名前をつけます。）
-- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`castle`・`late`・`bosses`。
-  それより前のもの（`tour`・`walk`・`stages`・`hazards` など）は、古いマップの位置のままなので今は使えません。
+- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`。
+  それより前のもの（`castle`・`tour`・`walk`・`stages`・`hazards` など）は、古いマップの位置のままなので今は使えません。
 
 ## 使っているもの
 

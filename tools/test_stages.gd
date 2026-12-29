@@ -1,0 +1,148 @@
+extends "res://tools/test_runner.gd"
+## ステージのテスト【ステージ担当】。共通の道具（wait・shot・tap・tele）は test_runner.gd にある。
+##   castle_look [番号]  … お城の場面の写真（4つずつ。番号 0〜3）
+##   castle_play  … 仕かけ（シャンデリア・レバー・昇降機・歯車）が動くか
+
+const CASTLE_SPOTS := [["gate", 12, 88], ["hall", 36, 88], ["dais", 52, 82], ["hall2", 80, 88], ["pass", 110, 88], ["cellar", 62, 101], ["lib1", 135, 87], ["lib2", 138, 62],
+	["libtop", 143, 37], ["wall1", 108, 29], ["wall2", 80, 24], ["wall3", 45, 27], ["tower1", 12, 33], ["tower2", 7, 7], ["throne", 36, 56], ["boss", 90, 56]]
+
+
+func open_castle() -> Player:
+	Game.new_game()
+	Game.skills = ["double_jump"]
+	Game.seen_intro.append("castle")
+	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+	await wait(0.6)
+	var p := player()
+	p._invincible = 9999.0
+	return p
+
+
+func castle_look() -> void:
+	await open_castle()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	var args := OS.get_cmdline_user_args()
+	var k := int(args[1]) if args.size() > 1 else 0
+	for s in CASTLE_SPOTS.slice(k * 4, k * 4 + 4):
+		await tele(s[1], s[2])
+		await wait(1.2)
+		await shot("castle_" + s[0])
+	get_tree().quit()
+
+
+func castle_play() -> void:
+	var p := await open_castle()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.global_position.distance_to(Vector2(36 * 16, 88 * 16)) > 80.0:
+			e.queue_free()
+		else:
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+	await wait(0.2)
+	# シャンデリア
+	var n0 := get_tree().get_nodes_in_group("enemies").size()
+	await tele(21, 88.9)
+	Input.action_press("move_right")
+	await wait(0.08)
+	Input.action_release("move_right")
+	await tap("attack")
+	await wait(2.5)
+	var dead := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.state == Enemy.State.DEAD:
+			dead += 1
+	for e in get_tree().get_nodes_in_group("enemies"):
+		print("  enemy ", e.name, " x=", e.global_position / 16.0, " hp=", e.hp, "/", e.max_hp)
+	print("  chandelier ", get_tree().current_scene.get_node("Hazards/Chandelier/Body").global_position / 16.0)
+	print("CHANDELIER ", "OK" if get_tree().get_nodes_in_group("enemies").size() < n0 or dead > 0 else "NG", " before=", n0, " dead=", dead)
+	# 歯車：足場に乗ったら、上へ運ばれるか
+	var g := get_tree().current_scene.get_node("Hazards/GearWheel")
+	var top := 9999.0
+	var carried := 0.0
+	for k in 40:
+		var low: Node2D = null
+		for c in g.get_children():
+			if c is AnimatableBody2D and (low == null or c.global_position.y > low.global_position.y):
+				low = c
+		if k == 0:
+			p.global_position = low.global_position + Vector2(0, -2)
+			p.velocity = Vector2.ZERO
+			carried = p.global_position.y
+		await wait(0.25)
+		top = minf(top, p.global_position.y)
+	print("GEAR ", "OK" if carried - top > 80.0 else "NG", " up=", carried - top)
+	# レバー → 床のとびら
+	await tele(4, 7.9)
+	Input.action_press("move_right")
+	await wait(0.05)
+	Input.action_release("move_right")
+	await tap("attack")
+	await wait(0.8)
+	print("LEVER ", "OK" if Game.collected.has("castle_tower") and get_tree().current_scene.get_node_or_null("Hazards/Trapdoor") == null else "NG")
+	# 昇降機：上で乗る → 下へ → 歩いて降りる → もう一度乗る → 上へ
+	await tele(27, 56.5)
+	await wait(6.0)
+	print("LIFT down ", "OK" if p.global_position.y > 88 * 16 else "NG", " y=", p.global_position.y / 16.0)
+	Input.action_press("move_right")
+	await wait(0.7)
+	Input.action_release("move_right")
+	await wait(0.3)
+	var off := p.global_position.x / 16.0
+	Input.action_press("move_left")
+	await wait(0.55)
+	Input.action_release("move_left")
+	await wait(6.0)
+	print("LIFT up ", "OK" if p.global_position.y < 58 * 16 else "NG", " y=", p.global_position.y / 16.0, " off=", off)
+	print("CASTLE_PLAY DONE")
+	get_tree().quit()
+
+
+## ボス戦が始まり、倒すと出口とかがり火が出るか
+func castle_boss() -> void:
+	var p := await open_castle()
+	await tele(62, 56.9)
+	for g in get_tree().get_nodes_in_group("boss_gates"):
+		g.interact(p)
+		break
+	await wait(1.0)
+	var lv := get_tree().current_scene as Level
+	print("BOSS start ", "OK" if lv.boss_fight else "NG", " x=", p.global_position.x / 16.0)
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	for k in 40:
+		if is_instance_valid(b) and b.hp > 0.0:
+			b.take_hit(400.0, p.global_position.x, 0.0, 0.0)
+		await wait(0.3)
+	await wait(3.0)
+	print("BOSS dead ", "OK" if Game.defeated_bosses.has("ash_king") else "NG", " skills=", Game.skills)
+	get_tree().quit()
+
+
+## ほかのステージの見た目（共通の飾りを変えたとき用）
+func other_look() -> void:
+	Game.new_game()
+	for s in [["stage1_forest", 20, 39]]:
+		get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % s[0])
+		await wait(1.0)
+		await tele(s[1], s[2])
+		await shot("castle_" + s[0])
+	get_tree().quit()
+
+
+## ほかのステージから来たときの出口の位置と、敵が床に立っているか
+func castle_doors() -> void:
+	for d in ["castle_sky", "castle_under", "boss_exit", "back", ""]:
+		Game.new_game()
+		Game.arrive_door = d
+		get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+		await wait(1.2)
+		var p := get_tree().get_first_node_in_group("player") as Player
+		print("DOOR '%s' -> %s floor=%s %s" % [d, p.global_position / 16.0, p.is_on_floor(), "OK" if p.is_on_floor() else "NG"])
+	await wait(3.0)
+	var bad := 0
+	var all := get_tree().get_nodes_in_group("enemies")
+	for e in all:
+		if e is Enemy and not e.is_on_floor():
+			bad += 1
+			print("  浮いている：", e.name, " ", e.global_position / 16.0)
+	print("ENEMIES ", all.size(), " not on floor ", bad)
+	get_tree().quit()

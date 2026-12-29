@@ -4,6 +4,7 @@ extends "res://tools/build_enemies.gd"
 ## もう一度動かすと、エディタで直したシーンが上書きされるので注意。
 ## 使い方：godot --headless --path . res://tools/builder.tscn -- [what]
 ##   what = all / assets / scenes / enemies / level / input（省略すると all）
+##   env は飾りと仕掛けのシーン（scenes/props/）だけを作り直す
 ##   enemies は敵とボスのシーン（scenes/enemies/）だけを作り直す
 ## ファイルは3つに分かれている（下のファイルが上のファイルを受けつぐ）：
 ##   tools/build_base.gd    … 共通の道具（シーンの保存、当たり判定の形 など）
@@ -33,6 +34,10 @@ func _ready() -> void:
 		build_prop_frames()
 		for theme in THEMES:
 			build_tileset(theme)
+	if what == "env":          # 飾りと仕掛けのシーンだけ（ステージ担当）
+		build_prop_frames()
+		build_props()
+		build_props2()
 	if what in ["all", "scenes"]:
 		build_effects()
 		build_props()
@@ -145,7 +150,8 @@ func strip_frames(file: String, w: int, h: int, anims: Dictionary, out: String) 
 
 
 func build_prop_frames() -> void:
-	strip_frames("torch", 16, 32, {"burn": [0, 4, 9.0, true]}, "torch")
+	strip_frames("torch", 24, 40, {"burn": [0, 8, 13.0, true]}, "torch")
+	strip_frames("chandelier", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "chandelier")
 	strip_frames("bonfire", 48, 48, {"unlit": [0, 1, 1.0, false], "lit": [1, 4, 9.0, true]}, "bonfire")
 	strip_frames("fog_gate", 24, 80, {"default": [0, 4, 7.0, true]}, "fog_gate")
 	strip_frames("soul", 16, 16, {"default": [0, 4, 8.0, true]}, "soul")
@@ -250,12 +256,14 @@ func build_props() -> void:
 	save_scene(torch, "res://scenes/props/torch.tscn")
 
 	# 置くだけの飾り（下の中央が原点）
-	simple_prop("banner", Vector2(0, 28), "banner")
+	for n in ["armor", "barrel", "crate", "rubble", "merlon"]:
+		simple_prop(n, Vector2(0, -(load("res://assets/props/%s.png" % n) as Texture2D).get_height() / 2.0), n, -4)
+	simple_prop("banner", Vector2(0, 36), "banner")
 	simple_prop("window", Vector2(0, -28), "window", -8)
 	simple_prop("chain", Vector2(0, 32), "chain")
-	simple_prop("statue", Vector2(0, -36), "statue")
-	simple_prop("throne", Vector2(0, -40), "throne")
-	simple_prop("skulls", Vector2(0, -8), "skulls", -3)
+	simple_prop("statue", Vector2(0, -44), "statue")
+	simple_prop("throne", Vector2(0, -48), "throne")
+	simple_prop("skulls", Vector2(0, -9), "skulls", -3)
 	simple_prop("portcullis", Vector2(0, -40), "portcullis")
 	var candle := Node2D.new()
 	candle.name = "Candle"
@@ -263,7 +271,7 @@ func build_props() -> void:
 	var cs := Sprite2D.new()
 	cs.name = "Sprite"
 	cs.texture = load("res://assets/props/candle.png")
-	cs.offset = Vector2(0, -10)
+	cs.offset = Vector2(0, -12)
 	candle.add_child(cs)
 	light(candle, Vector2(0, -16), Color(1.0, 0.7, 0.4), 0.6, 0.5)
 	save_scene(candle, "res://scenes/props/candle.tscn")
@@ -856,14 +864,17 @@ func begin_level(node_name: String, stage: String, theme: String, title: String,
 		var px := Parallax2D.new()
 		px.name = b[0]
 		px.scroll_scale = Vector2(b[2], 0.0)
-		px.repeat_size = Vector2(480, 0)
 		px.repeat_times = 3
 		px.follow_viewport = true
 		var sp := Sprite2D.new()
 		sp.name = "Sprite"
 		sp.texture = load("res://assets/background/%s_%s.png" % [theme, b[1]])
 		sp.centered = false
-		sp.position = Vector2(0, b[3] if theme == "castle" else 0.0)
+		px.repeat_size = Vector2(sp.texture.get_width(), 0)
+		if theme in REAL_THEMES:       # 空は、部屋の暗さの影響をうけない
+			var um := CanvasItemMaterial.new()
+			um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+			sp.material = um
 		px.add_child(sp)
 		bg_group.add_child(px)
 
@@ -889,9 +900,13 @@ func begin_level(node_name: String, stage: String, theme: String, title: String,
 	ground_layer.name = "Ground"
 	ground_layer.tile_set = ts
 	level_root.add_child(ground_layer)
+	if theme in REAL_THEMES:
+		ground_layer.material = real_mat(0)
+		back_layer.material = real_mat(1)
 
 
 ## 地形を決めおわったら呼ぶ。石のつながりを自動で選び、飾りなどの入れ物を用意する
+var _late_columns := []
 func finish_terrain() -> void:
 	var cells: Array[Vector2i] = []
 	for c in solid:
@@ -903,6 +918,9 @@ func finish_terrain() -> void:
 	enemies_group = group("Enemies")
 	hints_group = group("Hints")
 	hints_group.z_index = -6
+	for c in _late_columns:
+		column(c[0], c[1], c[2])
+	_late_columns.clear()
 
 
 func end_level(file: String, start_x: int, start_y := -1) -> void:
@@ -973,6 +991,7 @@ func hint(x: float, y: float, text: String) -> void:
 	l.add_theme_color_override("font_color", Color(0.85, 0.85, 0.95))
 	l.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.05))
 	l.add_theme_constant_override("outline_size", 4)
+	l.z_index = 7                       # くさりや柱より手前に出す
 	hints_group.add_child(l, true)
 
 
@@ -1225,7 +1244,10 @@ func boss_room_carve(gx: int, fl: int) -> void:
 	room(gx + 2, fl - 16, gx + 49, fl - 1)
 	room(gx, fl - 5, gx + 1, fl - 1)
 	for x in range(gx + 8, gx + 48, 9):
-		pillar(x, fl - 16, fl - 1)
+		if level_theme in REAL_THEMES:
+			_late_columns.append([x, fl - 16, fl])
+		else:
+			pillar(x, fl - 16, fl - 1)
 
 
 ## 道の確認：start から goals の各地点へ、歩き・ジャンプ・落下で行けるかを調べる。
@@ -1289,6 +1311,224 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 			print("  GATE %s %s: %s" % [level_stage, g, "NG ★技なしで行けてしまう" if found else "ok（技がないと行けない）"])
 		else:
 			print("  ROUTE %s %s: %s" % [level_stage, g, "ok" if found else "NG ★行けない"])
+
+
+# ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
+const REAL_THEMES := ["castle"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+
+
+func real_mat(mode: int) -> ShaderMaterial:
+	var path := "res://resources/%s_terrain_%d.tres" % [level_theme, mode]
+	if ResourceLoader.exists(path):
+		return load(path)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/terrain.gdshader")
+	m.set_shader_parameter("mode", mode)
+	for k in ["wall", "rock", "cap"]:
+		m.set_shader_parameter(k + "_tex", load("res://assets/tiles/real/%s_%s.png" % [level_theme, k]))
+	ResourceSaver.save(m, path)
+	return load(path)
+
+
+func sprite(parent: Node, tex: String, pos: Vector2, z: int, node_name: String) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.name = node_name
+	s.texture = load("res://assets/props/%s.png" % tex)
+	s.position = pos
+	s.z_index = z
+	parent.add_child(s, true)
+	return s
+
+
+## 外が見える あな（窓・くずれた壁）。(x, y) は左上のマス。その場所の奥の壁をはがして、わくを置く
+func opening(tex: String, x: int, y: int) -> void:
+	var size: Vector2 = (load("res://assets/props/%s.png" % tex) as Texture2D).get_size()
+	for cx in range(x, x + int(size.x / T)):
+		for cy in range(y, y + int(size.y / T)):
+			back_layer.erase_cell(Vector2i(cx, cy))
+	var s := sprite(props_group, tex, Vector2(x * T, y * T) + size / 2.0, -19, "Opening")
+	s.material = real_mat(2)
+	# 窓からさす夕日
+	var beam := sprite(props_group, "sunbeam", Vector2(x * T, y * T) + size * Vector2(0.5, 0.75) + Vector2(-20, 40), -6, "Sunbeam")
+	beam.scale = Vector2(size.x / 112.0, clampf(size.y / 150.0, 0.8, 1.2))
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	add.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	beam.material = add
+	var l := light(props_group, Vector2(x * T, y * T) + size / 2.0, Color(1.0, 0.62, 0.42), 0.55, size.y / 64.0, false)
+	l.name = "WindowLight"
+
+
+## 太い柱。x の列の中心に、天井の行 y0 から床の行 y1 まで
+func column(x: float, y0: int, y1: int) -> void:
+	var cx := x * T + 8.0
+	var mid := sprite(props_group, "column_mid", Vector2(cx, (y0 + y1) * T / 2.0), -14, "Column")
+	mid.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	mid.region_enabled = true
+	mid.region_rect = Rect2(0, 0, 36, (y1 - y0) * T)
+	sprite(props_group, "column_top", Vector2(cx, y0 * T + 14), -13, "ColumnTop")
+	sprite(props_group, "column_base", Vector2(cx, y1 * T - 12), -13, "ColumnBase")
+
+
+## 本だな。上の板が行 y、高さ rows マス。幅3マス。stand=false なら かべに付いた本だな（下に受け板が付く）
+func shelf(x: int, y: int, rows: int, stand := true) -> void:
+	var s := sprite(props_group, "bookshelf", Vector2(x * T + 24, y * T + 4 + rows * 8), -7, "Bookshelf")
+	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	s.region_enabled = true
+	s.region_rect = Rect2(0, 0, 48, rows * T - 8)
+	if not stand:
+		sprite(props_group, "platform", Vector2(x * T + 24, (y + rows) * T + 4), -6, "ShelfBase").scale.x = 1.1
+
+
+func _hit_box(node_name: String, script: String, tex: String) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.name = node_name
+	b.collision_layer = 4        # 主人公の攻撃だけが当たる
+	b.collision_mask = 0
+	b.z_index = -3
+	b.set_script(load("res://scripts/world/%s.gd" % script))
+	col(b, rect_shape(Vector2(24, 36)), Vector2(0, -20))
+	var s := Sprite2D.new()
+	s.name = "Sprite"
+	s.texture = load("res://assets/props/%s.png" % tex)
+	s.position = Vector2(0, -24)
+	b.add_child(s)
+	light(b, Vector2(0, -24), Color(1.0, 0.75, 0.4), 0.5, 0.5)
+	return b
+
+
+## 落ちるシャンデリア。x=中心の列、top=天井の行、y=つるす行、fl=落ちる先の床の行。(cx, cy) は止め具の場所
+func chandelier(x: float, top: int, y: int, fl: int, cx: float, cy: int) -> void:
+	var n := Node2D.new()
+	n.name = "Chandelier"
+	n.set_script(load("res://scripts/world/chandelier.gd"))
+	n.position = Vector2(x * T + 8.0, y * T)
+	n.set("drop", float((fl - y) * T - 24))
+	var rope := Sprite2D.new()
+	rope.name = "Rope"
+	rope.texture = load("res://assets/props/chain.png")
+	rope.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	rope.region_enabled = true
+	var h := (y - top) * T - 20
+	rope.region_rect = Rect2(0, 0, 8, h)
+	rope.position = Vector2(0, -20 - h / 2.0)
+	n.add_child(rope)
+	var b := Node2D.new()
+	b.name = "Body"
+	n.add_child(b)
+	b.add_child(anim_sprite("chandelier", "lit"))
+	light(b, Vector2(0, 8), Color(1.0, 0.72, 0.4), 0.95, 2.6)
+	n.z_index = -1
+	hazards_group.add_child(n, true)
+	var c := _hit_box("Cleat", "chandelier_cleat", "cleat")
+	c.position = Vector2(cx * T + 8.0, floor_at(cx, cy) * T)
+	hazards_group.add_child(c, true)
+	c.set("link", c.get_path_to(n))
+
+
+## とびらを開けるレバー。link は trapdoor・switch_gate と同じ名前
+func lever(x: float, y: int, link: String) -> void:
+	var c := _hit_box("Lever", "chandelier_cleat", "cleat")
+	c.position = Vector2(x * T + 8.0, y * T)
+	c.set("gate_link", level_stage + "_" + link)
+	hazards_group.add_child(c, true)
+
+
+## 床のとびら（4マスぶん、x0 から）。先に その4マスをくりぬいておく。レバー（lever）で開く
+func trapdoor(x0: int, y: int, link: String) -> void:
+	var b := StaticBody2D.new()
+	b.name = "Trapdoor"
+	b.collision_layer = 1
+	b.collision_mask = 0
+	b.set_script(load("res://scripts/world/switch_gate.gd"))
+	b.set("link", level_stage + "_" + link)
+	b.position = Vector2(x0 * T + 32, y * T + 8)
+	col(b, rect_shape(Vector2(64, 16)))
+	var s := Sprite2D.new()
+	s.name = "Sprite"
+	s.texture = load("res://assets/props/trapdoor.png")
+	b.add_child(s)
+	hazards_group.add_child(b, true)
+	for x in range(x0, x0 + 4):
+		stand_extra[Vector2i(x, y)] = true
+
+
+## まわる歯車。(x, y) は中心（マス）、r は足場がまわる円の半径（ドット）、n は足場の数
+func wheel(tex: String, x: float, y: float, r: float, n: int, period: float) -> void:
+	var g := Node2D.new()
+	g.name = "GearWheel"
+	g.set_script(load("res://scripts/world/gear_wheel.gd"))
+	g.set("radius", r)
+	g.set("period", period)
+	g.position = Vector2(x * T, y * T)
+	g.z_index = -3
+	var s := Sprite2D.new()
+	s.name = "Sprite"
+	s.texture = load("res://assets/props/%s.png" % tex)
+	g.add_child(s)
+	for i in n:
+		var m := inst("res://scenes/props/moving_platform.tscn")
+		m.set_script(null)
+		m.name = "Step%d" % i
+		m.position = Vector2(cos(TAU * i / n), sin(TAU * i / n)) * r
+		g.add_child(m)
+	hazards_group.add_child(g, true)
+
+
+## 昇降機（6マスぶん、x0 から）。y0=上の床の行、y1=下の床の行、ceiling=くさりをつるす天井の行。下は1マスくぼませておく
+func lift(x0: int, y0: int, y1: int, ceiling: int) -> void:
+	var b := AnimatableBody2D.new()
+	b.name = "Lift"
+	b.collision_layer = 1
+	b.collision_mask = 0
+	b.set_script(load("res://scripts/world/lift.gd"))
+	b.set("travel", float((y1 - y0) * T))
+	b.set("rope", float((y0 - ceiling) * T))
+	b.set("lift_id", "%s_lift_%d" % [level_stage, x0])
+	b.position = Vector2((x0 + 3) * T, y0 * T)
+	col(b, rect_shape(Vector2(94, 8)), Vector2(0, 4)).one_way_collision = true
+	for k in 2:
+		var s := Sprite2D.new()
+		s.name = "Sprite%d" % k
+		s.texture = load("res://assets/props/platform.png")
+		s.position = Vector2(-24 + k * 48, 6)
+		b.add_child(s)
+	for k in 2:
+		var c := Sprite2D.new()
+		c.name = "Chain%d" % k
+		c.texture = load("res://assets/props/chain.png")
+		c.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		c.region_enabled = true
+		c.position = Vector2(-43 + k * 86, 0)
+		c.show_behind_parent = true
+		b.add_child(c)
+	var sen := Area2D.new()
+	sen.name = "Sensor"
+	sen.collision_layer = 0
+	sen.collision_mask = 2
+	b.add_child(sen)
+	col(sen, rect_shape(Vector2(70, 10)), Vector2(0, -5))
+	hazards_group.add_child(b, true)
+	for x in range(x0, x0 + 6):
+		stand_extra[Vector2i(x, y0)] = true
+		stand_extra[Vector2i(x, y1)] = true
+
+
+## 天気（weather.gd）。areas は外の範囲 [[左, 上, 右, 下], …]（マス）。空ならステージ全体
+func weather(kind: String, areas: Array, outside: Color, wind := 60.0, amount := 60, thunder := false) -> void:
+	var w := Node2D.new()
+	w.name = "Weather"
+	w.set_script(load("res://scripts/world/weather.gd"))
+	var rs: Array[Rect2] = []
+	for a in areas:
+		rs.append(Rect2(a[0] * T, a[1] * T, (a[2] - a[0] + 1) * T, (a[3] - a[1] + 1) * T))
+	w.set("kind", kind)
+	w.set("areas", rs)
+	w.set("outside", outside)
+	w.set("wind", wind)
+	w.set("amount", amount)
+	w.set("thunder", thunder)
+	level_root.add_child(w)
 
 
 func stage_path(stage: String) -> String:
@@ -1467,104 +1707,200 @@ func build_level_forest() -> void:
 
 # ================================================================ 第2ステージ：暗いお城
 func build_level_castle() -> void:
-	begin_level("Stage2Castle", "castle", "castle", stage_title("castle"), "暗いお城", "music_castle", Color(0.7, 0.7, 0.86))
-	level_bottom = 134   # いちばん下の部屋より6マス深く（カメラが床まで映るように）
-	fill(0, 0, 125, level_bottom)
-	# 1階：大広間（左 → 右）
-	room(2, 112, 100, 120)
-	# 地下の酒蔵（ひびの床の下）：地下牢への出口
-	room(40, 124, 60, 127)
-	carve(50, 121, 52, 123)
-	# 東の塔（上へ）
-	room(92, 84, 100, 111)
-	# 2階：回廊（右 → 左）。とげの大穴
-	room(21, 84, 91, 92)
-	carve(50, 93, 56, 96)
-	# 西の塔（上へ）。3階をこえて、さらに上の尖塔までつづく
-	room(12, 30, 20, 92)
-	# 3階：王の間の前（左 → 右）
-	room(21, 56, 69, 64)
-	boss_room_carve(70, 65)
+	# 作りの考え方：最初のかがり火から右→上→左→下と ぐるっと回り、ボスの前の昇降機で最初の場所へ帰ってくる。
+	#  1 城門 → 2 シャンデリアの大広間 →（3 酒蔵＝寄り道）→ 4 本だなの書庫 → かがり火
+	#  → 5 夕日の城壁（くずれる足場）→ 6 歯車の時計塔（登ってレバー）→ 7 王の間の前 → 8 近道の昇降機 → ボス
+	begin_level("Stage2Castle", "castle", "castle", stage_title("castle"), "暗いお城", "music_castle", Color(0.74, 0.70, 0.84))
+	level_bottom = 109
+	fill(0, 0, 153, level_bottom)
+	# 外（城壁の上）。奥の壁をはらないので、夕日と町が見える
+	carve(22, 0, 119, 29)
+	for f in [[22, 38, 26], [48, 60, 28], [72, 87, 25], [96, 119, 30]]:      # [左, 右, 床の行]
+		fill(f[0], f[2], f[1], 31)
+	carve(39, 30, 47, 31)
+	carve(61, 30, 71, 31)
+	carve(88, 30, 95, 31)
+	for f in [[22, 38, 26], [48, 60, 28], [72, 87, 25]]:      # のこぎり形の かべは飾り（sawtooth）で置く
+		pass
+	# 時計塔
+	room(3, 3, 19, 33)
+	room(20, 22, 21, 25)
+	room(4, 34, 7, 37)
+	# 王の間の前 → ボス
+	room(3, 38, 63, 56)
+	boss_room_carve(64, 57)
+	# 昇降機のたて穴
+	room(24, 57, 29, 67)
+	# 大広間（まん中に高い段）と、書庫への通路
+	room(3, 68, 100, 88)
+	fill(40, 86, 62, 88)
+	fill(45, 83, 57, 85)
+	room(24, 89, 29, 89)
+	room(101, 80, 121, 88)
+	# 書庫（上へ）
+	room(122, 24, 149, 88)
+	room(120, 26, 121, 29)
+	fill(122, 30, 128, 31)
+	# 酒蔵（ひびの床の下）
+	room(44, 94, 92, 101)
+	room(86, 89, 88, 93)
 	finish_terrain()
-	zigzag(92, 100, 84, 121, 5)
-	zigzag(12, 20, 30, 93, 5)
-	plat(64, 68, 115)
-	plat(54, 57, 125)
-	cracked(50, 121)
-	spikes(50, 97)
-	spikes(53, 97)
-	for x in range(10, 92, 10):
-		pillar(x, 112, 120)
-	for x in range(28, 90, 10):
-		pillar(x, 84, 92)
-	for x in range(26, 68, 10):
-		pillar(x, 56, 64)
 
-	put(props_group, "props/portcullis", 3, 121)
-	for x in range(6, 92, 10):
-		torches([[x, 117]])
-		put(props_group, "props/banner", x + 4.5, 112)
-	for x in range(24, 90, 10):
-		torches([[x, 89]])
-		put(props_group, "props/window", x + 4.5, 90)
-	for x in range(24, 68, 10):
-		torches([[x, 61]])
-		put(props_group, "props/banner", x + 4.5, 56)
-	torches([[96, 106], [96, 96], [96, 88], [16, 86], [16, 76], [16, 66], [16, 54], [16, 44], [16, 34], [44, 126], [58, 126]])
-	for x in [78, 88, 98, 108]:
-		put(props_group, "props/window", x + 0.5, 58)
-		torches([[x + 4, 61]])
-	put(props_group, "props/throne", 111, 65)
-	deco_at("statue", [[20, 118], [48, 118], [74, 118], [60, 62], [66, 62]])
-	deco_at("skulls", [[34, 118], [86, 90], [30, 62], [46, 126]])
-	deco_at("candle", [[109, 63], [113, 63], [42, 126]])
-	for x in [36, 60, 82]:
-		put(props_group, "props/chain", x, 84)
+	# ---- 足場
+	plat(12, 21, 83)
+	plat(32, 38, 80)
+	plat(64, 72, 79)
+	plat(77, 90, 82)
+	plat(82, 88, 97)
+	plat(86, 88, 92)
+	cracked(86, 89)
+	# 書庫：本だなの上を登っていく
+	for s in [[126, 129, 83], [132, 134, 78], [137, 142, 73], [144, 149, 68], [136, 141, 63], [125, 131, 58], [122, 124, 53], [133, 138, 43], [140, 149, 38], [130, 135, 34]]:
+		plat(s[0], s[1], s[2])
+	mover(126.0, 49, Vector2(144, 0), 6.0)
+	for x in range(125, 137):
+		stand_extra[Vector2i(x, 49)] = true
+	for s in [[126, 83, 6, true], [138, 73, 16, true], [145, 68, 21, true], [127, 58, 8, false], [134, 43, 4, false]]:
+		shelf(s[0], s[1], s[2], s[3])
+	# 城壁：くずれる足場
+	for c in [[41, 28], [45, 28], [63, 28], [66, 27], [69, 26], [90, 28], [93, 29]]:
+		crumble(c[0] + 0.5, c[1])
+		for k in 2:
+			stand_extra[Vector2i(c[0] + k, c[1])] = true
+	spikes(42, 32)
+	spikes(64, 32)
+	spikes(68, 32)
+	spikes(90, 32)
+	# 時計塔：歯車に乗って登る
+	wheel("gear_big", 8.5, 26.0, 62.0, 4, 13.0)
+	wheel("gear_small", 13.5, 13.5, 46.0, 3, -9.0)
+	for y in range(22, 31, 2):
+		for x in [5, 12]:
+			stand_extra[Vector2i(x, y)] = true
+	for y in range(11, 17, 2):
+		stand_extra[Vector2i(16, y)] = true
+		stand_extra[Vector2i(11, y)] = true
+	plat(3, 6, 18)
+	plat(3, 8, 8)
+	plat(17, 19, 26)
+	trapdoor(4, 34, "tower")
+	lever(5, 8, "tower")
+	# 昇降機
+	lift(24, 57, 89, 38)
 
-	bonfire_at(8, 118, "castle_gate", true)
-	bonfire_at(88, 90, "castle_stairs")
-	bonfire_at(62, 62, "castle_throne_door")
-	boss_room(70, 65, "boss_ash_king", "ash_king", "castle", next_path("castle"))
+	# ---- 窓とくずれた壁（外の夕日が見える）
+	for x in [10, 30, 48, 65, 80]:
+		opening("window_big", x, 75)
+	for x in [104, 110, 116]:
+		opening("window_tall", x, 80)
+	opening("wall_hole", 134, 26)
+	opening("window_big", 137, 47)
+	opening("window_tall", 145, 55)
+	opening("window_tall", 134, 79)
+	opening("window_tall", 124, 62)
+	opening("window_clock", 6, 9)
+	for x in [10, 33, 48]:
+		opening("window_big", x, 45)
+	opening("wall_hole", 74, 47)
+	opening("window_big", 92, 45)
+	opening("window_big", 101, 45)
+
+	# ---- 柱
+	for x in [6, 21, 43, 60, 76, 93]:
+		column(x, 68, floor_at(x, 70))
+	for x in [7, 22, 31, 46, 61]:
+		column(x, 38, 57)
+
+	# ---- 飾り
+	put(props_group, "props/portcullis", 3.6, 89)
+	put(props_group, "props/throne", 106, 57)
+	for x in [18, 28, 61, 77, 95]:
+		put(props_group, "props/banner", x, 72)
+	for x in [27, 42, 56]:
+		put(props_group, "props/banner", x, 41)
+	for x in [69, 87, 111]:
+		put(props_group, "props/banner", x, 45)
+	deco_at("statue", [[41, 82], [61, 82], [102, 54], [111, 54]])
+	deco_at("armor", [[16, 87], [36, 87], [74, 87], [96, 87], [106, 87], [118, 87], [22, 55], [36, 55], [52, 55]])
+	deco_at("barrel", [[50, 100], [52, 100], [57, 100], [69, 100], [71, 100], [73, 100], [90, 100], [98, 87]])
+	deco_at("crate", [[54, 100], [66, 100], [89, 100], [31, 87], [130, 87]])
+	deco_at("rubble", [[70, 87], [83, 87], [27, 24], [56, 26], [76, 23], [103, 28], [115, 28], [75, 55], [139, 33], [61, 100], [10, 32]])
+	deco_at("skulls", [[80, 100], [58, 26], [110, 28], [14, 32], [90, 55]])
+	deco_at("candle", [[104, 55], [108, 55], [133, 77], [140, 72], [147, 67], [139, 62], [128, 57], [136, 42], [146, 37]])
+	torches([[8, 85], [27, 85], [45, 80], [63, 83], [79, 85], [95, 85], [113, 84], [48, 98], [63, 98], [77, 98], [125, 85], [143, 85], [148, 46], [124, 36], [3, 31], [18, 7], [20, 53], [44, 53], [60, 53], [69, 53], [86, 53], [111, 53]])
+	for r in [[22, 38, 26], [48, 60, 28], [72, 87, 25], [96, 119, 30]]:      # のこぎり形の低いかべ
+		var mx: float = r[0] + 0.5
+		while mx < r[1]:
+			put(props_group, "props/merlon", mx, r[2])
+			mx += 3.0
+	for x in [50, 60, 82]:
+		put(props_group, "props/chain", x, 94)
+
+	# ---- シャンデリア [中心の列, 天井, 下の段（床）, 止め具の列, 止め具を探す行]
+	chandelier(36, 68, 74, 89, 22, 87)
+	chandelier(51, 68, 73, 83, 65, 77)
+	chandelier(81, 68, 74, 82, 89, 80)
+
+	# ---- かがり火・宝物・出口
+	bonfire_at(9, 87, "castle_gate", true)
+	bonfire_at(143, 37, "castle_stairs")
+	boss_room(64, 57, "boss_ash_king", "ash_king", "castle", next_path("castle"))
 	(points_group.get_node("BonfireBoss") as Node2D).set("bonfire_id", "castle_throne")
-	treasure("flask", 66, 113)
-	chest(66, 113, "sub:knife")
-	treasure("souls", 24, 62, 500)
-	treasure("souls", 47, 126, 500)
-	# もう二つの出口：空（尖塔の上）と、地下（酒蔵。落下斬りで床をくだく）
-	passage(18, 31, "castle_sky", "cathedral", "cathedral_from_castle", "大聖堂の鐘楼へ渡る（難しい道）", Color(0.5, 0.9, 1.0))
-	passage(42, 126, "castle_under", "dungeon", "dungeon_from_castle", "地下牢の水路へ降りる（近道）", Color(0.8, 0.5, 1.0))
+	treasure("flask", 148, 66)
+	chest(148, 66, "sub:knife")
+	treasure("souls", 47, 100, 500)
+	treasure("souls", 87, 23, 500)
+	treasure("souls", 17, 81, 200)
+	passage(4, 87, "back", "forest", "boss_exit", "枯れ森へ戻る", Color(0.6, 1.0, 0.6))
+	passage(7.4, 6, "castle_sky", "cathedral", "cathedral_from_castle", "大聖堂の鐘楼へ渡る（難しい道）", Color(0.5, 0.9, 1.0))
+	passage(45, 100, "castle_under", "dungeon", "dungeon_from_castle", "地下牢の水路へ降りる（近道）", Color(0.8, 0.5, 1.0))
 
-	# 1階
-	foes_at("soldier", [[16, 118], [24, 118], [38, 118], [46, 118], [72, 118], [82, 118]])
-	foes_at("archer", [[30, 118], [58, 118], [66, 113], [88, 118]])
-	foes_at("heavy_knight", [[62, 118]])
-	fliers("bat", [[26, 114], [52, 114], [78, 114], [96, 102], [96, 92]])
-	# 2階
-	foes_at("soldier", [[82, 90], [74, 90], [62, 90], [40, 90], [30, 90]])
-	foes_at("archer", [[46, 90], [34, 90]])
-	foes_at("headless", [[68, 90]])
-	foes_at("heavy_knight", [[26, 90]])
-	fliers("bat", [[53, 86], [16, 80], [16, 70]])
-	# 3階
-	foes_at("soldier", [[30, 62], [36, 62], [54, 62]])
-	foes_at("archer", [[58, 62]])
-	foes_at("headless", [[40, 62]])
-	foes_at("heavy_knight", [[48, 62]], true)
-	# 尖塔：死神が待つ
-	fliers("reaper", [[16, 44]])
-	fliers("bat", [[16, 52], [16, 37]])
-	# 酒蔵
-	foes_at("crawler", [[44, 126], [48, 126], [57, 126]])
+	# ---- 敵（約28体。場面ごとに役目をもたせる）
+	# 1〜2 大広間：シャンデリアの下に2体。段の上に重い騎士。上の席から弓
+	foes_at("soldier", [[33, 87], [38, 85]])
+	foes_at("heavy_knight", [[51, 81]], true)
+	foes_at("archer", [[70, 77]])
+	foes_at("soldier", [[80, 87], [84, 87]])
+	fliers("bat", [[76, 72]])
+	# 通路
+	foes_at("headless", [[112, 87]])
+	# 3 酒蔵
+	foes_at("crawler", [[56, 100], [66, 100], [74, 100]])
+	# 4 書庫：高い所の弓と、本だなのかげの待ちぶせ
+	foes_at("archer", [[140, 71], [126, 56]])
+	foes_at("soldier", [[146, 87]])
+	ambush(136, 58, 141, 62, [["headless", 140, 61]], "本だなの かげだ！")
+	fliers("bat", [[134, 66], [142, 52]])
+	# 5 城壁：せまい足場を弓がねらう
+	foes_at("archer", [[100, 28], [74, 23], [30, 24]])
+	foes_at("soldier", [[108, 28], [82, 23], [54, 26]])
+	fliers("bat", [[91, 20], [66, 19]])
+	# 6 時計塔：死神
+	fliers("reaper", [[12, 20]])
+	# 7 王の間の前：重い騎士に近づくと、よろいの かざりが動きだす
+	foes_at("heavy_knight", [[48, 55]], true)
+	ambush(38, 50, 43, 56, [["soldier", 36, 55], ["soldier", 53, 55]], "よろいが 動いた！")
 
-	hint(13.0, 115, "この城は 上へ登る\n二段ジャンプ：空中で もう一度 ↑")
-	hint(84.0, 87, "大穴は 二段ジャンプで こえる")
-	hint(27.0, 59, "塔は さらに上へ つづいている")
+	hint(13.0, 78, "くさりの止め具を たたくと\nシャンデリアが 落ちる")
+	hint(97.0, 83, "書庫の上から 城壁へ出られる")
+	hint(108.0, 23, "足場は くずれる\n止まらずに とぼう")
+	hint(8.2, 29.6, "歯車に 乗って 上へ\n上のレバーを たたこう")
+	hint(23.5, 50, "昇降機に乗ると\n最初の かがり火へ")
+
+	# ---- 天気：外だけ、夕日の明るさと、風にまう枯れ葉
+	weather("leaves", [[22, 0, 119, 36]], Color(1.0, 0.86, 0.78), -70.0, 46)
+
 	print("castle:")
-	check_route(Vector2i(5, 120), {"bonfire2": Vector2i(88, 92), "flask": Vector2i(66, 114), "bonfire3": Vector2i(62, 64), "gate": Vector2i(70, 64),
-		"sky door": Vector2i(18, 32), "cellar door": Vector2i(42, 127), "back up from cellar": Vector2i(48, 120)}, 6, 7)
-	check_route(Vector2i(5, 120), {"!bonfire2": Vector2i(88, 92)})
-	passage(3, 118, "back", "forest", "boss_exit", "枯れ森へ戻る", Color(0.6, 1.0, 0.6))
-	end_level("stage2_castle", 5, 118)
+	check_route(Vector2i(6, 88), {"hall right": Vector2i(98, 88), "cleat 2": Vector2i(66, 78), "cleat 3": Vector2i(88, 81), "bonfire2": Vector2i(143, 37), "knife": Vector2i(148, 67),
+		"rampart": Vector2i(100, 29), "tower": Vector2i(18, 25), "lever": Vector2i(5, 7), "gate": Vector2i(64, 56)}, 6, 7)
+	check_route(Vector2i(80, 101), {"back up from cellar": Vector2i(84, 88)}, 6, 7)
+	check_route(Vector2i(40, 31), {"pit1 out": Vector2i(50, 27)}, 6, 7)
+	check_route(Vector2i(66, 31), {"pit2 out": Vector2i(58, 27)}, 6, 7)
+	check_route(Vector2i(90, 31), {"pit3 out": Vector2i(98, 29)}, 6, 7)
+	check_route(Vector2i(6, 88), {"!bonfire2": Vector2i(143, 37)})
+	if OS.has_environment("DUMP_MAP"):
+		dump_map("castle", 154)
+	end_level("stage2_castle", 7, 87)
 
 
 # ================================================================ 第3ステージ：地下牢と水路
