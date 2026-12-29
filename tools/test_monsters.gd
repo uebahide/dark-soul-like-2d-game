@@ -4228,3 +4228,113 @@ func tomb_stage() -> void:
 			print("FIEND 床の上にいない ", key, " ", e.global_position)
 	print("FIEND tomb ", n)
 	get_tree().quit()
+
+
+## 岩がに：化けて待つ・正面は守る・たたきつけ→ささる・泡・突進
+func rock_crab() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: RockCrab = load("res://scenes/enemies/w2_crab.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e._speed = 0.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	var x0 := e.global_position.x
+	await wait(0.5)
+	ok["化けて待つ"] = e._mode == "hidden"
+	await shot("cb_0_hidden")
+	p.global_position.x = x0 - 60.0
+	await wait(0.35)
+	await shot("cb_1_rise")
+	ok["近づくと立ち上がる"] = e._mode == "rise"
+	await wait(0.4)
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._foam_wait = 99.0
+		e._rush_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		e._steady = 0.0
+		e._poise = 0.0
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(50.0)
+	await wait(0.1)
+	var h := e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["正面は防ぐ"] = h - e.hp < 5.0
+	await shot("cb_2_guard")
+	calm.call(50.0)
+	h = e.hp
+	e.take_hit(20.0, x0 + 40.0)
+	ok["後ろからは効く"] = h - e.hp == 20.0
+	calm.call(50.0)
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x, 3.0)
+	ok["強攻撃は効く"] = h - e.hp == 20.0
+	await wait(0.4)
+	for a: AttackData in e.attacks:
+		calm.call(60.0)
+		await wait(0.1)
+		p._invincible = 0.0
+		e._start_attack(a)
+		await wait(a.hit_from - 0.08)
+		ok[a.anim + "の合図"] = e._tell() > 0.0 and e._tell_red() == a.unblockable
+		await shot("cb_3_%s0" % a.anim)
+		await wait(0.13)
+		await shot("cb_3_%s1" % a.anim)
+		await wait(0.08)
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		if a.anim == "slam":
+			await wait(0.1)
+			ok["はさみが ささる"] = e._mode == "stuck"
+			h = e.hp
+			e.take_hit(20.0, p.global_position.x, 0.0)
+			ok["ささっている間は よく効く"] = h - e.hp == 30.0
+			await wait(1.7)
+			ok["やがて抜ける"] = e._mode != "stuck"
+		await wait(0.5)
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._set_mode("foam")
+	await wait(0.9)
+	await shot("cb_4_foam")
+	ok["泡が出る"] = get_tree().get_nodes_in_group("foam_bubbles").size() == 4
+	await wait(2.5)
+	ok["泡が当たる"] = p.hp < 100.0
+	print("FIEND foam=", 100.0 - p.hp)
+	await wait(1.5)
+	ok["泡は消える"] = get_tree().get_nodes_in_group("foam_bubbles").is_empty()
+	calm.call(130.0)
+	p._invincible = 0.0
+	e._set_mode("brace")
+	await wait(0.4)
+	ok["突進の合図"] = e._tell() > 0.0
+	await wait(0.4)
+	await shot("cb_5_rush")
+	await wait(0.6)
+	ok["突進が当たる"] = p.hp < 100.0
+	print("FIEND rush=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	calm.call(-40.0)
+	await wait(0.3)
+	ok["すぐには ふり向かない"] = e.facing == -1
+	await wait(0.4)
+	ok["ふり向く"] = e.facing == 1
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x, 3.0)
+	await wait(0.7)
+	await shot("cb_6_death")
+	ok["倒れる"] = e.state == Enemy.State.DEAD
+	_report("rock_crab", ok)

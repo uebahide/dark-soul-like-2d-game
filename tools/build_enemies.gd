@@ -579,3 +579,9 @@ func build_unique_enemies() -> void:
 		 {"anim": "stomp", "damage": 36.0, "use_range": 104.0, "total": 0.95, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(16, -30), "hit_size": Vector2(150, 60), "lunge": 60.0, "knockback": 250.0, "unblockable": true, "sfx": "slam"},
 		 {"anim": "slash_2", "damage": 26.0, "use_range": 128.0, "total": 1.12, "hit_from": 0.4, "hit_to": 0.94, "hit_offset": Vector2(74, -44), "hit_size": Vector2(130, 86), "lunge": 100.0, "knockback": 130.0, "sfx": "swing_heavy"},
 		 {"anim": "thrust_2", "damage": 32.0, "use_range": 260.0, "min_range": 70.0, "total": 0.92, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(94, -30), "hit_size": Vector2(136, 26), "lunge": 520.0, "knockback": 230.0, "sfx": "swing_heavy"}])
+	# ここから第2ワールド・ステージ1（難破船の浜）。power＝攻撃の倍率（第2ワールドは1.5）
+	# 舟を背おう岩がに：船の残がいに化ける・正面は大ばさみで守る・たたきつけると はさみが砂にささる（すき）・泡・突進
+	make_enemy("w2_crab", "rock_crab", "res://scripts/enemies/rock_crab.gd", Vector2(8, -46), Vector2(44, 46),
+		{"display_name": "舟を背おう岩がに", "bar_height": 88.0, "max_hp": 105.0, "souls": 140, "power": 1.5, "move_speed": 40.0, "poise_max": 3.0, "hurt_time": 0.35, "attack_cooldown": 0.9, "sight_range": 190.0},
+		[{"anim": "snap", "damage": 14.0, "use_range": 74.0, "total": 0.74, "hit_from": 0.37, "hit_to": 0.5, "hit_offset": Vector2(48, -22), "hit_size": Vector2(56, 26), "lunge": 90.0, "knockback": 150.0, "sfx": "swing"},
+		 {"anim": "slam", "damage": 20.0, "use_range": 70.0, "total": 0.9, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(44, -24), "hit_size": Vector2(56, 50), "lunge": 70.0, "knockback": 210.0, "unblockable": true, "sfx": "swing_heavy"}])

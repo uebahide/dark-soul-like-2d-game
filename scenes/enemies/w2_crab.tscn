@@ -1,77 +1,93 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_lr1kt"]
+[ext_resource type="Script" path="res://scripts/enemies/rock_crab.gd" id="1_lr1kt"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_seobk"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_eqd8c"]
-[ext_resource type="SpriteFrames" path="res://resources/w2_crab_frames.tres" id="4_kd3wq"]
+[ext_resource type="SpriteFrames" path="res://resources/rock_crab_frames.tres" id="4_seobk"]
 
-[sub_resource type="Resource" id="Resource_kgobn"]
+[sub_resource type="Resource" id="Resource_eqd8c"]
 script = ExtResource("2_seobk")
+anim = "snap"
 damage = 14.0
-use_range = 58.0
-total = 0.64
-hit_from = 0.3
-hit_to = 0.46
-hit_offset = Vector2(16, -8)
-hit_size = Vector2(28, 18)
-lunge = 240.0
+use_range = 74.0
+total = 0.74
+hit_from = 0.37
+hit_offset = Vector2(48, -22)
+hit_size = Vector2(56, 26)
+lunge = 90.0
+knockback = 150.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ndks1"]
-size = Vector2(24, 14)
+[sub_resource type="Resource" id="Resource_kd3wq"]
+script = ExtResource("2_seobk")
+anim = "slam"
+damage = 20.0
+use_range = 70.0
+total = 0.9
+hit_from = 0.5
+hit_to = 0.6
+hit_offset = Vector2(44, -24)
+hit_size = Vector2(56, 50)
+lunge = 70.0
+knockback = 210.0
+unblockable = true
+sfx = "swing_heavy"
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_qow5c"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2f3y7"]
+size = Vector2(44, 46)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_svsa8"]
 resource_local_to_scene = true
 shader = ExtResource("3_eqd8c")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_f5omq"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_5iv6r"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W2Crab" type="CharacterBody2D" unique_id=1976681981]
+[node name="W2Crab" type="CharacterBody2D" unique_id=26182675]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_lr1kt")
-display_name = "岩がに"
-max_hp = 102.96000000000001
-souls = 132
-move_speed = 66.0
-poise_max = 1.5
-sight_range = 160.0
-attack_cooldown = 0.8
-attacks = Array[ExtResource("2_seobk")]([SubResource("Resource_kgobn")])
-front_guard = 0.7
+display_name = "舟を背おう岩がに"
+max_hp = 136.5
+souls = 140
+move_speed = 40.0
+poise_max = 3.0
+sight_range = 190.0
+attack_cooldown = 0.7200000000000001
+attacks = Array[ExtResource("2_seobk")]([SubResource("Resource_eqd8c"), SubResource("Resource_kd3wq")])
 combo_chance = 0.3
+bar_height = 88.0
 power = 1.5
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1872201869]
-position = Vector2(0, -7)
-shape = SubResource("RectangleShape2D_ndks1")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=120703586]
+position = Vector2(0, -23)
+shape = SubResource("RectangleShape2D_2f3y7")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=217521762]
+[node name="Visuals" type="Node2D" parent="." unique_id=1725929127]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=467863041]
-material = SubResource("ShaderMaterial_qow5c")
-sprite_frames = ExtResource("4_kd3wq")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=679114917]
+material = SubResource("ShaderMaterial_svsa8")
+sprite_frames = ExtResource("4_seobk")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(2, -18)
+offset = Vector2(8, -46)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=2101381362]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=417322830]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=429573708]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1818101243]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_f5omq")
+shape = SubResource("RectangleShape2D_5iv6r")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1862532343]
-position = Vector2(20, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1989240527]
+position = Vector2(30, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1069213392]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=795053437]
 position = Vector2(0, -10)
-target_position = Vector2(20, 0)
+target_position = Vector2(30, 0)
