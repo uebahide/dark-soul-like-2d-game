@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 		var front := player.global_position + Vector2(player.facing * 14.0, -16.0)
 		for p in get_tree().get_nodes_in_group("enemy_shots"):
 			if not p.reflected and p.global_position.distance_to(front) < 30.0:
-				p.reflect(1.5)
+				p.reflect(3.0)     # 2回当たる不具合（afb2b19で直した）があったころの強さに合わせてある
 				Subs.reflected(player, p.global_position, Game.sub_level("mirror"), _atk(1.0))
 
 
