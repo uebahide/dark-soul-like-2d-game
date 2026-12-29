@@ -2110,3 +2110,28 @@ func invw() -> void:
 	await shot("invw_armor")
 	print("INVW DONE")
 	get_tree().quit()
+
+
+## ステージの曲と、ボスごとの戦いの曲が鳴るか
+func music() -> void:
+	Game.new_game()
+	var missing := []
+	for id in Level.BOSS_MUSIC:
+		if not ResourceLoader.exists("res://assets/audio/%s.ogg" % Level.BOSS_MUSIC[id]):
+			missing.append(id)
+	print("boss tracks missing: ", missing)
+	for file in ["stage1_forest", "w2_1_beach", "w2_4_temple", "w3_4_hollow", "w3_6_crown"]:
+		Game.seen_intro = ["forest", "castle", "dungeon", "cathedral", "forge", "tomb"]
+		Game.level_path = "res://scenes/levels/%s.tscn" % file
+		get_tree().change_scene_to_file(Game.level_path)
+		await wait(1.0)
+		var lv := get_tree().current_scene as Level
+		var stage_track: String = Game._music_name
+		var playing: bool = Game._music.playing
+		var boss := get_tree().get_first_node_in_group("boss") as Boss
+		var c := boss.global_position
+		lv.start_boss_fight(Rect2(c - Vector2(200, 120), Vector2(400, 200)))
+		await wait(0.3)
+		print(file, ": stage=", stage_track, " playing=", playing, " | boss ", boss.boss_id, "=", Game._music_name, " playing=", Game._music.playing, " len=", snappedf(Game._music.stream.get_length(), 0.1))
+	print("MUSIC DONE")
+	get_tree().quit()
