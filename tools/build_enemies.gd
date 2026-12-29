@@ -666,3 +666,9 @@ func build_unique_enemies() -> void:
 		{"display_name": "迷い灯の大口", "boss_id": "lantern_fish", "max_hp": 1780.0, "souls": 6800, "power": 1.4, "move_speed": 42.0, "poise_max": 22.0, "attack_cooldown": 1.0, "stagger_time": 2.3,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "深海の光が 消えた", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "bite", "damage": 19.0, "use_range": 132.0, "total": 0.86, "hit_from": 0.42, "hit_to": 0.57, "hit_offset": Vector2(88, -30), "hit_size": Vector2(104, 62), "lunge": 90.0, "knockback": 200.0, "sfx": "swing_heavy"}])
+	# 沈んだ都の王（第2ワールドの最後のボス）：塔の大剣・はじき返すかまえ・潮の剣・町の鐘、第2形態で 水ばしら・大うず
+	make_enemy("boss_w2_king", "drowned_king", "res://scripts/enemies/drowned_king.gd", Vector2(24, -111), Vector2(48, 104),
+		{"display_name": "沈んだ都の王", "boss_id": "sea_king", "max_hp": 2050.0, "souls": 8500, "power": 1.45, "move_speed": 48.0, "poise_max": 22.0, "attack_cooldown": 1.1, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "海の王は 泡になった", "reward_skill": "parry", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "cut", "damage": 20.0, "use_range": 128.0, "total": 0.86, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(84, -40), "hit_size": Vector2(150, 80), "lunge": 90.0, "knockback": 180.0, "sfx": "swing_heavy"},
+		 {"anim": "up", "damage": 17.0, "use_range": 0.0, "total": 0.8, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(84, -50), "hit_size": Vector2(140, 96), "lunge": 110.0, "knockback": 200.0, "sfx": "swing_heavy"}])

@@ -6174,3 +6174,150 @@ func abyss_angler() -> void:
 	await shot("aa_a_dead")
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("abyss_angler", ok)
+
+
+func drowned_king() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: DrownedKing = load("res://scenes/enemies/boss_w2_king.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(270, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for g in ["tide_waves", "sound_rings", "lava_pillars"]:
+			for n in get_tree().get_nodes_in_group(g):
+				n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(150.0)
+	await wait(0.4)
+	await shot("dk_0_idle")
+	for a: String in ["cut", "up"]:
+		calm.call(110.0)
+		p._invincible = 0.0
+		e._begin(e._find_attack(a))
+		await wait(e._find_attack(a).hit_from - 0.08)
+		ok[a + "の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+		await wait(0.17)
+		await shot("dk_1_cut" if a == "cut" else "dk_2_up")
+		await wait(0.08)
+		ok[a + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.2)
+	# 王のかまえ
+	calm.call(100.0)
+	p._invincible = 0.0
+	e._start_move("guard")
+	await wait(0.4)
+	await shot("dk_3_guard")
+	var h := e.hp
+	e.take_hit(30.0, p.global_position.x)
+	ok["かまえを斬ると はじき返す"] = e.hp == h and e._move == "rip"
+	await wait(0.05)
+	ok["反撃は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.25)
+	await shot("dk_4_rip")
+	await wait(0.1)
+	ok["反撃が当たる"] = p.hp < 100.0
+	print("FIEND rip=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	calm.call(100.0)
+	e._start_move("guard")
+	await wait(1.9)
+	ok["待つと つかれる"] = e._move == "open"
+	await shot("dk_5_open")
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["攻めどきは よく効く"] = is_equal_approx(h - e.hp, 29.0)
+	calm.call(100.0)
+	e._start_move("guard")
+	await wait(0.3)
+	h = e.hp
+	Game.magic_hit = true
+	e.take_hit(20.0, p.global_position.x)
+	Game.magic_hit = false
+	ok["魔法で かまえがくずれる"] = e.hp < h and e._move == "open"
+	calm.call(100.0)
+	e._start_move("guard")
+	await wait(0.1)
+	h = e.hp
+	e.take_hit(20.0, x0 + 40.0, 0.0)
+	ok["うしろからは斬れる"] = e.hp < h
+	# 潮の剣
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("stab")
+	await wait(0.6)
+	await shot("dk_6_wave")
+	ok["波が左右に"] = get_tree().get_nodes_in_group("tide_waves").size() == 2
+	await wait(0.9)
+	ok["波が当たる"] = p.hp < 100.0
+	print("FIEND wave=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	# 町の鐘
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("toll")
+	await wait(1.4)
+	await shot("dk_7_toll")
+	await wait(0.6)
+	ok["鐘の輪が当たる"] = p.hp < 100.0
+	print("FIEND toll=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.7)
+	ok["鐘のあと つかれる"] = e._move == "open"
+	# 第2形態
+	calm.call(150.0)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	ok["第2形態"] = e.phase == 2
+	await wait(0.5)
+	await shot("dk_8_roar2")
+	await wait(0.8)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("geyser")
+	await wait(1.15)
+	await shot("dk_9_geyser")
+	ok["水ばしらが当たる"] = p.hp < 100.0
+	print("FIEND geyser=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(2.0)
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("swirl")
+	await wait(1.6)
+	await shot("dk_a_swirl")
+	ok["うずに引きよせられる"] = x0 - p.global_position.x < 60.0
+	await wait(0.7)
+	ok["うずがはじける"] = p.hp < 100.0
+	print("FIEND swirl=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.4)
+	ok["うずのあと つかれる"] = e._move == "open"
+	calm.call(130.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.75)
+	await shot("dk_b_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("drowned_king", ok)
