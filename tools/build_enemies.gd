@@ -440,3 +440,9 @@ func build_unique_enemies() -> void:
 		 {"anim": "sweep", "damage": 18.0, "use_range": 98.0, "total": 0.75, "hit_from": 0.4, "hit_to": 0.54, "hit_offset": Vector2(68, -18), "hit_size": Vector2(76, 36), "lunge": 60.0, "knockback": 180.0, "sfx": "swing_heavy"},
 		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 130.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
 		 {"anim": "slam", "damage": 26.0, "use_range": 0.0, "total": 0.6, "hit_from": 0.0, "hit_to": 0.14, "hit_offset": Vector2(34, -22), "hit_size": Vector2(150, 44), "knockback": 240.0, "unblockable": true, "sfx": "slam"}])
+	# ---- 第2ステージ：暗いお城 ----
+	# ろうそくの衛兵（亡者の兵）：引きずり斬り・捨て身のふりおろし・角ぶえで仲間をふるい立たせる・強攻撃で火が消えると目が見えない
+	make_enemy("soldier", "candle_guard", "res://scripts/enemies/soldier.gd", Vector2(12, -42), Vector2(12, 38),
+		{"display_name": "ろうそくの衛兵", "bar_height": 68.0, "max_hp": 55.0, "souls": 40, "move_speed": 40.0, "poise_max": 2.0, "hurt_time": 0.32, "attack_cooldown": 0.9, "sight_range": 170.0},
+		[{"anim": "swing", "damage": 15.0, "use_range": 56.0, "total": 0.86, "hit_from": 0.4, "hit_to": 0.56, "hit_offset": Vector2(34, -28), "hit_size": Vector2(50, 50), "lunge": 80.0, "knockback": 150.0, "sfx": "swing"},
+		 {"anim": "chop", "damage": 21.0, "use_range": 74.0, "min_range": 30.0, "total": 0.74, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(38, -20), "hit_size": Vector2(48, 40), "lunge": 190.0, "knockback": 180.0, "sfx": "swing_heavy"}])

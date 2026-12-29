@@ -1537,3 +1537,92 @@ func big_wolf_stage() -> void:
 	await wait(4.0)
 	print("FIEND big_wolf_stage 倒した=", Game.defeated_bosses.has("grave_wolf"), " 技=", Game.skills)
 	get_tree().quit()
+
+
+## ろうそくの衛兵：斬る・外すと すき・角ぶえ・火が消える・でたらめな剣が仲間に当たる・火がともる・倒す
+func candle_guard() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var mk := func(x: float) -> CandleGuard:
+		var e: CandleGuard = load("res://scenes/enemies/soldier.tscn").instantiate()
+		e.position = p.global_position + Vector2(x, -4)
+		get_tree().current_scene.add_child(e)
+		e.leash = 3000.0
+		e._horn_cool = 99.0
+		return e
+	var e: CandleGuard = mk.call(150.0)
+	await wait(0.1)
+	e._set_facing(-1)
+	e._calm(99.0)
+	await wait(0.2)
+	await shot("cg_0_walk")
+	for i in 2:
+		e._calm(99.0)
+		p.global_position.x = e.global_position.x - [44.0, 60.0][i]
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._start_attack(e.attacks[i])
+		await wait(0.34)
+		await shot("cg_1_wind%d" % i)
+		await wait(0.18)
+		await shot("cg_2_hit%d" % i)
+		await wait(0.15)
+		ok[e.attacks[i].anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", e.attacks[i].anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.6)
+	# 外すと すき
+	e._calm(99.0)
+	p.global_position.x = e.global_position.x - 190.0
+	e._start_attack(e.attacks[1])
+	await wait(0.95)
+	ok["外すと すき"] = e._mode == "stuck"
+	await shot("cg_3_stuck")
+	await wait(0.9)
+	# 角ぶえ
+	var f: CandleGuard = mk.call(e.global_position.x - p.global_position.x + 46.0)
+	await wait(0.3)
+	e._calm(0.0)
+	e._horn_cool = 0.0
+	await wait(0.75)
+	await shot("cg_4_horn")
+	ok["角ぶえで2人とも いきりたつ"] = e._rally > 0.0 and f._rally > 0.0 and e.move_speed > e._base_speed
+	await wait(0.6)
+	# 火が消える
+	e._calm(99.0)
+	f._calm(99.0)
+	e.take_hit(5.0, e.global_position.x - 20.0, 3.0)
+	ok["強攻撃で火が消える"] = e.is_dark() and e._mode == "snuff" and f._rally > 0.0
+	await wait(0.8)
+	ok["手さぐり"] = e._mode in ["grope", "flail"]
+	await shot("cg_5_grope")
+	var h := e.hp
+	e.take_hit(10.0, e.global_position.x - 20.0, 0.1)
+	ok["暗い間は1.35倍"] = absf(h - e.hp - 13.5) < 0.1
+	# でたらめな剣が仲間に
+	f.global_position.x = e.global_position.x + 30.0
+	f._calm(99.0)
+	h = f.hp
+	e._blind_dir = 1
+	e._set_facing(1)
+	e._set_mode("flail")
+	await wait(0.4)
+	await shot("cg_6_flail")
+	ok["仲間に当たる"] = f.hp < h
+	await wait(5.5)
+	ok["火がまたともる"] = not e.is_dark() and e._mode != "grope" and e._light.enabled
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.9)
+	ok["倒せる"] = e.state == Enemy.State.DEAD and not e._light.enabled
+	await shot("cg_7_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND candle_guard ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()

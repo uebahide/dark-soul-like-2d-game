@@ -153,7 +153,7 @@ func _start_move(m: String) -> void:
 			_toll = toll_every * (0.75 if phase >= 2 else 1.0)
 			_arms = 0
 			sprite.play("roar")
-			Game.sfx("bell" if ResourceLoader.exists("res://assets/audio/bell.wav") else "clang", 0.0)
+			Game.sfx("bell" if ResourceLoader.exists("res://assets/audio/bell.wav") else "clang", -4.0, 0.02)
 			Game.sfx("voice_wolf_howl", -3.0)
 		"vanish":
 			_vanish = vanish_every
