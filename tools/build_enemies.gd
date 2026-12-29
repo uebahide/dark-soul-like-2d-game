@@ -570,3 +570,12 @@ func build_unique_enemies() -> void:
 		{"display_name": "氷底の竜", "bar_height": 156.0, "max_hp": 560.0, "souls": 1200, "move_speed": 36.0, "poise_max": 11.0, "attack_cooldown": 1.05, "sight_range": 270.0, "sight_height": 100.0},
 		[{"anim": "bite", "damage": 32.0, "use_range": 160.0, "total": 0.9, "hit_from": 0.45, "hit_to": 0.58, "hit_offset": Vector2(88, -38), "hit_size": Vector2(120, 62), "knockback": 210.0, "sfx": "swing_heavy"},
 		 {"anim": "claw", "damage": 30.0, "use_range": 160.0, "total": 1.0, "hit_from": 0.5, "hit_to": 0.6, "hit_offset": Vector2(80, -22), "hit_size": Vector2(90, 46), "knockback": 220.0, "unblockable": true, "sfx": "swing_heavy"}])
+	# 最初の王（第6ステージのボス）：歩く玉座 → 立ち上がる → 冠のとげが つばさになる
+	make_enemy("boss_first_king", "first_king", "res://scripts/enemies/first_king.gd", Vector2(10, -99), Vector2(44, 100),
+		{"display_name": "最初の王", "boss_id": "first_king", "max_hp": 1250.0, "souls": 6000, "move_speed": 44.0, "poise_max": 18.0, "attack_cooldown": 1.0,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "最初の王は眠りについた", "phase2_ratio": 0.64, "phase3_ratio": 0.32,
+		 "shockwave": load("res://scenes/props/ice_wave.tscn"), "shockwave_from_phase": 1},
+		[{"anim": "swipe", "damage": 28.0, "use_range": 142.0, "total": 0.84, "hit_from": 0.4, "hit_to": 0.58, "hit_offset": Vector2(86, -30), "hit_size": Vector2(124, 58), "lunge": 60.0, "knockback": 220.0, "sfx": "swing_heavy"},
+		 {"anim": "stomp", "damage": 36.0, "use_range": 104.0, "total": 0.95, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(16, -30), "hit_size": Vector2(150, 60), "lunge": 60.0, "knockback": 250.0, "unblockable": true, "sfx": "slam"},
+		 {"anim": "slash_2", "damage": 26.0, "use_range": 128.0, "total": 1.12, "hit_from": 0.4, "hit_to": 0.94, "hit_offset": Vector2(74, -44), "hit_size": Vector2(130, 86), "lunge": 100.0, "knockback": 130.0, "sfx": "swing_heavy"},
+		 {"anim": "thrust_2", "damage": 32.0, "use_range": 260.0, "min_range": 70.0, "total": 0.92, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(94, -30), "hit_size": Vector2(136, 26), "lunge": 520.0, "knockback": 230.0, "sfx": "swing_heavy"}])

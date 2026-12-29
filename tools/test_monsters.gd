@@ -4003,3 +4003,228 @@ func under_ice_dragon() -> void:
 	await shot("ud_9_dead")
 	ok["倒せる"] = e.state == Enemy.State.DEAD
 	_report("under_ice_dragon", ok)
+
+
+## 最初の王（ボス）：3つの姿の全部の技・よけ方・攻めどき・倒す
+func first_king() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: FirstKing = load("res://scenes/enemies/boss_first_king.tscn").instantiate()
+	e.position = p.global_position + Vector2(190, -4)
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 280.0
+	e.arena_right = x0 + 200.0
+	await wait(0.4)
+	var y0 := e.global_position.y
+	e._set_facing(-1)
+	await shot("fk_00_idle")
+	e.start_fight()
+	await wait(1.0)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._special = 999.0
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+		e.global_position = Vector2(x0, y0)
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for g in ["ice_lances", "frost_spikes", "judging_hands"]:
+			for f in get_tree().get_nodes_in_group(g):
+				f.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	for k: Array in [["swipe", 110.0], ["stomp", 70.0], ["2", 0.0], ["slash_2", 90.0], ["thrust_2", 170.0], ["3", 0.0], ["slash_2", 90.0]]:
+		var n: String = k[0]
+		if n in ["2", "3"]:
+			calm.call(110.0)
+			await wait(0.1)
+			while e.phase < int(n):
+				e.take_hit(maxf(1.0, e.hp - e.max_hp * (0.6 if n == "2" else 0.3)), p.global_position.x, 0.0)
+				await wait(0.05)
+			await wait(0.45)
+			await shot("fk_0%s_change_a" % n)
+			await wait(0.65)
+			await shot("fk_0%s_change_b" % n)
+			await wait(1.0)
+			ok["%s形態の絵" % n] = e.phase == int(n) and str(e.sprite.animation).ends_with("_" + n)
+			continue
+		calm.call(k[1])
+		await wait(0.1)
+		p._invincible = 0.0
+		var a := e._find_attack(n)
+		e._begin(a)
+		await wait(a.hit_from - 0.08)
+		ok[n + "の合図"] = e._tell() > 0.0 and e._tell_red() == (n == "stomp")
+		await wait(0.18)
+		await shot("fk_%d1_%s" % [e.phase, n])
+		await wait(0.1)
+		ok[n + "が当たる"] = p.hp < 100.0
+		print("FIEND ", n, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(1.0)
+		if n == "stomp":
+			# 第1の姿の 特別な技
+			calm.call(170.0)
+			p._invincible = 0.0
+			e._start_move("cast")
+			await wait(0.6)
+			await shot("fk_12_cast")
+			await wait(0.6)
+			ok["槍が当たる"] = p.hp < 100.0
+			p._invincible = 9999.0
+			await wait(0.8)
+			calm.call(150.0)
+			p._invincible = 0.0
+			e._start_move("run")
+			await wait(0.6)
+			ok["突進の合図"] = e._tell() > 0.0 and e._tell_red()
+			await wait(0.5)
+			await shot("fk_13_run")
+			await wait(1.2)
+			ok["突進が当たる"] = p.hp < 100.0
+			ok["かたむく"] = e._move == "tilt"
+			await shot("fk_14_tilt")
+			p._invincible = 9999.0
+	# 第3の姿の技（第2と共通のものも、ここで たしかめる）
+	calm.call(150.0)
+	p._invincible = 0.0
+	e._start_move("leap")
+	await wait(0.6)
+	await shot("fk_32_leap")
+	await wait(0.75)
+	ok["とびおりが当たる"] = p.hp < 100.0
+	p._invincible = 9999.0
+	await wait(0.8)
+	for jump in [false, true]:
+		calm.call(130.0)
+		await wait(0.2)
+		p._invincible = 0.0
+		e._start_move("plant")
+		await wait(0.85)
+		if jump:
+			p.global_position.y -= 70.0      # 1回目を とびこえる
+			p.velocity.y = -60.0
+		await wait(0.12)
+		if not jump:
+			await shot("fk_33_plant")
+		await wait(0.18)
+		ok["とげは とべば安全" if jump else "とげが当たる"] = (p.hp == 100.0) == jump
+		p._invincible = 9999.0
+		await wait(0.9)
+	ok["剣がぬけない"] = e.is_open()
+	calm.call(100.0)
+	p._invincible = 0.0
+	e._start_move("float")
+	await wait(1.25)
+	await shot("fk_34_float")
+	# すきまへ入れば当たらない
+	var rings := get_tree().get_nodes_in_group("judging_hands").map(func(h: Node2D) -> float: return h.global_position.x)
+	rings.sort()
+	var gap := 0.0
+	for i in rings.size() - 1:
+		if rings[i + 1] - rings[i] > 100.0:
+			gap = (rings[i] + rings[i + 1]) * 0.5
+	ok["すきまがある"] = gap != 0.0
+	p.hp = 100.0
+	p._invincible = 9999.0
+	await wait(0.95)
+	calm.call(100.0)
+	await wait(0.2)
+	e._start_move("float")
+	p._invincible = 0.0
+	await wait(0.7)
+	rings = get_tree().get_nodes_in_group("judging_hands").map(func(h: Node2D) -> float: return h.global_position.x)
+	rings.sort()
+	for i in rings.size() - 1:
+		if rings[i + 1] - rings[i] > 100.0:
+			p.global_position.x = (rings[i] + rings[i + 1]) * 0.5
+	await wait(1.4)
+	ok["すきまは安全"] = p.hp == 100.0
+	calm.call(120.0)
+	p._invincible = 0.0
+	e._start_move("dash")
+	await wait(0.35)
+	ok["3回突進の合図"] = e._tell() > 0.0 and e._tell_red()
+	await shot("fk_35_dash_warn")
+	await wait(0.3)
+	await shot("fk_36_dash")
+	await wait(0.4)
+	ok["3回突進が当たる"] = p.hp < 100.0
+	print("FIEND dash=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.9)
+	ok["ひざをつく"] = e._move == "tired"
+	await shot("fk_37_tired")
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0)
+	ok["すきは13.5"] = absf(h - e.hp - 13.5) < 0.1
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.4)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("fk_38_dead")
+	_report("first_king", ok)
+
+
+## 最初の王を 本当のボス部屋で：門の外へ出ない・使う技・第2形態・覚える技
+func first_king_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(5, 5)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	await tele(31, 116.8)
+	await wait(0.5)
+	gate.interact(p)
+	await wait(2.0)
+	await shot("fks_0")
+	var used := {}
+	var took := 0.0
+	for i in 140:
+		p.hp = 100.0
+		await wait(0.1)
+		took += 100.0 - p.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
+	p._invincible = 9999.0
+	for next: int in [2, 3]:
+		used.clear()
+		var goal: float = b.max_hp * (0.6 if next == 2 else 0.28)
+		while b.phase < next:
+			b.take_hit(maxf(1.0, b.hp - goal), b.global_position.x + b.facing * 20.0, 0.0)
+			await wait(0.1)
+		for i in 240:
+			await wait(0.1)
+			used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
+		await shot("fks_%d" % next)
+		print("FIEND ", next, "形態 わざ=", used.keys(), " phase=", b.phase, " 部屋の中=", b.global_position.x >= b.arena_left - 1.0 and b.global_position.x <= b.arena_right + 1.0)
+	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
+		b.take_hit(99999.0, p.global_position.x)
+		await wait(0.1)
+	await wait(6.0)
+	print("FIEND 倒したあと 消えた=", not is_instance_valid(b))
+	get_tree().quit()
+
+
+## 第6ステージの敵の一覧（場所・床の上か・気づくまで動いていないか）
+func tomb_stage() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	await load_stage(5, 5)
+	await wait(1.0)
+	var n := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var key: String = e.display_name
+		n[key] = n.get(key, 0) + 1
+		if not e.flying and not e.is_on_floor():
+			print("FIEND 床の上にいない ", key, " ", e.global_position)
+	print("FIEND tomb ", n)
+	get_tree().quit()
