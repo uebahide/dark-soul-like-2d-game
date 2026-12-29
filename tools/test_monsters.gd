@@ -2384,7 +2384,7 @@ func water_corpse() -> void:
 			await shot("wc_3_flat")
 		await wait(1.6)
 	# はれつ
-	var other: Enemy = load("res://scenes/enemies/skeleton.tscn").instantiate()
+	var other: Enemy = load("res://scenes/enemies/soldier.tscn").instantiate()
 	other.position = Vector2(x0 - 150.0, p.global_position.y - 4.0)
 	get_tree().current_scene.add_child(other)
 	other.set_physics_process(false)
@@ -2428,4 +2428,118 @@ func water_corpse() -> void:
 		if not ok[k]:
 			print("FIEND NG  ", k)
 	print("FIEND water_corpse ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 誘い灯の魚人：さそい（引きよせ／ふりきる）・大かみつきと外したすき・すべり（ジャンプでよける）・つめ・倒す
+func lure_fishman() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: LureFishman = load("res://scenes/enemies/fishman.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._lure_cool = 99.0
+		e._slide_cool = 99.0
+		e._free = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(150.0)
+	await wait(0.3)
+	await shot("lf_0_idle")
+	# さそい
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._set_mode("lure")
+	await wait(1.0)
+	await shot("lf_1_lure")
+	ok["引きよせられる"] = p.global_position.x > x0 - 125.0
+	for i in 40:
+		await wait(0.05)
+		if e.state == Enemy.State.ATTACK and e._t > 0.2:
+			break
+	ok["赤い合図"] = e._tell() > 0.0 and e._tell_red()
+	await shot("lf_2_open")
+	await wait(0.2)
+	await shot("lf_3_chomp")
+	ok["かみつかれる"] = p.hp < 100.0
+	print("FIEND 大かみつき=", 100.0 - p.hp)
+	await wait(1.2)
+	ok["当たったら ささらない"] = e._mode == ""
+	calm.call(140.0)
+	e._set_mode("lure")
+	await wait(0.5)
+	Input.action_press("move_left")
+	await wait(0.9)
+	Input.action_release("move_left")
+	ok["反対へ走れば はなれる"] = p.global_position.x < x0 - 140.0
+	# 外す
+	calm.call(120.0)
+	e._start_attack(e.attacks[0])
+	await wait(0.85)
+	ok["外すと ささる"] = e._mode == "stuck"
+	var h := e.hp
+	e.take_hit(10.0, p.global_position.x, 0.0, 0.0)
+	ok["すきは1.5倍"] = absf(h - e.hp - 15.0) < 0.1
+	await shot("lf_4_stuck")
+	await wait(1.6)
+	# すべり
+	for jump in [false, true]:
+		calm.call(100.0)
+		p._invincible = 0.0
+		e._set_mode("slide")
+		await wait(0.36)
+		if not jump:
+			await shot("lf_5_slide")
+		else:
+			await tap("jump", 0.25)
+		await wait(0.6)
+		ok["ジャンプで こえる" if jump else "すべりが当たる"] = (p.hp == 100.0) == jump
+		if not jump:
+			print("FIEND すべり=", 100.0 - p.hp)
+		await wait(0.8)
+	# つめ
+	calm.call(34.0)
+	p._invincible = 0.0
+	e._start_attack(e.attacks[1])
+	await wait(0.4)
+	await shot("lf_6_claw")
+	await wait(0.4)
+	ok["つめが当たる"] = p.hp < 100.0
+	print("FIEND つめ=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.8)
+	await shot("lf_7_dead")
+	ok["倒せる"] = not is_instance_valid(e) or e.state == Enemy.State.DEAD
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND lure_fishman ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
+
+
+## 第3ステージ：新しい敵が ちゃんと置かれているか
+func dungeon_stage() -> void:
+	await load_stage(2, 2)
+	await wait(1.5)
+	var n := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var f: String = e.scene_file_path.get_file()
+		n[f] = n.get(f, 0) + 1
+		if e is Enemy and not e.flying and not e is Boss and not e.is_on_floor():
+			print("FIEND 床に立っていない ", f, " ", e.global_position)
+	print("FIEND dungeon_stage ", n)
 	get_tree().quit()

@@ -487,3 +487,8 @@ func build_unique_enemies() -> void:
 		{"display_name": "水ぶくれの屍", "bar_height": 66.0, "max_hp": 120.0, "souls": 110, "move_speed": 28.0, "poise_max": 3.5, "hurt_time": 0.4, "attack_cooldown": 1.2, "sight_range": 190.0},
 		[{"anim": "flop", "damage": 30.0, "use_range": 66.0, "total": 0.76, "hit_from": 0.52, "hit_to": 0.62, "hit_offset": Vector2(22, -16), "hit_size": Vector2(66, 34), "lunge": 0.0, "knockback": 200.0, "unblockable": true, "sfx": ""},
 		 {"anim": "vomit", "damage": 14.0, "use_range": 84.0, "min_range": 30.0, "total": 0.9, "hit_from": 0.42, "hit_to": 0.74, "hit_offset": Vector2(48, -26), "hit_size": Vector2(62, 52), "knockback": 330.0, "sfx": "swing"}])
+	# 誘い灯の魚人：灯りで引きよせる・大かみつき（外すと歯がささる）・腹すべり・つめ2回
+	make_enemy("fishman", "lure_fishman", "res://scripts/enemies/fishman.gd", Vector2(9, -40), Vector2(18, 34),
+		{"display_name": "誘い灯の魚人", "bar_height": 60.0, "max_hp": 84.0, "souls": 80, "move_speed": 58.0, "poise_max": 2.5, "hurt_time": 0.35, "attack_cooldown": 0.9, "sight_range": 200.0},
+		[{"anim": "chomp", "damage": 28.0, "use_range": 50.0, "total": 0.72, "hit_from": 0.35, "hit_to": 0.46, "hit_offset": Vector2(38, -24), "hit_size": Vector2(48, 38), "lunge": 170.0, "knockback": 150.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "claw", "damage": 12.0, "use_range": 44.0, "total": 0.78, "hit_from": 0.34, "hit_to": 0.68, "hit_offset": Vector2(26, -24), "hit_size": Vector2(42, 42), "lunge": 60.0, "knockback": 60.0, "sfx": "swing"}])
