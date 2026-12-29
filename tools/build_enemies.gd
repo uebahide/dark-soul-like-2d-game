@@ -746,3 +746,8 @@ func build_unique_enemies() -> void:
 		{"display_name": "胞子の女王", "boss_id": "spore_queen", "max_hp": 2300.0, "souls": 13000, "power": 1.3, "move_speed": 52.0, "poise_max": 25.0, "attack_cooldown": 1.3, "stagger_time": 2.3,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "女王は 胞子になって散った", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "fan", "damage": 15.0, "use_range": 88.0, "total": 0.9, "hit_from": 0.32, "hit_to": 0.47, "hit_offset": Vector2(56, -36), "hit_size": Vector2(92, 74), "lunge": 70.0, "knockback": 200.0, "sfx": "swing_heavy"}])
+	# 大樹の心臓（さいごのボス）：第1形態は動かない。左右の根のこぶを両方つぶすと あばらがひらく。第2形態は あばらを足にして歩く（ダッシュ・はさむ・ふき出す）
+	make_enemy("boss_w3_heart", "heart_of_tree", "res://scripts/enemies/heart_of_tree.gd", Vector2(0, -79), Vector2(50, 84),
+		{"display_name": "大樹の心臓", "boss_id": "heart_of_tree", "max_hp": 2500.0, "souls": 20000, "power": 1.4, "move_speed": 74.0, "poise_max": 30.0, "attack_cooldown": 1.2, "stagger_time": 2.3, "phase2_ratio": 0.55,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大樹は 静かに眠りについた", "reward_skill": "tree_blessing", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "swipe", "damage": 16.0, "use_range": 120.0, "total": 1.0, "hit_from": 0.34, "hit_to": 0.5, "hit_offset": Vector2(74, -34), "hit_size": Vector2(110, 70), "lunge": 0.0, "knockback": 200.0, "sfx": "swing_heavy"}])

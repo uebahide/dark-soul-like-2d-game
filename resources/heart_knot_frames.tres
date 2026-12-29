@@ -1,0 +1,49 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/heart_knot.png" id="1_4y2w0"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qlvgm"]
+atlas = ExtResource("1_4y2w0")
+region = Rect2(112, 0, 56, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bhnon"]
+atlas = ExtResource("1_4y2w0")
+region = Rect2(168, 0, 56, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2v01u"]
+atlas = ExtResource("1_4y2w0")
+region = Rect2(0, 0, 56, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2r45o"]
+atlas = ExtResource("1_4y2w0")
+region = Rect2(56, 0, 56, 48)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qlvgm")
+}],
+"loop": 0,
+"name": &"crack",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bhnon")
+}],
+"loop": 0,
+"name": &"dead",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2v01u")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2r45o")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 4.0
+}]

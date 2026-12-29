@@ -7960,3 +7960,145 @@ func spore_queen() -> void:
 	await shot("sq_e_dead")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("spore_queen", ok)
+
+
+func heart_of_tree() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: HeartOfTree = load("res://scenes/enemies/boss_w3_heart.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(230, -4)
+	await wait(0.3)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.3)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e._beat_wait = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for n in get_tree().get_nodes_in_group("spore_orbs"):
+			n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(80.0)
+	await wait(0.3)
+	await shot("ht_0_idle")
+	var h := e.hp
+	e.take_hit(100.0, p.global_position.x)
+	ok["あばらがとじていると かたい"] = h - e.hp < 40.0
+	e._begin(e._find_attack("swipe"))
+	await wait(0.26)
+	ok["うでの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.16)
+	await shot("ht_1_swipe")
+	await wait(0.1)
+	ok["うでが当たる"] = p.hp < 100.0
+	print("FIEND swipe=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(110.0)
+	e._start_move("beat")
+	await wait(0.62)
+	await shot("ht_2_beat")
+	await wait(0.6)
+	ok["どくんの波が当たる"] = p.hp < 100.0
+	print("FIEND beat=", 100.0 - p.hp)
+	calm.call(110.0)
+	e._start_move("roots")
+	await wait(1.45)
+	await shot("ht_3_roots")
+	await wait(0.9)
+	ok["根のとげが当たる"] = p.hp < 100.0
+	print("FIEND roots=", 100.0 - p.hp)
+	calm.call(140.0)
+	e._start_move("rain")
+	await wait(1.4)
+	await shot("ht_4_rain")
+	await wait(1.4)
+	print("FIEND rain=", 100.0 - p.hp)
+	calm.call(170.0)
+	p._invincible = 9999.0
+	for i in 3:
+		await tap("attack", 0.05)
+		await wait(0.55)
+	ok["剣で こぶが つぶれる"] = not e._knots[0].alive
+	ok["片方では ひらかない"] = e._move != "open"
+	await shot("ht_5_knot")
+	for i in 3:
+		e._knots[1].take_hit(10.0, 0.0)
+		await wait(0.2)
+	await wait(0.4)
+	ok["両方つぶすと あばらがひらく"] = e._move == "open"
+	await shot("ht_6_open")
+	h = e.hp
+	e.take_hit(50.0, p.global_position.x)
+	ok["ひらくと よく効く"] = h - e.hp > 65.0
+	await wait(4.2)
+	ok["やがて とじる"] = e._move != "open"
+	await wait(5.4)
+	ok["こぶが また生える"] = e._knots[0].alive and e._knots[1].alive
+	calm.call(120.0)
+	p._invincible = 9999.0
+	e.hp = e.max_hp * 0.55 + 1.0
+	e.take_hit(20.0, p.global_position.x)
+	await wait(1.0)
+	await shot("ht_7_tear")
+	await wait(1.4)
+	ok["第2形態は 歩きだす"] = e.phase == 2 and e._torn and get_tree().get_nodes_in_group("heart_husk").size() == 1
+	calm.call(150.0)
+	e.global_position.x = x0 - 60.0
+	await wait(0.2)
+	await shot("ht_8_walk")
+	calm.call(150.0)
+	e._start_move("dash")
+	await wait(0.45)
+	ok["ダッシュの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.22)
+	await shot("ht_9_dash")
+	await wait(1.9)
+	ok["ダッシュが当たる"] = p.hp < 100.0
+	print("FIEND dash=", 100.0 - p.hp)
+	calm.call(80.0)
+	e._start_move("clamp")
+	await wait(0.6)
+	ok["はさむ合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await shot("ht_a_wide")
+	await wait(0.25)
+	await shot("ht_b_clamp")
+	ok["はさむのが当たる"] = p.hp < 100.0
+	print("FIEND clamp=", 100.0 - p.hp)
+	await wait(0.8)
+	calm.call(230.0)
+	e._start_move("clamp")
+	await wait(1.4)
+	ok["外すと ささって攻めどき"] = e._move == "stuck"
+	await shot("ht_c_stuck")
+	calm.call(120.0)
+	e._start_move("spray")
+	await wait(1.1)
+	await shot("ht_d_spray")
+	await wait(1.4)
+	print("FIEND spray=", 100.0 - p.hp)
+	calm.call(110.0)
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(1.7)
+	await shot("ht_e_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("heart_of_tree", ok)

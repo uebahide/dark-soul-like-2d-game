@@ -1,9 +1,10 @@
 class_name SporeOrb
 extends CharacterBody2D
-## 胞子の女王が出すもの（絵は _draw で描く）
+## 胞子の女王と 大樹の心臓が出すもの（絵は _draw で描く）
 ##   orb  … 光る胞子の玉。ゆっくり追ってくる。斬ると 女王へ はね返る（魔法や飛び道具でも同じ）
 ##   cap  … 妖精の輪のきのこ。地面からのびて、ふくらんで はじける。間の あいた所に立つ
-##   ink  … 墨のしずく。上から落ちる。地面の影で知らせる
+##   ink  … 墨のしずく。上から落ちる。地面の影で知らせる（tint で色をかえると、樹液になる）
+##   glob … はじけ飛ぶ 樹液。山なりに飛んで、地面でつぶれる
 
 const PINK := Color(1.0, 0.5, 0.82)
 const INK := Color(0.2, 0.13, 0.34)
@@ -15,6 +16,7 @@ var warn := 1.0
 var floor_y := 0.0
 var returned := false
 var queen: Node2D
+var tint := INK
 var _t := 0.0
 var _end := -1.0
 var _hit := false
@@ -90,6 +92,15 @@ func _physics_process(delta: float) -> void:
 				if global_position.y >= floor_y - 4.0:
 					global_position.y = floor_y
 					_finish()
+		"glob":
+			velocity.y += 520.0 * delta
+			global_position += velocity * delta
+			if not _hit and to.length() < 20.0:
+				_hit = p.take_hit(damage, global_position.x, 90.0, false)
+				_finish()
+			elif global_position.y >= floor_y and velocity.y > 0.0:
+				global_position.y = floor_y
+				_finish()
 
 
 func _finish() -> void:
@@ -148,18 +159,25 @@ func _draw() -> void:
 			draw_line(Vector2(-w, -hh + 1.5), Vector2(w, -hh + 1.5), Color(0.25, 0.08, 0.2), 1.5)
 			for q: Vector2 in [Vector2(-0.5, -0.35), Vector2(0.1, -0.6), Vector2(0.55, -0.3)]:
 				draw_circle(Vector2(q.x * w, -hh + q.y * w), 1.4, Color(0.95, 0.86, 0.8))
-		"ink":
+		"ink", "glob":
 			if _end >= 0.0:
 				var u := _end / 0.35
 				for i in 7:
 					var a := PI + (i + 0.5) * PI / 7.0
-					draw_circle(Vector2(cos(a) * 22.0 * u, sin(a) * 16.0 * u * (1.0 - u) * 3.0), 3.0 * (1.0 - u), INK.lightened(0.25))
+					draw_circle(Vector2(cos(a) * 22.0 * u, sin(a) * 16.0 * u * (1.0 - u) * 3.0), 3.0 * (1.0 - u), tint.lightened(0.25))
+				return
+			if kind == "glob":
+				var d := velocity.normalized()
+				draw_line(-d * 15.0, Vector2.ZERO, tint.darkened(0.2), 4.0)
+				draw_circle(Vector2.ZERO, 6.5, tint.darkened(0.45))
+				draw_circle(Vector2.ZERO, 5.0, tint)
+				draw_circle(Vector2(-1.5, -1.5), 1.5, tint.lightened(0.6))
 				return
 			var g := floor_y - global_position.y
 			var k := clampf(_t / warn, 0.0, 1.0)
 			draw_rect(Rect2(-14.0, g - 2.0, 28.0, 3.0), Color(1.0, 0.35, 0.45, 0.25 + 0.5 * k))
 			var r := 3.0 + 4.0 * k
-			draw_line(Vector2(0, -r - 9.0 * k), Vector2.ZERO, INK.lightened(0.2), 3.0)
-			draw_circle(Vector2.ZERO, r + 1.0, INK.lightened(0.35))
-			draw_circle(Vector2.ZERO, r, INK)
+			draw_line(Vector2(0, -r - 9.0 * k), Vector2.ZERO, tint.lightened(0.2), 3.0)
+			draw_circle(Vector2.ZERO, r + 1.0, tint.lightened(0.35))
+			draw_circle(Vector2.ZERO, r, tint)
 			draw_circle(Vector2(-1.5, -1.5), 1.3, Color(0.8, 0.75, 1.0))
