@@ -1715,3 +1715,109 @@ func castle_stage() -> void:
 			print("FIEND コウモリ ", (e.global_position / 16.0).floor(), " ", e._mode)
 	print("FIEND castle_stage ", n, " ぶら下がり=", hang)
 	get_tree().quit()
+
+
+## 鉄の処女の騎士：斬る・よろい・とじこめる・連打で出る・よけると すき・ひざをつく・倒す
+func maiden_knight() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: MaidenKnight = load("res://scenes/enemies/heavy_knight.tscn").instantiate()
+	e.position = p.global_position + Vector2(150, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.move_speed = 0.0
+	await wait(0.1)
+	e._set_facing(-1)
+	e._calm(99.0)
+	e._grab_cool = 999.0
+	await wait(0.3)
+	await shot("mk_0_idle")
+	for i in 2:
+		e._calm(99.0)
+		p.global_position.x = e.global_position.x - 70.0
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._start_attack(e.attacks[i])
+		await wait(e.attacks[i].hit_from - 0.1)
+		await shot("mk_1_wind%d" % i)
+		await wait(0.2)
+		await shot("mk_2_hit%d" % i)
+		ok[e.attacks[i].anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", e.attacks[i].anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.8)
+	# よろい
+	e._calm(99.0)
+	e._steady = 99.0
+	var h := e.hp
+	e.take_hit(10.0, e.global_position.x - 30.0, 0.1)
+	ok["前の弱攻撃は へる"] = absf(h - e.hp - 5.5) < 0.1
+	h = e.hp
+	e.take_hit(10.0, e.global_position.x + 30.0, 0.1)
+	ok["後ろは へらない"] = absf(h - e.hp - 10.0) < 0.1
+	# とじこめる（何もしない → 3回さされる ／ 連打 → はやく出る）
+	for mash in [false, true]:
+		e._calm(99.0)
+		p.global_position.x = e.global_position.x - 80.0
+		p.velocity = Vector2.ZERO
+		await wait(0.3)
+		p._invincible = 0.0
+		p.hp = 100.0
+		e._set_mode("open")
+		await wait(0.55)
+		ok["赤い合図"] = e._tell() > 0.0 and e._tell_red()
+		if not mash:
+			await shot("mk_3_open")
+		await wait(0.3)
+		if not mash:
+			await shot("mk_4_lunge")
+		var t := 0.0
+		while e._mode == "lunge" and t < 1.0:
+			await wait(0.05)
+			t += 0.05
+		ok["とじこめる"] = e._mode == "closed" and not p.visible
+		if not mash:
+			await wait(0.2)
+			await shot("mk_5_closed")
+		t = 0.0
+		while e._mode == "closed" and t < 4.0:
+			if mash:
+				await tap("attack", 0.03)
+			await wait(0.03)
+			t += 0.06
+		print("FIEND とじこめ 連打=", mash, " ダメージ=", 100.0 - p.hp)
+		ok["出たら見える"] = p.visible and Enemy.holder == null
+		p._invincible = 9999.0
+		await wait(0.3)
+		if mash:
+			ok["ぬけ出すと すき"] = e._mode == "miss"
+			await shot("mk_6_miss")
+			h = e.hp
+			e._steady = 99.0
+			e.take_hit(10.0, e.global_position.x - 30.0, 0.1)
+			ok["開いた胸は1.6倍"] = absf(h - e.hp - 16.0) < 0.1
+		await wait(1.6)
+	# 体勢をくずす
+	e._calm(99.0)
+	e._steady = 0.0
+	e._poise = 0.0
+	for k in 3:
+		e.take_hit(1.0, p.global_position.x, 3.0)
+	ok["ひざをつく"] = e._mode == "kneel"
+	await wait(0.4)
+	await shot("mk_7_kneel")
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.0)
+	ok["倒せる"] = e.state == Enemy.State.DEAD and p.visible
+	await shot("mk_8_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND maiden_knight ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()

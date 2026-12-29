@@ -449,3 +449,8 @@ func build_unique_enemies() -> void:
 	# 皮ばりコウモリ（城のコウモリ）：天じょうにぶら下がる・音の輪でさがす（止まれば見つからない）・すいついて血をすう
 	make_enemy("bat", "skin_bat", "res://scripts/enemies/bat.gd", Vector2(0, 0), Vector2(20, 20),
 		{"display_name": "皮ばりコウモリ", "max_hp": 18.0, "souls": 15, "move_speed": 80.0, "poise_max": 1.0, "hurt_time": 0.3, "flying": true, "sight_range": 150.0, "sight_height": 130.0, "attack_cooldown": 2.0, "leash": 400.0, "bar_height": 30.0}, [])
+	# 鉄の処女の騎士（黒鉄の重騎士）：ふりおろし・なぎはらい・胸の扉を開いて主人公を とじこめる・閉じている間は よろいが かたい
+	make_enemy("heavy_knight", "maiden_knight", "res://scripts/enemies/heavy.gd", Vector2(14, -67), Vector2(22, 56),
+		{"display_name": "鉄の処女の騎士", "bar_height": 88.0, "max_hp": 170.0, "souls": 180, "move_speed": 32.0, "poise_max": 5.0, "hurt_time": 0.45, "attack_cooldown": 1.1, "sight_range": 180.0},
+		[{"anim": "cleave", "damage": 32.0, "use_range": 84.0, "total": 1.0, "hit_from": 0.58, "hit_to": 0.7, "hit_offset": Vector2(52, -26), "hit_size": Vector2(70, 56), "lunge": 110.0, "knockback": 220.0, "sfx": "swing_heavy"},
+		 {"anim": "sweep", "damage": 22.0, "use_range": 88.0, "total": 0.78, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(54, -38), "hit_size": Vector2(80, 44), "lunge": 60.0, "knockback": 190.0, "sfx": "swing_heavy"}])
