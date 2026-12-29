@@ -188,5 +188,75 @@ def castle_bg():
         for y in range(y0,y1,22):
             if r.rand()<.7: C[y:y+5,x:x+2]=(255,196,104)
     bg_save(C,A,'castle_near')
+# ================= 地下牢と水路 =================
+def dungeon_tiles():
+    c,_=stonewall('dungeon',rowset(13,512,10,19),14,38,111,((50,64,68),(78,92,90)),.36,moss=(38,66,48),bright=.80,cracks=.7);save(c,'tiles/real/dungeon_wall')
+    c,_=stonewall('dungeon',rowset(15,512,16,30),22,58,141,((66,82,86),(100,114,108)),.32,moss=(48,82,54),bright=.95,cracks=.9);save(c,'tiles/real/dungeon_rock')
+    cap('dungeon',171,(108,130,122))
+def fall(over,x,y0,y1,w,seed,W,k=1.):      # 遠くの滝
+    yy,xx=np.mgrid[0:VH,0:W].astype('f');t=np.clip((yy-y0)/(y1-y0),0,1);n=fbm(VH,W,seed,1.6,sx=.12,sy=2.)
+    m=np.clip(1.2-np.abs(xx-x)/(w*(.5+.35*t)),0,1)*(yy>=y0)*(yy<=y1)*(.62+.22*n)
+    over(np.array((150,206,210),'f')*np.ones((VH,W,1),'f'),np.clip(m*k,0,.9))
+    over(np.array((130,190,196),'f')*np.ones((VH,W,1),'f'),.5*k*np.exp(-((xx-x)/(w*2.6))**2-((yy-y1)/7.)**2))
+def dungeon_bg():
+    """地上のわれ目から月の光がさす大空洞と、沈んだ地下の町"""
+    yy,xx=np.mgrid[0:VH,0:VW].astype('f')
+    c=grad([(0,(20,38,48)),(.35,(30,62,72)),(.62,(48,96,100)),(.75,(38,78,84)),(1,(14,30,38))]).repeat(VW,1)
+    rock=fbm(VH,VW,3,2.6,sx=1.,sy=.55);c*=(1+rock*.13)[...,None]
+    d=np.hypot((xx-210)/150.,(yy+10)/170.);c+=np.array((96,150,150),'f')*np.exp(-d*d*1.6)[...,None]*.7
+    for x,w,k in((176,13,.32),(206,24,.5),(246,10,.25)):            # 月の光のすじ
+        u=(xx-x-(yy)*.16)/(w*(.6+yy/VH*1.1));c+=np.array((150,214,206),'f')*(np.exp(-u**4)*k*np.clip(1-yy/245,0,1)*(1+.12*rock))[...,None]
+    hole=np.hypot((xx-205)/46.,(yy-2)/11.)+rock*.10;m=smooth(1.05,.8,hole)[...,None];c=c*(1-m)+np.array((206,236,226),'f')*m
+    bg_save(c,None,'dungeon_sky')
+    W=960
+    def canvas():
+        S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')]
+        def over(col,al): S[0]=S[0]*(1-al[...,None])+col*al[...,None];S[1]=S[1]+(1-S[1])*al
+        return S,over
+    y1=np.arange(VH)[:,None].astype('f');S,over=canvas()
+    def hang(b,seed,n,lo,hi,wd):      # つらら石
+        r=np.random.RandomState(seed)
+        for _ in range(n):
+            x=r.uniform(0,W);h=r.uniform(lo,hi);w=r.uniform(*wd);j=r.uniform(-.3,.3)*w
+            b.poly([(x-w,-2),(x-w*.55,h*.3),(x-w*.2+j*.5,h*.7),(x+j,h),(x+w*.25+j*.5,h*.62),(x+w*.6,h*.25),(x+w,-2)])
+    b=Big(W);top=ridge(W,46,34,5,2.2);b.poly([(x,top[x]) for x in range(W)]+[(W,-9),(0,-9)]);hang(b,7,34,40,92,(6,15))
+    a1=b.out();over(np.array((30,58,68),'f')+(fbm(VH,W,61,1.8)*4)[...,None]+np.clip(y1/80,0,1)[...,None]*14,a1*(1-.0))
+    # 遠くの水道橋（アーチ）と滝
+    b=Big(W);b.rect(0,132,W,141)
+    for x in range(0,W,48): b.rect(x,132,x+9,226);b.poly([(x-3,132),(x+12,132),(x+9,150),(x,150)])
+    al=b.out()
+    b2=Big(W)
+    for x in range(0,W,48): b2.poly([(x+9+19.5+19.5*math.cos(q/16*math.pi),160-18*math.sin(q/16*math.pi)) for q in range(17)])
+    b3=Big(W);b3.rect(0,138,W,160);fil=np.clip(b3.out()-b2.out(),0,1);al=np.maximum(al,fil)
+    tex=fbm(VH,W,62,1.5)*4;edge=np.clip(al-np.roll(al,2,0),0,1)
+    over(np.array((44,84,90),'f')*np.ones((VH,W,1),'f')+tex[...,None]+edge[...,None]*np.array((60,86,80))-np.clip((y1-150)/90,0,1)[...,None]*8,al)
+    for x,w in((108,9),(396,14),(684,8),(876,12)): fall(over,x,139,226,w,70+x,W,.9)
+    # 沈んだ町と湖
+    hill=ridge(W,222,16,23,3.);g=lambda x:float(hill[int(x)%W]);b=Big(W);win=[]
+    town(b,win,190,360,g,25,1.05);town(b,win,480,650,g,28,1.);town(b,win,740,850,g,29,1.)
+    for x,h,w in((240,42,9),(560,54,10),(800,36,8)): tower(b,x,g(x)+2,w,h,17)
+    b.poly([(x,hill[x]+3) for x in range(W)]+[(W,VH),(0,VH)]);al=b.out();edge=np.clip(al-np.roll(al,2,0),0,1)
+    over(np.array((26,52,60),'f')*np.ones((VH,W,1),'f')+(fbm(VH,W,63,1.7)*3)[...,None]+edge[...,None]*np.array((60,100,96)),al)
+    lake=np.clip(y1-238,0,1)*np.ones((1,W),'f');n=fbm(VH,W,64,1.6,sx=3.,sy=.15)
+    over(np.array((34,84,92),'f')+np.clip(n,0,3)[...,None]*np.array((22,34,32)),lake)
+    mist=np.exp(-((y1-230)/13.)**2)*.42*np.clip(1+.5*fbm(VH,W,65,2.6,sx=.4),0,1.6);over(np.array((110,170,168),'f')*np.ones((VH,W,1),'f'),np.clip(mist,0,.6))
+    for x,y in win:
+        x,y=int(x)%W,int(y)
+        if y<VH-1: S[0][y:y+2,x]=(160,236,196);S[1][y:y+2,x]=1
+    bg_save(S[0],S[1],'dungeon_far')
+    # 手前：つらら石、くずれた柱、光るきのこ
+    S,over=canvas();b=Big(W);top=ridge(W,24,20,15,2.2);b.poly([(x,top[x]) for x in range(W)]+[(W,-9),(0,-9)]);hang(b,17,20,36,104,(9,22))
+    low=ridge(W,262,26,33,2.6);b.poly([(x,low[x]) for x in range(W)]+[(W,VH),(0,VH)]);r=np.random.RandomState(8)
+    for x in(70,122,430,482,534,790): 
+        h=r.uniform(60,120);b.rect(x,262-h,x+15,VH);b.rect(x-3,262-h-5,x+18,262-h+2);b.poly([(x-3,262-h-5),(x+3,262-h-12),(x+9,262-h-6),(x+18,262-h-5)])
+    for _ in range(20):
+        x=r.uniform(0,W);h=r.uniform(16,46);w=r.uniform(5,12);b.poly([(x-w,264),(x-w*.3,264-h*.6),(x,264-h),(x+w*.35,264-h*.55),(x+w,264)])
+    al=b.out();edge=np.clip(al-np.roll(al,2,1),0,1);n=fbm(VH,W,66,1.6)
+    over(np.array((13,28,36),'f')*np.ones((VH,W,1),'f')+n[...,None]*2.5+edge[...,None]*np.array((26,54,54)),al)
+    yg,xg=np.mgrid[0:VH,0:W].astype('f')
+    for _ in range(26):
+        x=int(r.uniform(4,W-4));y=int(low[x]-r.uniform(0,4));q=np.exp(-((xg-x)**2+(yg-y)**2)/60.)*.5;over(np.array((70,220,190),'f')*np.ones((VH,W,1),'f'),q)
+        k=r.randint(2,4);S[0][y-2:y,x-k:x+k+1]=(150,250,214);S[0][y:y+4,x]=(90,150,140);S[1][y-2:y+4,x]=1;S[1][y-2:y,x-k:x+k+1]=1
+    bg_save(S[0],S[1],'dungeon_near')
 if __name__=='__main__':
     for n in sys.argv[1:] or ['castle_tiles','castle_bg']: globals()[n]()

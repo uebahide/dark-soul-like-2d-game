@@ -7,6 +7,77 @@ const CASTLE_SPOTS := [["gate", 12, 88], ["hall", 36, 88], ["dais", 52, 82], ["h
 	["libtop", 143, 37], ["wall1", 108, 29], ["wall2", 80, 24], ["wall3", 45, 27], ["tower1", 12, 33], ["tower2", 7, 7], ["throne", 36, 56], ["boss", 90, 56]]
 
 
+const DUNGEON_SPOTS := [["gate", 12, 20], ["ledge", 36, 20], ["bridge", 63, 20], ["bridge2", 88, 20], ["east", 112, 20], ["wheel", 116, 44], ["lever", 104, 29], ["canal", 118, 68],
+	["lake", 72, 69], ["island", 77, 35], ["westcell", 20, 44], ["shore", 30, 68], ["hall1", 90, 92], ["hall2", 66, 92], ["hall3", 37, 92], ["boss", 44, 118]]
+
+
+func dungeon_look() -> void:
+	await _look("res://scenes/levels/stage3_dungeon.tscn", "dungeon", DUNGEON_SPOTS)
+
+
+## 場面の写真を4つずつとる。番号（0〜3）は、名前のあとに付ける
+func _look(path: String, id: String, spots: Array) -> void:
+	await open_stage(path, id)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	var args := OS.get_cmdline_user_args()
+	var k := int(args[1]) if args.size() > 1 else 0
+	for s in spots.slice(k * 4, k * 4 + 4):
+		await tele(s[1], s[2])
+		await wait(1.0)
+		await shot(id + "_" + s[0])
+	get_tree().quit()
+
+
+func open_stage(path: String, id: String) -> Player:
+	Game.new_game()
+	Game.skills = ["double_jump", "plunge"]
+	Game.seen_intro.append(id)
+	get_tree().change_scene_to_file(path)
+	await wait(0.6)
+	var p := player()
+	p._invincible = 9999.0
+	return p
+
+
+## 地下牢の仕かけ：ひびの床、水車、レバーと床のとびら、出口の位置
+func dungeon_play() -> void:
+	var path := "res://scenes/levels/stage3_dungeon.tscn"
+	var p := await open_stage(path, "dungeon")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(114, 68)
+	await wait(1.0)
+	print("TRAPDOOR closed ", "OK" if p.global_position.y < 70 * 16 else "NG", " y=", p.global_position.y / 16.0)
+	await tele(122, 20)
+	await tap("jump", 0.3)
+	await wait(0.2)
+	await tap("heavy", 0.1)
+	await wait(2.0)
+	print("CRACK ", "OK" if p.global_position.y > 23 * 16 else "NG", " y=", p.global_position.y / 16.0)
+	for n in get_tree().get_nodes_in_group("player"):
+		p = n
+	await tele(103.6, 29.9)
+	await tap("attack", 0.1)
+	await wait(1.5)
+	await tele(114, 68)
+	await wait(2.5)
+	print("LEVER ", "OK" if p.global_position.y > 80 * 16 else "NG", " y=", p.global_position.y / 16.0)
+	for d in ["back", "dungeon_from_forest", "dungeon_from_castle", "dungeon_under"]:
+		Game.arrive_door = d
+		get_tree().change_scene_to_file(path)
+		await wait(1.0)
+		p = player()
+		print("DOOR '%s' -> %s %s" % [d, p.global_position / 16.0, "OK" if p.is_on_floor() else "NG"])
+	var left := []
+	await wait(2.0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.is_on_floor():
+			left.append("%s%s" % [e.name, Vector2i(e.global_position / 16.0)])
+	print("ENEMIES ", get_tree().get_nodes_in_group("enemies").size(), " not on floor: ", left)
+	get_tree().quit()
+
+
 func open_castle() -> Player:
 	Game.new_game()
 	Game.skills = ["double_jump"]
@@ -145,4 +216,15 @@ func castle_doors() -> void:
 			bad += 1
 			print("  浮いている：", e.name, " ", e.global_position / 16.0)
 	print("ENEMIES ", all.size(), " not on floor ", bad)
+	get_tree().quit()
+
+
+## 開発者の部屋からお城へ入ったとき、物理のエラーが出ないか
+func castle_from_dev() -> void:
+	Game.new_game()
+	get_tree().change_scene_to_file("res://scenes/levels/dev_room.tscn")
+	await wait(1.0)
+	print("-- castle")
+	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+	await wait(2.0)
 	get_tree().quit()

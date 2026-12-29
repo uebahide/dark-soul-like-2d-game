@@ -1314,7 +1314,7 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 
 
 # ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
-const REAL_THEMES := ["castle"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+const REAL_THEMES := ["castle", "dungeon"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
 
 
 func real_mat(mode: int) -> ShaderMaterial:
@@ -1326,8 +1326,39 @@ func real_mat(mode: int) -> ShaderMaterial:
 	m.set_shader_parameter("mode", mode)
 	for k in ["wall", "rock", "cap"]:
 		m.set_shader_parameter(k + "_tex", load("res://assets/tiles/real/%s_%s.png" % [level_theme, k]))
+	if mode == 2 and level_theme != "castle":      # 窓わくの、外の光が当たる所の色
+		var g: Color = VIEW_LIGHT.get(level_theme, Color.WHITE)
+		m.set_shader_parameter("rim", Vector3(g.r, g.g, g.b) * 1.1)
 	ResourceSaver.save(m, path)
 	return load(path)
+
+
+## 窓からさす光の色（テーマごと）
+const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85)}
+
+
+## 流れおちる滝。(x, y0) は左上のマス、y1 は下の行、w は幅（マス）
+func waterfall(x: float, y0: float, y1: float, w: float, z := -18) -> void:
+	var s := sprite(props_group, "waterfall", Vector2((x + w / 2.0) * T, (y0 + y1) * T / 2.0), z, "Waterfall")
+	s.scale = Vector2(w * T / 64.0, (y1 - y0) * T / 128.0)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/waterfall.gdshader")
+	m.set_shader_parameter("tiles", s.scale)
+	s.material = m
+	var l := light(props_group, Vector2((x + w / 2.0) * T, y1 * T - 8), Color(0.5, 0.85, 0.9), 0.5, 1.2, false)
+	l.name = "FallLight"
+
+
+## 天井からさがる飾り（つらら石・コケ）。cells は [[x, 天井のすぐ下の行], …]
+func hang(tex: String, cells: Array, z := -5) -> void:
+	for c in cells:
+		var s := sprite(props_group, tex, Vector2(c[0] * T, c[1] * T), z, "Hang")
+		s.offset = Vector2(0, s.texture.get_height() / 2.0)
+
+
+## 牢の鉄ごうし（4マス×5マス）。床の行 fl に立てる。奥の飾りで、ぶつからない
+func cell_bars(x: float, fl: int) -> void:
+	sprite(props_group, "cellbars", Vector2((x + 2) * T, fl * T - 40), -12, "CellBars")
 
 
 func sprite(parent: Node, tex: String, pos: Vector2, z: int, node_name: String) -> Sprite2D:
@@ -1355,7 +1386,10 @@ func opening(tex: String, x: int, y: int) -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	add.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	beam.material = add
-	var l := light(props_group, Vector2(x * T, y * T) + size / 2.0, Color(1.0, 0.62, 0.42), 0.55, size.y / 64.0, false)
+	var glow: Color = VIEW_LIGHT.get(level_theme, Color(1.0, 0.62, 0.42))
+	if level_theme != "castle":
+		beam.modulate = Color(glow.r, glow.g * 1.45, glow.b * 2.3, 0.75)      # もとの絵は夕日の色
+	var l := light(props_group, Vector2(x * T, y * T) + size / 2.0, glow, 0.55, size.y / 64.0, false)
 	l.name = "WindowLight"
 
 
@@ -1881,7 +1915,7 @@ func build_level_castle() -> void:
 	foes_at("heavy_knight", [[48, 55]], true)
 	ambush(38, 50, 43, 56, [["soldier", 36, 55], ["soldier", 53, 55]], "よろいが 動いた！")
 
-	hint(13.0, 78, "くさりの止め具を たたくと\nシャンデリアが 落ちる")
+	hint(13.0, 79.3, "くさりの止め具を たたくと\nシャンデリアが 落ちる")
 	hint(97.0, 83, "書庫の上から 城壁へ出られる")
 	hint(108.0, 23, "足場は くずれる\n止まらずに とぼう")
 	hint(8.2, 29.6, "歯車に 乗って 上へ\n上のレバーを たたこう")
@@ -1906,157 +1940,207 @@ func build_level_castle() -> void:
 # ================================================================ 第3ステージ：地下牢と水路
 ## 下へ下へと降りていくステージ。5つの階を、たて穴でつなぐ
 func build_level_dungeon() -> void:
-	begin_level("Stage3Dungeon", "dungeon", "dungeon", stage_title("dungeon"), "地下牢と水路", "music_dungeon", Color(0.66, 0.78, 0.8))
+	# 作りの考え方：地下の大空洞を まん中に置き、水道橋で東へわたって、下へ降りていく。
+	#  1 入口の牢 → 2 大空洞の水道橋（くずれる足場）→ 3 ひびの床をくだいて水車の部屋 → レバーで床のとびらが開く
+	#  → 4 水路（かがり火）→ 5 沈んだ広間 → たて穴 → ボス。橋から落ちると湖に着き、西の岸から登って戻れる（寄り道もここ）
+	begin_level("Stage3Dungeon", "dungeon", "dungeon", stage_title("dungeon"), "地下牢と水路", "music_dungeon", Color(0.62, 0.74, 0.78))
 	level_bottom = 123
-	fill(0, 0, 149, level_bottom)
-	# 1階：入口の牢（左 → 右）
-	room(2, 6, 92, 14)
-	fill(26, 10, 40, 14)          # 高い段（二段ジャンプがないと登れない）
-	# たて穴A
-	room(84, 15, 92, 40)
-	# 2階：牢の通路（右 → 左）。とげ・くずれる床・強敵
-	room(4, 34, 83, 40)
-	room(14, 26, 22, 33)          # 宝物のある高い天井
-	carve(60, 41, 63, 42)
-	carve(40, 41, 47, 42)
-	# たて穴B
-	room(4, 42, 12, 66)           # 入口は ひびの床でふさがっている（落下斬りでくだく）
-	carve(7, 41, 9, 41)
-	# 3階：水路（左 → 右）
-	room(13, 60, 120, 66)
-	carve(30, 67, 50, 67)
-	carve(70, 67, 95, 67)
-	# たて穴C
-	room(112, 67, 120, 92)
-	# 4階：水びたしの広間（右 → 左）
-	room(6, 86, 111, 92)
-	carve(40, 93, 100, 93)
-	carve(26, 93, 33, 94)
-	# たて穴D → ボスの前
+	fill(0, 0, 129, level_bottom)
+	# 1 入口の牢
+	room(2, 10, 46, 20)
+	fill(24, 17, 34, 20)
+	# 2 大空洞。奥の壁をはらないので、遠くの水道橋と沈んだ町が見える
+	carve(47, 4, 100, 68)
+	carve(48, 69, 100, 69)
+	for f in [[47, 54], [60, 66], [73, 79], [86, 91], [97, 100]]:      # 水道橋の残った所
+		fill(f[0], 21, f[1], 22)
+	fill(47, 45, 53, 46)
+	for f in [[66, 40, 70], [76, 36, 79], [84, 41, 89]]:      # 宙にのこった石の島 [左, 行, 右]
+		fill(f[0], f[1], f[2], f[1] + 1)
+	# 3 橋の東の部屋と、ひびの床の下の水車の部屋
+	room(101, 12, 126, 20)
+	room(121, 21, 123, 23)
+	room(102, 24, 126, 44)
+	room(107, 45, 115, 45)
+	room(103, 45, 105, 59)
+	# 4 東の水路と、床のとびらの下のたて穴
+	room(101, 60, 126, 68)
+	room(112, 69, 115, 83)
+	# 寄り道：西の牢（中段）と、西の岸
+	room(4, 36, 46, 44)
+	room(4, 60, 46, 68)
+	# 5 沈んだ広間（右 → 左）
+	room(6, 84, 116, 92)
+	room(40, 93, 100, 93)
+	room(26, 93, 33, 94)
+	room(98, 95, 110, 100)      # かくし部屋：鍛冶場への出口
+	room(104, 93, 106, 94)
+	# たて穴 → ボスの前
 	room(6, 93, 14, 118)
 	room(4, 113, 23, 118)
-	# かくし部屋（4階の床の下）：鍛冶場への出口
-	room(98, 95, 110, 100)
-	carve(104, 93, 106, 94)
 	boss_room_carve(24, 119)
 	finish_terrain()
-	zigzag(84, 92, 15, 41)
-	zigzag(14, 22, 27, 41)
-	zigzag(4, 12, 41, 67)
-	zigzag(112, 120, 67, 93)
-	zigzag(6, 14, 93, 119)
-	plat(107, 110, 98)
-	cracked(7, 41)
-	cracked(104, 93)
-	plat(36, 42, 63)
-	plat(78, 86, 63)
+
+	# ---- 足場
+	for s in [[54, 58, 40], [49, 53, 35], [54, 58, 30], [55, 58, 26]]:      # 西の牢から橋へ戻る道
+		plat(s[0], s[1], s[2])
+	for s in [[48, 52, 64], [54, 58, 59], [48, 52, 54], [54, 58, 49]]:      # 岸から西の牢へ登る道
+		plat(s[0], s[1], s[2])
+	for c in [[56, 21], [69, 21], [82, 21], [93, 21]]:
+		crumble(c[0] + 0.5, c[1])
+		for k in 2:
+			stand_extra[Vector2i(c[0] + k, c[1])] = true
+	cracked(121, 21)
+	for y in [40, 35, 30, 26]:
+		plat(124, 126, y)
+	plat(102, 106, 30)
+	wheel("gear_big", 111.5, 36.0, 62.0, 4, 14.0)
+	for y in range(32, 41, 2):
+		stand_extra[Vector2i(108, y)] = true
+		stand_extra[Vector2i(115, y)] = true
+	lever(103, 30, "sluice")
+	for y in [49, 54, 59]:
+		plat(103, 105, y)
+	plat(101, 106, 64)
+	trapdoor(112, 69, "sluice")
 	plat(58, 64, 89)
 	plat(74, 80, 89)
-	for x in range(10, 84, 12):
-		pillar(x, 6, 14)
-	for x in range(28, 82, 12):
-		pillar(x, 34, 40)
-	for x in range(24, 110, 12):
-		pillar(x, 60, 66)
-	for x in range(38, 108, 12):
-		pillar(x, 86, 92)
-
-	pool("water", 30, 50, 67, 1)
-	pool("water", 70, 95, 67, 1)
-	pool("water", 40, 100, 93, 1)
-	pool("water", 26, 73, 118.5, 0.5)
-	spikes(60, 43)
-	spikes(40, 43)
-	spikes(44, 43)
+	cracked(104, 93)
+	plat(107, 110, 98)
+	plat(104, 106, 96)
+	zigzag(6, 14, 93, 119)
 	spikes(26, 95)
 	spikes(30, 95)
-	crumble(41.5, 41)
-	crumble(45.5, 41)
-	crumble(27.5, 93)
-	crumble(31.5, 93)
-	for c in [[41, 41], [42, 41], [45, 41], [46, 41], [27, 93], [28, 93], [31, 93], [32, 93]]:
-		stand_extra[Vector2i(c[0], c[1])] = true
+	for x in [27, 31]:
+		crumble(x + 0.5, 93)
+		for k in 2:
+			stand_extra[Vector2i(x + k, 93)] = true
 
-	for x in range(8, 84, 12):
-		torches([[x, 11]])
-	for x in range(26, 84, 12):
-		torches([[x, 37]])
-	for x in range(20, 112, 12):
-		torches([[x, 63]])
-	for x in range(18, 110, 12):
-		torches([[x, 89]])
-	torches([[88, 22], [88, 31], [8, 48], [8, 57], [116, 74], [116, 84], [10, 100], [10, 110], [18, 115], [32, 114], [42, 114], [52, 114], [62, 114]])
-	for x in [16, 34, 52, 70]:
-		put(props_group, "props/cage", x, 6)
-	for x in [26, 44, 62, 78]:
-		put(props_group, "props/chain", x, 6)
-	for x in [36, 54, 72]:
-		put(props_group, "props/cage", x, 34)
-	for x in [30, 50, 66, 90, 104]:
-		put(props_group, "props/chain", x, 60)
-	for x in [20, 48, 70, 96]:
-		put(props_group, "props/chain", x, 86)
-	deco_at("skulls", [[22, 10], [58, 10], [74, 38], [30, 38], [56, 64], [106, 64], [104, 90], [20, 90]])
+	# ---- 水
+	pool("water", 48, 100, 69, 1)
+	pool("water", 107, 115, 45, 1)
+	pool("water", 40, 100, 93, 1)
+	pool("water", 26, 73, 118.5, 0.5)
+	waterfall(60, 23, 69, 3.5)
+	waterfall(74, 4, 69, 6)
+	waterfall(92, 4, 69, 3)
+	waterfall(109, 24, 45, 4, -17)
+	waterfall(118, 60, 69, 2, -17)
+	waterfall(50, 84, 93, 3, -17)
+	waterfall(84, 84, 93, 2, -17)
 
-	bonfire_at(8, 10, "dungeon_1", true)
-	bonfire_at(17, 64, "dungeon_2")
-	bonfire_at(19, 116, "dungeon_3")
+	# ---- 外（大空洞）が見える窓とくずれた壁
+	opening("window_tall", 40, 12)
+	opening("wall_hole", 106, 12)
+	opening("wall_hole", 31, 36)
+	opening("window_tall", 18, 37)
+	opening("wall_hole", 28, 60)
+	opening("wall_hole", 68, 84)
+	opening("wall_hole", 34, 84)
+	opening("window_tall", 96, 85)
+	opening("window_tall", 117, 28)
+	opening("window_big", 43, 104)
+	opening("window_big", 61, 104)
+
+	# ---- 柱・飾り
+	for x in [50, 63, 76, 88, 98]:
+		column(x, 23, 70 if x > 48 else 69)
+	for x in [6, 20, 38]:
+		column(x, 10, 21)
+	for x in [15, 28]:
+		column(x, 36, 45)
+	for x in [18, 44]:
+		column(x, 60, 69)
+	for x in [22, 47, 56, 82, 93, 110]:
+		column(x, 84, floor_at(x, 85))
+	for x in [10, 14, 26, 30]:
+		cell_bars(x, 21 if x < 20 else 17)
+	for x in [5, 10, 22]:
+		cell_bars(x, 45)
+	for x in [103, 10]:
+		cell_bars(x, 21 if x > 50 else 69)
+	for c in [[18, 10], [35, 10], [12, 36], [42, 36], [14, 60], [22, 60], [120, 12], [30, 84], [88, 84]]:
+		put(props_group, "props/cage", c[0], c[1])
+	for c in [[23, 10], [44, 10], [26, 36], [40, 60], [104, 24], [118, 24], [106, 60], [28, 84], [64, 84], [101, 84]]:
+		put(props_group, "props/chain", c[0], c[1])
+	hang("stalactite", [[52, 4], [60, 4], [70, 4], [83, 4], [88, 4], [98, 4], [68, 42], [87, 43], [12, 60], [120, 60], [56, 84], [104, 84]])
+	hang("stalactite_s", [[49, 4], [66, 4], [79, 4], [94, 4], [78, 38], [24, 60], [109, 60], [92, 84], [14, 84], [106, 95]])
+	hang("moss", [[49, 23], [53, 23], [62, 23], [65, 23], [75, 23], [78, 23], [88, 23], [99, 23], [49, 47], [52, 47], [67, 42], [69, 42], [86, 43], [77, 38], [6, 36], [44, 36], [15, 60], [38, 60], [104, 60], [124, 60], [20, 84], [62, 84], [98, 84], [12, 95]])
+	deco_at("skulls", [[22, 19], [31, 15], [12, 43], [38, 43], [20, 67], [42, 67], [108, 67], [104, 91], [20, 91], [102, 19], [101, 99]])
+	deco_at("rubble", [[43, 19], [50, 20], [64, 20], [88, 20], [117, 19], [42, 43], [68, 39], [30, 67], [118, 43], [38, 91], [70, 91], [18, 117]])
+	deco_at("barrel", [[119, 67], [125, 67], [6, 43], [124, 19]])
+	deco_at("crate", [[106, 67], [123, 67], [118, 91]])
+	torches([[13, 18], [22, 18], [36, 18], [45, 18], [102, 18], [125, 17], [9, 42], [21, 42], [44, 42], [12, 66], [26, 66], [45, 66], [104, 42], [120, 42], [102, 28], [102, 66], [123, 66], [114, 89], [101, 90], [86, 87], [54, 87], [31, 87], [24, 90], [12, 90], [10, 100], [10, 110], [18, 115], [36, 114], [46, 116], [55, 114], [64, 116], [108, 97]])
+
+	# ---- かがり火・宝物・出口
+	bonfire_at(8, 19, "dungeon_1", true)
+	bonfire_at(121, 67, "dungeon_2")
+	bonfire_at(19, 117, "dungeon_3")
 	boss_room(24, 119, "boss_warden", "drowned_warden", "dungeon", next_path("dungeon"))
-	treasure("flask", 20, 27)
-	chest(20, 27, "sub:bomb")
-	treasure("souls", 82, 61, 500)
-	chest(82, 61, "spell:fire_ball")
+	treasure("flask", 7, 43)
+	chest(7, 43, "sub:bomb")
+	treasure("souls", 87, 39, 500)
+	chest(87, 39, "spell:fire_ball")
+	treasure("souls", 68, 38, 300)
+	treasure("souls", 30, 15, 300)
 	treasure("souls", 77, 87, 400)
-	treasure("souls", 33, 8, 300)
 	treasure("souls", 108, 99, 600)
-	passage(3, 12, "back", "castle", "boss_exit", "お城へ戻る", Color(0.6, 1.0, 0.6))
-	passage(15, 12, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
-	passage(15, 64, "dungeon_from_castle", "castle", "castle_under", "お城の酒蔵へ戻る", Color(0.6, 1.0, 0.6))
+	passage(3, 19, "back", "castle", "boss_exit", "お城へ戻る", Color(0.6, 1.0, 0.6))
+	passage(15, 19, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
+	passage(8, 67, "dungeon_from_castle", "castle", "castle_under", "お城の酒蔵へ戻る", Color(0.6, 1.0, 0.6))
 	passage(100, 99, "dungeon_under", "forge", "forge_from_dungeon", "鍛冶場の底へ降りる（とても難しい道）", Color(1.0, 0.55, 0.3))
 
-	# 1階
-	foes_at("soldier", [[20, 12], [50, 12], [66, 12]])
-	foes_at("orc", [[30, 8], [46, 12]])
-	foes_at("crawler", [[36, 8], [54, 12], [70, 12]])
-	foes_at("archer", [[39, 8], [74, 12]])
-	foes_at("jailer", [[60, 12]])
-	fliers("bat", [[22, 8], [56, 8], [88, 30]])
-	fliers("gazer", [[88, 21]])
-	# 2階
-	foes_at("soldier", [[76, 38], [54, 38]])
-	foes_at("bloated", [[68, 38], [34, 38]])
-	foes_at("crawler", [[50, 38], [22, 38]])
-	fliers("gazer", [[64, 36], [8, 52]])
-	foes_at("archer", [[56, 38], [36, 38]])
-	foes_at("jailer", [[28, 38]], true)
-	fliers("bat", [[50, 35], [18, 30], [8, 58]])
-	# 3階
-	foes_at("fishman", [[34, 64], [56, 64], [74, 64], [92, 64]])
-	foes_at("hand", [[40, 66], [46, 66], [80, 66], [88, 66]])
-	fliers("gazer", [[66, 62], [100, 62]])
-	foes_at("archer", [[39, 61], [82, 61]])
-	foes_at("troll", [[106, 64]])
-	fliers("bat", [[62, 61], [116, 76], [116, 86]])
-	# 4階
-	foes_at("fishman", [[88, 90], [70, 90], [46, 90]])
+	# ---- 敵（場面ごとに役目をもたせる）
+	# 1 入口の牢：たおれた死体が、奥へ進むと起き上がる
+	foes_at("crawler", [[20, 19], [30, 15]])
+	foes_at("soldier", [[38, 19]])
+	ambush(39, 11, 44, 20, [["crawler", 35, 19], ["soldier", 45, 19]], "おりが 開いた！")
+	# 2 水道橋：向こう岸の弓と、浮かぶ目玉
+	foes_at("archer", [[88, 20], [99, 20]])
+	foes_at("soldier", [[76, 20]])
+	fliers("gazer", [[70, 15]])
+	fliers("bat", [[84, 13]])
+	# 3 水車の部屋の番人
+	foes_at("jailer", [[112, 19]])
+	foes_at("bloated", [[118, 43]])
+	fliers("bat", [[106, 34]])
+	# 寄り道
+	foes_at("jailer", [[24, 43]], true)
+	foes_at("crawler", [[37, 43], [14, 43]])
+	fliers("gazer", [[80, 30]])
+	foes_at("fishman", [[66, 69], [84, 69]])
+	foes_at("hand", [[74, 69]])
+	foes_at("troll", [[26, 67]])
+	# 4 水路
+	foes_at("fishman", [[108, 67]])
+	# 5 沈んだ広間
 	foes_at("hand", [[94, 92], [66, 92], [50, 92]])
-	foes_at("bloated", [[98, 90], [36, 90]])
-	fliers("reaper", [[104, 88]])   # かくし部屋の番人
-	foes_at("fishman", [[54, 90]], true)
+	foes_at("fishman", [[86, 91], [70, 91]])
+	foes_at("fishman", [[54, 91]], true)
 	foes_at("archer", [[61, 87], [77, 87]])
-	foes_at("jailer", [[22, 90]])
-	fliers("bat", [[36, 88], [10, 102], [10, 110]])
+	foes_at("bloated", [[36, 91]])
+	foes_at("jailer", [[20, 91]])
+	fliers("reaper", [[104, 87]])   # かくし部屋の番人
+	fliers("bat", [[10, 102], [10, 110]])
 
-	hint(78.0, 8, "たて穴を 下へ降りる")
-	hint(48.0, 35, "うすい床は\n乗ると くずれる")
-	hint(17.0, 8, "高い段は\n二段ジャンプ（空中で↑）")
-	hint(10.0, 36, "ひびの床は\n落下斬り（空中でS）で くだく")
+	hint(48.5, 14.5, "うすい床は 乗ると くずれる\n落ちても 西の岸から 戻れる")
+	hint(17.0, 12.5, "高い段は\n二段ジャンプ（空中で↑）")
+	hint(110.5, 13.6, "ひびの床は\n落下斬り（空中でS）で くだく")
+	hint(115.8, 34.6, "水車に 乗って\n左上の レバーへ")
+	hint(106.5, 62.0, "レバーを たたくと\n床の とびらが 開く")
+
+	# ---- 天気：大空洞だけ、地上のわれ目から 雨がふりこむ
+	weather("rain", [[47, 0, 100, 69]], Color(0.92, 1.02, 1.04), -30.0, 70)
+
 	print("dungeon:")
-	check_route(Vector2i(5, 13), {"shaft A bottom": Vector2i(80, 40), "flask": Vector2i(20, 28), "bonfire2": Vector2i(17, 66), "cache": Vector2i(82, 62),
-		"floor4": Vector2i(100, 92), "bonfire3": Vector2i(19, 118), "gate": Vector2i(23, 118),
-		"high step": Vector2i(33, 9), "forge door": Vector2i(100, 100), "back up from secret room": Vector2i(102, 92)}, 6, 7)
-	check_route(Vector2i(5, 13), {"!high step": Vector2i(33, 9), "!shaft A": Vector2i(80, 40)})
-	end_level("stage3_dungeon", 5, 10)
+	check_route(Vector2i(5, 20), {"bridge end": Vector2i(103, 20), "lever": Vector2i(103, 29), "wheel room": Vector2i(118, 44), "bonfire2": Vector2i(121, 68), "flask": Vector2i(7, 44),
+		"fire ball": Vector2i(87, 40), "castle door": Vector2i(8, 68), "bonfire3": Vector2i(19, 118), "gate": Vector2i(23, 118), "high step": Vector2i(30, 16), "forge door": Vector2i(100, 100)}, 6, 7)
+	check_route(Vector2i(70, 69), {"lake to bridge": Vector2i(62, 20)}, 6, 7)
+	check_route(Vector2i(108, 100), {"back up from secret room": Vector2i(102, 92)}, 6, 7)
+	check_route(Vector2i(118, 44), {"wheel room to bridge": Vector2i(118, 20)}, 6, 7)
+	check_route(Vector2i(110, 92), {"hall to boss": Vector2i(23, 118)}, 6, 7)
+	check_route(Vector2i(5, 20), {"!high step": Vector2i(30, 16)})
+	end_level("stage3_dungeon", 6, 19)
 
 
 # ================================================================ 第4ステージ：灰の大聖堂
