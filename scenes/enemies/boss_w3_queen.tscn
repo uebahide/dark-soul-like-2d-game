@@ -1,144 +1,86 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/boss.gd" id="1_whb1a"]
+[ext_resource type="Script" path="res://scripts/enemies/spore_queen.gd" id="1_hrxf0"]
 [ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="2_0r3dl"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/w3_shroom.tscn" id="3_eenr5"]
-[ext_resource type="PackedScene" path="res://scenes/props/fireball.tscn" id="4_hamb2"]
+[ext_resource type="SpriteFrames" path="res://resources/spore_queen_frames.tres" id="5_6iu0g"]
 [ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="5_ppm2i"]
 [ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="6_6ieu0"]
-[ext_resource type="SpriteFrames" path="res://resources/boss_w3_queen_frames.tres" id="7_x1yyk"]
 
-[sub_resource type="Resource" id="Resource_a81eg"]
+[sub_resource type="Resource" id="Resource_whb1a"]
 script = ExtResource("5_ppm2i")
-anim = "slash"
-damage = 40.0
-use_range = 96.0
-total = 0.83
-hit_from = 0.42
-hit_to = 0.58
-hit_offset = Vector2(58, -54)
-hit_size = Vector2(104, 108)
-lunge = 50.0
-knockback = 250.0
-sfx = "swing_heavy"
-
-[sub_resource type="Resource" id="Resource_hijvo"]
-script = ExtResource("5_ppm2i")
-anim = "sweep"
-damage = 32.0
-use_range = 106.0
-total = 0.67
-hit_from = 0.33
-hit_offset = Vector2(34, -44)
-hit_size = Vector2(150, 88)
-lunge = 40.0
-knockback = 230.0
-sfx = "swing_heavy"
-
-[sub_resource type="Resource" id="Resource_weoy1"]
-script = ExtResource("5_ppm2i")
-anim = "cast"
-damage = 22.0
-use_range = 420.0
-min_range = 130.0
+anim = "fan"
+use_range = 88.0
 total = 0.9
-hit_from = 0.5
-hit_to = 0.53
-ranged = true
-sfx = "arrow"
+hit_from = 0.32
+hit_to = 0.47
+hit_offset = Vector2(56, -36)
+hit_size = Vector2(92, 74)
+lunge = 70.0
+knockback = 200.0
+sfx = "swing_heavy"
 
-[sub_resource type="Resource" id="Resource_gjrbf"]
-script = ExtResource("5_ppm2i")
-anim = "leap"
-damage = 0.0
-use_range = 420.0
-min_range = 120.0
-total = 3.0
-hit_from = 9.0
-hit_to = 9.0
-sfx = ""
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0r3dl"]
+size = Vector2(40, 84)
 
-[sub_resource type="Resource" id="Resource_xokn2"]
-script = ExtResource("5_ppm2i")
-anim = "slam"
-damage = 42.0
-use_range = 0.0
-total = 0.7
-hit_from = 0.0
-hit_to = 0.14
-hit_offset = Vector2(30, -26)
-hit_size = Vector2(136, 52)
-knockback = 280.0
-unblockable = true
-sfx = "slam"
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dl757"]
-size = Vector2(34, 78)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_skmqy"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eenr5"]
 resource_local_to_scene = true
 shader = ExtResource("6_6ieu0")
 shader_parameter/flash = null
 shader_parameter/flash_color = null
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_55bny"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hamb2"]
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW3Queen" type="CharacterBody2D" unique_id=797900553]
+[node name="BossW3Queen" type="CharacterBody2D" unique_id=1255612435]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
-script = ExtResource("1_whb1a")
+script = ExtResource("1_hrxf0")
 boss_id = "spore_queen"
+stagger_time = 2.3
 shockwave = ExtResource("2_0r3dl")
-shockwave_from_phase = 1
 death_text = "女王は 胞子になって散った"
-summon = ExtResource("3_eenr5")
-summon_count = 3
-rain = ExtResource("4_hamb2")
-moves = PackedStringArray("clouds", "ring")
-move_damage = 16.0
-hazard_color = Color(1, 0.5, 0.85, 1)
+moves = PackedStringArray()
 display_name = "胞子の女王"
-max_hp = 2520.0
-souls = 14399
-move_speed = 36.0
-poise_max = 18.0
+max_hp = 2990.0
+souls = 13000
+move_speed = 52.0
+poise_max = 25.0
 sight_range = 600.0
 sight_height = 300.0
 leash = 2000.0
-attack_cooldown = 1.1
-attacks = Array[ExtResource("5_ppm2i")]([SubResource("Resource_a81eg"), SubResource("Resource_hijvo"), SubResource("Resource_weoy1"), SubResource("Resource_gjrbf"), SubResource("Resource_xokn2")])
-projectile = ExtResource("4_hamb2")
-power = 2.0
+attack_cooldown = 1.04
+attacks = Array[ExtResource("5_ppm2i")]([SubResource("Resource_whb1a")])
+combo_chance = 0.3
+power = 1.3
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=449501676]
-position = Vector2(0, -39)
-shape = SubResource("RectangleShape2D_dl757")
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=971271154]
+position = Vector2(0, -42)
+shape = SubResource("RectangleShape2D_0r3dl")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1039840202]
+[node name="Visuals" type="Node2D" parent="." unique_id=1907853477]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1732042121]
-material = SubResource("ShaderMaterial_skmqy")
-sprite_frames = ExtResource("7_x1yyk")
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2128427662]
+material = SubResource("ShaderMaterial_eenr5")
+sprite_frames = ExtResource("5_6iu0g")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(0, -105)
+offset = Vector2(5, -79)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=990198882]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1447832178]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1968310235]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1877958399]
 position = Vector2(22, -16)
-shape = SubResource("RectangleShape2D_55bny")
+shape = SubResource("RectangleShape2D_hamb2")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2081154973]
-position = Vector2(25, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=675316937]
+position = Vector2(28, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1636005080]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1139178629]
 position = Vector2(0, -10)
-target_position = Vector2(25, 0)
+target_position = Vector2(28, 0)

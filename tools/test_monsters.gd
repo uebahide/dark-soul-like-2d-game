@@ -7808,3 +7808,155 @@ func puppet_knight() -> void:
 	await shot("pk_e_dead")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("puppet_knight", ok)
+
+
+func spore_queen() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: SporeQueen = load("res://scenes/enemies/boss_w3_queen.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(230, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 250.0
+	e.start_fight()
+	await wait(1.2)
+	var calm := func(gap: float) -> void:
+		e._cancel_move()
+		e._enter(Enemy.State.CHASE)
+		e._cooldown = 99.0
+		e._special = 99.0
+		e.move_speed = 0.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		for n in get_tree().get_nodes_in_group("spore_orbs"):
+			n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+		p._invincible = 0.0
+		p._set_facing(1)
+	calm.call(100.0)
+	await wait(0.3)
+	await shot("sq_0_idle")
+	e._begin(e._find_attack("fan"))
+	await wait(0.24)
+	ok["おうぎの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.16)
+	await shot("sq_1_fan")
+	await wait(0.1)
+	print("FIEND fan=", 100.0 - p.hp)
+	await wait(0.6)
+	calm.call(150.0)
+	p._invincible = 9999.0
+	e._start_move("orbs")
+	await wait(1.6)
+	await shot("sq_2_orbs")
+	var h := e.hp
+	for n in get_tree().get_nodes_in_group("spore_orbs"):
+		n.take_hit(10.0, p.global_position.x)
+	await wait(0.15)
+	await shot("sq_3_back")
+	await wait(0.7)
+	ok["玉を返すと 攻めどき"] = e.hp < h - 80.0 and e._move == "open"
+	await shot("sq_4_open")
+	calm.call(150.0)
+	e._start_move("orbs")
+	await wait(4.5)
+	ok["玉に当たる"] = p.hp < 100.0
+	print("FIEND orbs=", 100.0 - p.hp)
+	calm.call(100.0)
+	e._start_move("hands")
+	await wait(0.5)
+	ok["おじぎの合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.28)
+	await shot("sq_5_hands")
+	await wait(0.1)
+	ok["手が当たる"] = p.hp < 100.0
+	print("FIEND hands=", 100.0 - p.hp)
+	await wait(0.8)
+	calm.call(100.0)
+	e._start_move("hands")
+	await wait(0.55)
+	await press(KEY_UP, 0.25)
+	await wait(0.3)
+	ok["とべば 手は当たらない"] = p.hp == 100.0
+	await wait(0.6)
+	calm.call(150.0)
+	e._start_move("dance")
+	await wait(0.95)
+	await shot("sq_6_dance")
+	await wait(0.4)
+	ok["舞いが当たる"] = p.hp < 100.0
+	print("FIEND dance=", 100.0 - p.hp)
+	await wait(1.8)
+	calm.call(120.0)
+	e._start_move("ring")
+	await wait(1.2)
+	await shot("sq_7_ring")
+	await wait(0.6)
+	ok["妖精の輪が当たる"] = p.hp < 100.0
+	print("FIEND ring=", 100.0 - p.hp)
+	calm.call(120.0)
+	e._start_move("ring")
+	await wait(0.6)
+	p.global_position.x += 42.0
+	await wait(1.3)
+	ok["きのこの間は 安全"] = p.hp == 100.0
+	calm.call(120.0)
+	p._invincible = 9999.0
+	e.hp = e.max_hp * 0.5
+	e.take_hit(1.0, p.global_position.x)
+	await wait(0.8)
+	await shot("sq_8_melt")
+	await wait(1.8)
+	ok["第2形態は 墨のすがた"] = e.phase == 2 and e._melted
+	calm.call(80.0)
+	await wait(0.2)
+	await shot("sq_9_ink")
+	e._start_move("claws")
+	await wait(0.53)
+	await shot("sq_a_claw")
+	await wait(1.1)
+	ok["つめが当たる"] = p.hp < 100.0
+	print("FIEND claws=", 100.0 - p.hp)
+	calm.call(140.0)
+	e._start_move("rain")
+	await wait(1.45)
+	await shot("sq_b_rain")
+	await wait(1.4)
+	ok["墨の雨が当たる"] = p.hp < 100.0
+	print("FIEND rain=", 100.0 - p.hp)
+	calm.call(150.0)
+	e._start_move("dive")
+	await wait(1.5)
+	await shot("sq_c_puddle")
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x)
+	ok["もぐっている間は 効かない"] = e.hp == h
+	await wait(1.25)
+	await shot("sq_d_rise")
+	ok["とび出しが当たる"] = p.hp < 100.0
+	print("FIEND rise=", 100.0 - p.hp)
+	await wait(0.6)
+	ok["とび出したあと 攻めどき"] = e._move == "open" and e.collision_layer == 4
+	calm.call(150.0)
+	e._start_move("dive")
+	await wait(2.1)
+	await press(KEY_LEFT, 0.5)
+	await wait(0.2)
+	ok["あわだったら 走ってにげられる"] = p.hp > 70.0
+	calm.call(110.0)
+	p._invincible = 9999.0
+	e.hp = 1.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.7)
+	await shot("sq_e_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("spore_queen", ok)

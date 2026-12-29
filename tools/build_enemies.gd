@@ -741,3 +741,8 @@ func build_unique_enemies() -> void:
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "騎士は うろへ還った", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "slash", "damage": 18.0, "use_range": 94.0, "total": 0.85, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(66, -38), "hit_size": Vector2(100, 78), "lunge": 80.0, "knockback": 200.0, "sfx": "swing_heavy"},
 		 {"anim": "btail", "damage": 16.0, "use_range": 128.0, "total": 0.85, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(92, -28), "hit_size": Vector2(96, 60), "lunge": 40.0, "knockback": 180.0, "sfx": "swing_heavy"}])
+	# 胞子の女王（ボス）：おうぎ・はね返せる胞子の玉・おじぎ・舞い・妖精の輪、第2形態は 墨にとける（つめ・墨の雨・もぐる）
+	make_enemy("boss_w3_queen", "spore_queen", "res://scripts/enemies/spore_queen.gd", Vector2(5, -79), Vector2(40, 84),
+		{"display_name": "胞子の女王", "boss_id": "spore_queen", "max_hp": 2300.0, "souls": 13000, "power": 1.3, "move_speed": 52.0, "poise_max": 25.0, "attack_cooldown": 1.3, "stagger_time": 2.3,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "女王は 胞子になって散った", "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "fan", "damage": 15.0, "use_range": 88.0, "total": 0.9, "hit_from": 0.32, "hit_to": 0.47, "hit_offset": Vector2(56, -36), "hit_size": Vector2(92, 74), "lunge": 70.0, "knockback": 200.0, "sfx": "swing_heavy"}])
