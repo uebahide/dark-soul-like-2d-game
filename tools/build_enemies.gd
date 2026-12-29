@@ -623,3 +623,9 @@ func build_unique_enemies() -> void:
 		{"display_name": "溺れ首の大ダコ", "boss_id": "great_octopus", "max_hp": 1480.0, "souls": 4800, "power": 1.4, "move_speed": 40.0, "poise_max": 20.0, "attack_cooldown": 1.15, "stagger_time": 2.6,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大ダコは 海の底へ沈んだ", "reward_skill": "", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "bite", "damage": 20.0, "use_range": 92.0, "total": 0.92, "hit_from": 0.43, "hit_to": 0.58, "hit_offset": Vector2(52, -34), "hit_size": Vector2(72, 60), "lunge": 150.0, "knockback": 210.0, "sfx": "hit"}])
+	# ここから第2ワールド・ステージ3（沈んだ町）
+	# 戸をかかえた水死騎士：扉で守る（斬ると手が出てくる）・強攻撃で はじける・街灯で2種・扉をかまえて突進
+	make_enemy("w2_knight", "door_knight", "res://scripts/enemies/door_knight.gd", Vector2(20, -74), Vector2(28, 62),
+		{"display_name": "戸をかかえた水死騎士", "bar_height": 88.0, "max_hp": 175.0, "souls": 190, "power": 1.5, "move_speed": 36.0, "poise_max": 5.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 220.0},
+		[{"anim": "swing", "damage": 15.0, "use_range": 82.0, "total": 0.78, "hit_from": 0.34, "hit_to": 0.5, "hit_offset": Vector2(52, -34), "hit_size": Vector2(76, 60), "lunge": 80.0, "knockback": 160.0, "sfx": "swing_heavy"},
+		 {"anim": "smash", "damage": 21.0, "use_range": 88.0, "total": 1.15, "hit_from": 0.36, "hit_to": 0.5, "hit_offset": Vector2(58, -28), "hit_size": Vector2(72, 56), "lunge": 90.0, "knockback": 200.0, "sfx": "slam"}])

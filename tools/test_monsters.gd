@@ -5238,3 +5238,103 @@ func drowned_octopus() -> void:
 	await shot("oc_f_death")
 	ok["倒れる"] = e.state == Enemy.State.DEAD
 	_report("drowned_octopus", ok)
+
+
+func door_knight() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: DoorKnight = load("res://scenes/enemies/w2_knight.tscn").instantiate()
+	e.position = p.global_position + Vector2(200, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	e.move_speed = 0.0
+	var x0 := e.global_position.x
+	var calm := func(gap: float) -> void:
+		e._calm(99.0)
+		e._rush_wait = 99.0
+		e.global_position.x = x0
+		e.velocity = Vector2.ZERO
+		e._set_facing(-1)
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(60.0)
+	await wait(0.4)
+	await shot("dk_0_idle")
+	for i in 2:
+		calm.call(65.0)
+		p._invincible = 0.0
+		var a: AttackData = e.attacks[i]
+		e._start_attack(a)
+		await wait(a.hit_from - 0.06)
+		ok[a.anim + "の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+		await wait(0.22)
+		await shot("dk_%d_%s" % [i + 1, a.anim])
+		ok[a.anim + "が当たる"] = p.hp < 100.0
+		print("FIEND ", a.anim, "=", 100.0 - p.hp)
+		p._invincible = 9999.0
+		await wait(0.8)
+	# 正面から斬ると 反撃
+	calm.call(45.0)
+	await wait(0.1)
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x)
+	ok["扉で ふせぐ"] = 5000.0 - e.hp < 6.0
+	ok["斬られると 扉があく"] = e._mode == "counter"
+	p._invincible = 0.0
+	await wait(0.22)
+	ok["手の合図は赤"] = e._tell() > 0.0 and e._tell_red()
+	await wait(0.15)
+	await shot("dk_3_counter")
+	ok["手が当たる"] = p.hp < 100.0
+	print("FIEND counter=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.6)
+	# 強攻撃で はじく
+	calm.call(45.0)
+	await wait(0.1)
+	e.take_hit(50.0, p.global_position.x, 3.0)
+	ok["強攻撃で よろめく"] = e._mode == "reel"
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x)
+	ok["よろめいている間は よく効く"] = 5000.0 - e.hp > 60.0
+	await wait(0.4)
+	await shot("dk_4_reel")
+	# 背中
+	calm.call(-45.0)
+	await wait(0.05)
+	e.hp = 5000.0
+	e.take_hit(50.0, p.global_position.x, 0.0)
+	ok["背中は守っていない"] = 5000.0 - e.hp >= 50.0
+	# 突進
+	calm.call(140.0)
+	p._invincible = 0.0
+	e._set_mode("ready")
+	await wait(0.4)
+	ok["突進の合図"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("dk_5_ready")
+	await wait(0.55)
+	await shot("dk_6_rush")
+	await wait(0.5)
+	ok["突進が当たる"] = p.hp < 100.0
+	print("FIEND rush=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	calm.call(130.0)
+	e._cooldown = 0.0
+	e._rush_wait = 0.0
+	await wait(0.1)
+	ok["ひとりでに突進する"] = e._mode == "ready"
+	calm.call(-45.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.8)
+	await shot("dk_7_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("door_knight", ok)
