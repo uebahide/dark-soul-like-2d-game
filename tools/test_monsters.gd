@@ -6981,3 +6981,160 @@ func weeping_moth() -> void:
 	await shot("wm_4_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("weeping_moth", ok)
+
+
+func root_worm() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: RootWorm = load("res://scenes/enemies/boss_w3_worm.tscn").instantiate()
+	get_tree().current_scene.add_child(e)
+	e.global_position = p.global_position + Vector2(150, -4)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 330.0
+	e.arena_right = x0 + 320.0
+	await wait(0.8)
+	await shot("rw_0_wait")
+	e.start_fight()
+	await wait(0.5)
+	await shot("rw_1_roar")
+	await wait(1.0)
+	var calm := func(gap: float) -> void:
+		e._move = ""
+		e._wait = 99.0
+		e.body.hide_body()
+		if e.twin != null:
+			e.twin.hide_body()
+		e._enter(Enemy.State.CHASE)
+		for n in get_tree().get_nodes_in_group("swamp_brood"):
+			n.queue_free()
+		p.global_position.x = x0 - gap
+		p.velocity = Vector2.ZERO
+		p.hp = 100.0
+	calm.call(0.0)
+	await wait(0.3)
+	var h := e.hp
+	ok["土の中にいる間は 頭がない"] = e.collision_layer == 0
+	p._invincible = 0.0
+	e._start_move("arc")
+	await wait(0.6)
+	await shot("rw_2_mark")
+	await wait(0.55)
+	await shot("rw_3_arc")
+	await wait(0.5)
+	await shot("rw_4_land")
+	await wait(0.4)
+	ok["とびこえが当たる"] = p.hp < 100.0
+	print("FIEND arc=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	for i in 400:
+		await get_tree().physics_frame
+		if e._move == "":
+			break
+	ok["とびこえが おわる"] = e._move == ""
+	calm.call(0.0)
+	await wait(0.2)
+	p._invincible = 0.0
+	e._start_move("plow")
+	await wait(1.3)
+	await shot("rw_5_plow")
+	await wait(0.6)
+	ok["はうのが当たる"] = p.hp < 100.0
+	print("FIEND plow=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	for i in 400:
+		await get_tree().physics_frame
+		if e._move == "":
+			break
+	calm.call(0.0)
+	await wait(0.2)
+	e._start_move("plow")
+	p._invincible = 0.0
+	for i in 200:
+		await get_tree().physics_frame
+		if e.body.mode == "plow" and absf(e.body.head.x - p.global_position.x) < 74.0:
+			break
+	await press(KEY_UP, 0.3)
+	await wait(0.9)
+	ok["はうのは ジャンプで よけられる"] = p.hp == 100.0
+	p._invincible = 9999.0
+	for i in 400:
+		await get_tree().physics_frame
+		if e._move == "":
+			break
+	calm.call(0.0)
+	await wait(0.2)
+	p._invincible = 0.0
+	e._start_move("stand")
+	await wait(1.35)
+	await shot("rw_6_wind")
+	ok["かみつきの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.45)
+	ok["かみつきが当たる"] = p.hp < 100.0
+	print("FIEND bite=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(0.3)
+	await shot("rw_7_stuck")
+	ok["歯がささる"] = e.is_open()
+	h = e.hp
+	e.take_hit(20.0, p.global_position.x, 0.0)
+	ok["頭は よく効く"] = is_equal_approx(h - e.hp, 29.0)
+	await wait(0.3)
+	p.global_position.x = e.body.head.x - 40.0
+	p._set_facing(1)
+	h = e.hp
+	await tap("attack", 0.05)
+	await wait(0.4)
+	ok["剣がとどく"] = e.hp < h
+	for i in 300:
+		await get_tree().physics_frame
+		if e._step == "spit" and e._st > 0.75:
+			break
+	await shot("rw_8_spit")
+	ok["幼虫をはく"] = get_tree().get_nodes_in_group("swamp_brood").size() == 3
+	for i in 400:
+		await get_tree().physics_frame
+		if e._move == "":
+			break
+	calm.call(0.0)
+	p._invincible = 0.0
+	e._start_move("quake")
+	await wait(1.15)
+	await shot("rw_9_quake")
+	await wait(1.5)
+	ok["根のとげが当たる"] = p.hp < 100.0
+	print("FIEND quake=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	await wait(1.0)
+	calm.call(0.0)
+	e._start_move("stand")
+	await wait(1.2)
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	await wait(0.5)
+	await shot("rw_a_split")
+	ok["第2形態で2匹"] = e.phase == 2 and e.twin != null and e.body._segs.size() == 7
+	await wait(2.5)
+	calm.call(0.0)
+	await wait(0.1)
+	e._start_move("arc")
+	await wait(1.9)
+	await shot("rw_b_twins")
+	for i in 900:
+		await get_tree().physics_frame
+		if e._move == "":
+			break
+	ok["2匹の とびこえが おわる"] = e._move == ""
+	calm.call(0.0)
+	e._start_move("stand")
+	await wait(2.0)
+	e._hit_lock = 0.0
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.9)
+	await shot("rw_c_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("root_worm", ok)

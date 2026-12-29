@@ -704,3 +704,7 @@ func build_unique_enemies() -> void:
 	# 泣き顔の蛾：りんぷんをまく・羽の目が光るとき 背を向ける・つかれて おりてくる
 	make_enemy("w3_moth", "weeping_moth", "res://scripts/enemies/weeping_moth.gd", Vector2(0, 9), Vector2(40, 46),
 		{"display_name": "泣き顔の蛾", "bar_height": 62.0, "max_hp": 85.0, "souls": 200, "power": 1.8, "move_speed": 66.0, "poise_max": 2.0, "hurt_time": 0.35, "flying": true, "sight_range": 220.0, "sight_height": 180.0, "attack_cooldown": 1.5, "leash": 420.0}, [])
+	# 根をはむ大虫（ボス）：とびこえて落ちる・はう・立ってかみつく（外すと ささって攻めどき）・根のとげ、第2形態で 2匹に ちぎれる
+	make_enemy("boss_w3_worm", "root_worm", "res://scripts/enemies/root_worm.gd", Vector2(16, 0), Vector2(46, 44),
+		{"display_name": "根をはむ大虫", "boss_id": "root_worm", "max_hp": 2100.0, "souls": 10000, "power": 1.35, "move_speed": 0.0, "poise_max": 26.0, "attack_cooldown": 1.0, "stagger_time": 2.3, "flying": true,
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大虫は 動かなくなった", "reward_skill": "wall_kick"}, [])
