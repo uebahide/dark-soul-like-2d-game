@@ -420,3 +420,8 @@ func build_unique_enemies() -> void:
 	make_enemy("crow", "face_crow", "res://scripts/enemies/crow.gd", Vector2(0, -1), Vector2(22, 18),
 		{"display_name": "人面鴉", "max_hp": 20.0, "souls": 25, "move_speed": 95.0, "poise_max": 1.0, "hurt_time": 0.3, "flying": true, "sight_range": 170.0, "sight_height": 130.0, "attack_cooldown": 2.0, "leash": 420.0, "bar_height": 30.0,
 		 "projectile": load("res://scenes/props/arrow.tscn")}, [])
+	# 肉切りのオーク：包丁の横なぎ・たたき切り（地面にささる）・くさりの鉤で引きよせる・肉を食べて体力をもどす
+	make_enemy("orc", "butcher_orc", "res://scripts/enemies/orc.gd", Vector2(15, -53), Vector2(24, 42),
+		{"display_name": "肉切りのオーク", "bar_height": 70.0, "max_hp": 105.0, "souls": 120, "move_speed": 44.0, "poise_max": 3.0, "hurt_time": 0.4, "attack_cooldown": 1.1, "sight_range": 200.0},
+		[{"anim": "chop", "damage": 26.0, "use_range": 64.0, "total": 0.74, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(48, -24), "hit_size": Vector2(50, 48), "lunge": 90.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "swing", "damage": 18.0, "use_range": 66.0, "total": 0.74, "hit_from": 0.42, "hit_to": 0.56, "hit_offset": Vector2(46, -32), "hit_size": Vector2(60, 34), "lunge": 70.0, "knockback": 150.0, "sfx": "swing_heavy"}])

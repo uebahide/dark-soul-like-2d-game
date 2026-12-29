@@ -1127,3 +1127,118 @@ func crow_stage() -> void:
 		if e is FaceCrow:
 			print("FIEND カラス マス=", Vector2i(e.global_position / 16.0), " ", e._mode, " 埋まり=", e.test_move(e.global_transform, Vector2.ZERO))
 	get_tree().quit()
+
+
+## 肉切りのオーク：横なぎ → たたき切り（ささる） → 鉤で引きよせ → 盾ではじく → 食べる → 倒す
+func butcher_orc() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: ButcherOrc = load("res://scenes/enemies/orc.tscn").instantiate()
+	e.position = p.global_position + Vector2(140, -4)
+	get_tree().current_scene.add_child(e)
+	e.leash = 3000.0
+	await wait(0.1)
+	e._calm(99.0)
+	e._hook_cool = 99.0
+	e.move_speed = 0.0
+	await wait(0.3)
+	await shot("orc_0_idle")
+	# たたき切り
+	p.global_position.x = e.global_position.x - 56.0
+	await wait(0.1)
+	e._set_facing(-1)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._start_attack(e.attacks[0])
+	await wait(0.42)
+	ok["合図"] = e._tell() > 0.0
+	await shot("orc_1_wind")
+	await wait(0.16)
+	await shot("orc_2_chop")
+	ok["たたき切りが当たる"] = p.hp < 100.0
+	print("FIEND たたき切り=", 100.0 - p.hp)
+	await wait(0.5)
+	p._invincible = 9999.0
+	e._start_attack(e.attacks[0])
+	await wait(0.9)
+	ok["外すとささる"] = e._mode == "stuck"
+	await shot("orc_3_stuck")
+	var h := e.hp
+	e.take_hit(5.0, p.global_position.x)
+	ok["その間は1.4倍"] = absf(h - e.hp - 7.0) < 0.1
+	await wait(1.3)
+	# 鉤
+	e._calm(99.0)
+	p.global_position.x = e.global_position.x - 150.0
+	p.velocity = Vector2.ZERO
+	await wait(0.1)
+	p._invincible = 0.0
+	p.hp = 100.0
+	e._set_facing(-1)
+	e._set_mode("throw", "throw")
+	await wait(0.5)
+	await shot("orc_4_throw")
+	for k in 40:
+		await wait(0.03)
+		if e._mode == "drag":
+			break
+	ok["鉤が当たって引きよせる"] = e._mode == "drag"
+	await wait(0.08)
+	await shot("orc_5_drag")
+	for k in 40:
+		await wait(0.03)
+		if e.state == Enemy.State.ATTACK:
+			break
+	ok["引きよせたあと、たたき切り"] = e.state == Enemy.State.ATTACK and absf(p.global_position.x - e.global_position.x) < 60.0 and not is_instance_valid(Enemy.holder)
+	var before := p.hp
+	await wait(0.4)
+	await tap("roll", 0.05)
+	await wait(0.5)
+	ok["転がればよけられる"] = p.hp == before
+	# 盾ではじく
+	p._invincible = 9999.0
+	await wait(1.2)
+	e._calm(99.0)
+	p.global_position.x = e.global_position.x - 130.0
+	await wait(0.1)
+	await tap("move_right", 0.03)
+	await wait(0.2)
+	p._invincible = 0.0
+	p.hp = 100.0
+	p.stamina = 100.0
+	e._set_facing(-1)
+	e._set_mode("throw", "throw")
+	Input.action_press("guard")
+	await wait(1.1)
+	ok["盾で鉤をはじける"] = p.hp == 100.0 and e._mode in ["hookback", ""]
+	Input.action_release("guard")
+	p._invincible = 9999.0
+	await wait(0.8)
+	# 食べる
+	e.hp = e.max_hp * 0.4
+	e._cooldown = 0.0
+	p.global_position.x = e.global_position.x - 120.0
+	await wait(0.3)
+	ok["肉を食べる"] = e._mode == "eat"
+	await shot("orc_6_eat")
+	e.take_hit(3.0, p.global_position.x)
+	ok["斬ると止まる"] = e.state == Enemy.State.HURT
+	await wait(0.6)
+	h = e.hp
+	e._set_mode("eat", "eat")
+	await wait(2.0)
+	ok["食べ終わると回復"] = e.hp > h + 20.0
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.9)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	await shot("orc_7_dead")
+	for k in ok:
+		if not ok[k]:
+			print("FIEND NG  ", k)
+	print("FIEND butcher_orc ", ok.values().count(true), "/", ok.size())
+	get_tree().quit()
