@@ -259,19 +259,23 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, _vs), Color(0.02, 0.02, 0.06, 0.62 * _open_t))
 		var c := _center()
 		# 名前と説明のうしろに 暗い板（うしろの文字と重ならないように）
-		draw_rect(Rect2(c.x - 90, c.y - 108, 180, 26), Color(0.03, 0.03, 0.07, 0.9 * _open_t))
-		draw_rect(Rect2(c.x - 90, c.y + 56, 180, 38), Color(0.03, 0.03, 0.07, 0.9 * _open_t))
+		var plate := UiSkin.box("plate", 8, 6)
+		plate.modulate_color = Color(1, 1, 1, _open_t)
+		draw_style_box(plate, Rect2(c.x - 92, c.y - 108, 184, 26))
+		draw_style_box(plate, Rect2(c.x - 92, c.y + 56, 184, 38))
 		draw_rect(Rect2(0, _vs.y - 20, _vs.x, 20), Color(0.03, 0.03, 0.07, 0.9 * _open_t))
 		draw_arc(c, 42.0 * _open_t, 0.0, TAU, 40, Color(1, 1, 1, 0.08), 1.0)
 		for i in _ids.size():
 			var s := 34.0 if i == _sel else 22.0
 			var r := Rect2(_slot_pos(i, c) - Vector2(s, s) / 2.0, Vector2(s, s))
-			draw_rect(r, Color(0.06, 0.06, 0.11, 0.95))
-			draw_rect(r, C_GOLD if i == _sel else Color(0.36, 0.36, 0.48), false, 2.0 if i == _sel else 1.0)
+			draw_style_box(UiSkin.box("slot", 3, 3), r)
+			if i == _sel:
+				draw_style_box(UiSkin.box("slot_sel", 9, 9), r.grow(1))
 	elif _pop_t > 0.0 and _pop_label.visible:
 		var a := clampf(_pop_t / 0.3, 0.0, 1.0)
-		draw_rect(_pop_rect, Color(0.06, 0.06, 0.11, 0.85 * a))
-		draw_rect(_pop_rect, Color(C_GOLD, a), false, 1.0)
+		var pop := UiSkin.box("plate", 8, 6)
+		pop.modulate_color = Color(1, 1, 1, a)
+		draw_style_box(pop, _pop_rect)
 
 
 func _exit_tree() -> void:

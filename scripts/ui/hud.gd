@@ -8,6 +8,8 @@ const C_HP := Color(0.78, 0.16, 0.17)
 const C_STAMINA := Color(0.35, 0.72, 0.36)
 const C_GOLD := Color(0.93, 0.76, 0.42)
 const C_TEXT := Color(0.9, 0.88, 0.82)
+const BAR_X := 31.0      # バーの左はし
+const BAR_MAX := 240.0   # バーの長さの上限（これより HP が多くても のびない）
 
 const REST_ITEMS := [
 	{"id": "vitality", "label": "生命力", "help": "HPアップ"},
@@ -24,17 +26,26 @@ var _goal_box: Control
 var _goal_rows: Array[Label] = []
 var _goal_t := 0.0
 
-var _hp_bar: ColorRect
-var _hp_back: ColorRect
-var _hp_lag: ColorRect
-var _st_bar: ColorRect
-var _mp_back: ColorRect
-var _mp_bar: ColorRect
+var _hp_bar: TextureRect
+var _hp_back: NinePatchRect
+var _hp_lag: TextureRect
+var _hp_tip: ColorRect
+var _st_bar: TextureRect
+var _mp_back: NinePatchRect
+var _mp_bar: TextureRect
+var _flask_icon: TextureRect
+var _level_label: Label
+var _menu_level: Label
+var _tool_slots: Array[TextureRect] = []
+var _prompt_box: PanelContainer
+var _toast_box: PanelContainer
+var _menu_cursor: TextureRect
+var _menu_band: TextureRect
 var ring: ToolRing
 var _tool_icons: Array[TextureRect] = []
 var _tool_keys: Array[Label] = []
 var _tool_shown := ["", ""]
-var _st_back: ColorRect
+var _st_back: NinePatchRect
 var _flask_label: Label
 var _souls_label: Label
 var _gold_label: Label
@@ -45,8 +56,8 @@ var _prompt: Label
 var _banner: Label
 var _banner_sub: Label
 var _boss_box: Control
-var _boss_bar: ColorRect
-var _boss_lag: ColorRect
+var _boss_bar: TextureRect
+var _boss_lag: TextureRect
 var _boss_name: Label
 var _fade: ColorRect
 var _death_label: Label
@@ -114,65 +125,70 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	# HPとスタミナ（左上）
-	_hp_back = _rect(root, Vector2(9, 9), Vector2(102, 8), C_BACK)
-	_hp_lag = _rect(root, Vector2(10, 10), Vector2(100, 6), Color(0.95, 0.8, 0.4))
-	_hp_bar = _rect(root, Vector2(10, 10), Vector2(100, 6), C_HP)
-	_st_back = _rect(root, Vector2(9, 19), Vector2(102, 6), C_BACK)
-	_st_bar = _rect(root, Vector2(10, 20), Vector2(100, 4), C_STAMINA)
+	# HP・スタミナ・MP（左上）。わく → 中身 → 左の丸いかざり の順に重ねる
+	_hp_back = UiSkin.frame(root, "bar_frame", Vector2(BAR_X - 3, 6), Vector2(106, 12), 4, 2)
+	_hp_lag = UiSkin.stretch(root, "bar_lag", Vector2(BAR_X, 8), Vector2(100, 8))
+	_hp_bar = UiSkin.stretch(root, "bar_hp", Vector2(BAR_X, 8), Vector2(100, 8))
+	_hp_tip = _rect(root, Vector2(BAR_X, 8), Vector2(1, 8), Color(1.0, 0.9, 0.8, 0.55))
+	_st_back = UiSkin.frame(root, "bar_frame", Vector2(BAR_X - 3, 17), Vector2(106, 8), 4, 2)
+	_st_bar = UiSkin.stretch(root, "bar_st", Vector2(BAR_X, 19), Vector2(100, 4))
+	# MP（魔法を1つでも使えるときだけ出す）
+	_mp_back = UiSkin.frame(root, "bar_frame", Vector2(BAR_X - 3, 24), Vector2(66, 7), 4, 2)
+	_mp_bar = UiSkin.stretch(root, "bar_mp", Vector2(BAR_X, 26), Vector2(60, 3))
+	# 左の丸いかざりの中に、今のレベル
+	UiSkin.image(root, "emblem", Vector2(2, 2))
+	_level_label = _label(root, Vector2(2, 5), Vector2(28, 20), "1", 16, Color(1.0, 0.93, 0.74), HORIZONTAL_ALIGNMENT_CENTER)
 
-	# MP（魔法を1つでも使えるときだけ出す）と、いまのサブ武器・魔法のアイコン
-	_mp_back = _rect(root, Vector2(9, 27), Vector2(62, 5), C_BACK)
-	_mp_bar = _rect(root, Vector2(10, 28), Vector2(60, 3), Color(0.35, 0.6, 1.0))
+	# 回復びん（バーの下）と、いまのサブ武器・魔法のアイコン
+	_flask_icon = UiSkin.image(root, "flask", Vector2(6, 37))
+	_flask_label = _label(root, Vector2(24, 40), Vector2(30, 20), "3")
 	for i in 2:
+		var slot := UiSkin.image(root, "tool_slot", Vector2(52 + i * 42, 36))
+		_tool_slots.append(slot)
 		var ic := TextureRect.new()
-		ic.position = Vector2(52 + i * 40, 34)
+		ic.position = Vector2(54 + i * 42, 38)
 		ic.size = Vector2(24, 24)
 		ic.scale = Vector2(0.75, 0.75)
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		root.add_child(ic)
 		_tool_icons.append(ic)
-		_tool_keys.append(_label(root, Vector2(71 + i * 40, 34), Vector2(20, 20), "G" if i == 0 else "F", 16, Color(0.7, 0.7, 0.75)))
+		_tool_keys.append(_label(root, Vector2(75 + i * 42, 39), Vector2(20, 20), "G" if i == 0 else "F", 16, Color(0.7, 0.7, 0.75)))
 
-	# 回復びん（左上・バーの下）
-	_rect(root, Vector2(10, 39), Vector2(8, 10), Color(0.95, 0.6, 0.2))
-	_rect(root, Vector2(12, 37), Vector2(4, 2), Color(0.6, 0.5, 0.4))
-	_flask_label = _label(root, Vector2(22, 34), Vector2(30, 20), "3")
+	# お金と残り火（右下）。しるし＋数字
+	UiSkin.image(root, "fade_plate", Vector2(396, 228))
+	UiSkin.image(root, "coin", Vector2(408, 233))
+	UiSkin.image(root, "ember", Vector2(408, 249))
+	_gold_label = _label(root, Vector2(330, 229), Vector2(144, 20), "0", 16, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_souls_label = _label(root, Vector2(330, 246), Vector2(144, 20), "0", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 
-	# 残り火（右下）
-	_souls_label = _label(root, Vector2(330, 244), Vector2(140, 20), "0", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-
-	# お金（残り火の上）と、手に入れた物の知らせ（左下）
-	_gold_label = _label(root, Vector2(330, 228), Vector2(140, 20), "0", 16, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_toast = _label(root, Vector2(10, 244), Vector2(300, 20), "", 16, C_GOLD)
-
-	# 「E：休む」などの案内（下の中央）
-	_prompt = _label(root, Vector2(90, 196), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	# 手に入れた物の知らせ（左下）と、「E：休む」などの案内（下の中央）。文字の長さに合わせて札がのびる
+	_toast_box = _plate(root, Vector2(6, 242), Vector2(300, 22), false)
+	_toast = _toast_box.get_child(0)
+	_toast.add_theme_color_override("font_color", C_GOLD)
+	_prompt_box = _plate(root, Vector2(90, 194), Vector2(300, 22), true)
+	_prompt = _prompt_box.get_child(0)
 
 	# ボスの目安（右上。霧の門の近くにいる間だけ出る）
 	_goal_box = Control.new()
-	_goal_box.position = Vector2(292, 6)
+	_goal_box.position = Vector2(280, 4)
 	_goal_box.visible = false
 	_goal_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_goal_box)
-	var goal_back := ColorRect.new()
-	goal_back.size = Vector2(182, 92)
-	goal_back.color = Color(0.03, 0.02, 0.06, 0.72)
-	goal_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_goal_box.add_child(goal_back)
-	_label(_goal_box, Vector2(0, 2), Vector2(182, 20), "ボスの目安（今／目安）", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	UiSkin.panel(_goal_box, Vector2.ZERO, Vector2(196, 98)).modulate.a = 0.92
+	_label(_goal_box, Vector2(0, 4), Vector2(196, 20), "ボスの目安（今／目安）", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	UiSkin.divider(_goal_box, Vector2(18, 22), 160, false)
 	for i in 4:
-		_goal_rows.append(_label(_goal_box, Vector2(18, 20 + i * 17), Vector2(160, 20), ""))
+		_goal_rows.append(_label(_goal_box, Vector2(26, 25 + i * 17), Vector2(160, 20), ""))
 
 	# ボスのHP（下）
 	_boss_box = Control.new()
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.visible = false
 	root.add_child(_boss_box)
-	_boss_name = _label(_boss_box, Vector2(90, 216), Vector2(300, 20), "", 16, C_TEXT)
-	_rect(_boss_box, Vector2(89, 237), Vector2(302, 7), C_BACK)
-	_boss_lag = _rect(_boss_box, Vector2(90, 238), Vector2(300, 5), Color(0.95, 0.8, 0.4))
-	_boss_bar = _rect(_boss_box, Vector2(90, 238), Vector2(300, 5), C_HP)
+	_boss_name = _label(_boss_box, Vector2(90, 211), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	UiSkin.frame(_boss_box, "boss_frame", Vector2(80, 230), Vector2(320, 13), 14, 3)
+	_boss_lag = UiSkin.stretch(_boss_box, "bar_lag", Vector2(90, 233), Vector2(300, 7))
+	_boss_bar = UiSkin.stretch(_boss_box, "bar_hp", Vector2(90, 233), Vector2(300, 7))
 
 	# 画面を暗くする幕と、中央のメッセージ
 	_fade = _rect(root, Vector2.ZERO, Vector2(480, 270), Color(0, 0, 0, 0))
@@ -184,19 +200,25 @@ func _build() -> void:
 	_death_label.modulate.a = 0.0
 
 	# かがり火メニュー
-	_menu = _panel(root, Vector2(236, 34), Vector2(232, 190))
-	_label(_menu, Vector2(0, 8), Vector2(232, 20), "かがり火", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_menu = _panel(root, Vector2(232, 30), Vector2(238, 200))
+	_label(_menu, Vector2(16, 8), Vector2(100, 20), "かがり火", 16, C_GOLD)
+	_menu_level = _label(_menu, Vector2(110, 8), Vector2(112, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	UiSkin.divider(_menu, Vector2(24, 28), 190)
+	_menu_band = UiSkin.stretch(_menu, "band", Vector2.ZERO, Vector2(214, 18))
 	for i in REST_ITEMS.size():
-		_menu_labels.append(_label(_menu, Vector2(10, 34 + i * 20), Vector2(216, 20), ""))
-	_menu_info = _label(_menu, Vector2(8, 162), Vector2(216, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		_menu_labels.append(_label(_menu, Vector2(26, 38 + i * 20), Vector2(204, 20), ""))
+	_menu_cursor = UiSkin.image(_menu, "cursor", Vector2.ZERO)
+	UiSkin.divider(_menu, Vector2(24, 164), 190, false)
+	_menu_info = _label(_menu, Vector2(8, 172), Vector2(222, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 一時停止
-	_pause = _panel(root, Vector2(24, 28), Vector2(432, 214))
-	_label(_pause, Vector2(0, 8), Vector2(432, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_pause, Vector2(232, 28), Vector2(190, 20), "覚えた技", 16, C_GOLD)
-	_skill_list = _label(_pause, Vector2(232, 46), Vector2(196, 140), "")
+	_pause = _panel(root, Vector2(24, 22), Vector2(432, 226))
+	_label(_pause, Vector2(0, 7), Vector2(432, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	UiSkin.divider(_pause, Vector2(96, 28), 240)
+	_label(_pause, Vector2(236, 36), Vector2(190, 20), "覚えた技", 16, C_GOLD)
+	_skill_list = _label(_pause, Vector2(236, 54), Vector2(190, 140), "")
 	_skill_list.add_theme_constant_override("line_spacing", -5)
-	var help := _label(_pause, Vector2(16, 28), Vector2(250, 150),
+	var help := _label(_pause, Vector2(18, 36), Vector2(250, 150),
 		"移動　　　左右キー
 ジャンプ　↑／スペース
 降りる　　↓ 長押し
@@ -205,8 +227,9 @@ func _build() -> void:
 防御　　　W（押している間）
 回復 Q　　調べる E")
 	help.add_theme_constant_override("line_spacing", -5)
-	_bag_label = _label(_pause, Vector2(16, 170), Vector2(410, 20), "", 16, C_TEXT)
-	_label(_pause, Vector2(0, 190), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	UiSkin.divider(_pause, Vector2(16, 172), 400, false)
+	_bag_label = _label(_pause, Vector2(18, 178), Vector2(410, 20), "", 16, C_TEXT)
+	_label(_pause, Vector2(0, 198), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# クリア画面
 	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
@@ -216,14 +239,28 @@ func _panel(parent: Node, pos: Vector2, size: Vector2) -> Panel:
 	var p := Panel.new()
 	p.position = pos
 	p.size = size
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.04, 0.09, 0.94)
-	sb.border_color = Color(0.5, 0.42, 0.28)
-	sb.set_border_width_all(1)
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", UiSkin.panel_box())
 	p.visible = false
 	parent.add_child(p)
 	return p
+
+
+## 文字の長さに合わせて のびる札。center＝まん中にそろえる
+func _plate(parent: Node, pos: Vector2, size: Vector2, center: bool) -> PanelContainer:
+	var holder := HBoxContainer.new()
+	holder.position = pos
+	holder.size = size
+	holder.alignment = BoxContainer.ALIGNMENT_CENTER if center else BoxContainer.ALIGNMENT_BEGIN
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(holder)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UiSkin.plate_box())
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(box)
+	var l := _label(box, Vector2.ZERO, Vector2.ZERO, "")
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	box.visible = false
+	return box
 
 
 # ---------- 毎フレームの更新 ----------
@@ -238,19 +275,24 @@ func _process(delta: float) -> void:
 	var max_hp := Game.max_hp()
 	var max_st := Game.max_stamina()
 	# バーの長さは最大値に合わせて伸びる
-	var hp_w := minf(max_hp, 300.0)
-	var st_w := minf(max_st, 300.0)
-	_hp_back.size.x = hp_w + 2.0
-	_st_back.size.x = st_w + 2.0
+	var hp_w := minf(max_hp, BAR_MAX)
+	var st_w := minf(max_st, BAR_MAX)
+	_hp_back.size.x = hp_w + 6.0
+	_st_back.size.x = st_w + 6.0
 	var hp_ratio := player.hp / max_hp
 	_lag_hp = maxf(hp_ratio, move_toward(_lag_hp, hp_ratio, real * 0.5))
 	_hp_bar.size.x = hp_w * hp_ratio
 	_hp_lag.size.x = hp_w * _lag_hp
 	_st_bar.size.x = st_w * player.stamina / max_st
-	_st_bar.color = C_STAMINA if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
+	_st_bar.modulate = Color.WHITE if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
+	_hp_tip.position.x = BAR_X + maxf(0.0, hp_w * hp_ratio - 1.0)
+	_hp_tip.visible = hp_ratio > 0.02
 	# HPが3割より少ないと、HPのバーが赤くまたたく（あぶない合図）
 	_hp_bar.modulate = Color(1.6, 0.7, 0.7) if hp_ratio > 0.0 and hp_ratio < 0.3 and fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25 else Color.WHITE
 	_flask_label.text = "×%d" % Game.flasks
+	_level_label.text = "%d" % Game.player_level()
+	_flask_icon.texture = UiSkin.tex("flask" if Game.flasks > 0 else "flask_empty")
+	_flask_label.modulate = Color.WHITE if Game.flasks > 0 else Color(0.6, 0.6, 0.66)
 	var spell := Game.current_spell()
 	_mp_back.visible = spell != ""
 	_mp_bar.visible = spell != ""
@@ -258,6 +300,7 @@ func _process(delta: float) -> void:
 	var tool_ids := ["sub_" + Game.sub_equipped if Game.sub_equipped != "" else "", "spell_" + spell if spell != "" else ""]
 	for i in 2:
 		_tool_icons[i].visible = tool_ids[i] != ""
+		_tool_slots[i].visible = tool_ids[i] != ""
 		_tool_keys[i].visible = tool_ids[i] != ""
 		if tool_ids[i] != "" and _tool_shown[i] != tool_ids[i]:
 			_tool_shown[i] = tool_ids[i]
@@ -267,10 +310,11 @@ func _process(delta: float) -> void:
 
 	# 残り火は、数字がするすると増える
 	_souls_shown = move_toward(_souls_shown, float(Game.souls), maxf(60.0, absf(Game.souls - _souls_shown) * 4.0) * real)
-	_souls_label.text = "残り火 %d" % int(round(_souls_shown))
-	_gold_label.text = "お金 %d" % Game.gold
+	_souls_label.text = "%d" % int(round(_souls_shown))
+	_gold_label.text = "%d" % Game.gold
 	_toast_time = maxf(0.0, _toast_time - real)
-	_toast.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
+	_toast_box.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
+	_toast_box.visible = _toast_time > 0.0
 
 	# 調べる案内
 	var target := player.interact_target
@@ -278,6 +322,9 @@ func _process(delta: float) -> void:
 		_prompt.text = "E：%s" % target.get_prompt()
 	else:
 		_prompt.text = ""
+	_prompt_box.visible = _prompt.text != ""
+	if _menu_open:
+		UiSkin.place_cursor(_menu_cursor, _menu_band, Vector2(10, 38 + _menu_index * 20), 216)
 
 	if boss != null and is_instance_valid(boss):
 		var ratio := boss.hp / boss.max_hp
@@ -315,7 +362,7 @@ func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	_pause.visible = value
 	if value:
-		_bag_label.text = "お金 %d　　持ち物と装備は I（または Tab）" % Game.gold
+		_bag_label.text = "レベル %d　　お金 %d　　持ち物は I／Tab" % [Game.player_level(), Game.gold]
 		var lines := ""
 		for id in Game.skills:
 			if Game.SKILLS.has(id):
@@ -427,8 +474,9 @@ func _refresh_menu() -> void:
 		var text: String = item["label"]
 		if values.has(item["id"]):
 			text = "%s %d　%s" % [item["label"], values[item["id"]] + 1, item["help"]]
-		_menu_labels[i].text = ("＞ " if i == _menu_index else "　 ") + text
+		_menu_labels[i].text = text
 		_menu_labels[i].add_theme_color_override("font_color", C_GOLD if i == _menu_index else C_TEXT)
+	_menu_level.text = "レベル %d" % Game.player_level()
 	var cost := Game.level_cost()
 	if REST_ITEMS[_menu_index]["id"] in ["leave", "world", "travel"]:
 		_menu_info.text = "残り火 %d" % Game.souls

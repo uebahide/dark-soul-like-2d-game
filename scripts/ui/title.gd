@@ -13,6 +13,8 @@ var _foot: Label
 var _slots: Panel
 var _slot_rows: Array[Label] = []
 var _slot_foot: Label
+var _cursor: TextureRect
+var _band: TextureRect
 var _slot := 1                       # 選んでいるセーブデータ（1〜）
 var _asking := false                 # 「けす？」と聞いているところ
 
@@ -64,10 +66,7 @@ func _build() -> void:
 	_help = Panel.new()
 	_help.position = Vector2(100, 40)
 	_help.size = Vector2(280, 196)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.04, 0.09, 0.96)
-	sb.border_color = Color(0.5, 0.42, 0.28)
-	sb.set_border_width_all(1)
+	var sb := UiSkin.panel_box()
 	_help.add_theme_stylebox_override("panel", sb)
 	_help.visible = false
 	add_child(_help)
@@ -97,6 +96,8 @@ func _build() -> void:
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.add_theme_color_override("font_color", Color(0.93, 0.76, 0.42))
 	_slots.add_child(head)
+	UiSkin.divider(_slots, Vector2(50, 25), 240)
+	_band = UiSkin.stretch(_slots, "band", Vector2.ZERO, Vector2(312, 38))
 	for i in Game.SAVE_SLOTS:
 		var row := Label.new()
 		row.position = Vector2(14, 32 + i * 46)
@@ -117,7 +118,7 @@ func _refresh() -> void:
 		_labels[i].visible = i < _items.size() and not _slots.visible
 		if i >= _items.size():
 			continue
-		_labels[i].text = ("＞ " if i == _index else "") + _items[i]["label"]
+		_labels[i].text = _items[i]["label"]
 		_labels[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if i == _index else Color(0.8, 0.8, 0.84))
 	_foot.visible = not _slots.visible
 	if _slots.visible:
@@ -134,7 +135,7 @@ func _refresh_slots() -> void:
 		var slot := i + 1
 		var info := Game.save_info(slot)
 		var on := slot == _slot
-		var text := ("＞ " if on else "　 ") + "セーブ%d　" % slot
+		var text := "　 セーブ%d　" % slot
 		if info.is_empty():
 			text += "からっぽ\n　　 ここで はじめから"
 		else:
@@ -224,3 +225,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				_help.visible = true
 		return
 	_refresh()
+
+
+## えらんでいる行のしるし（矢じり）を、文字の左に置く
+func _process(_delta: float) -> void:
+	if _cursor == null:
+		_cursor = UiSkin.image(self, "cursor", Vector2.ZERO)
+	_cursor.visible = not _help.visible
+	var sway := roundf(sin(Time.get_ticks_msec() / 160.0) * 1.2)
+	if _slots.visible:
+		var row := Vector2(14, 32 + (_slot - 1) * 46)
+		_band.position = row + Vector2(-2, 0)
+		_cursor.position = _slots.position + row + Vector2(2 + sway, 6)
+	elif _index < _labels.size():
+		var l := _labels[_index]
+		var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		_cursor.position = Vector2(240 - w / 2.0 - 18 + sway, l.position.y + 6).round()

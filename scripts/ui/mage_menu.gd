@@ -34,7 +34,7 @@ func _rect(pos: Vector2, size: Vector2, color: Color) -> ColorRect:
 
 
 func _build() -> void:
-	_rect(Vector2.ZERO, Vector2(480, 270), Color(0.035, 0.03, 0.06, 0.97))
+	UiSkin.backdrop(self)      # 全画面のメニューの背景（どのメニューも同じ絵）
 	_label(Vector2(8, 1), Vector2(70, 20), C_GOLD).text = "魔導士"
 	_label(Vector2(78, 1), Vector2(396, 20), C_DIM).text = "上下：えらぶ　E：育てる　D：とじる"
 	_rect(Vector2(6, 22), Vector2(468, 1), Color(0.65, 0.6, 0.95, 0.5))

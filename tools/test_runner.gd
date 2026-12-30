@@ -3005,3 +3005,119 @@ func power() -> void:
 					ng.append("中ボスの攻撃の倍率 %s" % Game.enemy_damage())
 	print("power NG=", ng)
 	get_tree().quit()
+
+
+## 画面の見た目（バー・回復びん・メニューの枠）の写真をとる
+func skin() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	var hud: Hud = get_tree().current_scene.hud
+	Game.spells = ["fire_ball"]
+	Game.spell_equipped = "fire_ball"
+	Game.subs = {"bow": 1}
+	Game.sub_equipped = "bow"
+	Game.souls = 1015
+	Game.gold = 286
+	Game.loot.emit("骨 ×2 を手に入れた")
+	await wait(0.3)
+	await shot("skin_hud")
+	if not hud._toast_box.visible:
+		ng.append("知らせの札が出ない")
+	p.hp = 22
+	p.stamina = 0.0
+	Game.flasks = 0
+	Game.vitality = 12
+	await wait(0.2)
+	await shot("skin_low")
+	if hud._flask_icon.texture != UiSkin.tex("flask_empty"):
+		ng.append("空のびんの絵にならない")
+	p.hp = Game.max_hp()
+	Game.flasks = 3
+	p.state = Player.State.REST
+	hud.open_rest_menu()
+	await wait(0.2)
+	await shot("skin_rest")
+	for i in 4:
+		await tap("menu_down")
+		await wait(0.08)
+	await shot("skin_rest2")
+	if hud._menu_cursor.position.y < 100.0:
+		ng.append("しるしが動かない %s" % hud._menu_cursor.position)
+	hud._close_rest_menu()
+	await wait(0.2)
+	await tap("pause")
+	await wait(0.3)
+	await shot("skin_pause")
+	await tap("pause")
+	await wait(0.2)
+	await tap("inventory")
+	await wait(0.4)
+	await shot("skin_inv")
+	var inv = get_tree().get_first_node_in_group("inventory_menu")
+	if inv == null:
+		ng.append("持ち物が開かない")
+	else:
+		inv.queue_free()
+		get_tree().paused = false
+	await wait(0.2)
+	Game.lit_bonfires.append("forest_3")
+	Game.open_travel_menu()
+	await wait(0.3)
+	await shot("skin_travel")
+	var tm = get_tree().get_first_node_in_group("travel_menu")
+	if tm != null:
+		tm.queue_free()
+		get_tree().paused = false
+	# ボスのHPと目安
+	var boss := get_tree().get_first_node_in_group("boss") as Boss
+	Game.dev_invincible = true
+	var gate: Node2D = get_tree().get_first_node_in_group("boss_gates")
+	if gate != null:
+		p.global_position = gate.global_position + Vector2(-40, 0)
+		p.camera.reset_smoothing()
+		await wait(0.8)
+		await shot("skin_goal")
+	p.global_position = boss.global_position + Vector2(-120, 0)
+	p.camera.reset_smoothing()
+	boss.start_fight()
+	hud.show_boss(boss)
+	await wait(2.5)
+	boss.hp = boss.max_hp * 0.6
+	await wait(0.6)
+	await shot("skin_boss")
+	if not hud._boss_box.visible:
+		ng.append("ボスのバーが出ない")
+	# えらぶ輪・ワールドの地図・錬成所
+	Game.dev_invincible = false
+	hold("ring_spell", true)
+	await wait(0.6)
+	await shot("skin_ring")
+	hold("ring_spell", false)
+	await wait(0.3)
+	Game.open_world_map()
+	await wait(0.4)
+	await shot("skin_map")
+	var wm = get_tree().get_first_node_in_group("world_map")
+	if wm != null:
+		wm.queue_free()
+		get_tree().paused = false
+	await wait(0.2)
+	var sm := CanvasLayer.new()
+	sm.set_script(load("res://scripts/ui/smith_menu.gd"))
+	get_tree().current_scene.add_child(sm)
+	await wait(0.4)
+	await shot("skin_smith")
+	sm.queue_free()
+	get_tree().paused = false
+	Game.save_game()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(0.6)
+	await shot("skin_title")
+	await tap("menu_down")
+	await tap("interact")
+	await wait(0.3)
+	await shot("skin_slots")
+	print("skin NG=", ng)
+	get_tree().quit()

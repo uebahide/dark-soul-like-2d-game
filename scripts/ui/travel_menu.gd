@@ -18,6 +18,9 @@ var _head: Label
 var _rows: Array[Label] = []
 var _stage: Label
 var _mats: Array[Label] = []
+var _band: TextureRect
+var _cursor: TextureRect
+var _row_at := 0
 var _more: Array[Label] = []   # 上・下に まだ続きがある印
 
 
@@ -25,10 +28,9 @@ func _ready() -> void:
 	layer = 45
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("travel_menu")
-	var back := ColorRect.new()
-	back.size = Vector2(480, 270)
-	back.color = Color(0.03, 0.025, 0.06, 0.93)
-	add_child(back)
+	UiSkin.backdrop(self)
+	_band = UiSkin.stretch(self, "band", Vector2.ZERO, Vector2(240, 18))
+	_cursor = UiSkin.image(self, "cursor", Vector2.ZERO)
 	_label(Vector2(0, 6), Vector2(480, 20), "かがり火へ移動", C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_head = _label(Vector2(0, 26), Vector2(480, 20), "", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_line(Vector2(14, 48), Vector2(452, 1))
@@ -107,8 +109,9 @@ func _refresh() -> void:
 		# 同じステージが続くときは、名前を1回だけ出す（見やすさのため）。選んでいる行と いちばん上の行は いつも出す
 		var same: bool = k > 0 and list[k - 1]["stage"] == s["stage"] and i > 0 and k != _index
 		var stage_name: String = "　".repeat(str(s["stage"]).length()) if same else str(s["stage"])
-		_rows[i].text = "%s%s　%s%s" % ["＞ " if k == _index else "　 ", stage_name, s["label"], "（今）" if s["here"] else ""]
+		_rows[i].text = "　 %s　%s%s" % [stage_name, s["label"], "（今）" if s["here"] else ""]
 		_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else C_TEXT)
+	_row_at = _index - _top
 	_more[0].visible = _top > 0
 	_more[1].visible = _top + ROWS < list.size()
 
@@ -182,3 +185,7 @@ func _go(bonfire_id: String) -> void:
 		await get_tree().physics_frame
 	queue_free()
 	Game.travel_to(bonfire_id)
+
+
+func _process(_delta: float) -> void:
+	UiSkin.place_cursor(_cursor, _band, Vector2(12, 54 + _row_at * 20), 240)

@@ -95,10 +95,7 @@ func _icon(pos: Vector2, s: float) -> TextureRect:
 
 
 func _build() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.03, 0.05, 0.97)
-	bg.size = Vector2(480, 270)
-	add_child(bg)
+	UiSkin.backdrop(self)      # 全画面のメニューの背景（どのメニューも同じ絵）
 	_label(Vector2(8, 1), Vector2(60, 20), C_GOLD).text = "錬成所"
 	_label(Vector2(70, 1), Vector2(404, 20), C_DIM).text = "Q・W／左右：タブ　E：決定　D：とじる"
 	# タブ（名前の長さに合わせて横にならべる）

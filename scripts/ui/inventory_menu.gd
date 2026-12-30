@@ -62,10 +62,7 @@ func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("inventory_menu")
-	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.03, 0.06, 0.94)
-	bg.size = Vector2(480, 270)
-	add_child(bg)
+	UiSkin.backdrop(self)
 	var x := 10.0
 	for t in TABS:
 		var l := _label(Vector2(x, 3), Vector2(110, 20), C_DIM)
@@ -76,7 +73,7 @@ func _ready() -> void:
 		var cell := Panel.new()
 		cell.position = GRID + Vector2(i % COLS, i / COLS) * CELL
 		cell.size = Vector2(CELL - 2, CELL - 2)
-		cell.add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
+		cell.add_theme_stylebox_override("panel", UiSkin.box("slot", 3, 3))
 		add_child(cell)
 		_cells.append(cell)
 		_grid_nodes.append(cell)
@@ -94,7 +91,7 @@ func _ready() -> void:
 		_marks.append(mark)
 	_cursor = Panel.new()
 	_cursor.size = Vector2(CELL, CELL)
-	_cursor.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), C_GOLD, 2))
+	_cursor.add_theme_stylebox_override("panel", UiSkin.box("slot_sel", 9, 9))
 	add_child(_cursor)
 	_grid_nodes.append(_cursor)
 	var px := 160.0
@@ -139,7 +136,7 @@ func _build_status() -> void:
 	var frame := Panel.new()
 	frame.position = Vector2(10, 28)
 	frame.size = Vector2(140, 112)
-	frame.add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
+	frame.add_theme_stylebox_override("panel", UiSkin.box("slot", 3, 3))
 	frame.clip_contents = true
 	add_child(frame)
 	_status_nodes.append(frame)
@@ -373,20 +370,20 @@ func _worn_accessories() -> int:
 func _show_cell(cell_i: int, i: int) -> void:
 	_icons[cell_i].texture = _icon((_kind() + "_" if _kind() != "" else "") + _ids[i]) if i < _ids.size() else null
 	_icons[cell_i].modulate = Color.WHITE
-	_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.1, 0.09, 0.14), Color(0.25, 0.23, 0.32)))
+	_cells[cell_i].add_theme_stylebox_override("panel", UiSkin.box("slot", 3, 3))
 	_marks[cell_i].visible = false
 	if i >= _ids.size():
 		return
 	if _kind() != "":
 		if _ids[i] == (Game.sub_equipped if _kind() == "sub" else Game.current_spell()):
 			_marks[cell_i].visible = true
-			_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+			_cells[cell_i].add_theme_stylebox_override("panel", UiSkin.box("slot_on", 3, 3))
 	elif _is_material_tab():
 		if _count(_ids[i]) <= 0:
 			_icons[cell_i].modulate = Color(0.35, 0.35, 0.4, 0.7)
 	elif Game.is_equipped(_ids[i]):
 		_marks[cell_i].visible = true
-		_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
+		_cells[cell_i].add_theme_stylebox_override("panel", UiSkin.box("slot_on", 3, 3))
 
 
 ## サブ武器・魔法のタブの右がわ
