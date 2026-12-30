@@ -71,6 +71,28 @@ static func grow_cost(id: String, now: int) -> Dictionary:
 	return {"gold": COST_GOLD[now - 1][0], "souls": COST_GOLD[now - 1][1], "mats": COST_MATS[id][now - 1]}
 
 
+static func can_grow(id: String) -> bool:
+	var cost := grow_cost(id, Game.spell_level(id))
+	if cost.is_empty() or id not in Game.known_spells() or Game.gold < cost["gold"] or Game.souls < cost["souls"]:
+		return false
+	return cost["mats"].keys().all(func(m): return Game.material_count(m) >= cost["mats"][m])
+
+
+## 1段階育てる（魔導士の画面から）。お金・残り火・素材をはらう
+static func grow(id: String) -> bool:
+	if not can_grow(id):
+		return false
+	var lv := Game.spell_level(id)
+	var cost := grow_cost(id, lv)
+	Game.gold -= cost["gold"]
+	Game.souls -= cost["souls"]
+	for m in cost["mats"]:
+		Game.materials[m] = Game.material_count(m) - cost["mats"][m]
+	Game.set_spell_level(id, lv + 1)          # ここでセーブもする
+	Game.souls_changed.emit()
+	return true
+
+
 static func sound(id: String, part: String, volume := -3.0) -> void:
 	Game.sfx("spell_%s_%s" % [id, part], volume, 0.04)
 

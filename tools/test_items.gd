@@ -76,6 +76,101 @@ func accessories() -> void:
 	get_tree().quit()
 
 
+## 錬成所の魔導士：話しかける → 覚えた魔法だけ出る → 育てる → お金と素材がへる → とじる。写真は `-- mage room` など（room empty lv1 secret max all）
+func mage() -> void:
+	RenderingServer.render_loop_enabled = false     # 待つ間は描かない（--fixed-fps 60 が要る。GPUの粒を使うようになったら消す）
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = Game.SMITH_ROOM
+	Game.reload_level()
+	await wait(1.2)
+	var ng := []
+	var p := player()
+	var m: Node2D = get_tree().current_scene.find_child("Mage", true, false)
+	p.global_position = m.global_position + Vector2(-22, -2)
+	await wait(0.5)
+	if OS.get_cmdline_user_args()[-1] == "room": await wait(4.0)      # ステージ名の文字が消えるまで
+	await snap("mage_room")
+	if p.interact_target != m:
+		ng.append("話しかけられない")
+	await tap("interact")
+	await wait(0.3)
+	var find := func(): return get_tree().current_scene.get_children().filter(func(n): return n.get_script() == load("res://scripts/ui/mage_menu.gd"))
+	var menu: CanvasLayer = find.call()[0]
+	if not menu._ids.is_empty(): ng.append("覚えていない魔法が出る")
+	await snap("mage_empty")
+	await tap("roll")
+	await wait(0.2)
+	if not find.call().is_empty() or get_tree().paused: ng.append("とじない")
+	if absf(p.global_position.x - m.global_position.x) > 26.0 or p.state == Player.State.ROLL: ng.append("とじたとき、かってに回避する")
+	await wait(0.8)
+	p.global_position = m.global_position + Vector2(-22, -2)
+	await wait(0.3)
+	Game.spells = ["fire_ball", "thunder"]
+	await tap("interact")
+	await wait(0.3)
+	menu = find.call()[0]
+	if menu._ids != ["fire_ball", "thunder"]: ng.append(["ならび", menu._ids])
+	await tap("interact")
+	if Game.spell_level("fire_ball") != 1: ng.append("足りないのに育った")
+	Game.gold = 99999
+	Game.souls = 99999
+	for x in ["fang", "magic", "ember", "crystal"]:
+		Game.materials[x] = 20
+	await snap("mage_lv1")
+	var gold := Game.gold
+	await tap("interact")
+	await wait(0.6)
+	if Game.spell_level("fire_ball") != 2 or Game.gold != gold - 300 or Game.material_count("fang") != 10 or Game.material_count("magic") != 18: ng.append(["Lv2の代金", Game.gold, Game.materials])
+	await tap("interact")
+	await wait(0.3)
+	if Game.spell_level("fire_ball") != 3: ng.append("Lv3にならない")
+	if "？？？" not in menu._costs[2].text: ng.append(["第2ワールドの素材が見える", menu._costs[2].text])
+	await snap("mage_secret")
+	await tap("interact")
+	if Game.spell_level("fire_ball") != 3: ng.append("素材がないのに育った")
+	for x in Game.MATERIALS:
+		Game.materials[x] = 50
+	for i in 3:
+		await tap("interact")
+		await wait(0.1)
+	if Game.spell_level("fire_ball") != 5: ng.append("Lv5にならない")
+	await snap("mage_max")
+	# 7つ全部：文が枠からはみ出さないか、どの段階も育てられるか
+	Game.spells = Game.SPELLS.keys()
+	Game.skills.append("light_blade")
+	menu._ids = Game.known_spells()
+	for i in menu._ids.size():
+		menu._index = i
+		for lv in range(1, 6):
+			Game.spell_levels[menu._ids[i]] = lv
+			menu._refresh()
+			for l in [menu._name, menu._desc, menu._nums, menu._state] + menu._costs + menu._rows:
+				var w: float = l.get_theme_font("font").get_string_size(l.text, 0, -1, l.get_theme_font_size("font_size")).x
+				if w > l.size.x: ng.append(["はみ出す", l.text, w])
+			if lv < 5 and not Spells.can_grow(menu._ids[i]): ng.append(["育てられない", menu._ids[i], lv])
+	menu._index = 1
+	Game.spell_levels = {"fire_ball": 2, "thunder": 4, "heal": 3}
+	menu._refresh()
+	await snap("mage_all")
+	for i in menu._ids:
+		Game.spell_levels[i] = 5
+	Game.save_game()
+	Game.spell_levels = {}
+	Game.load_game()
+	if Game.spell_level("wind_blade") != 5: ng.append("セーブ")
+	await tap("roll")
+	await wait(0.2)
+	if get_tree().paused: ng.append("とじない2")
+	print("CHECK mage NG=", ng)
+	get_tree().quit()
+
+
+func snap(name_: String) -> void:      # `-- mage lv1` のように書いた名前の写真だけ撮る（1枚20秒くらいかかる）
+	if ("mage_" + str(OS.get_cmdline_user_args()[-1])) == name_:
+		await shot(name_)
+
+
 ## 素材の数が増える指輪：錬成所で1段階目から5段階目まで育て、落とす数を数える。写真は `-- loot_rings 5`（何段階目か）
 func loot_rings() -> void:
 	var args := OS.get_cmdline_user_args()

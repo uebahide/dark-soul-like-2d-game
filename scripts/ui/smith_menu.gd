@@ -355,10 +355,19 @@ func _input(event: InputEvent) -> void:
 			Game.sfx("ui", -4.0, 0.0)
 		_fix_player()
 	elif event.is_action_pressed("roll") or event.is_action_pressed("pause"):
-		get_tree().paused = false
-		queue_free()
+		_close()
 		return
 	_refresh()
+
+
+## とじる。少し待ってから時間を動かす（すぐ動かすと、とじるボタン（回避と同じ）で主人公が回避してしまう）
+func _close() -> void:
+	visible = false
+	set_process_input(false)
+	for i in 2:
+		await get_tree().physics_frame
+	get_tree().paused = false
+	queue_free()
 
 
 ## 最大HPが変わったとき、今のHPがはみ出さないようにする

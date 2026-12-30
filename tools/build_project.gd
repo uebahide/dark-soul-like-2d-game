@@ -2646,6 +2646,16 @@ func build_level_smith() -> void:
 	sm.add_child(sms)
 	light(sm, Vector2(0, -20), Color(1.0, 0.7, 0.4), 0.9, 1.0)
 	points_group.add_child(sm)
+	# 魔導士（魔法を育てる）。絵と明かりは mage.gd が付ける
+	var mg := Area2D.new()
+	mg.name = "Mage"
+	mg.collision_layer = 0
+	mg.collision_mask = 2
+	mg.position = Vector2(30 * T + 8, 22 * T)
+	mg.set_script(load("res://scripts/world/mage.gd"))
+	col(mg, rect_shape(Vector2(40, 40)), Vector2(0, -20))
+	points_group.add_child(mg)
+	hint(30.5, 14, "魔導士")
 	hint(23.5, 14, "鍛冶屋")
 	hint(13.0, 14, "敵を倒して 素材とお金を集めよう")
 	end_level("smith_room", 10, 20)
