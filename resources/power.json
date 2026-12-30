@@ -100,7 +100,7 @@
     "attack": 81,
     "hp": 390,
     "def": 0.4,
-    "magic": 4,
+    "magic": 3,
     "flask": 5
    }
   },
@@ -178,7 +178,7 @@
     "attack": 125,
     "hp": 545,
     "def": 0.5,
-    "magic": 5,
+    "magic": 4,
     "flask": 6
    }
   },
@@ -191,7 +191,7 @@
     "attack": 134,
     "hp": 580,
     "def": 0.5,
-    "magic": 5,
+    "magic": 4,
     "flask": 6
    }
   },
