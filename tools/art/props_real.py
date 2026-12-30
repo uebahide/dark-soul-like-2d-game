@@ -301,6 +301,78 @@ def forge():      # 炉・るつぼ・金床・炎の吹き出し
         fs.append(q)
     strip(fs+[b],'crucible')
     e=Image.new('RGBA',(16,48));strip([flame(e,8,47,44,5.4,f,4,3) for f in range(4)],'flame')
+def smithy():      # 鍛冶屋の部屋の道具
+    LEA=(116,72,46);LEAD=(60,36,28);ST=(168,172,184);RU=(98,58,38);R=np.random.RandomState(5)
+    # 石の炉：アーチの口に火。上は けむりを集める おおい。左に ふいご
+    W,H=128,132;p=Parts(W,H);S=(104,92,92)
+    p.put((84,74,76),polys=[[(46,-2),(92,-2),(92,20),(116,52),(22,52),(46,20)]],grit=.12,rad=4)
+    for y in range(4,52,8):
+        a,b=(46,92) if y<20 else (46-(y-20)*.75,92+(y-20)*.75);xs=np.linspace(a,b,max(3,int((b-a)/11)))+(y//8%2)*4
+        p.put((40,34,38),[[(a,y,.35),(b,y,.35)]],drop=0)
+        for x in xs[:-1]: p.put((40,34,38),[[(x,y,.3),(x,y+8,.3)]],drop=0)
+    p.put(DWOOD,polys=[box(16,50,122,58)],lines=.25,ang=0);p.put(DARKIRON,polys=[box(22,49,27,59),box(111,49,116,59)],blot=.4,blotc=RU)
+    p.put((58,50,54),polys=[box(22,58,116,132)],rad=2)
+    for j,y in enumerate(range(58,132,9)):
+        x=22-(j%2)*7
+        while x<116:
+            w=R.uniform(10,16);a,b=max(22,x),min(116,x+w)
+            if b-a>2: k=R.uniform(.8,1.16);p.put(tuple(int(v*k) for v in S),polys=[box(a+.4,y+.4,b-.4,y+8.6)],grit=.14,rad=1.5,blot=.35,blotc=(52,44,50),drop=.2)
+            x+=w
+    for t in np.linspace(180,360,12)[:-1]:       # アーチの石
+        c=lambda r,a:(69+math.cos(math.radians(a))*r,92+math.sin(math.radians(a))*r*.96)
+        p.put((132,116,110),polys=[[c(26,t+.8),c(35,t+.8),c(35,t+15.4),c(26,t+15.4)]],grit=.12,rad=1.6,blot=.4,blotc=(70,52,52))
+    p.put((18,10,12),polys=[[(69+math.cos(a)*26,92+math.sin(a)*25) for a in np.linspace(math.pi,2*math.pi,20)]+[(95,112),(43,112)]],rad=1,drop=0)
+    p.put((122,108,104),polys=[box(36,111,102,117)],grit=.12,rad=2)
+    for i in range(46): x=R.uniform(45,93);p.put((44,34,38),[[(x,109-R.uniform(0,4),R.uniform(1.4,2.6))]*2],rad=1.2,drop=.2)
+    p.tint((255,110,30),.95,[[(47,110,3),(69,107,4.4),(91,110,3)]],blur=1.2);p.tint((255,220,120),.9,[[(56,109,1.6),(69,107,2.6),(82,109,1.6)]],blur=.9)
+    p.tint((210,90,40),.35,[[(41,96,2),(45,76,2),(69,63,2),(93,76,2),(97,96,2)]],blur=1.6)
+    for x,l in((30,16),(35,12)): p.put(IRON,[[(x,60,.7),(x,60+l,.8)]],blot=.4,blotc=RU);p.put(IRON,[ring(x,62+l,2,2,.7,10)])
+    p.put(LEA,polys=[[(0,100),(2,92),(20,96),(28,102),(20,109),(2,113)]],rad=3,blot=.4,blotc=LEAD);[p.put(LEAD,[[(x,94+abs(x-11)*.05,.5),(x,111,.5)]],drop=0) for x in(5,9,13,17)]
+    p.put(DWOOD,polys=[[(-1,89),(22,94),(22,97),(-1,92.6)]],lines=.2,ang=10);p.put(DWOOD,polys=[[(-1,112),(22,108),(22,111),(-1,115.6)]],lines=.2);p.put(DWOOD,[[(8,114,1.8),(8,132,1.8)],[(18,111,1.6),(18,132,1.6)]],lines=.2);p.put(IRON,[[(26,102,1.6),(42,103,1.2)]])
+    b=out(p,None);fs=[]
+    for f in range(4):
+        q=b
+        for i,x in enumerate((52,61,69,78,87)): q=flame(q,x,110,(13,21,27,20,13)[i]+2*math.sin(i*2),5.4,f,4,i*1.3)
+        fs.append(q)
+    strip(fs,'forge_fire')
+    # 武器の たて棚：剣・おの・槍・盾
+    p=Parts(76,68);p.put(DWOOD,polys=[box(2,20,74,24),box(2,54,74,59)],lines=.25,ang=0);p.put(DWOOD,polys=[box(3,14,8,68),box(68,14,73,68)],lines=.25)
+    def sword(x,l,w,g):
+        p.put(ST,polys=[[(x-w,58),(x-w*.9,58-l),(x,55-l),(x+w*.9,58-l),(x+w,58)]],rad=1,blot=.2,blotc=IRON);p.put((110,114,128),[[(x,57,.3),(x,60-l,.3)]],drop=0)
+    for x,l,w,g in((15,34,1.7,GOLD),(24,40,2.3,IRON),(33,30,1.5,BRASS)):
+        p.put(ST,polys=[[(x-w,24),(x+w,24),(x+w*.8,24+l*.8),(x,28+l*.8),(x-w*.8,24+l*.8)]],rad=1,blot=.2,blotc=IRON);p.put(IRON,[[(x,25,.3),(x,22+l*.7,.3)]],drop=0);p.put(g,[[(x-4.4,22.6,1),(x+4.4,22.6,1)]]);p.put(LEAD,[[(x,21,1),(x,14.6,1)]]);p.put(g,[[(x,13,1.5)]*2])
+    p.put(WOOD,[[(43,6,.9),(43,62,.9)]],lines=.2);p.put(ST,polys=[[(43.6,10),(51,6),(53,14),(51,22),(43.6,18)]],rad=1.4,blot=.25,blotc=IRON);p.put(ST,polys=[[(42.4,12),(37,10.6),(37,17),(42.4,16)]],rad=1)
+    p.put(WOOD,[[(62,14,.8),(62,64,.8)]],lines=.2);p.put(ST,polys=[[(62,0),(65,8),(63,14),(61,14),(59,8)]],rad=1)
+    p.put((120,40,36),polys=[[(48,34),(66,34),(66,46),(57,58),(48,46)]],rad=2.4,blot=.35,blotc=(60,22,26));p.put(IRON,[[(48,34,1.2),(66,34,1.2),(66,46,1.2),(57,58,1.2),(48,46,1.2),(48,34,1.2)]],blot=.3,blotc=RU);p.put(GOLD,[[(57,43,2.4)]*2])
+    out(p,'weapon_rack')
+    # かべの道具：つるした板に 槌・やっとこ・のこぎり・馬のくつ
+    p=Parts(68,40);p.put(DWOOD,polys=[box(0,3,68,8)],lines=.28,ang=0)
+    for x in(8,20,31,44,58): p.put(IRON,[[(x,6,.8),(x,9.4,.8)]])
+    p.put(WOOD,[[(8,10,1),(8,30,1)]]);p.put(IRON,polys=[box(3,28,13,34)],blot=.4,blotc=RU)
+    for d in(-1,1): p.put(IRON,[[(20+d*.6,9,.8),(20+d*2.6,20,.8),(20-d*1.4,27,.8),(20-d*2.6,34,.8)]],blot=.4,blotc=RU)
+    p.put(WOOD,[[(31,10,.9),(31,26,.9)]]);p.put(IRON,polys=[[(28,25),(35,25),(34,31),(28,31)]],blot=.4,blotc=RU)
+    p.put(IRON,[ring(44,17,5,7,1.3,14,-220,40)],blot=.4,blotc=RU);p.put(ST,polys=[[(55,10),(61,10),(59.6,34),(56.4,34)]],rad=1,blot=.3,blotc=IRON);p.put(WOOD,[[(58,9,1.8),(58,12,1.8)]])
+    out(p,'tool_wall')
+    # 作業台：かぶと・設計図・つぼ・ろうそく・インゴット
+    p=Parts(84,46);p.put(DWOOD,polys=[box(5,26,11,46),box(73,26,79,46)],lines=.25);p.put(DWOOD,polys=[box(8,36,76,39)],lines=.2,ang=0);p.put(WOOD,polys=[box(0,21,84,27)],lines=.28,ang=0,rad=2)
+    p.put(ST,polys=[[(8,21),(7,13),(10,7),(16,5),(22,8),(24,14),(24,21)]],rad=3.4,blot=.3,blotc=IRON);p.put((16,12,18),polys=[[(14,13),(24,12.4),(24,14.4),(14,15)]],drop=0);p.put(GOLD,[[(15.4,6,.7),(15.4,20,.7)]])
+    p.put((206,190,150),polys=[[(30,20.6),(46,20.6),(50,18.4),(34,18.4)]],rad=.8,blot=.3,blotc=(150,120,84));p.put((110,70,50),[[(35,19.6,.25),(45,19.6,.25)]],drop=0)
+    for i,(x,y) in enumerate(((58,20.6),(66,20.6),(62,17.4))): p.put((BRASS,ST,ST)[i],polys=[[(x-3.6,y),(x+3.6,y),(x+2.6,y-3),(x-2.6,y-3)]],rad=1)
+    p.put((92,66,54),polys=[[(74,21),(73,15),(75,12),(79,12),(81,15),(80,21)]],rad=2);p.put(LEA,polys=[box(18,30,34,36)],rad=1.4,blot=.4,blotc=LEAD);p.put(DARKIRON,[[(44,35,1.6),(66,35,1.6)],[(46,32.6,1.4),(64,32.6,1.4)]],blot=.4,blotc=RU);out(p,'workbench')
+    # 冷やす水おけと、石炭の山
+    p=Parts(40,28);p.put(WOOD,polys=[[(2,8),(38,8),(35,28),(5,28)]],lines=.28,rad=4);p.put((40,60,80),polys=[[(20+math.cos(a)*17,8+math.sin(a)*3) for a in np.linspace(0,6.28,20)]],rad=1,drop=0);p.tint((150,190,214),.7,[[(8,7.6,.5),(18,7,.6),(26,8,.5)]],blur=.3)
+    for y in(13,23): p.put(IRON,[[(3+(y-8)*.14,y,.9),(20,y+1.2,1),(37-(y-8)*.14,y,.9)]],blot=.5,blotc=RU)
+    p.put(LEAD,[[(29,9,1),(32,0,1)]]);p.put(GOLD,[[(28,1.4,.9),(36,3,.9)]]);out(p,'quench')
+    p=Parts(52,22)
+    for i in range(70):
+        x=26+R.normal()*10;y=20.5-max(0,1-abs(x-26)/24)*R.uniform(0,16);s=R.uniform(1.6,3.2);c=R.randint(34,58);p.put((c,c-3,c+5),polys=[[(x+math.cos(a)*s*R.uniform(.7,1.2),min(21.6,y+math.sin(a)*s*.9)) for a in np.linspace(0,6.28,7)[:-1]]],rad=1)
+    out(p,'coal')
+    # 魔導士の机：本・水晶玉・びん・ろうそく
+    p=Parts(72,50);p.put((74,50,58),polys=[box(6,28,11,50),box(61,28,66,50)],lines=.2);p.put((92,62,66),polys=[box(1,23,71,28)],lines=.24,ang=0,rad=2);p.put((66,40,92),polys=[[(14,22),(44,22),(46,38),(38,34),(30,40),(22,34),(12,38)]],rad=2,blot=.4,blotc=(36,22,56));p.put(GOLD,[[(12,37.6,.6),(22,33.8,.6),(30,39.6,.6),(38,33.8,.6),(46,37.6,.6)]],drop=0)
+    p.put(BRASS,polys=[[(22,23),(36,23),(33,19),(25,19)]],rad=1.4);p.put((90,130,214),[[(29,12.6,7)]*2],rad=6,blot=.3,blotc=(120,70,190));p.tint((236,246,255),.9,[[(26.4,9.4,1.2)]*2],blur=.4);p.tint((180,120,255),.6,[[(31,15,2.4)]*2],blur=1)
+    for i,c in enumerate(((122,40,48),(48,72,96),(96,74,44))): p.put(c,polys=[box(48+i,19.6-i*3.6,64-i*.6,23-i*3.6)],rad=1);p.put((206,194,166),[[(63.4-i*.6,21.4-i*3.6,.8)]*2],drop=0)
+    for x,c in((8,(80,190,140)),(16,(206,84,70))): p.put(c,[[(x,19.4,2.9)]*2],rad=2);p.put((190,200,206),[[(x,16,.9),(x,13,.9)]]);p.put(WOOD,[[(x,12.4,1)]*2]);p.tint((255,255,255),.7,[[(x-1,18,.6)]*2],blur=.2)
+    out(p,'mage_desk')
 ICE=(150,192,226)
 def ice():      # 氷：つらら・結晶・氷の壁・凍った石棺
     def shard(im,pts,seed,dark=(48,92,146),lit=(222,240,252)):      # 面で光る氷。pts＝(先x,先y,根x,根y,太さ)
@@ -397,6 +469,6 @@ def nature():      # 第2・第3ワールドの飾り
     paint((44,38),[(stalk,(24,60,26),(130,180,80)),(petal,(170,60,110),(255,200,220))],'flower_pink',17)
     def amber(b,x0,r,N): [b.poly([(x0+x,34-h),(x0+x+q,34-h*.55),(x0+x+q*.7,34),(x0+x-q*.7,34),(x0+x-q,34-h*.6)]) for x,h,q in((9,18,5),(18,32,6),(27,22,5))]
     paint((36,34),[(amber,(120,54,10),(255,206,96))],'amber',18)
-ALL=['nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+ALL=['smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()

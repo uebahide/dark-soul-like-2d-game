@@ -467,3 +467,19 @@ func slope_walk() -> void:
 			near = minf(near, absf(wolf.global_position.x - p.global_position.x))
 		print("ENEMY ", "OK" if near < 90.0 else "NG", " ", q, " いちばん近づいた=", roundi(near), " うごいた=", roundi(wolf.global_position.x - from))
 	get_tree().quit()
+
+
+func smith_look() -> void:
+	# 待つ間は描かない（撮影を早くするため。--fixed-fps が必要。GPUParticles を使い始めたら、この行は消すこと）
+	RenderingServer.render_loop_enabled = false
+	await open_stage("res://scenes/levels/smith_room.tscn", "smith")
+	await wait(2.5)
+	for x in [10, 21, 33]:
+		await tele(x, 21.9)
+		await wait(0.6)
+		RenderingServer.render_loop_enabled = true
+		for i in 5:
+			await get_tree().process_frame
+		await shot("smith_%d" % x)
+		RenderingServer.render_loop_enabled = false
+	get_tree().quit()

@@ -58,6 +58,7 @@ func _ready() -> void:
 				world_level(sp)
 		if only == "" or only == "dev":
 			build_level_dev()
+		if only in ["", "dev", "smith"]:
 			build_level_smith()
 	print("BUILD OK: ", what)
 	get_tree().quit()
@@ -3004,25 +3005,43 @@ func build_level_dev() -> void:
 
 # ================================================================ 錬成所（かがり火の横の扉から入る）
 func build_level_smith() -> void:
-	begin_level("SmithRoom", "smith", "forge", "錬成所", "素材とお金で 装備を作る", "music_forge", Color(0.95, 0.85, 0.8))
-	level_bottom = 30
-	fill(0, 0, 39, level_bottom)
-	room(4, 12, 35, 21)
+	build_frames("blacksmith")
+	strip_frames("forge_fire", 128, 132, {"default": [0, 4, 9.0, true]}, "forge_fire")
+	begin_level("SmithRoom", "smith", "forge", "錬成所", "素材とお金で 装備を作る", "music_forge", Color(0.8, 0.7, 0.68))
+	level_bottom = 32
+	fill(0, 0, 43, level_bottom)
+	room(4, 11, 39, 21)
 	finish_terrain()
-	for x in [8, 16, 24, 32]:
-		torches([[x, 18]])
-	pillar(12, 12, 21)
-	pillar(28, 12, 21)
-	deco_at("anvil", [[20, 20], [26, 20]])
-	for x in [14, 30]:
-		put(props_group, "props/chain", x, 12)
+	# 左：出口と、作業台・武器の棚・よろい
+	stand_sprite("barrel", 4.4, 22, -5)
+	torches([[9, 17]])
+	sprite(props_group, "weapon_rack", Vector2(12.5 * T, 16.0 * T), -12, "WeaponRack")
+	stand_sprite("workbench", 12, 22, -8)
+	stand_sprite("armor", 15.0, 22, -9).modulate = Color(0.7, 0.7, 0.75)
+	# まん中：炉と鍛冶屋
+	var fire := anim_sprite("forge_fire", "default", "Forge")
+	fire.position = Vector2(19.5 * T, 22 * T - 65)
+	fire.z_index = -11
+	props_group.add_child(fire)
+	light(props_group, Vector2(19.8 * T, 20 * T), Color(1.0, 0.5, 0.2), 0.95, 2.6).name = "ForgeLight"
+	stand_sprite("coal", 24.2, 22, -9)
+	sprite(props_group, "tool_wall", Vector2(28.2 * T, 14.9 * T), -12, "ToolWall")
+	stand_sprite("quench", 29, 22, -8)
+	# 右：魔導士の書斎
+	pillar(31, 11, 21)
+	shelf(35, 14, 8)
+	stand_sprite("mage_desk", 37, 22, -5)
+	light(props_group, Vector2(36.4 * T, 19.6 * T), Color(0.55, 0.6, 1.0), 0.7, 1.4).name = "OrbLight"
+	deco_at("candle", [[31.9, 20]])
+	for x in [10, 24, 28]:
+		put(props_group, "props/chain", x, 11)
 	# 出口
 	var ex := Area2D.new()
 	ex.name = "SmithExit"
 	ex.collision_layer = 0
 	ex.collision_mask = 2
 	ex.z_index = -4
-	ex.position = Vector2(7 * T + 8, 22 * T)
+	ex.position = Vector2(7 * T, 22 * T)
 	ex.set_script(load("res://scripts/world/smith_exit.gd"))
 	col(ex, rect_shape(Vector2(28, 44)), Vector2(0, -22))
 	var exs := Sprite2D.new()
@@ -3037,29 +3056,28 @@ func build_level_smith() -> void:
 	sm.name = "Blacksmith"
 	sm.collision_layer = 0
 	sm.collision_mask = 2
-	sm.position = Vector2(23 * T + 8, 22 * T)
+	sm.position = Vector2(25 * T, 22 * T)
 	sm.set_script(load("res://scripts/world/blacksmith.gd"))
-	col(sm, rect_shape(Vector2(40, 40)), Vector2(0, -20))
-	var sms := anim_sprite("smith", "idle")
-	sms.offset = Vector2(0, -30)
+	col(sm, rect_shape(Vector2(64, 40)), Vector2(4, -20))
+	var sms := anim_sprite("blacksmith", "idle")      # 絵の中の足もとは y＝80、金床もいっしょ。左向き
+	sms.offset = Vector2(0, -38)
 	sms.flip_h = true
-	sms.scale = Vector2(1.25, 1.25)
-	sms.modulate = Color(1.3, 1.2, 1.1)
 	sm.add_child(sms)
-	light(sm, Vector2(0, -20), Color(1.0, 0.7, 0.4), 0.9, 1.0)
+	sms.modulate = Color(1.0, 0.96, 0.96)
+	light(sm, Vector2(-30, -26), Color(1.0, 0.55, 0.25), 0.35, 0.6)
 	points_group.add_child(sm)
 	# 魔導士（魔法を育てる）。絵と明かりは mage.gd が付ける
 	var mg := Area2D.new()
 	mg.name = "Mage"
 	mg.collision_layer = 0
 	mg.collision_mask = 2
-	mg.position = Vector2(30 * T + 8, 22 * T)
+	mg.position = Vector2(34 * T, 22 * T)
 	mg.set_script(load("res://scripts/world/mage.gd"))
 	col(mg, rect_shape(Vector2(40, 40)), Vector2(0, -20))
 	points_group.add_child(mg)
-	hint(30.5, 14, "魔導士")
-	hint(23.5, 14, "鍛冶屋")
-	hint(13.0, 14, "敵を倒して 素材とお金を集めよう")
+	hint(32.7, 16.2, "魔導士")
+	hint(24.4, 16.1, "鍛冶屋")
+	hint(9.0, 22.7, "敵を倒して 素材とお金を集めよう")
 	end_level("smith_room", 10, 20)
 
 

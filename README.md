@@ -256,7 +256,7 @@
 - `tools/build_project.gd` は、最初にシーンを自動で組み立てたときのスクリプトです。
   もう一度動かすと、エディタで直した内容が上書きされます。ふだんは使いません。
   （1つのステージだけ作り直すなら `-- level forest` のように名前をつけます。）
-- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`、大聖堂は `cathedral_play`・`cathedral_look 0〜3`、鍛冶場は `forge_play`・`forge_look 0〜3`、王墓は `tomb_play`・`tomb_look 0〜3`、枯れ森は `forest_play`・`forest_look 0〜3`。自然の景色（土・草・木・霧・海の中）の絵は `tools/art/env_nature.py`。第2・第3ワールドの写真と出入口のテストは `world_look 0〜11`・`world_play 0〜11`、地面の起伏・坂・崖の岩は build_project.gd の `natural_slopes()`（自然のステージ＝`NATURE`。起伏の高さは `BUMP`。組み立てのとき自動で付く）、テストは `slope_walk`、かがり火のそばが安全かは `bonfire_safe 0〜5`。ワールドのステージの飾り・窓・天気は build_project.gd の `WORLD_LOOK` で変えられる。
+- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`、大聖堂は `cathedral_play`・`cathedral_look 0〜3`、鍛冶場は `forge_play`・`forge_look 0〜3`、王墓は `tomb_play`・`tomb_look 0〜3`、枯れ森は `forest_play`・`forest_look 0〜3`。自然の景色（土・草・木・霧・海の中）の絵は `tools/art/env_nature.py`。第2・第3ワールドの写真と出入口のテストは `world_look 0〜11`・`world_play 0〜11`、鍛冶屋の人の絵は `tools/art/npc/blacksmith.py`、部屋の道具は `props_real.py smithy`、部屋は `-- level smith`。地面の起伏・坂・崖の岩は build_project.gd の `natural_slopes()`（自然のステージ＝`NATURE`。起伏の高さは `BUMP`。組み立てのとき自動で付く）、テストは `slope_walk`、かがり火のそばが安全かは `bonfire_safe 0〜5`。ワールドのステージの飾り・窓・天気は build_project.gd の `WORLD_LOOK` で変えられる。
   それより前のもの（`castle`・`tour`・`walk`・`stages`・`hazards` など）は、古いマップの位置のままなので今は使えません。
 
 ## 使っているもの
