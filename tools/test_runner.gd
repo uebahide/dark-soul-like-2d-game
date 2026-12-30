@@ -3959,3 +3959,294 @@ func font_look() -> void:
 	await shot("font_inv")
 	print("font_look done")
 	get_tree().quit()
+
+
+## 試作：絵を2倍細かくした見本（gfx-proto ブランチだけ。main には入れない）
+const HD := "res://assets/hd/"
+var _hd_kept := {}
+
+
+func _hd(path: String) -> Texture2D:
+	var f := HD + path.get_file()
+	if path == "" or not ResourceLoader.exists(f):
+		return null
+	if not _hd_kept.has(f):
+		_hd_kept[f] = load(f)
+	return _hd_kept[f]
+
+
+func _hd_frame(old: AnimatedSprite2D, strip: String, frame: int, fw: int, fh: int) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = load(HD + strip)
+	_hd_kept[strip] = sp.texture
+	sp.region_enabled = true
+	sp.region_rect = Rect2(frame * fw, 0, fw, fh)
+	sp.centered = old.centered
+	sp.offset = old.offset * 2.0
+	sp.position = old.position
+	sp.scale = old.scale * 0.5
+	sp.flip_h = old.flip_h
+	sp.material = old.material
+	sp.z_index = old.z_index
+	sp.modulate = old.modulate
+	sp.self_modulate = old.self_modulate
+	old.get_parent().add_child(sp)
+	old.get_parent().move_child(sp, old.get_index())
+	old.visible = false
+	return sp
+
+
+func _hd_swap() -> void:
+	var scene := get_tree().current_scene
+	var mats := []
+	var n_sp := 0
+	for n in scene.find_children("*", "CanvasItem", true, false):
+		var m := (n as CanvasItem).material as ShaderMaterial
+		if m != null and m.shader != null and m.shader.resource_path.ends_with("terrain.gdshader") and not mats.has(m):
+			mats.append(m)
+		if n is Sprite2D and n.texture != null:
+			var t := _hd(n.texture.resource_path)
+			if t != null:
+				n.texture = t
+				n.scale *= 0.5
+				n.offset *= 2.0
+				if n.region_enabled:
+					n.region_rect = Rect2(n.region_rect.position * 2.0, n.region_rect.size * 2.0)
+				n_sp += 1
+	for m in mats:
+		for k in ["wall_tex", "rock_tex", "cap_tex"]:
+			var old := m.get_shader_parameter(k) as Texture2D
+			if old != null:
+				var t := _hd(old.resource_path)
+				if t != null:
+					m.set_shader_parameter(k, t)
+		m.set_shader_parameter("dens", 2.0)
+	print("GFX swap: terrain mats=", mats.size(), " sprites=", n_sp)
+
+
+const RIM_CODE := """shader_type canvas_item;
+// 試作：逆光のふち光。光の来る方のふちを、あたたかい色で明るくする
+uniform vec2 dir = vec2(-1.0, -0.7);
+uniform vec3 rim_col : source_color = vec3(1.0, 0.80, 0.58);
+uniform float rim_k = 0.6;
+uniform float px = 1.0;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	vec2 o = dir * TEXTURE_PIXEL_SIZE * px;
+	float a1 = texture(TEXTURE, UV + o).a;
+	float a2 = texture(TEXTURE, UV + o * 2.0).a;
+	float rim = c.a * max(1.0 - a1, (1.0 - a2) * 0.45);
+	COLOR = vec4(rim_col, rim * rim_k);
+}
+"""
+
+const BACK_CODE := """shader_type canvas_item;
+render_mode unshaded, blend_add;
+// 試作：景色と地面のあいだに置く光。朝日のすじ・日のまわりの光・地面のもや
+uniform vec2 sun = vec2(0.43, 0.56);
+uniform float ground = 0.61;
+uniform float aspect = 1.7778;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; } return v; }
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec2 d = (uv - sun) * vec2(aspect, 1.0);
+	float dist = length(d);
+	float ang = atan(d.y, d.x);
+	float rays = smoothstep(0.40, 0.80, fbm(vec2(ang * 5.0, TIME * 0.03)));
+	vec3 c = vec3(1.0, 0.78, 0.52) * rays * exp(-dist * 2.3) * 0.26;
+	c += vec3(1.0, 0.76, 0.5) * exp(-dist * 4.5) * 0.12;
+	float band = exp(-pow((uv.y - (ground - 0.04)) / 0.07, 2.0));
+	float fog = fbm(vec2(uv.x * 5.0 + TIME * 0.02, uv.y * 14.0)) * band;
+	c += vec3(0.80, 0.66, 0.62) * fog * 0.55;
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+const AIR_CODE := """shader_type canvas_item;
+// 試作：いちばん手前にかける仕上げ。光のにじみ・うすいもや・色の調整・画面のすみを暗く
+uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform float ground = 0.61;
+uniform float aspect = 1.7778;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; } return v; }
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec3 c = texture(screen, uv).rgb;
+	vec3 b = vec3(0.0);
+	for (int i = 0; i < 14; i++) {
+		float a = float(i) * 2.399;
+		float r = (5.0 + float(i) * 2.4) / 1080.0;
+		vec3 s = texture(screen, uv + vec2(cos(a) / aspect, sin(a)) * r).rgb;
+		b += max(s - 0.68, 0.0);
+	}
+	c += b / 14.0 * 0.95;
+	float band = exp(-pow((uv.y - (ground - 0.01)) / 0.035, 2.0));
+	float fog = fbm(vec2(uv.x * 4.0 - TIME * 0.015, uv.y * 12.0 + 7.0)) * band;
+	c = mix(c, vec3(0.84, 0.72, 0.68), clamp(fog * 0.28, 0.0, 0.2));
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	c = mix(vec3(l), c, 1.12);
+	c = clamp(c, 0.0, 1.0);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
+	c *= mix(vec3(0.92, 0.96, 1.08), vec3(1.06, 1.0, 0.94), smoothstep(0.15, 0.7, l));
+	vec2 v = uv - 0.5;
+	c *= 1.0 - dot(v, v) * 0.8;
+	COLOR = vec4(c, 1.0);
+}
+"""
+var _air: CanvasLayer
+var _rim_shader: Shader
+var _air_nodes := []
+var _rim_nodes := []
+
+
+func _rim(sp: Node2D, px := 1.0) -> void:
+	if _rim_shader == null:
+		_rim_shader = Shader.new()
+		_rim_shader.code = RIM_CODE
+	var m := ShaderMaterial.new()
+	m.shader = _rim_shader
+	var flip := -1.0 if sp.global_transform.x.x < 0.0 else 1.0
+	if sp.get("flip_h"):
+		flip = -flip
+	m.set_shader_parameter("dir", Vector2(-1.0 * flip, -0.7))
+	m.set_shader_parameter("px", px)
+	var d: Node2D = sp.duplicate()        # もとの絵の上に、ふちの光だけを重ねる（装備の色のシェーダーはそのまま）
+	d.material = m
+	d.visible = true
+	sp.get_parent().add_child(d)
+	sp.get_parent().move_child(d, sp.get_index() + 1)
+	if sp is AnimatedSprite2D:
+		d.play(sp.animation)
+		d.pause()
+		d.frame = sp.frame
+	_rim_nodes.append(d)
+
+
+func _shadow(at: Vector2, w: float) -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.5))
+	g.set_color(1, Color(0, 0, 0, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	var sp := Sprite2D.new()
+	sp.texture = t
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sp.scale = Vector2(w / 64.0, 9.0 / 64.0)
+	sp.z_index = -1
+	get_tree().current_scene.add_child(sp)
+	sp.global_position = at
+	_air_nodes.append(sp)
+
+
+func _air_on(chars: Array, px: float) -> void:
+	_air = CanvasLayer.new()
+	_air.layer = 5
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = AIR_CODE
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	r.material = m
+	_air.add_child(r)
+	get_tree().current_scene.add_child(_air)
+	var back := ColorRect.new()          # 景色（z -100）より手前、木や地面（z -20 から）より奥
+	back.z_index = -50
+	back.z_as_relative = false
+	back.size = Vector2(520, 310)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bs := Shader.new()
+	bs.code = BACK_CODE
+	var bm := ShaderMaterial.new()
+	bm.shader = bs
+	back.material = bm
+	get_tree().current_scene.add_child(back)
+	back.global_position = get_viewport().get_camera_2d().get_screen_center_position() - Vector2(260, 155)
+	_rim_nodes.append(back)
+	for c in chars:
+		_rim(c, px)
+
+
+func _air_off(_chars: Array) -> void:
+	_air.queue_free()
+	for d in _rim_nodes:
+		d.queue_free()
+	_rim_nodes.clear()
+
+
+func gfx_look() -> void:
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	Game.dev_invincible = true
+	var spot := float(OS.get_environment("GFX_X")) if OS.has_environment("GFX_X") else 330.0
+	p.global_position.x += spot
+	p.camera.reset_smoothing()
+	await wait(0.6)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf((e as Node2D).global_position.x - p.global_position.x) < 400.0:
+			e.queue_free()
+	var wolf: Node2D = load("res://scenes/enemies/wolf.tscn").instantiate()
+	get_tree().current_scene.add_child(wolf)
+	wolf.global_position = p.global_position + Vector2(62, -4)
+	await wait(0.5)
+	var ws: AnimatedSprite2D = wolf.find_children("*", "AnimatedSprite2D", true, false)[0]
+	print("GFX p.sprite mod=", p.sprite.modulate, " self=", p.sprite.self_modulate, " pmod=", p.modulate, " wolf scale=", wolf.scale, " ws flip=", ws.flip_h)
+	p.set_physics_process(false)
+	p.set_process(false)
+	wolf.set_physics_process(false)
+	wolf.set_process(false)
+	p.modulate = Color.WHITE
+	p.sprite.modulate = Color.WHITE
+	p.sprite.play("attack1")
+	p.sprite.pause()
+	p.sprite.frame = 2
+	ws.play("attack")
+	ws.pause()
+	ws.frame = 2
+	var only_air := OS.get_environment("GFX_ONLY") != ""
+	if not only_air:
+		await still("gfx_now")
+	_shadow(p.global_position + Vector2(-2, 1), 40.0)
+	_shadow(wolf.global_position + Vector2(4, 5), 60.0)
+	for n in _air_nodes:
+		n.visible = false
+	_air_on([p.sprite, ws], 1.0)
+	for n in _air_nodes:
+		n.visible = true
+	await wait(0.2)
+	await still("gfx_now_air")
+	if OS.get_environment("GFX_ONLY") == "one":
+		get_tree().quit()
+		return
+	_air_off([p.sprite, ws])
+	for n in _air_nodes:
+		n.visible = false
+	_hd_swap()
+	var hp := _hd_frame(p.sprite, "hero_attack1.png", 2, 256, 192)
+	var hw := _hd_frame(ws, "wolf_attack.png", 2, 240, 152)
+	await wait(0.2)
+	if not only_air:
+		await still("gfx_hd")
+	_air_on([hp, hw], 1.0)
+	for n in _air_nodes:
+		n.visible = true
+	await wait(0.2)
+	await still("gfx_hd_air")
+	print("GFX done")
+	get_tree().quit()
