@@ -301,3 +301,42 @@ func cathedral_bolt() -> void:
 	await wait(0.06)
 	await shot("cathedral_bolt")
 	get_tree().quit()
+
+
+const FORGE_SPOTS := [["road", 14, 27], ["hall", 33, 27], ["hall2", 45, 27], ["furnace", 34, 55], ["pit", 15, 55], ["lake1", 20, 83], ["lake2", 39, 83], ["lake3", 73, 83],
+	["shaft", 105, 70], ["crater", 90, 46], ["crater2", 72, 46], ["short", 58, 27], ["prebs", 67, 21], ["boss", 88, 21], ["boss2", 106, 21], ["gears", 105, 47]]
+
+
+func forge_look() -> void:
+	await _look("res://scenes/levels/stage5_forge.tscn", "forge", FORGE_SPOTS)
+
+
+func forge_play() -> void:
+	await _gate_play("res://scenes/levels/stage5_forge.tscn", "forge", [[56.6, 27.9]], ["back", "forge_from_dungeon", ""])
+
+
+## レバーをたたくと とびらが減るか・出口の位置・敵の立つ場所
+func _gate_play(path: String, id: String, levers: Array, doors: Array) -> void:
+	await open_stage(path, id)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	for l in levers:
+		var n := get_tree().get_nodes_in_group("switch_gates").size()
+		await tele(l[0], l[1])
+		await tap("attack", 0.1)
+		await wait(1.0)
+		print("LEVER ", l, " ", "OK" if get_tree().get_nodes_in_group("switch_gates").size() < n else "NG")
+	for d in doors:
+		Game.new_game()
+		Game.arrive_door = d
+		get_tree().change_scene_to_file(path)
+		await wait(1.0)
+		var p := player()
+		print("DOOR '%s' -> %s %s" % [d, p.global_position / 16.0, "OK" if p.is_on_floor() else "NG"])
+	await wait(2.0)
+	var left := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.is_on_floor():
+			left.append("%s%s" % [e.name, Vector2i(e.global_position / 16.0)])
+	print("ENEMIES ", get_tree().get_nodes_in_group("enemies").size(), " not on floor: ", left)
+	get_tree().quit()

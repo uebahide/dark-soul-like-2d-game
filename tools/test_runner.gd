@@ -461,8 +461,8 @@ func walk() -> void:
 ## 各ステージのボス戦：始まる・形態が変わる・倒すと技を覚える・出口で次へ進む
 func bosses() -> void:
 	var args := OS.get_cmdline_user_args()
-	var gates := [470, 64, 24, 74, 70, 30]
-	var floors := [38, 57, 119, 31, 20, 117]
+	var gates := [470, 64, 24, 74, 74, 30]
+	var floors := [38, 57, 119, 31, 22, 117]
 	for n in STAGE_FILES.size():
 		if args.size() > 1 and int(args[1]) != n + 1:
 			continue
