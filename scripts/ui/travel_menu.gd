@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## かがり火へ移動する画面。かがり火の画面の「かがり火へ移動」で開く。
 ## 一度ともした かがり火だけがならぶ。
-## 　上：行き先の景色・ボス・目安の強さ
+## 　上：行き先の景色・手に入る物（宝箱・サブ武器・魔法など。中身は ひみつ）・ボス・目安の強さ
 ## 　左：ステージごとの かがり火の道のり
 ## 　右：そこで取れる素材（絵・持っている数）と、落とす敵（顔絵と名前）。金色＝錬成所で「目標」にした装備に足りない素材
 ## 上下：えらぶ　左右：ワールド　E：飛ぶ　D：もどる（← → の字はブラウザ版のフォントに無いので使わない）
@@ -21,6 +21,9 @@ const PITCH := 18.0                      # 一覧の1行の高さ
 const RIGHT_X := 180.0                   # 右の素材の左はし
 const RIGHT_W := 294.0
 const TOP := 52.0                        # 景色の下の、いちばん上の行
+const FIND_KINDS := ["sub", "spell", "chest", "flask", "souls", "stone"]      # 手に入る物の種類（ならべる順）
+const FIND_COLORS := {"sub": Color(0.8, 0.82, 0.9), "spell": Color(0.6, 0.7, 1.0), "chest": Color(1.0, 0.8, 0.4),
+	"flask": Color(1.0, 0.6, 0.3), "souls": Color(1.0, 0.7, 0.4), "stone": Color(0.7, 0.9, 0.8)}
 
 static var want := ""        # はじめに合わせる かがり火（錬成所の「さがしに行く」が入れる）
 static var want_mat := ""    # さがしている素材（同じく）。金色で目立たせる
@@ -306,8 +309,8 @@ func _paint() -> void:
 		c.draw_rect(Rect2(k * 40.0, 0, 40, BANNER_H), Color(INK, lerpf(0.84, 0.3, k / 11.0)))
 	c.draw_rect(Rect2(0, BANNER_H - 1, 480, 1), Color(0.78, 0.62, 0.32))
 	c.draw_rect(Rect2(0, BANNER_H, 480, 1), Color(INK, 0.9))
-	_txt_right(c, Vector2(472, 2), "かがり火へ移動", Color(C_GOLD, 0.9))
 	if list.is_empty():
+		_txt_right(c, Vector2(472, 2), "かがり火へ移動", Color(C_GOLD, 0.9))
 		_txt(c, Vector2(16, 80), "まだ ともした かがり火が ない", C_TEXT)
 		_key(10.0, "D", "もどる")
 		return
@@ -335,8 +338,7 @@ func _paint_banner(spot: Dictionary) -> void:
 	var x := 10.0
 	x += _txt(c, Vector2(x, 2), str(info["name"]), Color(C_GOLD, a)) + 12.0
 	x += _txt(c, Vector2(x, 2), str(spot["label"]), Color(C_TEXT, a)) + 8.0
-	if spot["here"]:
-		_txt(c, Vector2(x, 2), "（今ここ）", Color(C_DIM, a))
+	_paint_finds(info, x, a)
 	var boss := str(info.get("boss", ""))
 	if boss == "":
 		return
@@ -367,6 +369,49 @@ func _paint_banner(spot: Dictionary) -> void:
 	if goal.has("level"):
 		var ok: bool = Game.player_level() >= int(goal["level"])
 		_txt_right(c, Vector2(472, 25), "目安 レベル%d" % int(goal["level"]), Color(C_GREEN if ok else C_WARM, a))
+
+
+## 上の景色の1行目の右：このステージで手に入る物（サブ武器・魔法・宝箱・回復びん・残り火・石碑）。
+## 何が入っているかは出さない（名前も本当の絵も ひみつ）。種類ごとに しるし1つと「取った数/全部の数」、全部取ったら緑の ✓
+## 表は Game.stage_finds(info)（ステージ担当）：[{"kind", "what", "got"}]
+func _paint_finds(info: Dictionary, left: float, a: float) -> void:
+	var c := _canvas
+	var finds: Array = Game.stage_finds(info) if Game.has_method("stage_finds") else []
+	if finds.is_empty():
+		_txt_right(c, Vector2(472, 2), "かがり火へ移動", Color(C_GOLD, 0.9 * a))
+		return
+	var groups := []      # [種類, 取った数, 全部の数]
+	for kind in FIND_KINDS:
+		var all := 0
+		var got := 0
+		for f in finds:
+			if str(f.get("kind", "")) == kind:
+				all += 1
+				got += 1 if f.get("got", false) else 0
+		if all > 0:
+			groups.append([kind, got, all])
+	var x := 472.0
+	for i in range(groups.size() - 1, -1, -1):
+		var g: Array = groups[i]
+		var done: bool = g[1] >= g[2]
+		var s := "%d/%d" % [g[1], g[2]]
+		var w := SMALL.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		x -= w
+		if x - 19.0 < left:        # 入りきらない種類は出さない（左の名前にかぶせない）
+			break
+		_small(c, Vector2(x, 9), s, Color(C_GREEN if done else C_TEXT, a))
+		x -= 19.0
+		var icon := _pic("res://assets/ui/find_%s.png" % g[0])
+		if icon != null:
+			c.draw_texture_rect(icon, Rect2(x, 3, 16, 16), false, Color(1, 1, 1, a * (0.55 if done else 1.0)))
+		else:
+			_diamond(c, Vector2(x + 8, 11), 6.0, Color(FIND_COLORS.get(g[0], C_TEXT), a * (0.55 if done else 1.0)))
+		if done:                   # 全部取った：緑の ✓
+			var at := Vector2(x + 6, 10)
+			for d in [Vector2(1, 1), Vector2.ZERO]:
+				var col := Color(INK, a) if d != Vector2.ZERO else Color(C_GREEN, a)
+				c.draw_polyline(PackedVector2Array([at + d + Vector2(0, 3), at + d + Vector2(3, 6), at + d + Vector2(9, 0)]), col, 2.0)
+		x -= 7.0
 
 
 ## 左の上：ワールドの名前（2つ以上あれば、左右の矢じり）

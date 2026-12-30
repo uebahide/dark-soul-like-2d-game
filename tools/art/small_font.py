@@ -8,7 +8,7 @@ from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(R, 'tools/art/umplus_j10r.bdf')
 names = ''.join(re.findall(r'display_name = "([^"]*)"', ''.join(open(f, encoding='utf8').read() for f in glob.glob(R + '/scenes/enemies/*.tscn'))))
-extra = '古強者ーぁぃぅぇぉっゃゅょ・'      # 「・」は 移動の画面で 敵の名前をならべるのに使う
+extra = '古強者ーぁぃぅぇぉっゃゅょ・0123456789/'      # 「・」と数字は 移動の画面で使う（敵の名前のならび、取った数／全部の数）
 extra = extra + ''.join(chr(c) for c in range(0x3041, 0x3094)) + ''.join(chr(c) for c in range(0x30A1, 0x30F7))
 want = sorted(set(names + extra) - {' '})
 
@@ -34,7 +34,12 @@ out = [f'info face="small" size=10 bold=0 italic=0 charset="" unicode=1 stretchH
        'char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=4 page=0 chnl=15']
 for i, ch in enumerate(want):
     g = find(ch); w, h, ox, oy = g['box']; x, y = i % COLS * CELL, i // COLS * CELL
-    for j, row in enumerate(g['rows']):
+    rows, top = g['rows'], 0
+    if h > CELL:        # ます目より高い字（数字など）：上下の空いた行を けずる
+        while rows and int(rows[0], 16) == 0: rows = rows[1:]; top += 1
+        while rows and int(rows[-1], 16) == 0: rows = rows[:-1]
+        oy += h - top - len(rows); h = len(rows)
+    for j, row in enumerate(rows):
         bits = int(row, 16); n = len(row) * 4
         for k in range(w):
             if bits >> (n - 1 - k) & 1: im.putpixel((x + k, y + j), (255, 255, 255, 255))
