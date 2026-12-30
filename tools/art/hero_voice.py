@@ -1,10 +1,9 @@
 """主人公の声（男性・女性）を、人が演じた録音から作る。
 使い方：python3 tools/art/hero_voice.py 録音のフォルダ
 出る物：assets/audio/hero_male_場面番号.wav・hero_female_場面番号.wav（32000Hz・モノラル）
-録音（くわしくは assets/audio/CREDITS.txt）は、下の2ページからダウンロードして1つのフォルダに入れる（zip は開いて、中の wav を入れる）：
-  https://opengameart.org/content/voice-pack%E2%94%82universal-spurts （CC BY 4.0、男性。7z の中の wav）
+録音（くわしくは assets/audio/CREDITS.txt）は、下のページからダウンロードしてフォルダに入れる：
   https://opengameart.org/content/female-warrior-grunts （CC BY 3.0）
-女性はユーザーが聞きくらべて選んだ人（2026-12-30）。男性は、前の人（HaelDB）が「全部苦しんでる声に聞こえる」ので、かけ声の録音に変えた。
+女性はユーザーが聞きくらべて選んだ人（2026-12-30）。男性は、同じ演技を男性の高さと声の太さに変えたもの（ユーザーが選んだ「男性2」）。
 同じ女性の別の録音（female warrior cheer）は、笑い声や「yes」という言葉が入っているので使わない。
 転がる・ジャンプには、苦しそうな声を使わない。
 声の長さと高さを変えるのに pyworld を使う（pip install pyworld）。
@@ -22,17 +21,8 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'audio')
 S = 'Grunts%20HD%20Deep.mp3'
 
 # 場面：(録音, はじめの秒, 終わりの秒, 高さ)。高さ .95 が、選んでもらった見本と同じ
-MALE = {
-    'attack1': ('(attack)_12.wav', .01, .36, .97), 'attack2': ('(attack)_19.wav', .0, .44, .97), 'attack3': ('(attack)_06.wav', .03, .38, .97),
-    'heavy1': ('(attack)_14.wav', .02, .70, .95), 'heavy2': ('(attack)_14.wav', .02, .70, .95),  # heavy1 と同じ声（(attack)_11 は、ユーザーが「いらない」）
-    'jump1': ('(jumping)_05.wav', .04, .24, .97), 'jump2': ('(jumping)_03.wav', .03, .26, 1.0),
-    'dodge1': ('(jumping)_06.wav', .02, .21, .97), 'dodge2': ('(jumping)_01.wav', .02, .19, .97),
-    'cast1': ('Haa_01.wav', .03, .72, .97), 'cast2': ('(release)_14.wav', .02, .38, .92),
-    'hurt1': ('(damage)_01.wav', .02, .36, .97), 'hurt2': ('(damage)_02.wav', .04, .44, .97), 'hurt3': ('(damage)_08.wav', .03, .48, .97),
-    'death1': ('(death)_05.wav', .01, 1.14, .97),
-}
 # 女性は、6つの声から15個を作る。(録音, はじめ, 終わり, 高さ, 長さの倍率, 終わりの高さ)。後ろの2つがある物だけ、長さと高さを変える
-FEMALE = {
+VOICE = {
     'attack1': (S, 1.04, 1.22, .95), 'attack2': (S, 2.65, 2.84, .95), 'attack3': (S, 1.74, 2.04, .95),
     'heavy1': (S, 3.46, 4.25, .95), 'heavy2': (S, 3.46, 4.25, .95),  # heavy1 と同じ声（途中から切った声は「途中から始まって聞こえる」ので、やめた）
     'jump1': (S, .29, .46, .97), 'jump2': (S, 1.04, 1.22, 1.02, .85, 1.0),
@@ -41,6 +31,8 @@ FEMALE = {
     'hurt1': (S, 4.50, 4.79, .94), 'hurt2': (S, 4.50, 4.79, 1.04, .7, 1.0), 'hurt3': (S, .29, .46, .90, 1.3, .80),
     'death1': (S, 4.50, 4.79, .96, 2.8, .66),
 }
+# 男性：女性の声の高さを .56 倍、声の太さ（ひびきの高さ）を .80 倍、長さを 1.08 倍にする
+MALE_PITCH, MALE_BODY, MALE_LONG = .56, .80, 1.08
 # 声の大きさ（いちばん大きい50ミリ秒の平均）。小さな動きは小さく
 LEVEL = {'attack': .20, 'heavy': .25, 'jump': .13, 'dodge': .12, 'cast': .17, 'hurt': .22, 'death': .24}
 
@@ -69,12 +61,17 @@ def bend(x, start, end):
     return np.interp(pos, np.arange(len(x)), x)
 
 
-def reshape(x, dur, p0, p1):
-    """声の太さはそのままで、長さを dur 倍、高さを p0 倍から p1 倍へ変える"""
+def reshape(x, dur, p0, p1, body=1.0):
+    """長さを dur 倍、高さを p0 倍から p1 倍へ、声の太さを body 倍（小さいほど太い）に変える"""
     f0, t = pyworld.harvest(x, SR, f0_floor=70, f0_ceil=900, frame_period=2.5)
     sp, ap = pyworld.cheaptrick(x, f0, t, SR), pyworld.d4c(x, f0, t, SR)
     j = np.round(np.linspace(0, len(f0) - 1, int(len(f0) * dur))).astype(int)
-    return pyworld.synthesize(f0[j] * np.linspace(p0, p1, len(j)), sp[j], ap[j], SR, 2.5)
+    sp, ap = sp[j], ap[j]
+    if body != 1:
+        k = np.arange(sp.shape[1])
+        sp = np.exp(np.array([np.interp(k / body, k, np.log(r + 1e-16)) for r in sp]))
+        ap = np.clip(np.array([np.interp(k / body, k, r) for r in ap]), 1e-9, 1 - 1e-9)
+    return pyworld.synthesize(f0[j] * np.linspace(p0, p1, len(j)), sp, ap, SR, 2.5)
 
 
 def room(x):
@@ -95,7 +92,10 @@ def make(who, scene, src, folder, cache):
     if name not in cache:
         cache[name] = load(os.path.join(folder, name))
     x = band(cache[name][int(a * SR):int(b * SR)])
-    if shape:
+    if who == 'male':
+        dur, end = shape or (1 / p, p)
+        x = reshape(x, dur * MALE_LONG, p * MALE_PITCH, end * MALE_PITCH, MALE_BODY)
+    elif shape:
         x = reshape(x, shape[0], p, shape[1])
     else:
         x = bend(x, p, p * (.84 if scene == 'death1' else 1))  # 倒れる声は、だんだん低く
@@ -117,6 +117,6 @@ def make(who, scene, src, folder, cache):
 
 if __name__ == '__main__':
     cache = {}
-    for who, table in (('male', MALE), ('female', FEMALE)):
-        for scene, src in table.items():
+    for who in ('male', 'female'):
+        for scene, src in VOICE.items():
             make(who, scene, src, sys.argv[1], cache)

@@ -67,9 +67,9 @@ OTHER DEALINGS IN THE SOFTWARE.
 人が演じた録音を、切り出し・高さ・音量・ひびきを変えて使っています（tools/art/hero_voice.py）。商用でも使えます。
 下の作者名とライセンスを必ずのせてください。
 
-女性："Female Warrior Grunts" by SkyRae  -  CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+女性・男性とも："Female Warrior Grunts" by SkyRae  -  CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
   https://opengameart.org/content/female-warrior-grunts
-男性："Voice Pack│Universal Spurts" by Alba MacKenna (Alba_Mac)  -  CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
-  https://opengameart.org/content/voice-pack%E2%94%82universal-spurts
 
-Changes: trimmed, re-pitched, filtered, levelled, light room sound added.
+男性の声は、この録音の高さと声の太さを変えて、男性の声にしたものです。
+
+Changes: trimmed, re-pitched, filtered, levelled, light room sound added. Male voice: pitch and formants lowered.
