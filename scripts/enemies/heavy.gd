@@ -23,7 +23,6 @@ var _behind := 0.0
 var _grab_cool := 2.0
 var _mash := 0
 var _pricks := 0
-static var _hinted := false     # 連打の説明を出したか
 
 
 func _ready() -> void:
@@ -119,9 +118,7 @@ func _swallow() -> void:
 	Game.sfx("slam", -4.0)
 	player.shake(4.0)
 	player.visible = false
-	if not _hinted:
-		_hinted = true
-		Game.banner.emit("鉄の処女に とじこめられた", "攻撃ボタン（A）を連打して ぬけ出す", Color(1.0, 0.7, 0.6))
+	call_out("鉄の処女に とじこめられた", "攻撃ボタン（A）を連打して ぬけ出す", Color(1.0, 0.7, 0.6), true)
 
 
 func _hold() -> void:

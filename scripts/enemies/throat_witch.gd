@@ -28,7 +28,6 @@ var _last_special := ""
 var _count := 0
 var _hush := 0.0
 var _behind := 0.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -128,9 +127,7 @@ func _start_move(m: String) -> void:
 		"chorus":
 			sprite.play("chorus")
 			EnemyVoice.play(self, "alert", true)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("百の喉の大合唱", "輪が来るときに 盾で受けるか、転がってくぐる", Color(0.6, 1.0, 0.95))
+			call_out("百の喉の大合唱", "輪が来るときに 盾で受けるか、転がってくぐる", Color(0.6, 1.0, 0.95))
 		"spent":
 			sprite.play("spent")
 			EnemyVoice.play(self, "hurt", true)

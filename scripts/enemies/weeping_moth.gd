@@ -22,7 +22,6 @@ var _drops := 0
 var _dir := 1.0
 var _last := ""
 var _ring := 0.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -67,9 +66,8 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	_dir = signf(to.x)
 	_set_mode(_last)
 	EnemyVoice.play(self, "attack", true)
-	if _last == "stare" and not _hinted:
-		_hinted = true
-		Game.banner.emit(display_name, "目が光る前に、背を向ける", Color(1.0, 0.7, 0.6))
+	if _last == "stare":
+		call_out("見つめる目", "目が光る前に、背を向ける", Color(1.0, 0.7, 0.6))
 
 
 func _do_mode(delta: float) -> void:

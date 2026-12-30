@@ -22,7 +22,6 @@ var _mode := ""             # root / close / burst / wilt
 var _hit := false
 var _root_wait := 2.0
 var _close_wait := 0.5
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -104,9 +103,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		Game.sfx("clang", -3.0)
 		_set_mode("burst")
 		Game.sfx("swing_heavy", -1.0)
-		if not _hinted:
-			_hinted = true
-			Game.banner.emit(display_name, "とじた いばらは 斬らずに待つ。しおれたら 攻めどき", Color(1.0, 0.75, 0.75))
+		call_out("とじた いばら", "斬らずに待つ。しおれたら 攻めどき", Color(1.0, 0.75, 0.75))
 		return false
 	if was == "wilt":
 		return super.take_hit(damage * wilt_bonus, from_x, 0.0, 0.0)

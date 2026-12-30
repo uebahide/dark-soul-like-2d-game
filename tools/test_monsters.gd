@@ -8578,3 +8578,85 @@ func reel() -> void:
 		RenderingServer.render_loop_enabled = false
 		get_viewport().get_texture().get_image().save_png(out + "reel_%s_%03d.png" % [args[2], k])
 	get_tree().quit()
+
+
+## 頭の上の「技の名前」の札（案C）：よけ方は はじめてだけ・画面の中におさまる・敵が消えると消える
+func skill_tag() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	SkillTag.told.clear()
+	var ok := {}
+	await load_stage(5, 5)
+	var p := player()
+	var b := get_tree().get_first_node_in_group("boss") as FirstKing
+	var gate := get_tree().get_first_node_in_group("boss_gates")
+	await tele(31, 116.8)
+	await wait(0.4)
+	gate.interact(p)
+	await wait(1.6)
+	p._invincible = 9999.0
+	b.phase = 3
+	b.global_position.x = p.global_position.x + 60.0
+	b._start_move("float")
+	await wait(0.5)
+	var tag := SkillTag._now
+	await shot("st_1_first")
+	ok["名前が出る"] = tag._tags.size() == 1
+	ok["はじめては よけ方も"] = tag._hint_t < 1.0 and tag._hint.size() >= 1
+	await wait(5.0)
+	ok["あとで消える"] = tag._hint_t > SkillTag.HINT_TIME
+	b.global_position.x = (b.arena_left + b.arena_right) * 0.5
+	p.global_position.x = b.global_position.x - 90.0
+	await wait(0.3)
+	tag._last.clear()
+	b._cooldown = 9.0
+	b.call_out("つららの雨", "床の輪が出ない すきまへ", Color(0.7, 0.9, 1.0))
+	await wait(0.4)
+	await shot("st_2_second")
+	ok["2回目は 名前だけ"] = tag._tags.size() == 1 and tag._hint_t > SkillTag.HINT_TIME
+	await wait(2.0)
+	b.call_out("見切られている", "遠くからの攻撃を つづけると効きにくい。近づいて 変化をつけよう", Color(1.0, 0.8, 0.5))
+	await wait(0.6)
+	await shot("st_3_long")
+	b.hp = 1.0
+	b.take_hit(99999.0, p.global_position.x)
+	while b.state != Enemy.State.DEAD:
+		b.take_hit(99999.0, p.global_position.x)
+		await wait(0.05)
+	await wait(2.0)
+	ok["たおすと 引っこむ"] = tag._tags.is_empty() and tag._hint_t >= SkillTag.HINT_TIME
+	# 全部の説明が 3行・14文字いないに おさまる
+	var bad: Array = []
+	var rule := RegEx.create_from_string('call_out\\("([^"]*)", "([^"]*)"')
+	for f in DirAccess.get_files_at("res://scripts/enemies"):
+		if f.ends_with(".gd") and f != "skill_tag.gd":
+			for m in rule.search_all(FileAccess.get_file_as_string("res://scripts/enemies/" + f)):
+				var lines := tag._wrap(m.get_string(2))
+				if lines.size() > 3 or lines.any(func(l: String) -> bool: return l.length() > SkillTag.HINT_CHARS) or m.get_string(1).length() > 13:
+					bad.append([f, m.get_string(1), lines])
+	print("FIEND 長すぎる=", bad)
+	ok["文字の長さ"] = bad.is_empty()
+	_report("skill_tag", ok)
+
+
+## 「技の名前」の札の写真：ステージの中のふつうの敵で。例：skill_tag_look stage1_forest crawler 技の名前 よけ方
+func skill_tag_look() -> void:
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e.scene_file_path.get_file() == args[2] + ".tscn":
+			p.global_position = e.global_position + Vector2(-60, -4)
+			p.camera.reset_smoothing()
+			await wait(3.6)
+			e.call_out(args[3], args[4], Color(1.0, 0.75, 0.6))
+			await wait(0.6)
+			break
+	await shot("sl_" + args[2])
+	get_tree().quit()

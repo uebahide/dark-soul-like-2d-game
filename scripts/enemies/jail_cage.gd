@@ -18,7 +18,6 @@ var _broken := 0
 var _player: Player = null
 var _gone := -1.0
 var _shake := 0.0
-static var _hinted := false
 
 
 static func make(parent: Node, pos: Vector2, damage_: float, keeper_: Enemy) -> JailCage:
@@ -55,9 +54,7 @@ func _physics_process(delta: float) -> void:
 					caught = true
 					_t = WARN
 					Enemy.holder = keeper
-					if not _hinted:
-						_hinted = true
-						Game.banner.emit("おりに とじこめられた", "攻撃して、おりをこわす", Color(1.0, 0.7, 0.6))
+					keeper.call_out("おりに とじこめられた", "攻撃して、おりをこわす", Color(1.0, 0.7, 0.6), true)
 	if not caught:
 		if _t > WARN + 1.4:
 			_gone = 0.0

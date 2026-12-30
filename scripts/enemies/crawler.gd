@@ -24,7 +24,6 @@ extends Enemy
 const BITE_GAP := 0.62
 const HOLD_DIST := 38.0                 # つかんでいるときの、主人公との距離
 
-static var _hinted := false             # 「連打」の説明を出したか（1回だけ）
 
 var _mode := ""             # fake / wake / hold / stuck / fallen
 var _set_up := false
@@ -158,9 +157,7 @@ func _check_hit(a: AttackData) -> void:
 		_hold_x = player.global_position.x
 		_set_mode("hold", "hold")
 		EnemyVoice.play(self, "attack", true)
-		if not _hinted:
-			_hinted = true
-			Game.banner.emit("足首をつかまれた", "攻撃ボタン（A）を連打して ふりほどく", Color(1.0, 0.7, 0.6))
+		call_out("足首をつかまれた", "攻撃ボタン（A）を連打して ふりほどく", Color(1.0, 0.7, 0.6), true)
 
 
 func _do_hold() -> void:

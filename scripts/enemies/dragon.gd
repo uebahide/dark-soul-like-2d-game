@@ -26,7 +26,6 @@ var _behind := 0.0
 var _made := 0
 var _burn := 0.0
 var _buffet_wait := 0.0
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -86,9 +85,7 @@ func _state_chase(delta: float) -> void:
 				_set_facing(1 if to.x >= 0.0 else -1)
 				_set_mode("breath")
 				EnemyVoice.play(self, "alert", true)
-				if not _hinted:
-					_hinted = true
-					Game.banner.emit("のどが 光っている", "首の下か、後ろへ もぐりこむ", Color(1.0, 0.75, 0.4))
+				call_out("のどが 光っている", "首の下か、後ろへ もぐりこむ", Color(1.0, 0.75, 0.4))
 				return
 	super._state_chase(delta)
 

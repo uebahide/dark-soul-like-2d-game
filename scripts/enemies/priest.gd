@@ -22,7 +22,6 @@ var _pray_cool := 0.5
 var _made := 0
 var _friends: Array[Enemy] = []
 var _to_x := 0.0
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -81,9 +80,7 @@ func _state_chase(delta: float) -> void:
 			if not _friends.is_empty():
 				_set_mode("pray")
 				Game.sfx("magic", -10.0)
-				if not _hinted:
-					_hinted = true
-					Game.banner.emit("いのりが 敵を守っている", "先に 司祭をたおす", Color(1.0, 0.9, 0.6))
+				call_out("いのりが 敵を守っている", "先に 司祭をたおす", Color(1.0, 0.9, 0.6))
 				return
 		if _cooldown == 0.0 and absf(to.x) < sight_range and absf(to.y) < sight_height:
 			_set_facing(1 if to.x >= 0.0 else -1)

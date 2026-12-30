@@ -34,7 +34,6 @@ var _hit := false
 var _breaking := false
 var _shards: Array = []
 var _shard_t := 9.0
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -167,9 +166,7 @@ func _start_move(m: String) -> void:
 		"toll", "roll":
 			sprite.play("toll")
 			Game.sfx("clang", -6.0)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("鐘にこもった", "音の輪は、盾で受けるか ころがって くぐる", Color(1.0, 0.85, 0.5))
+			call_out("鐘にこもった", "音の輪は、盾で受けるか ころがって くぐる", Color(1.0, 0.85, 0.5))
 		"daze":
 			sprite.play("daze")
 		"bells":

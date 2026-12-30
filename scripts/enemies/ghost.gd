@@ -67,7 +67,7 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 			_watched += delta
 			if not _hinted and _watched > 0.6 and goal.length() < 110.0:
 				_hinted = true
-				Game.banner.emit("泣く侍女", "見ている間は動かない。背中を向けると来る", Color(0.7, 0.85, 1.0))
+				call_out("泣く侍女", "見ている間は動かない。背中を向けると来る", Color(0.7, 0.85, 1.0))
 		if _watched >= watch_time and goal.length() < 130.0:
 			_watched = 0.0
 			_set_mode("fade", "idle")

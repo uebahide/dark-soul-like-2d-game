@@ -27,7 +27,6 @@ var _wide_wait := 0.6
 var _done := false
 var _mash := 0
 var _chews := 0
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -150,9 +149,7 @@ func _swallow() -> void:
 	Game.sfx("slam", -4.0)
 	player.shake(3.0)
 	player.visible = false
-	if not _hinted:
-		_hinted = true
-		Game.banner.emit("花に のみこまれた", "攻撃ボタン（A）を連打して ぬけ出す", Color(1.0, 0.7, 0.7))
+	call_out("花に のみこまれた", "攻撃ボタン（A）を連打して ぬけ出す", Color(1.0, 0.7, 0.7), true)
 
 
 func _hold() -> void:

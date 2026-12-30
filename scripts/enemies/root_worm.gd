@@ -33,7 +33,6 @@ var _last := ""
 var _aim := Vector2.ZERO
 var _hit_lock := 0.0
 var _mat: ShaderMaterial
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -151,9 +150,7 @@ func _start_move(m: String) -> void:
 			body.mark(_aim.x, WARN)
 			_go("warn")
 			Game.sfx("slam", -14.0)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("地面が ゆれる", "土の もりあがった所から 出てくる", Color(1.0, 0.8, 0.55))
+			call_out("地面が ゆれる", "土の もりあがった所から 出てくる", Color(1.0, 0.8, 0.55))
 		"stand":
 			var side := 1.0 if randf() < 0.5 else -1.0
 			if px + side * 100.0 > arena_right - 30.0 or px + side * 100.0 < arena_left + 30.0:
@@ -350,7 +347,7 @@ func _start_phase(new_phase: int) -> void:
 	twin = WormBody.make(self, 5, _mat, h)
 	twin.floor_y = _floor
 	twin.hide_body()
-	Game.banner.emit("大虫が ちぎれた", "2匹になって おそってくる", Color(1.0, 0.7, 0.55))
+	call_out("大虫が ちぎれた", "2匹になって おそってくる", Color(1.0, 0.7, 0.55))
 
 
 func _on_stagger(_dir: float, _knockback: float) -> void:

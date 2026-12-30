@@ -440,7 +440,7 @@ func _pelt_rate(from_x: float) -> float:
 			set("_special", minf(float(get("_special")), 0.2))      # 大技で はらいのけに来る
 		if not _pelt_told:
 			_pelt_told = true
-			Game.banner.emit("見切られている", "遠くからの攻撃を つづけると効きにくい。近づいて 変化をつけよう", Color(1.0, 0.8, 0.5))
+			call_out("見切られている", "遠くからの攻撃を つづけると効きにくい。近づいて 変化をつけよう", Color(1.0, 0.8, 0.5))
 	return rate
 
 
@@ -574,7 +574,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		Game.sfx("clang", -8.0)
 		if _hint_wait <= 0.0:
 			_hint_wait = 6.0
-			Game.banner.emit(display_name, "剣が すりぬける。魔法（F）なら効きそうだ", Color(0.7, 0.8, 1.0))
+			call_out("剣が すりぬける", "魔法（F）なら効きそうだ", Color(0.7, 0.8, 1.0))
 		return false
 	# 反撃する敵：正面からの軽い攻撃を受け流し、すぐに斬りかえす
 	if counter > 0.0 and not Game.magic_hit and poise_damage < 2.5 and state in [State.IDLE, State.CHASE, State.RECOVER] and (from_x - global_position.x) * facing > 0.0 and randf() < counter and not attacks.is_empty():
@@ -807,6 +807,11 @@ func _tell_red() -> bool:
 
 
 # ---------- 頭の上のHPバー ----------
+## 頭の上に 技の名前の小さな札を出す（skill_tag.gd）。よけ方は はじめての技だけ。always なら毎回
+func call_out(title: String, hint := "", color := Color(1.0, 0.85, 0.6), always := false) -> void:
+	SkillTag.show_for(self, title, hint, color, always)
+
+
 func _bar_height() -> float:
 	if bar_height > 0.0:
 		return bar_height

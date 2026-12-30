@@ -42,7 +42,6 @@ var _last := ""
 var _last_special := ""
 var _clock := 0.0
 var _corpse := Sprite2D.new()
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -191,9 +190,7 @@ func _start_move(m: String) -> void:
 			_slams = 0
 			_raise_arm(_free_arm())
 			EnemyVoice.play(self, "attack", true)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("長い足は 斬り落とせる", "たおれた足を 斬りつづけよう", Color(1.0, 0.7, 0.6))
+			call_out("長い足は 斬り落とせる", "たおれた足を 斬りつづけよう", Color(1.0, 0.7, 0.6))
 		"ink":
 			sprite.play("ink")
 		"under":

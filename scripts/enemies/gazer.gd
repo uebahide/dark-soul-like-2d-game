@@ -93,7 +93,7 @@ func _state_chase(delta: float) -> void:
 		_stare = maxf(0.0, _stare - delta * 2.0)
 		if not _hinted and to.length() < 110.0 * _size:
 			_hinted = true
-			Game.banner.emit("うしろに 目がある", "見ている間は 近づいてこない", Color(1.0, 0.7, 0.7))
+			call_out("うしろに 目がある", "見ている間は 近づいてこない", Color(1.0, 0.7, 0.7))
 		velocity = velocity.move_toward(to.normalized() * creep_speed, 500.0 * delta)
 		if sprite.animation != "walk":
 			sprite.play("walk")

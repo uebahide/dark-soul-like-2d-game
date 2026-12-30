@@ -48,7 +48,6 @@ var _floor_y := 0.0
 var _from := Vector2.ZERO
 var _way := 1.0
 var _strings := true
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -457,9 +456,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	if _move == "limp" and state != State.DEAD and not Game.magic_hit:
 		# わな：はね起きて 大回り
 		Game.sfx("clang", 0.0)
-		if not _hinted:
-			_hinted = true
-			Game.banner.emit("糸が はねた", "ぐったりした騎士は わな。斬らずに待つか、魔法で", Color(1.0, 0.75, 0.6))
+		call_out("糸が はねた", "ぐったりした騎士は わな。斬らずに待つか、魔法で", Color(1.0, 0.75, 0.6))
 		_set_facing(1 if from_x >= global_position.x else -1)
 		_start_move("whirl")
 		_t = WHIRL - 0.24

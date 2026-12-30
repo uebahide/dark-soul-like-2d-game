@@ -33,7 +33,6 @@ var _hook := 0.0            # 手から錨までの距離
 var _hook_dir := 1
 var _hook_hit := [false, false]
 var _chain := 0.0           # 帰りのくさりが ぴんと張るまでの待ち
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -157,9 +156,7 @@ func _start_move(m: String) -> void:
 		"call":
 			EnemyVoice.play(self, "alert", true)
 			Game.sfx("bell", -6.0)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("亡霊船の いっせい砲撃", "床の輪の すきまへ逃げる", Color(0.6, 1.0, 0.8))
+			call_out("亡霊船の いっせい砲撃", "床の輪の すきまへ逃げる", Color(0.6, 1.0, 0.8))
 		"mist":
 			Game.sfx("magic", -6.0)
 

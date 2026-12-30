@@ -36,7 +36,6 @@ var _behind := 0.0
 var _dark: AbyssDark
 var _dark_wait := 0.0
 var _start_x := 0.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -134,9 +133,7 @@ func _start_move(m: String) -> void:
 			sprite.play("idle")
 			EnemyVoice.play(self, "alert", true)
 			_dark = AbyssDark.make(get_parent())
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("灯が消えた", "赤く またたいた灯から おそってくる", Color(1.0, 0.6, 0.5))
+			call_out("灯が消えた", "赤く またたいた灯から おそってくる", Color(1.0, 0.6, 0.5))
 		"open":
 			_special = special_every * (1.0 if phase == 1 else 0.7) * randf_range(0.85, 1.15) + open_time
 			sprite.play("stagger")

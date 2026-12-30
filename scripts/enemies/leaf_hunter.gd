@@ -22,7 +22,6 @@ var _split_wait := 4.0
 var _shots: Array = []
 var _spot := Vector2.ZERO
 var _after := ""            # 出てきたあとに使う技
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -207,9 +206,7 @@ func _split() -> void:
 		c._scatter(LEAF, 14)
 		c._aim_at(3)
 		break
-	if not _hinted:
-		_hinted = true
-		Game.banner.emit("木の葉の分身", "色のうすいほうは にせもの。矢も 当たらない", Color(1.0, 0.75, 0.45))
+	call_out("木の葉の分身", "色のうすいほうは にせもの。矢も 当たらない", Color(1.0, 0.75, 0.45))
 
 
 func _burst() -> void:

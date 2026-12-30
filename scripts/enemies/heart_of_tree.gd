@@ -430,5 +430,5 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		poise_damage = 0.0
 		if active and not _hinted:
 			_hinted = true
-			Game.banner.emit("あばらが かたい", "左右の「根のこぶ」を 両方つぶせ", Color(1.0, 0.75, 0.6))
+			call_out("あばらが かたい", "左右の「根のこぶ」を 両方つぶせ", Color(1.0, 0.75, 0.6))
 	return super.take_hit(damage, from_x, poise_damage, knockback)

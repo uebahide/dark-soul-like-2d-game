@@ -23,7 +23,6 @@ var _mode := ""             # throw / curse / gone / back / tired
 var _curse_wait := 2.0
 var _gone_wait := 1.0
 var _done := false
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -102,9 +101,7 @@ func _do_mode(delta: float) -> void:
 				if _player_alive():
 					for at in NAILS:
 						CurseNail.make(self, player, at, nail_damage * power * (1.4 if elite else 1.0))
-				if not _hinted:
-					_hinted = true
-					Game.banner.emit("わら人形の のろい", "輪が ちぢみきったら ころがる。魔女を斬れば とまる", Color(1.0, 0.7, 0.7))
+				call_out("わら人形の のろい", "輪が ちぢみきったら ころがる。魔女を斬れば とまる", Color(1.0, 0.7, 0.7))
 			# くぎに合わせて かなづちをふる
 			var f := 0
 			for at in NAILS:

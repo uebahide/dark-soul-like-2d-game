@@ -14,7 +14,6 @@ extends Enemy
 @export var fire_damage := 7.0
 
 var _mode := ""             # sink / cold / crack
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -93,9 +92,7 @@ func _state_attack(delta: float) -> void:
 	if state == State.RECOVER:
 		_set_mode("cold")
 		Game.sfx("clang", -14.0)
-		if not _hinted:
-			_hinted = true
-			Game.banner.emit("冷えて 岩になった", "強攻撃で たたきわる", Color(1.0, 0.75, 0.5))
+		call_out("冷えて 岩になった", "強攻撃で たたきわる", Color(1.0, 0.75, 0.5))
 
 
 func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90.0) -> bool:

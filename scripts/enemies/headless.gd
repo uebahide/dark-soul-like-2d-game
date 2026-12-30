@@ -25,7 +25,6 @@ var _whirl_cool := 1.0
 var _scream_cool := 4.0
 var _whirl_hit := 0.0
 var _done := false
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -140,9 +139,7 @@ func _shriek() -> void:
 	if to.length() > scream_range:
 		return
 	player.shake(4.0)
-	if not _hinted:
-		_hinted = true
-		Game.banner.emit("首のさけび", "さけぶ瞬間に、背を向ければ平気", Color(0.7, 0.9, 1.0))
+	call_out("首のさけび", "さけぶ瞬間に、背を向ければ平気", Color(0.7, 0.9, 1.0))
 	# こちらを向いているときだけ、しびれる
 	if player.facing * to.x < 0.0:
 		if player.take_hit(scream_damage * power * (1.4 if elite else 1.0), global_position.x, 40.0, true):

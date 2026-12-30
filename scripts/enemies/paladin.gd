@@ -25,7 +25,6 @@ var _tap_wait := 0.0
 var _done := false
 var _shards: Array = []     # くだけた硝子 [場所, 速さ, 色]
 var _shard_t := 9.0
-static var _hinted := false
 
 const GLASS := [Color(0.85, 0.2, 0.22), Color(0.2, 0.4, 0.85), Color(0.95, 0.72, 0.25), Color(0.2, 0.62, 0.48), Color(0.95, 0.95, 1.0)]
 
@@ -170,9 +169,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		return hit
 	_taps += 1
 	_tap_wait = 2.2
-	if not _hinted and _taps == 2:
-		_hinted = true
-		Game.banner.emit("盾が 光をためている", "強攻撃で ひびを入れるか、後ろへ回る", Color(0.8, 0.9, 1.0))
+	if _taps == 2:
+		call_out("盾が 光をためている", "強攻撃で ひびを入れるか、後ろへ回る", Color(0.8, 0.9, 1.0))
 	if _taps >= 3 and state != State.ATTACK:
 		_taps = 0
 		_set_mode("flash")

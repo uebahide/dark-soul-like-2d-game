@@ -32,7 +32,6 @@ var _storm_wait := 3.0
 var _calm_t := 0.0          # 相手を見失ってからの時間
 var _cast_was := false
 var _tired := 0             # つづけて技を出した数。3つで ひと休み
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -55,7 +54,7 @@ func _state_idle(delta: float) -> void:
 	_face()
 	if _sees_player() and _gap() < sight_range:
 		EnemyVoice.play(self, "alert", true)
-		Game.banner.emit(display_name, "町が沈んだ夜から、剣をふりつづけている", WATER)
+		call_out(display_name, "町が沈んだ夜から、剣をふりつづけている", WATER)
 		_enter(State.CHASE)
 		_cooldown = 0.9
 
@@ -284,7 +283,7 @@ func _do_mode(delta: float) -> void:
 				_scatter(WATER, 30)
 				_show_self(false)
 				Game.sfx("magic", -4.0)
-				Game.banner.emit("千本", "線の光る場所から はなれつづけろ", Color(1.0, 0.5, 0.5))
+				call_out("千本", "線の光る場所から はなれつづけろ", Color(1.0, 0.5, 0.5))
 			if _t > 1.15 + _n * 0.34 and _n < 9 and _player_alive():
 				# 主人公の いる所・行く先を ねらう。上と下、ななめ、床すれすれを まぜる
 				var c := player.global_position + Vector2(player.velocity.x * (0.0 if _n % 3 == 0 else 0.3), 0)
@@ -315,7 +314,7 @@ func _do_mode(delta: float) -> void:
 			if not _done and _t > 0.4:
 				_done = true
 				Game.sfx("roar", -3.0)
-				Game.banner.emit(display_name, "海が 鳴りはじめた", WATER)
+				call_out("海が 鳴りはじめた", "", WATER)
 				_scatter(WATER, 40)
 				if _player_alive():
 					player.shake(6.0)
@@ -370,9 +369,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 			_set_mode("riposte", "cut")
 			_hits = [[0.2, -8.0, 84.0, 56.0, riposte_damage, true]]
 			queue_redraw()
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("受け流された", "かまえている間は 斬らずに待つか、魔法で くずそう", WATER)
+			call_out("受け流された", "かまえている間は 斬らずに待つか、魔法で くずそう", WATER)
 			return true
 	if state == State.IDLE:
 		_enter(State.CHASE)

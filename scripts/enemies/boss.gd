@@ -365,7 +365,7 @@ func _start_move(m: String) -> void:
 			_ward = BossHazard.make(self, global_position, "ward", 0.0, Color(0.7, 0.8, 1.0), {"radius": 34.0, "height": _bar_height(), "warn": 0.0, "life": 7.0})
 			_ward.top_level = false
 			_ward_t = 7.0
-			Game.banner.emit(display_name, "魔法のまもり：しばらく 魔法（F）しか効かない", Color(0.7, 0.8, 1.0))
+			call_out("魔法のまもり", "しばらく 魔法（F）しか効かない", Color(0.7, 0.8, 1.0))
 		"dive":
 			set_deferred("collision_layer", 0)
 

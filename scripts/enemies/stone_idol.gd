@@ -32,7 +32,6 @@ var _special := 1.5
 var _last_special := ""
 var _count := 0
 var _behind := 0.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -127,9 +126,8 @@ func _start_move(m: String) -> void:
 			_special = special_every * (1.0 if phase == 1 else 0.7) * randf_range(0.85, 1.15) + open_time
 			sprite.play("open" if phase == 1 else "stagger")
 			Game.sfx("clang", -4.0)
-			if not _hinted and phase == 1:
-				_hinted = true
-				Game.banner.emit("胸の戸が ひらいた", "石の体はかたい。中の目を ねらおう", Color(1.0, 0.8, 0.5))
+			if phase == 1:
+				call_out("胸の戸が ひらいた", "石の体はかたい。中の目を ねらおう", Color(1.0, 0.8, 0.5))
 
 
 func _do_move(delta: float) -> void:

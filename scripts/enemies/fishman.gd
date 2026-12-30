@@ -23,7 +23,6 @@ var _slide_cool := 2.5
 var _free := 0.0            # さそいを ふりきったあとの時間
 var _done := false
 var _bit := false
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -115,9 +114,7 @@ func _do_mode(delta: float) -> void:
 				if Input.is_action_just_pressed(b):
 					_free = 0.8
 			if _t > 0.45 and _free == 0.0 and absf(to.x) < lure_range and absf(to.y) < 50.0 and player.state == Player.State.FREE and not is_instance_valid(holder):
-				if not _hinted:
-					_hinted = true
-					Game.banner.emit("さそう灯り", "反対へ走るか、攻撃か回避で ふりきる", Color(0.95, 1.0, 0.7))
+				call_out("さそう灯り", "反対へ走るか、攻撃か回避で ふりきる", Color(0.95, 1.0, 0.7))
 				player.move_and_collide(Vector2(-signf(to.x) * lure_pull * delta, 0.0))
 			if _t >= lure_time:
 				_calm(0.5)

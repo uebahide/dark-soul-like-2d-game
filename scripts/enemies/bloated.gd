@@ -19,7 +19,6 @@ extends Enemy
 var _mode := ""             # flat / swell / rush
 var _swollen := false
 var _boom := -1.0
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -56,9 +55,7 @@ func _ai(delta: float) -> void:
 		_swollen = true
 		_set_mode("swell")
 		EnemyVoice.play(self, "alert", true)
-		if not _hinted:
-			_hinted = true
-			Game.banner.emit("ふくらんでいる", "はなれるか、はれつする前に倒す", Color(0.8, 1.0, 0.7))
+		call_out("ふくらんでいる", "はなれるか、はれつする前に倒す", Color(0.8, 1.0, 0.7))
 		return
 	super._ai(delta)
 

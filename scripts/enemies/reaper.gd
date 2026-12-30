@@ -23,7 +23,6 @@ var _snatch_cool := 5.0
 var _spot := Vector2.ZERO
 var _side := 1.0
 var _fed := false
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -178,9 +177,8 @@ func _take_souls() -> void:
 	Game.souls -= n
 	Game.souls_changed.emit()
 	Game.sfx("souls" if ResourceLoader.exists("res://assets/audio/souls.wav") else "magic", -6.0)
-	if not _hinted and n > 0:
-		_hinted = true
-		Game.banner.emit("残り火を うばわれた", "死神を倒すと、1.5倍になって もどる", Color(0.7, 0.9, 1.0))
+	if n > 0:
+		call_out("残り火を うばわれた", "死神を倒すと、1.5倍になって もどる", Color(0.7, 0.9, 1.0))
 	_set_mode("eat", "eat")
 
 

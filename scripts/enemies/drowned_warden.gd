@@ -36,7 +36,6 @@ var _hits := [false, false, false]
 var _anchor := Vector2.ZERO             # 投げた いかりの場所（自分から見て）
 var _anchor_on := false
 var _back := false
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -177,9 +176,7 @@ func _do_move(delta: float) -> void:
 				_flood_cool = flood_every * (1.0 if phase == 1 else 0.75)
 				_flood = DungeonFlood.make(get_parent(), arena_left - 24.0, arena_right + 24.0, global_position.y, flood_time)
 				Game.sfx("slam", -4.0)
-				if not _hinted:
-					_hinted = true
-					Game.banner.emit("水が 流れこんでくる", "あわ立った場所から はなれる", Color(0.6, 0.95, 1.0))
+				call_out("水が 流れこんでくる", "あわ立った場所から はなれる", Color(0.6, 0.95, 1.0))
 				_last = ""
 				_end_move()
 				_cooldown = 1.3

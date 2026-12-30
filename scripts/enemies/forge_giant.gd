@@ -36,7 +36,6 @@ var _hit := false
 var _breaking := false
 var _shards: Array = []
 var _shard_t := 9.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -168,9 +167,7 @@ func _start_move(m: String) -> void:
 			sprite.play("bellows")
 			sprite.pause()
 			EnemyVoice.play(self, "alert", true)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("息を すいこんでいる", "炎が来る。後ろへ回るか、はなれる", Color(1.0, 0.75, 0.4))
+			call_out("息を すいこんでいる", "炎が来る。後ろへ回るか、はなれる", Color(1.0, 0.75, 0.4))
 		"plunge":
 			sprite.play("plunge_2")
 			EnemyVoice.play(self, "attack", true)

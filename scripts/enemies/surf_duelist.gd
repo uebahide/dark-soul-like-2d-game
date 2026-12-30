@@ -19,7 +19,6 @@ const BLUE := Color(0.35, 0.7, 0.95)
 
 var _parry_wait := 1.5
 var _surf_wait := 1.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -188,9 +187,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 			_set_mode("riposte")
 			_hits = [[0.2, -6.0, 66.0, 44.0, riposte_damage, true]]
 			queue_redraw()
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("受け流された", "かまえている間は 斬らずに待つか、魔法で くずそう", Color(0.6, 0.9, 1.0))
+			call_out("受け流された", "かまえている間は 斬らずに待つか、魔法で くずそう", Color(0.6, 0.9, 1.0))
 			return true
 		if Game.magic_hit:
 			_mode = ""

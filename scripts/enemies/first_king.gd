@@ -43,7 +43,6 @@ var _side := 1
 var _long_roar := false
 var _shards: Array = []
 var _shard_t := 9.0
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -207,9 +206,7 @@ func _start_move(m: String) -> void:
 			sprite.play("float")
 			_side = 1 if randf() < 0.5 else -1
 			EnemyVoice.play(self, "alert", true)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("つららの雨", "床の輪が出ない すきまへ", Color(0.7, 0.9, 1.0))
+			call_out("つららの雨", "床の輪が出ない すきまへ", Color(0.7, 0.9, 1.0))
 		"dash":
 			sprite.play("dash")
 			sprite.pause()

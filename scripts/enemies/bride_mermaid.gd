@@ -19,7 +19,6 @@ const CALL := 0.55
 
 var _mode := ""             # call / sing / choke
 var _song_wait := 1.5
-static var _hinted := false
 
 
 func _ready() -> void:
@@ -71,9 +70,7 @@ func _do_mode(delta: float) -> void:
 			if _t >= CALL:
 				_set_mode("sing")
 				EnemyVoice.play(self, "alert", true)
-				if not _hinted:
-					_hinted = true
-					Game.banner.emit("人魚の歌", "歌っている間に斬れば 止まる", Color(0.7, 1.0, 0.95))
+				call_out("人魚の歌", "歌っている間に斬れば 止まる", Color(0.7, 1.0, 0.95))
 		"sing":
 			_song_wait = song_every * randf_range(0.85, 1.2)
 			if _player_alive():

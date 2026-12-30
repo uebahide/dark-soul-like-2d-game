@@ -34,7 +34,6 @@ var _last_special := ""
 var _count := 0
 var _behind := 0.0
 var _hit := false
-static var _hinted := false
 
 
 func _physics_process(delta: float) -> void:
@@ -132,9 +131,7 @@ func _start_move(m: String) -> void:
 		"guard":
 			sprite.play("guard")
 			Game.sfx("clang", -4.0)
-			if not _hinted:
-				_hinted = true
-				Game.banner.emit("王のかまえ", "斬ると はじき返される。待つか、魔法で くずそう", SEA)
+			call_out("王のかまえ", "斬ると はじき返される。待つか、魔法で くずそう", SEA)
 		"rip":
 			sprite.play("rip")
 			Game.sfx("clang", 2.0)
