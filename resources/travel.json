@@ -1,0 +1,763 @@
+{
+ "levels": [
+  {
+   "path": "res://scenes/levels/stage1_forest.tscn",
+   "name": "枯れ森と墓地",
+   "bonfires": [
+    {
+     "id": "forest_1",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "forest_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "forest_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "forest_4",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "forest_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "skeleton",
+    "wolf",
+    "crow",
+    "spider",
+    "archer",
+    "orc",
+    "hand",
+    "crawler",
+    "skeleton_fiend",
+    "troll"
+   ],
+   "boss": "grave_wolf"
+  },
+  {
+   "path": "res://scenes/levels/stage2_castle.tscn",
+   "name": "暗いお城",
+   "bonfires": [
+    {
+     "id": "castle_gate",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "castle_stairs",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "castle_throne",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "soldier",
+    "heavy_knight",
+    "archer",
+    "bat",
+    "assassin",
+    "crawler",
+    "headless",
+    "reaper"
+   ],
+   "boss": "ash_king"
+  },
+  {
+   "path": "res://scenes/levels/stage3_dungeon.tscn",
+   "name": "地下牢と水路",
+   "bonfires": [
+    {
+     "id": "dungeon_1",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "dungeon_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "dungeon_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "dungeon_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "crawler",
+    "soldier",
+    "archer",
+    "gazer",
+    "bat",
+    "jailer",
+    "bloated",
+    "fishman",
+    "hand",
+    "troll",
+    "reaper"
+   ],
+   "boss": "drowned_warden"
+  },
+  {
+   "path": "res://scenes/levels/stage4_cathedral.tscn",
+   "name": "灰の大聖堂",
+   "bonfires": [
+    {
+     "id": "cathedral_1",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "cathedral_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "cathedral_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "cathedral_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "skeleton",
+    "priest",
+    "paladin",
+    "bat",
+    "bloated",
+    "reaper",
+    "assassin",
+    "gazer",
+    "soldier",
+    "archer",
+    "headless"
+   ],
+   "boss": "bell_bishop"
+  },
+  {
+   "path": "res://scenes/levels/stage5_forge.tscn",
+   "name": "溶鉱の鍛冶場",
+   "bonfires": [
+    {
+     "id": "forge_1",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "forge_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "forge_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "forge_4",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "forge_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "smith",
+    "ember_bat",
+    "ooze",
+    "forge_guard",
+    "archer",
+    "assassin",
+    "dragon"
+   ],
+   "boss": "forge_giant"
+  },
+  {
+   "path": "res://scenes/levels/stage6_tomb.tscn",
+   "name": "凍った王墓",
+   "bonfires": [
+    {
+     "id": "tomb_1",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "tomb_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "tomb_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "tomb_4",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "tomb_5",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "tomb_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "spearman",
+    "archer",
+    "ghost",
+    "ice_knight",
+    "priest",
+    "gazer",
+    "headless",
+    "reaper",
+    "assassin",
+    "ice_dragon"
+   ],
+   "boss": "first_king"
+  },
+  {
+   "path": "res://scenes/levels/w2_1_beach.tscn",
+   "name": "難破船の浜",
+   "bonfires": [
+    {
+     "id": "w2_beach_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w2_beach_mid1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_beach_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_beach_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w2_crab",
+    "w2_pirate",
+    "w2_shark",
+    "w2_jelly"
+   ],
+   "boss": "ghost_captain"
+  },
+  {
+   "path": "res://scenes/levels/w2_2_coral.tscn",
+   "name": "さんごの洞くつ",
+   "bonfires": [
+    {
+     "id": "w2_coral_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w2_coral_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_coral_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_coral_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_coral_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_coral_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w2_crab",
+    "w2_jelly",
+    "w2_fishman",
+    "w2_clam",
+    "w2_eel"
+   ],
+   "boss": "great_octopus"
+  },
+  {
+   "path": "res://scenes/levels/w2_3_town.tscn",
+   "name": "沈んだ町",
+   "bonfires": [
+    {
+     "id": "w2_town_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w2_town_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_town_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_town_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_town_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w2_pirate",
+    "w2_fishman",
+    "w2_jelly",
+    "w2_mermaid",
+    "w2_knight",
+    "w2_deepfish"
+   ],
+   "boss": "mermaid_witch"
+  },
+  {
+   "path": "res://scenes/levels/w2_4_temple.tscn",
+   "name": "海底の神殿",
+   "bonfires": [
+    {
+     "id": "w2_temple_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w2_temple_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_temple_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_temple_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_temple_4",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_temple_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_temple_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w2_serpent",
+    "w2_deepfish",
+    "w2_mermaid",
+    "w2_clam",
+    "w2_knight"
+   ],
+   "boss": "sea_idol"
+  },
+  {
+   "path": "res://scenes/levels/w2_5_abyss.tscn",
+   "name": "深海のさけ目",
+   "bonfires": [
+    {
+     "id": "w2_abyss_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w2_abyss_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_abyss_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_abyss_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_abyss_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_abyss_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w2_shark",
+    "w2_eel",
+    "w2_deepfish",
+    "w2_serpent",
+    "w2_wisp",
+    "w2_golem"
+   ],
+   "boss": "lantern_fish"
+  },
+  {
+   "path": "res://scenes/levels/w2_6_seathrone.tscn",
+   "name": "海の王の玉座",
+   "bonfires": [
+    {
+     "id": "w2_seathrone_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w2_seathrone_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_seathrone_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_seathrone_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w2_seathrone_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w2_knight",
+    "w2_serpent",
+    "w2_wisp",
+    "w2_deepfish",
+    "w2_golem",
+    "w2_mermaid"
+   ],
+   "boss": "sea_king"
+  },
+  {
+   "path": "res://scenes/levels/w3_1_swamp.tscn",
+   "name": "毒の沼",
+   "bonfires": [
+    {
+     "id": "w3_swamp_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w3_swamp_mid1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_swamp_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_swamp_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w3_toad",
+    "w3_wasp",
+    "w3_shroom",
+    "w3_snake"
+   ],
+   "boss": "swamp_toad"
+  },
+  {
+   "path": "res://scenes/levels/w3_2_roots.tscn",
+   "name": "大樹の根の国",
+   "bonfires": [
+    {
+     "id": "w3_roots_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w3_roots_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_roots_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_roots_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_roots_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_roots_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w3_snake",
+    "w3_shroom",
+    "w3_beetle",
+    "w3_moth",
+    "w3_thorn"
+   ],
+   "boss": "root_worm"
+  },
+  {
+   "path": "res://scenes/levels/w3_3_canopy.tscn",
+   "name": "こずえの道",
+   "bonfires": [
+    {
+     "id": "w3_canopy_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w3_canopy_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_canopy_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_canopy_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_canopy_4",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_canopy_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_canopy_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w3_flower",
+    "w3_beetle",
+    "w3_witch",
+    "w3_moth",
+    "w3_wasp",
+    "w3_thorn"
+   ],
+   "boss": "forest_witch"
+  },
+  {
+   "path": "res://scenes/levels/w3_4_hollow.tscn",
+   "name": "大樹のうろ",
+   "bonfires": [
+    {
+     "id": "w3_hollow_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w3_hollow_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_hollow_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_hollow_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_hollow_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_hollow_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w3_guard",
+    "w3_flower",
+    "w3_mist",
+    "w3_witch",
+    "w3_treant"
+   ],
+   "boss": "hollow_knight"
+  },
+  {
+   "path": "res://scenes/levels/w3_5_mush.tscn",
+   "name": "光るきのこの谷",
+   "bonfires": [
+    {
+     "id": "w3_mush_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w3_mush_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_mush_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_mush_3",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_mush_4",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_mush_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_mush_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w3_shroom",
+    "w3_treant",
+    "w3_guard",
+    "w3_moth",
+    "w3_mist",
+    "w3_beetle"
+   ],
+   "boss": "spore_queen"
+  },
+  {
+   "path": "res://scenes/levels/w3_6_crown.tscn",
+   "name": "大樹のいただき",
+   "bonfires": [
+    {
+     "id": "w3_crown_0",
+     "boss": false,
+     "start": true
+    },
+    {
+     "id": "w3_crown_1",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_crown_2",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_crown_door",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "w3_crown_boss",
+     "boss": true,
+     "start": false
+    }
+   ],
+   "foes": [
+    "w3_guard",
+    "w3_flower",
+    "w3_mist",
+    "w3_wasp",
+    "w3_treant",
+    "w3_witch",
+    "w3_thorn"
+   ],
+   "boss": "heart_of_tree"
+  }
+ ]
+}

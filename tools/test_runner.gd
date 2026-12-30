@@ -2803,3 +2803,120 @@ func saves() -> void:
 		Game.delete_save(slot)
 	print("saves NG=", ng)
 	get_tree().quit()
+
+
+## かがり火の移動：一覧の表がステージと合っているか、メニューから飛べるか（写真つき）
+func travel() -> void:
+	var ng := []
+	# 1) resources/travel.json が、いまのステージのファイルと合っているか（古ければ python3 tools/list_travel.py）
+	var levels := Game.travel_levels()
+	if levels.size() != 18:
+		ng.append("ステージの数 %d" % levels.size())
+	for lv in levels:
+		var ids := []
+		var state: SceneState = (load(lv["path"]) as PackedScene).get_state()
+		for n in state.get_node_count():
+			var inst := state.get_node_instance(n)
+			if inst == null or not inst.resource_path.ends_with("/props/bonfire.tscn"):
+				continue
+			var id := "bonfire_1"
+			for k in state.get_node_property_count(n):
+				if state.get_node_property_name(n, k) == "bonfire_id":
+					id = str(state.get_node_property_value(n, k))
+			ids.append(id)
+		var listed := []
+		for b in lv["bonfires"]:
+			listed.append(b["id"])
+		ids.sort()
+		listed.sort()
+		if ids != listed or ids.is_empty():
+			ng.append("表が古い %s" % lv["path"].get_file())
+		if Game.stage_materials(lv).is_empty():
+			ng.append("素材なし %s" % lv["name"])
+	# 2) 最初は、入口のかがり火だけ
+	Game.new_game()
+	Game.seen_intro = ["forest"]
+	Game.reload_level()
+	await wait(1.5)
+	var spots := Game.travel_spots()
+	if spots[0].size() != 1 or spots[0][0]["label"] != "入口" or not spots[0][0]["here"] or not spots[1].is_empty():
+		ng.append("最初の一覧 %s" % [spots[0]])
+	if Game.travel_to("castle_gate"):
+		ng.append("ともしていない所へ飛べた")
+	# 3) いくつか ともしたことにして、かがり火のメニューから開く
+	for id in ["forest_3", "forest_boss", "castle_gate", "castle_stairs", "dungeon_2", "tomb_1", "w2_beach_0", "w2_town_1"]:
+		Game.lit_bonfires.append(id)
+	Game.materials = {"bone": 12, "fang": 3, "iron": 7}
+	var p := player()
+	p.state = Player.State.REST
+	var hud: Hud = get_tree().current_scene.hud
+	hud.open_rest_menu()
+	await wait(0.2)
+	await shot("travel_rest")
+	for i in 3:
+		await tap("menu_down")
+		await wait(0.08)
+	if Hud.REST_ITEMS[hud._menu_index]["id"] != "travel":
+		ng.append("メニューの位置 %d" % hud._menu_index)
+	await tap("interact")
+	await wait(0.3)
+	var menu = get_tree().get_first_node_in_group("travel_menu")
+	if menu == null or not get_tree().paused:
+		ng.append("画面が開かない")
+		print("travel NG=", ng)
+		get_tree().quit()
+		return
+	await shot("travel_list")
+	if menu._list().size() != 7 or menu._worlds != [0, 1] or menu._index != 0:
+		ng.append("一覧 %d %s" % [menu._list().size(), menu._worlds])
+	# いまいる所は選べない
+	await tap("interact")
+	await wait(0.2)
+	if get_tree().get_first_node_in_group("travel_menu") == null:
+		ng.append("いまいる所へ飛んだ")
+	# ワールドを切りかえる
+	await tap("move_right")
+	await wait(0.15)
+	if menu._list().size() != 2 or menu._stage.text != "難破船の浜":
+		ng.append("第2ワールド %s" % menu._stage.text)
+	await shot("travel_world2")
+	await tap("move_left")
+	await wait(0.15)
+	# D でとじる → 回避しない
+	await tap("roll")
+	await wait(0.3)
+	p = player()
+	if get_tree().paused or get_tree().get_first_node_in_group("travel_menu") != null or p.state == Player.State.ROLL:
+		ng.append("とじる state=%d" % p.state)
+	# 4) お城の2つ目へ飛ぶ（下へ4回：森3つ目・森ボスの先・お城の入口・お城2つ目）
+	Game.flasks = 0
+	Game.open_travel_menu()
+	await wait(0.3)
+	menu = get_tree().get_first_node_in_group("travel_menu")
+	for i in 4:
+		await tap("menu_down")
+		await wait(0.08)
+	await shot("travel_castle")
+	if menu._list()[menu._index]["id"] != "castle_stairs":
+		ng.append("えらんだ所 %s" % menu._list()[menu._index]["id"])
+	await tap("interact")
+	await wait(2.0)
+	p = player()
+	var fire: Node2D = null
+	for b in get_tree().get_nodes_in_group("bonfires"):
+		if b.bonfire_id == "castle_stairs":
+			fire = b
+	if Game.level_path != "res://scenes/levels/stage2_castle.tscn" or Game.checkpoint_id != "castle_stairs" or fire == null \
+			or p == null or p.global_position.distance_to(fire.global_position) > 40.0:
+		ng.append("お城へ飛べない %s cp=%s fire=%s p=%s" % [Game.level_path, Game.checkpoint_id, fire, p.global_position if p else null])
+	if Game.flasks != Game.flasks_max or get_tree().get_nodes_in_group("enemies").is_empty() or get_tree().paused:
+		ng.append("回復・敵の復活")
+	await wait(3.5)
+	await shot("travel_arrived")
+	# 5) セーブに残る：読み直すと お城の2つ目から
+	Game.load_game()
+	if Game.level_path != "res://scenes/levels/stage2_castle.tscn" or Game.checkpoint_id != "castle_stairs":
+		ng.append("セーブ")
+	Game.delete_save(Game.save_slot)
+	print("travel NG=", ng)
+	get_tree().quit()

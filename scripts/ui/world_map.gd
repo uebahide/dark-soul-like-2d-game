@@ -175,8 +175,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
 		if Game.world_unlocked(_index) and _index != Game.world_of(Game.level_path):
 			Game.sfx("skill", -4.0)
-			queue_free()
-			Game.travel_world(_index)
+			_go(_index)
 			return
 		Game.sfx("ui", -4.0, 0.0)
 	elif event.is_action_pressed("roll") or event.is_action_pressed("pause"):
@@ -184,3 +183,13 @@ func _input(event: InputEvent) -> void:
 		queue_free()
 		return
 	_refresh()
+
+
+## ワールドへ移る。決定の その押しで、主人公が足もとの かがり火を調べてしまわないように、少し待ってから動かす
+func _go(world: int) -> void:
+	visible = false
+	set_process_input(false)
+	for i in 2:
+		await get_tree().physics_frame
+	queue_free()
+	Game.travel_world(world)

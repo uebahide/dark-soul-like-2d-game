@@ -13,6 +13,7 @@ const REST_ITEMS := [
 	{"id": "vitality", "label": "生命力", "help": "HPアップ"},
 	{"id": "endurance", "label": "持久力", "help": "スタミナアップ"},
 	{"id": "strength", "label": "筋力", "help": "攻撃力アップ"},
+	{"id": "travel", "label": "かがり火へ移動", "help": ""},
 	{"id": "world", "label": "ワールドを選ぶ", "help": ""},
 	{"id": "leave", "label": "立ち上がる", "help": ""},
 ]
@@ -165,11 +166,11 @@ func _build() -> void:
 	_death_label.modulate.a = 0.0
 
 	# かがり火メニュー
-	_menu = _panel(root, Vector2(236, 40), Vector2(232, 170))
+	_menu = _panel(root, Vector2(236, 34), Vector2(232, 190))
 	_label(_menu, Vector2(0, 8), Vector2(232, 20), "かがり火", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in REST_ITEMS.size():
 		_menu_labels.append(_label(_menu, Vector2(10, 34 + i * 20), Vector2(216, 20), ""))
-	_menu_info = _label(_menu, Vector2(8, 142), Vector2(216, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_menu_info = _label(_menu, Vector2(8, 162), Vector2(216, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 一時停止
 	_pause = _panel(root, Vector2(24, 28), Vector2(432, 214))
@@ -379,7 +380,7 @@ func _refresh_menu() -> void:
 		_menu_labels[i].text = ("＞ " if i == _menu_index else "　 ") + text
 		_menu_labels[i].add_theme_color_override("font_color", C_GOLD if i == _menu_index else C_TEXT)
 	var cost := Game.level_cost()
-	if REST_ITEMS[_menu_index]["id"] in ["leave", "world"]:
+	if REST_ITEMS[_menu_index]["id"] in ["leave", "world", "travel"]:
 		_menu_info.text = "残り火 %d" % Game.souls
 	else:
 		_menu_info.text = "必要 %d ／ 残り火 %d" % [cost, Game.souls]
@@ -403,6 +404,11 @@ func _menu_input(event: InputEvent) -> void:
 			_close_rest_menu()
 			get_viewport().set_input_as_handled()
 			Game.open_world_map()
+			return
+		if id == "travel":
+			_close_rest_menu()
+			get_viewport().set_input_as_handled()
+			Game.open_travel_menu()
 			return
 		if Game.try_level_up(id):
 			Game.sfx("soul", -4.0)

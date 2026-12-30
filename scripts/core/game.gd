@@ -518,6 +518,80 @@ func travel_world(i: int) -> void:
 	reload_level()
 
 
+# ---------- かがり火の移動 ----------
+## ステージの一覧（resources/travel.json。tools/list_travel.py がステージのファイルから作る）
+var _travel_levels: Array = []
+
+func travel_levels() -> Array:
+	if _travel_levels.is_empty():
+		var f := FileAccess.open("res://resources/travel.json", FileAccess.READ)
+		if f != null:
+			var data = JSON.parse_string(f.get_as_text())
+			if typeof(data) == TYPE_DICTIONARY:
+				_travel_levels = data.get("levels", [])
+	return _travel_levels
+
+
+## 飛べるかがり火（一度ともした所だけ）。ワールドごとに分けて返す：
+## [[{"id", "level", "stage", "label", "here", "info"}, …], …]（info は travel.json のそのステージの行）
+func travel_spots() -> Array:
+	var out := []
+	for i in WORLDS.size():
+		out.append([])
+	for lv in travel_levels():
+		var n := 0
+		for b in lv["bonfires"]:
+			n += 1
+			if not lit_bonfires.has(b["id"]):
+				continue
+			var label := "ボスの先" if b["boss"] else ("入口" if n == 1 else "%dつ目" % n)
+			out[world_of(lv["path"])].append({
+				"id": b["id"], "level": lv["path"], "stage": lv["name"], "label": label,
+				"here": lv["path"] == level_path and b["id"] == checkpoint_id, "info": lv,
+			})
+	return out
+
+
+## そのステージで取れる素材（敵が落とす物。ボスの素材は別に stage_boss_material）
+func stage_materials(lv: Dictionary) -> Array:
+	var out := []
+	for foe in lv.get("foes", []):
+		var m: String = DROPS.get(foe, "bone")
+		if not out.has(m):
+			out.append(m)
+	return out
+
+
+func stage_boss_material(lv: Dictionary) -> String:
+	return "" if str(lv.get("boss", "")) == "" else str(BOSS_DROPS.get(lv["boss"], "scale"))
+
+
+## かがり火へ飛ぶ。休んだのと同じで、回復して敵も復活する
+func travel_to(bonfire_id: String) -> bool:
+	for lv in travel_levels():
+		for b in lv["bonfires"]:
+			if b["id"] == bonfire_id and lit_bonfires.has(bonfire_id) and ResourceLoader.exists(lv["path"]):
+				level_path = lv["path"]
+				checkpoint_id = bonfire_id
+				arrive_door = ""
+				world_spots[str(world_of(level_path))] = {"level": level_path, "bonfire": bonfire_id}
+				flasks = flasks_max
+				mp = max_mp()
+				open_rest_menu = false
+				save_game()
+				reload_level()
+				return true
+	return false
+
+
+func open_travel_menu() -> void:
+	if get_tree().get_first_node_in_group("travel_menu") != null:
+		return
+	var m := CanvasLayer.new()
+	m.set_script(load("res://scripts/ui/travel_menu.gd"))
+	get_tree().current_scene.add_child(m)
+
+
 # ---------- サブ武器と魔法 ----------
 func sub_level(id: String) -> int:
 	return int(subs.get(id, 0))
