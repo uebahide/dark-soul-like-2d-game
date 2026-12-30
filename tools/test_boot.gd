@@ -15,6 +15,7 @@ func _ready() -> void:
 		for m in (load(f) as Script).get_script_method_list():
 			if m["name"] == scenario:
 				file = f
+	Enemy.wits_on = false          # 敵の気まぐれな かけひきを切って、いつも同じ結果にする（enemy.gd）
 	var runner := Node.new()
 	runner.name = "TestRunner"
 	runner.set_script(load(file))

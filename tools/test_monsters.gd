@@ -4746,6 +4746,7 @@ func anchor_captain() -> void:
 
 ## 第2・第3ワールドのステージ：敵の一覧と、ボス戦の通し。例：world_stage w2_1_beach
 func world_stage() -> void:
+	Enemy.wits_on = true
 	var args := OS.get_cmdline_user_args()
 	Game.new_game()
 	Game.seen_intro = []
@@ -8103,3 +8104,52 @@ func heart_of_tree() -> void:
 	await shot("ht_e_dead")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("heart_of_tree", ok)
+
+
+## かけひき（とびのく・うしろへ回る・ためる・うそ・魔法をとびこえる・見切り）が 起きるか
+func wits() -> void:
+	Enemy.wits_on = true
+	var ok := {}
+	for who: String in ["soldier", "spearman", "skeleton_fiend", "w2_pirate", "w2_fishman", "w3_witch", "orc"]:
+		var a: Array = await _w3_spawn(who, 50.0)
+		var p: Player = a[0]
+		var e: Enemy = a[1]
+		e.wits = 1.0
+		p._invincible = 0.0
+		var n := {"とびのく": 0, "うしろへ": 0, "ためる": 0, "うそ": 0, "とびこえる": 0}
+		var was := {"h": false, "s": false}
+		var hits := 0
+		var seen := {}
+		for k in 1500:
+			seen[e.state] = seen.get(e.state, 0) + 1
+			p.hp = 100.0
+			p.stamina = 100.0
+			if k % 260 == 20:
+				p._set_facing(1 if e.global_position.x > p.global_position.x else -1)
+				p._start_attack("use") if absf(e.global_position.x - p.global_position.x) > 60.0 else p._start_attack("attack1")
+			var x := e._dodge_inv
+			await get_tree().physics_frame
+			if e._slip > 0.0 and not was.s: n["うしろへ"] += 1
+			if e._delay > 0.0 and not was.h: n["うそ" if e._fake else "ためる"] += 1
+			if e._dodge_inv > x and e._slip <= 0.0: n["とびこえる" if e._dodge_inv > 0.2 else "とびのく"] += 1
+			was = {"h": e._delay > 0.0, "s": e._slip > 0.0}
+			if e.global_position.y > p.global_position.y + 60.0: hits += 1
+		print("FIEND ", who, " ", n, " 状態 ", seen)
+		ok[who + " かけひきをする"] = n["とびのく"] + n["うしろへ"] + n["ためる"] >= 2 and hits == 0 and e.visuals.modulate.a > 0.4
+	# 遠くからの連発は 見切られる
+	var b: Array = await _w3_spawn("soldier", 150.0)
+	var foe: Enemy = b[1]
+	foe.wits = 1.0
+	foe.move_speed = 0.0
+	foe.attacks.clear()
+	var dmg := []
+	for k in 5:
+		var h := foe.hp
+		foe._dodge_inv = 0.0
+		foe.take_hit(20.0, foe.global_position.x - 10.0, 0.0, 0.0)
+		dmg.append(h - foe.hp)
+		await wait(0.4)
+	print("FIEND 遠くから5回 ", dmg)
+	ok["だんだん効かなくなる"] = dmg[4] < dmg[0] * 0.65 and dmg[4] > dmg[0] * 0.3
+	Enemy.wits_on = false
+	_report("wits", ok)

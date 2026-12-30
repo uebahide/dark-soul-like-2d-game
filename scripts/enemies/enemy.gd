@@ -53,7 +53,17 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var aura := 0.0                 ## 0より大きいと、近づいた相手に 体のまわりで はじける攻撃をする（くらげ・鬼火）。数字はダメージ
 @export var spike_attack := false       ## true なら、遠くからの攻撃が「足もとから とげを出す」になる（古木・ゴーレム）
 @export var look := 1.0                 ## 見た目の大きさ（tools/enemy_look.json の数字が入る）。絵は もう この大きさで描いてある。当たる場所や間合いも いっしょに変わる
+@export var wits := -1.0                ## かけひきの うまさ（0〜1）。-1 なら、ステージの表 WITS から自動で決まる。0 なら かけひきをしない
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
+
+## ステージごとの、敵の かけひきの うまさ。大きいほど、下の「かけひき」をよく使う
+const WITS := {
+	"stage1_forest": 0.25, "stage2_castle": 0.35, "stage3_dungeon": 0.42, "stage4_cathedral": 0.5, "stage5_forge": 0.55, "stage6_tomb": 0.6,
+	"w2_1_beach": 0.6, "w2_2_coral": 0.63, "w2_3_town": 0.66, "w2_4_temple": 0.7, "w2_5_abyss": 0.73, "w2_6_seathrone": 0.76,
+	"w3_1_swamp": 0.75, "w3_2_roots": 0.78, "w3_3_canopy": 0.8, "w3_4_hollow": 0.84, "w3_5_mush": 0.88, "w3_6_crown": 0.92,
+	"dev_room": 0.6,
+}
+static var wits_on := true  ## false にすると、どの敵も かけひきをしない（1つずつ動きをたしかめるテスト用）
 
 ## いま主人公をつかんでいる敵（同時に1体だけ。這いずる屍・つかむ手）
 static var holder: Enemy = null
@@ -84,6 +94,17 @@ var _dodge_inv := 0.0
 var _aura_t := 1.5
 var blessed := 0.0          # 0より大きい間、百手の司祭の いのりに守られている（受けるダメージ7割へらし、ひるまない）
 var _down := false          # 倒れて、起き上がりを待っている
+var _delay := 0.0            # ふりかぶったまま ためている残り時間（フェイント）
+var _delay_at := 0.0
+var _fake := false          # いまの ふりかぶりは うそ
+var _was := State.IDLE      # 1コマ前の状態
+var _slip := 0.0            # 主人公の うしろへ かけぬけている残り時間
+var _slip_dir := 0.0
+var _cast_seen := false
+var _pelted := 0.0          # 遠くから つづけて当てられた回数（時間でへる）
+var _pelt_at := -9.0
+var _t_all := 0.0           # 出てきてからの時間
+static var _pelt_told := false
 var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
 @onready var visuals: Node2D = $Visuals
@@ -124,6 +145,8 @@ func _ready() -> void:
 		_set_facing(facing)
 	if ghost:
 		collision_mask = 0
+	if wits < 0.0:
+		wits = WITS.get(Game.level_path.get_file().get_basename(), 0.0)
 	Game.scale_foe(self)      # ステージごとの強さ（HPと残り火。game.gd の STAGE_POWER）
 
 
@@ -146,6 +169,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = minf(velocity.y + gravity * delta, 520.0)
 
 	_extra_moves(delta)
+	_think(delta)
+	_was = state
 	_ai(delta)
 	move_and_slide()
 	_bar.queue_redraw()
@@ -226,6 +251,8 @@ func _state_chase(delta: float) -> void:
 		var reach := _shortest_range() * 0.8
 		if dist > reach:
 			want = float(facing)
+		elif _cooldown > 0.3 and _tricky() > 0.3 and _nimble() and dist < reach + 20.0 and _ground_ahead(-facing):
+			want = -float(facing) * 0.8        # すぐ斬られる所には 立ち止まらない
 
 	if want != 0.0 and _can_walk(want):
 		velocity.x = move_toward(velocity.x, want * move_speed, 500.0 * delta)
@@ -275,12 +302,141 @@ func _extra_moves(delta: float) -> void:
 			h.top_level = false
 
 
+# ---------- かけひき（wits） ----------
+func _tricky() -> float:
+	return wits if wits_on else 0.0
+
+
+## 身がるな敵か（とびのく・うしろへ回る）
+func _nimble() -> bool:
+	if flying or self is Boss or move_speed < 34.0 or poise_max > 4.0:
+		return false
+	var r := $Shape.shape as RectangleShape2D
+	return r != null and r.size.x <= 31.0
+
+
+## ときどき、ふりかぶったまま ためて、よけるタイミングを ずらす。身がるな敵は ふりかぶりが うそのこともある
+## 光る合図（tell_time）は いつでも当たる直前なので、光を見てよければ まにあう
+func _plan_feint(a: AttackData) -> void:
+	_delay = 0.0
+	_fake = false
+	sprite.speed_scale = 1.0
+	var at := maxf(0.05, a.hit_from - tell_time - 0.04)
+	if flying or a.hit_from < 0.3 or randf() >= _tricky() * 0.5:
+		return
+	_delay_at = at
+	_delay = randf_range(0.22, 0.5)
+	_fake = _nimble() and not a.ranged and randf() < 0.35
+
+
+func _think(delta: float) -> void:
+	_t_all += delta
+	_pelted = maxf(0.0, _pelted - delta * 0.4)
+	# ためる（または うそ）
+	if _delay > 0.0:
+		if state != State.ATTACK:
+			_delay = 0.0
+			sprite.speed_scale = 1.0
+		elif _t >= _delay_at:
+			_delay -= delta
+			_t = maxf(0.0, _t - delta)
+			sprite.speed_scale = 0.1
+			if _delay <= 0.0:
+				sprite.speed_scale = 1.0
+				if _fake and _back_off():
+					_cooldown = 0.12
+	if not _nimble() or _tricky() <= 0.0 or not _player_alive():
+		return
+	var to := player.global_position - global_position
+	if _slip > 0.0:
+		_slip -= delta
+		velocity.x = _slip_dir * 270.0
+		visuals.modulate.a = 0.45
+		if _slip <= 0.0 or state not in [State.RECOVER, State.CHASE] or not _ground_ahead(_slip_dir):
+			_slip = 0.0
+			visuals.modulate.a = 1.0
+			velocity.x *= 0.2
+		return
+	# 攻撃のあと：とびのいて 反撃を空ぶりさせるか、うしろへ かけぬける
+	if _was in [State.ATTACK, State.SPECIAL] and state in [State.RECOVER, State.CHASE] and is_on_floor() and absf(to.y) < 40.0:
+		var roll := randf()
+		if roll < _tricky() * 0.35 and absf(to.x) < 60.0:
+			_slip_past(signf(to.x))
+		elif roll < _tricky() * 0.8 and absf(to.x) < 70.0:
+			_back_off()
+	# 主人公が 遠くから魔法やサブ武器をかまえたら、とびこえて つめよる
+	var casting: bool = player.state == Player.State.ATTACK and player._attack == "use"
+	if casting and not _cast_seen and state in [State.CHASE, State.RECOVER] and is_on_floor() and absf(to.x) > 60.0 and absf(to.x) < 230.0:
+		if randf() < _tricky() * 0.7 and _ground_ahead(signf(to.x), 70.0):
+			velocity = Vector2(signf(to.x) * 150.0, -215.0)
+			_dodge_inv = 0.4
+			_enter(State.RECOVER)
+			_t = -0.3
+			_cooldown = minf(_cooldown, 0.1)
+	_cast_seen = casting
+
+
+## 主人公から はなれる向きへ とびのく。床がなければ やめる
+func _back_off() -> bool:
+	if not _player_alive() or not is_on_floor():
+		return false
+	var away := -signf(player.global_position.x - global_position.x)
+	if away == 0.0:
+		away = -float(facing)
+	if not _ground_ahead(away, 56.0):
+		return false
+	velocity = Vector2(away * 200.0, -95.0)
+	_dodge_inv = 0.16
+	_enter(State.RECOVER)
+	return true
+
+
+func _slip_past(dir: float) -> void:
+	if dir == 0.0 or not _ground_ahead(dir, 90.0):
+		return
+	_slip_dir = dir
+	_slip = 0.3
+	_enter(State.RECOVER)
+	_dodge_inv = 0.25
+	_cooldown = 0.2
+	Game.sfx("swing", -12.0)
+
+
+## その向きの distance 先まで、かべがなく、床があるか
+func _ground_ahead(dir: float, distance := 24.0) -> bool:
+	var space := get_world_2d().direct_space_state
+	var from := global_position + Vector2(0, -12)
+	var to := from + Vector2(dir * distance, 0)
+	if not space.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, 1)).is_empty():
+		return false
+	return not space.intersect_ray(PhysicsRayQueryParameters2D.create(to, to + Vector2(0, 26), 1)).is_empty()
+
+
+## 遠くから 同じように当てつづけると、見切られて 効きにくくなる（半分まで）。近くで戦えば、もとにもどる
+func _pelt_rate(from_x: float) -> float:
+	if _tricky() <= 0.0 or magic_only or not _player_alive() or absf(player.global_position.x - global_position.x) < 85.0 or player.state == Player.State.ROLL:
+		return 1.0
+	var rate := 1.0 - _tricky() * 0.6 * clampf((_pelted - 1.0) / 2.0, 0.0, 1.0)
+	if _t_all - _pelt_at > 0.3:          # 何度も当たる魔法は、まとめて1回と数える
+		_pelt_at = _t_all
+		_pelted = minf(_pelted + 1.0, 5.0)
+	if _pelted >= 3.0:
+		_cooldown = minf(_cooldown, 0.1)
+		if self is Boss and get("_special") is float:
+			set("_special", minf(float(get("_special")), 0.2))      # 大技で はらいのけに来る
+		if not _pelt_told:
+			_pelt_told = true
+			Game.banner.emit("見切られている", "遠くからの攻撃を つづけると効きにくい。近づいて 変化をつけよう", Color(1.0, 0.8, 0.5))
+	return rate
+
+
 func _start_attack(a: AttackData) -> void:
 	if leap > 0.0 and not flying and not a.ranged and is_on_floor():
 		velocity.y = -leap
 	_attack = a
 	_hit_done = false
 	_shot = false
+	_plan_feint(a)
 	EnemyVoice.play(self, "attack")
 	_enter(State.ATTACK)
 	sprite.play(a.anim)
@@ -429,6 +585,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	if element_rate != 1.0:
 		damage *= element_rate
 		poise_damage = 0.0 if element_rate < 1.0 else poise_damage * 1.5
+	damage *= _pelt_rate(from_x)
 	hp = maxf(0.0, hp - damage)
 	_flash = 1.0
 	_bar_time = 4.0
