@@ -601,7 +601,7 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 	if is_roll_invincible():
 		_just_dodge()
 		return false
-	damage *= Game.ENEMY_DAMAGE      # 敵の攻撃の重さ（全体の倍率）
+	damage *= Game.enemy_damage()    # 敵の攻撃の重さ（全体の倍率 × ステージごとの強さ。game.gd の STAGE_POWER）
 	if tools.absorb_hit():       # 魔法のバリア
 		_invincible = 0.5
 		return true

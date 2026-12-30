@@ -87,6 +87,18 @@ const SPELLS := {
 }
 ## 敵の攻撃の重さ。敵から受けるダメージ全部にかける（1.0 でもとの強さ。大きいほどこわい）
 const ENEMY_DAMAGE := 1.25
+## ステージごとの敵の強さ：[HPの倍率, 攻撃の倍率]。先のステージほど強い。書いていないステージ（開発者の部屋など）は [1, 1]。
+## 敵1体ずつの数字（scenes/enemies）に、さらにかける。HPが増えたぶん、もらえる残り火も半分の割合で増える
+const STAGE_POWER := {
+	"stage1_forest": [1.0, 1.0], "stage2_castle": [1.2, 1.1], "stage3_dungeon": [1.4, 1.15],
+	"stage4_cathedral": [1.6, 1.2], "stage5_forge": [1.85, 1.3], "stage6_tomb": [2.1, 1.4],
+	"w2_1_beach": [1.3, 1.15], "w2_2_coral": [1.4, 1.2], "w2_3_town": [1.5, 1.25],
+	"w2_4_temple": [1.6, 1.3], "w2_5_abyss": [1.7, 1.35], "w2_6_seathrone": [1.8, 1.4],
+	"w3_1_swamp": [1.4, 1.2], "w3_2_roots": [1.5, 1.25], "w3_3_canopy": [1.6, 1.3],
+	"w3_4_hollow": [1.7, 1.35], "w3_5_mush": [1.85, 1.4], "w3_6_crown": [2.0, 1.5],
+}
+const BOSS_HP := 1.2       ## ボスのHPに、さらにかける倍率（全部のボス）
+const SPELL_MAX_LEVEL := 5 ## 魔法のレベルの上限（育てるのは錬成所の魔導士）
 const MAX_MP := 60.0
 const MP_REGEN := 2.0      ## 1秒あたりのMP回復
 
@@ -122,6 +134,7 @@ var accessory_slots := 1    # アクセサリーを付けられる数（1〜3）
 var subs := {}              # 持っているサブ武器とレベル {"bow": 1, …}
 var sub_equipped := ""      # いま装備しているサブ武器
 var spells: Array = []      # 覚えた魔法（SPELLS のキー。光の刃は技として覚える）
+var spell_levels := {}      # 魔法のレベル（SPELLS のキー → 1〜5。書いていなければ 1）
 var spell_equipped := ""    # いま F で出る魔法
 var mp := MAX_MP
 var magic_hit := false      # いま当たった攻撃が魔法かどうか（魔法しか効かない敵が見る）
@@ -515,6 +528,38 @@ func known_spells() -> Array:
 	return out
 
 
+## 魔法のレベル（1〜SPELL_MAX_LEVEL）。F を長押しすると、このレベルまで ためられる（player_tools.gd）
+func spell_level(id: String) -> int:
+	return clampi(int(spell_levels.get(id, 1)), 1, SPELL_MAX_LEVEL)
+
+
+## 魔法のレベルを決めて、セーブする（魔導士のメニューから呼ぶ）
+func set_spell_level(id: String, level: int) -> void:
+	spell_levels[id] = clampi(level, 1, SPELL_MAX_LEVEL)
+	stats_changed.emit()
+	save_game()
+
+
+## いまのステージの敵の強さ [HPの倍率, 攻撃の倍率]
+func stage_power() -> Array:
+	return STAGE_POWER.get(level_path.get_file().get_basename(), [1.0, 1.0])
+
+
+## 敵が出てきたときに1回呼ぶ（enemy.gd の _ready）：ステージに合わせて HP と残り火を増やす
+func scale_foe(e: Node) -> void:
+	var rate: float = stage_power()[0] * (BOSS_HP if e is Boss else 1.0)
+	if rate == 1.0:
+		return
+	e.max_hp *= rate
+	e.hp = e.max_hp
+	e.souls = int(round(e.souls * (1.0 + (rate - 1.0) * 0.5)))
+
+
+## 敵から受けるダメージの倍率（全体の重さ × ステージごとの強さ）
+func enemy_damage() -> float:
+	return ENEMY_DAMAGE * float(stage_power()[1])
+
+
 func current_spell() -> String:
 	var known := known_spells()
 	if known.has(spell_equipped):
@@ -608,7 +653,7 @@ func new_game() -> void:
 	checkpoint_id = ""
 	arrive_door = ""
 	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1
-	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = max_mp()
+	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_levels = {}; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -746,7 +791,7 @@ func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
 		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots,
-		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_equipped": spell_equipped,
+		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
@@ -786,6 +831,7 @@ func load_game() -> bool:
 	subs = data.get("subs", {})
 	sub_equipped = str(data.get("sub_equipped", ""))
 	spells = data.get("spells", [])
+	spell_levels = data.get("spell_levels", {})
 	spell_equipped = str(data.get("spell_equipped", ""))
 	mp = max_mp()
 	smith_return_level = str(data.get("smith_return_level", ""))
