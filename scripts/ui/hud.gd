@@ -182,7 +182,7 @@ func _build() -> void:
 ジャンプ　↑／スペース
 降りる　　↓ 長押し
 攻撃 A　　強攻撃 S
-回避　　　D／シフト
+回避 D　　走る シフト／C
 防御　　　W（押している間）
 回復 Q　　調べる E")
 	help.add_theme_constant_override("line_spacing", -5)

@@ -203,6 +203,10 @@ func _refresh_status() -> void:
 		var short: String = {"weapon": "剣", "armor": "鎧", "shield": "盾", "helmet": "頭", "shoes": "靴", "accessory": "飾"}.get(slot, "")
 		_st_equip[i].text = "%s：%s" % [short, Game.EQUIPMENT[id]["name"] if id != "" else "なし"]
 		_st_equip[i].add_theme_color_override("font_color", C_TEXT if id != "" else C_DIM)
+		if slot == "accessory" and Game.accessory_slots > 1:      # 2つ以上付けられるときは、数だけ出す（名前はアクセサリーのタブ）
+			var worn := _worn_accessories()
+			_st_equip[i].text = "飾：%d／%d こ装備" % [worn, Game.accessory_slots]
+			_st_equip[i].add_theme_color_override("font_color", C_TEXT if worn > 0 else C_DIM)
 		i += 1
 	var names := []
 	for sk in Game.skills:
@@ -319,8 +323,10 @@ func _refresh() -> void:
 		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, "錬成所の「素材」タブで作る" if Game.REFINED.has(id) else _world_info(id)))
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]
-	var on: bool = Game.equipped.get(item["slot"], "") == id
+	var on: bool = Game.is_equipped(id)
 	_name.text = "%s（%s）" % [item["name"], Game.SLOTS[item["slot"]]]
+	if item["slot"] == "accessory" and Game.accessory_slots > 1:      # アクセサリーを2つ以上付けられるとき：いくつ付けているか
+		_name.text = "%s（飾 %d／%d）" % [item["name"], _worn_accessories(), Game.accessory_slots]
 	_desc.text = "効果：" + item["desc"]
 	if WeaponTraits.TRAITS.has(id):      # 武器は、ふりの速さと個性も出す
 		_name.text = "%s%s（ふり：%s）" % [item["name"], Elements.tag_of("weapon", id), WeaponTraits.pace(id)[0]]
@@ -331,9 +337,16 @@ func _refresh() -> void:
 	var now := _status(Game.equipped)
 	var changed: Dictionary = Game.equipped.duplicate()
 	if on:
-		changed.erase(item["slot"])
+		changed.erase(Game.slot_of(id))
 	else:
-		changed[item["slot"]] = id
+		# Game.toggle_equip と同じ決まり：アクセサリーは空いた所へ。全部うまっていれば、いちばん前に付けた物がはずれる
+		var slot := Game.free_slot(id)
+		if item["slot"] == "accessory" and changed.get(slot, "") != "":
+			var names := Game.accessory_names()
+			for k in names.size() - 1:
+				changed[names[k]] = changed.get(names[k + 1], "")
+			slot = names[-1]
+		changed[slot] = id
 	var after := _status(changed)
 	for i in now.size():
 		var a: float = now[i][1]
@@ -345,6 +358,15 @@ func _refresh() -> void:
 		else:
 			_stats[i].text = "%s　%d%s » %d%s" % [now[i][0], roundi(a), unit, roundi(b), unit]
 			_stats[i].add_theme_color_override("font_color", C_UP if b > a else C_DOWN)
+
+
+## いま付けているアクセサリーの数
+func _worn_accessories() -> int:
+	var n := 0
+	for slot in Game.accessory_names():
+		if Game.equipped.get(slot, "") != "":
+			n += 1
+	return n
 
 
 ## 格子の cell_i 番目のマスに、ならびの i 番目の物を出す
@@ -362,7 +384,7 @@ func _show_cell(cell_i: int, i: int) -> void:
 	elif _is_material_tab():
 		if _count(_ids[i]) <= 0:
 			_icons[cell_i].modulate = Color(0.35, 0.35, 0.4, 0.7)
-	elif Game.equipped.get(Game.EQUIPMENT[_ids[i]]["slot"], "") == _ids[i]:
+	elif Game.is_equipped(_ids[i]):
 		_marks[cell_i].visible = true
 		_cells[cell_i].add_theme_stylebox_override("panel", _box(Color(0.2, 0.16, 0.08), C_GOLD.darkened(0.3)))
 

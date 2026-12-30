@@ -21,6 +21,10 @@ enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
 @export var stamina_regen := 44.0        ## 1秒あたりの回復量
 @export var stamina_regen_delay := 0.65  ## 使ってから回復が始まるまでの秒数
 @export var roll_cost := 22.0
+@export var dash_speed := 1.6            ## ダッシュ（シフト か C を押しながら移動）の速さ。走る速さの何倍か
+@export var dash_cost := 20.0            ## ダッシュが1秒に使うスタミナ
+@export var dash_start := 10.0           ## ダッシュを始めるのに要るスタミナ（使い切ったあと、少し回復するまで走れない）
+@export var charge_walk := 0.45          ## 魔法をためている間の、歩く速さの倍率
 @export var jump_cost := 0.0
 
 @export_group("覚えた技")
@@ -69,6 +73,8 @@ var _dash_t := 0.0
 var _landed_t := -1.0        # 落下斬りで着地してからの時間
 var _cast_done := false
 var _cast_kind := ""         # いまふっているのは "sub"（サブ武器）か "spell"（魔法）か
+var _cast_stage := 1         # いま出す魔法の段階（F を長押しして ためた数。1〜魔法のレベル）
+var dashing := false         # いまダッシュしているか
 var _hook_to := Vector2.ZERO # フックショットで飛んでいく先
 var _hook_t := 0.0
 var tools: PlayerTools       # サブ武器と魔法の中身（scripts/player/player_tools.gd）
@@ -302,6 +308,20 @@ func _state_free(delta: float) -> void:
 		accel = 420.0
 	if _wall_t > 0.0:
 		accel *= 0.15
+	# 魔法をためている間は、ゆっくり歩く
+	if tools.charging:
+		top_speed *= charge_walk
+	# ダッシュ：シフト か C を押しながら移動。地面の上だけ。スタミナを使いつづけ、無くなると止まる
+	var was_dashing := dashing
+	dashing = controllable and dir != 0.0 and is_on_floor() and not is_swimming() and not tools.charging \
+		and Input.is_action_pressed("dash") and (stamina >= dash_start if not was_dashing else stamina > 0.0)
+	if dashing:
+		_use_stamina(dash_cost * delta)
+		top_speed *= dash_speed
+		accel *= 1.5
+	elif was_dashing and not is_on_floor():
+		# ダッシュからジャンプしても、とべる距離は変わらない（ステージの関門は ふつうの速さで作ってある）
+		velocity.x = clampf(velocity.x, -top_speed, top_speed)
 	velocity.x = move_toward(velocity.x, dir * top_speed, accel * delta)
 	# 技：壁けり。かべにふれて落ちている間は、ずり落ちる速さがおそい
 	if not is_on_floor() and not is_swimming() and velocity.y > 0.0 and dir != 0.0 and Game.has_skill("wall_kick") and _wall_side() == int(signf(dir)):
@@ -310,14 +330,17 @@ func _state_free(delta: float) -> void:
 	if is_on_floor():
 		if absf(velocity.x) > 12.0:
 			_play("run")
+			sprite.speed_scale = 1.45 if dashing else 1.0
 			_step_t -= delta
 			if _step_t <= 0.0:
-				_step_t = 0.27
-				Game.sfx("step", -14.0, 0.15)
+				_step_t = 0.18 if dashing else 0.27
+				Game.sfx("step", -11.0 if dashing else -14.0, 0.15)
 		else:
 			_play("idle")
+			sprite.speed_scale = 1.0
 	else:
 		_play("jump" if velocity.y < 0.0 else "fall")
+		sprite.speed_scale = 1.0
 
 	if not controllable:
 		return
@@ -332,6 +355,20 @@ func _state_free(delta: float) -> void:
 	if Input.is_action_pressed("guard") and is_on_floor():
 		_enter(State.GUARD)
 		return
+
+	# 魔法をためている（F を押したまま）。はなすと、たまった段階の魔法が出る
+	if tools.charging:
+		if not Input.is_action_pressed("skill"):
+			_cast_stage = tools.end_charge()
+			_cast_done = false
+			_cast_kind = "spell"
+			_take_queued()
+			_start_attack("use")
+			return
+		if _queued == "roll":
+			tools.cancel_charge()            # 回避すると、ためは消える（MPは へらない）
+		elif _queued != "jump":
+			_take_queued()                   # ため中は、攻撃などはできない
 
 	match _queued:
 		"jump":
@@ -379,11 +416,16 @@ func _state_free(delta: float) -> void:
 				Game.sfx("roll", -4.0)
 		"skill":
 			# 魔法（F）。中身は player_tools.gd
+			# 育てた魔法は、押したままにすると たまる（上の「ためている」へ）。Lv1 の魔法は すぐ出る
 			_take_queued()
 			if tools.can_spell():
-				_cast_done = false
-				_cast_kind = "spell"
-				_start_attack("use")
+				if tools.max_stage() > 1:
+					tools.begin_charge()
+				else:
+					_cast_stage = 1
+					_cast_done = false
+					_cast_kind = "spell"
+					_start_attack("use")
 		"sub":
 			# サブ武器（G）
 			_take_queued()
@@ -466,7 +508,7 @@ func _state_attack(delta: float) -> void:
 		if _cast_kind == "sub":
 			tools.fire_sub()
 		else:
-			tools.fire_spell()
+			tools.fire_spell(_cast_stage)
 	# ---- 武器の個性（weapon_traits.gd）：武器ごとの ふりの速さ
 	var pace := WeaponTraits.speed(_attack)
 	_t += delta * (pace - 1.0)

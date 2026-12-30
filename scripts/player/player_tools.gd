@@ -7,7 +7,12 @@ extends Node2D
 var player: Player
 var barrier := 0.0          ## バリアの残り時間（0より大きい間、次の攻撃を1回防ぐ）
 
+var charging := false       ## 魔法をためているか（F を押したまま）
+var charge_t := 0.0         ## ためている時間（秒）
+
 var _cool := 0.0            # サブ武器を次に使えるまで
+var _stage_now := 1         # いま たまっている段階（音を鳴らすために覚えておく）
+static var _staged := -1    # spells.gd に「段階」のしくみがあるか（-1＝まだ調べていない）
 var _mirror_t := 0.0        # 鏡の盾をかまえている残り時間
 var _light: PointLight2D
 var _light_base := Vector2.ZERO
@@ -16,6 +21,10 @@ var _torch_on := false
 
 func _ready() -> void:
 	player = get_parent() as Player
+	z_index = 8
+	var m := CanvasItemMaterial.new()
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED     # ための光の玉は、暗い場所でも見える
+	material = m
 	for c in player.get_children():
 		if c is PointLight2D:
 			_light = c
@@ -24,6 +33,17 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_cool = maxf(0.0, _cool - delta)
+	# 魔法のため：0.4秒ごとに1段階。攻撃を受けたり防御したりすると消える
+	if charging:
+		if player.state != Player.State.FREE or Game.ring_open or not player.controllable:
+			cancel_charge()
+		else:
+			charge_t += delta
+			var s := charge_stage()
+			if s != _stage_now:
+				_stage_now = s
+				Game.sfx("ui", -5.0, 0.0)
+			queue_redraw()
 	Game.mp = minf(Game.max_mp(), Game.mp + Game.MP_REGEN * (1.0 + Game.equip("mregen")) * delta)
 	barrier = maxf(0.0, barrier - delta)
 	# たいまつを装備している間は、まわりが明るい
@@ -67,27 +87,128 @@ func fire_sub() -> void:
 
 
 # ---------------------------------------------------------------- 魔法
+## 魔法は Lv1〜5 に育てられる（錬成所の魔導士。Game.spell_level）。
+## F を押すと Lv1 が出る。押したままにすると CHARGE_TIME 秒ごとに1段階たまり、はなすと その段階の魔法が出る。
+## 段階が高いほど MP を多く使う。段階ごとの中身と MP は spells.gd（Spells.cast の stage、Spells.mp）。
+const OLD_MP := [0.45, 0.7, 1.0, 1.35, 1.8]        # spells.gd に段階のしくみが無いときの、MPの倍率（Lv1〜5）
+const OLD_POWER := [0.4, 0.6, 0.8, 1.0, 1.25]      # 同じく、威力の倍率
+
+
+func _has_stages() -> bool:
+	if _staged < 0:
+		_staged = 0
+		for m in (Spells as GDScript).get_script_method_list():
+			if m["name"] == "mp":
+				_staged = 1
+	return _staged == 1
+
+
+## その段階で使うMP
+func spell_mp(id: String, stage: int) -> float:
+	if _has_stages():
+		return float((Spells as GDScript).call("mp", id, stage))
+	return float(Game.SPELLS[id]["mp"]) * OLD_MP[clampi(stage, 1, 5) - 1]
+
+
+## 1段階ためるのにかかる秒数
+func charge_time() -> float:
+	return float((Spells as GDScript).get_script_constant_map().get("CHARGE_TIME", 0.4))
+
+
+## いま ためられる いちばん上の段階（魔法のレベルと、残りのMPで決まる）
+func max_stage() -> int:
+	var id := Game.current_spell()
+	if id == "":
+		return 1
+	var top := 1
+	for s in range(2, Game.spell_level(id) + 1):
+		if Game.mp >= spell_mp(id, s):
+			top = s
+	return top
+
+
+## いま たまっている段階
+func charge_stage() -> int:
+	return clampi(1 + int(charge_t / charge_time()), 1, max_stage())
+
+
+func begin_charge() -> void:
+	charging = true
+	charge_t = 0.0
+	_stage_now = 1
+	queue_redraw()
+
+
+## ためを終えて、たまった段階を返す
+func end_charge() -> int:
+	var s := charge_stage()
+	charging = false
+	queue_redraw()
+	return s
+
+
+func cancel_charge() -> void:
+	charging = false
+	queue_redraw()
+
+
+## ための光の玉：主人公の頭の上に、魔法のレベルの数だけ ならぶ。たまった数だけ光る
+func _draw() -> void:
+	if not charging:
+		return
+	var id := Game.current_spell()
+	var cols: Array = SpellFx.COLORS.get(id, [Color.WHITE, Color.WHITE, Color.WHITE])
+	var n := Game.spell_level(id)
+	var now := charge_stage()
+	var top := max_stage()
+	var part := fmod(charge_t, charge_time()) / charge_time()
+	for i in n:
+		var at := Vector2((i - (n - 1) * 0.5) * 9.0, -62.0)
+		if i < now:
+			draw_circle(at, 3.6, cols[0])
+			draw_circle(at, 2.6, cols[1])
+			draw_circle(at + Vector2(-0.7, -0.7), 1.0, cols[2])
+		else:
+			draw_circle(at, 3.0, Color(0.05, 0.05, 0.08, 0.75))
+			if i == now and i < top:
+				draw_circle(at, 0.6 + 2.2 * part, Color(cols[1], 0.8))      # 次の玉が ふくらんでいく
+			elif i >= top:
+				draw_line(at + Vector2(-1.6, -1.6), at + Vector2(1.6, 1.6), Color(0.55, 0.55, 0.6), 1.0)   # MPが足りない
+	# 手もとの光：段階が上がるほど大きい
+	var hand := Vector2(player.facing * 12.0, -30.0)
+	var r := 3.0 + now * 1.6 + sin(charge_t * 22.0) * 0.8
+	draw_circle(hand, r, Color(cols[0], 0.35))
+	draw_circle(hand, r * 0.55, Color(cols[1], 0.7))
+
+
 func can_spell() -> bool:
 	var id := Game.current_spell()
 	if id == "":
 		return false
-	if Game.mp < float(Game.SPELLS[id]["mp"]):
+	if Game.mp < spell_mp(id, 1):
 		Game.sfx("ui", -6.0)
 		return false
 	return true
 
 
-## 魔法を使う（主人公が腕をふった瞬間に呼ばれる）
-func fire_spell() -> void:
+## 魔法を使う（主人公が腕をふった瞬間に呼ばれる）。stage＝ためた段階（1〜魔法のレベル）
+func fire_spell(stage := 1) -> void:
 	var id := Game.current_spell()
 	if id == "":
 		return
-	var info: Dictionary = Game.SPELLS[id]
-	if Game.mp < float(info["mp"]):
+	stage = clampi(stage, 1, Game.spell_level(id))
+	while stage > 1 and Game.mp < spell_mp(id, stage):
+		stage -= 1
+	var cost := spell_mp(id, stage)
+	if Game.mp < cost:
 		return
-	Game.mp -= float(info["mp"])
+	Game.mp -= cost
 	# 中身は spells.gd（装備の「魔法の力」もここでかける）
-	Spells.cast(player, id, _atk(1.0) * (1.0 + Game.equip("magic")))
+	var unit := _atk(1.0) * (1.0 + Game.equip("magic"))
+	if _has_stages():
+		(Spells as GDScript).call("cast", player, id, unit, stage)
+	else:
+		Spells.cast(player, id, unit * OLD_POWER[stage - 1])
 
 
 ## バリアが攻撃を受け止める。受け止めたら true

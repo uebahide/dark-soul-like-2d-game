@@ -18,6 +18,7 @@
 #tc .b.mag { border-color: #9471cc; } #tc .b.sub { border-color: #c2913d; } #tc .b.grd { border-color: #93a1b3; }
 #tc .b.dn { filter: brightness(1.75); transform: scale(.93); border-color: #f4d98f; }
 #tc .b.hide { display: none; }
+#tc .b.on { background: rgba(244, 217, 143, .38); border-color: #f4d98f; }
 #tc #dp { position: absolute; border-radius: 50%; box-sizing: border-box; left: 50%; top: 50%; transform: translate(-50%, -50%);
 	background: radial-gradient(circle at 50% 40%, #3b3843, #1d1b23 75%); border: 2px solid #8d7b52;
 	box-shadow: 0 2px 8px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12); }
@@ -77,7 +78,7 @@
 	function release(code) { if (!held[code]) { return; } held[code] -= 1; if (held[code] === 0) { send('keyup', code); } }
 	function releaseAll() {
 		for (var c in held) { if (held[c] > 0) { held[c] = 0; send('keyup', c); } }
-		var dn = tc.querySelectorAll('.dn'); for (var i = 0; i < dn.length; i++) { dn[i].classList.remove('dn'); dn[i]._p = null; }
+		var dn = tc.querySelectorAll('.dn, .on'); for (var i = 0; i < dn.length; i++) { dn[i].classList.remove('dn'); dn[i].classList.remove('on'); dn[i]._p = null; }
 		setDirs({ l: 0, r: 0, u: 0, d: 0 }); dpId = null; kn.style.transform = '';
 	}
 
@@ -96,6 +97,7 @@
 		['magic', '魔法', 'F', 'KeyF', 'mag', 1.0, 1.0, 'R', 2.25, 4.2],
 		['ringR', '切替', 'R', 'KeyR', 'mag', 0.76, 0.76, 'R', 3.32, 4.32],
 		['interact', '調べる', 'E', 'KeyE', '', 1.15, 1.15, 'L', 0.3, 3.5],
+		['dash', '走る', 'C', 'KeyC', 'roll tog', 1.05, 1.05, 'L', 1.7, 3.55], // 押すたびに入・切（走りっぱなしにできる）
 		['menu', 'メニュー', 'I', 'KeyI', 'pill', 1.75, 0.66, 'TL', 0.3, 5.6],
 		['pause', 'ポーズ', 'Esc', 'Escape', 'pill', 1.75, 0.66, 'TL', 2.2, 5.6],
 		['dev', '開発', '', '', 'pill', 1.1, 0.66, 'TR', 0.2, 5.6],
@@ -115,17 +117,20 @@
 		tc.appendChild(el);
 		btns.push({ el: el, d: d });
 		var code = d[3];
+		var tog = /\btog\b/.test(d[4]);
 		el.addEventListener('pointerdown', function (e) {
 			e.preventDefault();
 			if (el._p !== null) { return; }
 			el._p = e.pointerId; el.classList.add('dn');
 			try { el.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
-			if (code) { press(code); } else { toggleDev(); }
+			if (tog) { // 入・切のボタン：押すたびに、キーを押したまま／はなす
+				if (el.classList.toggle('on')) { press(code); } else { release(code); }
+			} else if (code) { press(code); } else { toggleDev(); }
 		});
 		var up = function (e) {
 			if (el._p !== e.pointerId) { return; }
 			el._p = null; el.classList.remove('dn');
-			if (code) { release(code); }
+			if (code && !tog) { release(code); }
 		};
 		el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 	});

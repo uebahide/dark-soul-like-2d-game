@@ -185,6 +185,19 @@ func _ready() -> void:
 		var gp := InputEventJoypadButton.new()
 		gp.button_index = JOY_BUTTON_RIGHT_STICK
 		InputMap.action_add_event("sub", gp)
+	# ダッシュのキー（シフト と C）。押しながら移動で走る。シフトは前は回避だったので、回避からは外す
+	if not InputMap.has_action("dash"):
+		InputMap.add_action("dash")
+		for code in [KEY_SHIFT, KEY_C]:
+			var dk := InputEventKey.new()
+			dk.physical_keycode = code
+			InputMap.action_add_event("dash", dk)
+		var dp := InputEventJoypadButton.new()
+		dp.button_index = JOY_BUTTON_LEFT_STICK
+		InputMap.action_add_event("dash", dp)
+		for ev in InputMap.action_get_events("roll"):
+			if ev is InputEventKey and (ev as InputEventKey).physical_keycode == KEY_SHIFT:
+				InputMap.action_erase_event("roll", ev)
 	# えらぶ輪のキー：R＝魔法、T＝サブ武器（短く押すと次へ、長押しで輪。scripts/ui/tool_ring.gd）
 	for pair in [["ring_spell", KEY_R], ["ring_sub", KEY_T]]:
 		if not InputMap.has_action(pair[0]):

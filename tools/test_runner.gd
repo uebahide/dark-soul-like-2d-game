@@ -2536,3 +2536,150 @@ func tomb_hint() -> void:
 	await wait(5.0)             # 画面の大きい文字が消えるまで待つ
 	await shot("tomb_hint")
 	get_tree().quit()
+
+
+## ダッシュ（シフト／C を押しながら移動）と、魔法のため（F 長押し）
+func dash_charge() -> void:
+	var ng := []
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var x0 := p.global_position
+	# 1. 歩く速さと、ダッシュの速さ・スタミナ
+	hold("move_right", true)
+	await wait(0.3)
+	var a := p.global_position.x
+	await wait(0.5)
+	var walk := (p.global_position.x - a) / 0.5
+	hold("dash", true)
+	await wait(0.3)
+	a = p.global_position.x
+	var st := p.stamina
+	await wait(0.5)
+	var run := (p.global_position.x - a) / 0.5
+	print("walk=", snappedf(walk, 0.1), " dash=", snappedf(run, 0.1), " stamina ", snappedf(st, 0.1), " -> ", snappedf(p.stamina, 0.1), " dashing=", p.dashing)
+	if absf(run / walk - p.dash_speed) > 0.08 or p.stamina >= st - 5.0:
+		ng.append("ダッシュの速さかスタミナ")
+	await shot("dash")
+	# ダッシュからジャンプ：空中では ふつうの速さ
+	await tap("jump")
+	await wait(0.15)
+	print("air speed=", snappedf(p.velocity.x, 0.1), " floor=", p.is_on_floor())
+	if p.velocity.x > walk * 1.05:
+		ng.append("ダッシュジャンプが速すぎる")
+	await wait(0.8)
+	# スタミナが無くなると止まる
+	p.stamina = 3.0
+	await wait(0.4)
+	if p.dashing:
+		ng.append("スタミナ0でも走っている")
+	hold("dash", false)
+	hold("move_right", false)
+	await wait(0.4)
+	# 2. 魔法のため
+	p.global_position = x0
+	Game.spells = ["fire_ball"]
+	Game.spell_equipped = "fire_ball"
+	for level in [1, 3, 5]:
+		Game.spell_levels = {"fire_ball": level}
+		for sec in [0.05, 1.0, 3.0]:
+			Game.mp = Game.max_mp()
+			p.global_position = x0
+			p.velocity = Vector2.ZERO
+			var seen := [0, Game.mp]          # [出た魔法の数, いちばん少なかったMP]
+			var on_node := func(n: Node) -> void:
+				if n is SpellFx and (n as SpellFx).spell == "fire_ball":
+					seen[0] += 1
+			get_tree().node_added.connect(on_node)
+			hold("skill", true)
+			var shown := 0
+			var t0 := 0.0
+			var f0 := Engine.get_physics_frames()
+			while t0 < sec + 0.5:
+				if t0 >= sec and Input.is_action_pressed("skill"):
+					shown = p.tools.charge_stage() if p.tools.charging else 0
+					if level == 5 and sec == 1.0:
+						await shot("charge")
+					hold("skill", false)
+				await get_tree().physics_frame
+				t0 = (Engine.get_physics_frames() - f0) / 60.0
+				seen[1] = minf(seen[1], Game.mp)
+			get_tree().node_added.disconnect(on_node)
+			var used: float = Game.max_mp() - seen[1]
+			var want := mini(level, 1 + int(sec / p.tools.charge_time()))
+			var mp_want := p.tools.spell_mp("fire_ball", want if level > 1 else 1)
+			print("Lv", level, " 押す ", sec, "秒: 段階=", shown, "（ほしい ", want if level > 1 else 0, "） MP=", snappedf(used, 0.1), "（ほしい ", mp_want, "） 魔法の数=", seen[0])
+			if absf(used - mp_want) > 1.0 or seen[0] <= 0 or shown != (want if level > 1 else 0):
+				ng.append("Lv%d %s秒" % [level, sec])
+			await wait(1.6)
+	# 回避で ためが消える（MPは へらない）
+	Game.spell_levels = {"fire_ball": 5}
+	Game.mp = Game.max_mp()
+	p.stamina = 100.0
+	hold("skill", true)
+	await wait(0.6)
+	await tap("roll")
+	await wait(0.2)
+	hold("skill", false)
+	await wait(0.8)
+	print("回避のあと charging=", p.tools.charging, " MP=", Game.mp)
+	if p.tools.charging or Game.mp < Game.max_mp() - 0.01:
+		ng.append("回避で ためが消えない")
+	# ため中は ゆっくり歩く
+	hold("skill", true)
+	hold("move_right", true)
+	await wait(0.5)
+	print("ため中の速さ=", snappedf(p.velocity.x, 0.1))
+	if p.velocity.x > walk * 0.6:
+		ng.append("ため中が速い")
+	hold("skill", false)
+	hold("move_right", false)
+	await wait(0.5)
+	print("dash_charge NG=", ng)
+	get_tree().quit()
+
+
+func _count_fx() -> int:
+	var n := 0
+	for c in get_tree().current_scene.get_children():
+		if c is SpellFx:
+			n += 1
+	return n
+
+
+## 持ち物の画面：アクセサリーを3個まで付けられるとき（写真で見る）
+func inv_acc() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	var ids := []
+	for id in Game.EQUIPMENT:
+		if Game.EQUIPMENT[id]["slot"] == "accessory" and ids.size() < 5:
+			ids.append(id)
+	Game.owned = ids.duplicate()
+	Game.accessory_slots = 3
+	Game.toggle_equip(ids[0])
+	Game.toggle_equip(ids[1])
+	await tap("inventory")
+	await wait(0.3)
+	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	await shot("inv_acc_status")
+	for k in 3:
+		inv.switch_tab(1)
+	await wait(0.1)
+	await tap("ui_right", 0.03)
+	await tap("ui_right", 0.03)
+	await wait(0.1)
+	print("inv_acc name=", inv._name.text, " head=", inv._head.text, " equipped=", Game.equipped)
+	await shot("inv_acc_tab")
+	await tap("interact")
+	await wait(0.1)
+	print("after equip: ", Game.equipped, " name=", inv._name.text)
+	await tap("ui_right", 0.03)
+	await tap("interact")
+	await wait(0.1)
+	print("4th: ", Game.equipped)
+	get_tree().quit()
