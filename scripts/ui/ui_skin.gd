@@ -9,6 +9,14 @@ const C_GOLD := Color(0.93, 0.76, 0.42)
 const C_LINE := Color(0.57, 0.44, 0.25)
 
 
+# ---- 字の大きさ（書体は assets/fonts/game_font.tres。なめらかな明朝） ----
+const FS := 13            # ふつうの字。変えると、自分で描いている画面の字も いっしょに変わる
+const FS_S := 11          # 小さな字（説明の足し・キーの案内・見出しの小さな札）
+const FS_L := 16          # 少し大きな字（名前・見出し）
+const FS_XL := 24         # 大きな字（題名・手に入れた物の名前）
+const INK := Color(0.05, 0.04, 0.08)
+const C_TEXT := Color(0.9, 0.88, 0.8)
+const C_DIM := Color(0.55, 0.53, 0.5)
 static var _kept := {}     # 一度読んだ絵は持っておく（描くたびに読み直さない）
 
 
@@ -146,3 +154,80 @@ static func place_cursor(cursor: Control, band: Control, row_pos: Vector2, row_w
 	if band != null:
 		band.position = row_pos + Vector2(0, 1)
 		band.size = Vector2(row_width, 18)
+
+
+# ---------- 自分で描く画面のための、字の道具 ----------
+static func _f() -> Font:
+	if not _kept.has("#font"):
+		_kept["#font"] = load("res://assets/fonts/game_font.tres")
+	return _kept["#font"]
+
+
+## 字の幅
+static func width(s: String, size := FS) -> float:
+	return _f().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+## ふちどりのある字を書く。pos は字の左上。書いた幅を返す
+static func text(c: CanvasItem, pos: Vector2, s: String, col: Color, size := FS, outline := 3) -> float:
+	if s == "":
+		return 0.0
+	var f := _f()
+	var base := Vector2(roundf(pos.x), roundf(pos.y) + f.get_ascent(size))
+	if outline > 0:
+		c.draw_string_outline(f, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(INK, col.a))
+	c.draw_string(f, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	return width(s, size)
+
+
+## 右はしを合わせて書く
+static func text_right(c: CanvasItem, right: Vector2, s: String, col: Color, size := FS, outline := 3) -> void:
+	text(c, right - Vector2(width(s, size), 0), s, col, size, outline)
+
+
+## まん中を合わせて書く
+static func text_center(c: CanvasItem, mid: Vector2, s: String, col: Color, size := FS, outline := 3) -> void:
+	text(c, mid - Vector2(width(s, size) * 0.5, 0), s, col, size, outline)
+
+
+## キーのしるし（白い札に キーの名前）と、その右の説明。次に書ける x を返す
+static func keycap(c: CanvasItem, pos: Vector2, key: String, label: String, col := C_DIM) -> float:
+	var f := _f()
+	var w := width(key, FS_S) + 8.0
+	c.draw_rect(Rect2(pos.x, pos.y + 2, w, 13), Color(0.86, 0.84, 0.78))
+	c.draw_rect(Rect2(pos.x, pos.y + 15, w, 1), Color(0.5, 0.48, 0.44))
+	c.draw_string(f, Vector2(pos.x + 4, pos.y + 1 + f.get_ascent(FS_S)), key, HORIZONTAL_ALIGNMENT_LEFT, -1, FS_S, INK)
+	var x := pos.x + w + 4.0
+	return x + text(c, Vector2(x, pos.y), label, col, FS_S) + 10.0
+
+
+## 横の線（左から右へ うすく消える）
+static func rule(c: CanvasItem, pos: Vector2, w: float, col := C_LINE) -> void:
+	var n := 16
+	for i in n:
+		c.draw_rect(Rect2(pos.x + w * i / n, pos.y, ceilf(w / n), 1), Color(col, col.a * (1.0 - float(i) / n)))
+
+
+## 見出し（金の小さな ひし形＋小さな字＋右へ消える線）
+static func section(c: CanvasItem, pos: Vector2, w: float, title: String) -> void:
+	gem(c, pos + Vector2(3, 9))
+	var tw := text(c, pos + Vector2(10, 0), title, C_GOLD, FS_S)
+	rule(c, pos + Vector2(16 + tw, 9), w - 16 - tw, Color(C_LINE, 0.9))
+
+
+## 小さな ひし形
+static func gem(c: CanvasItem, at: Vector2, col := C_GOLD) -> void:
+	for dy in range(-2, 3):
+		var half := 2 - absi(dy)
+		c.draw_rect(Rect2(at.x - half, at.y + dy, half * 2 + 1, 1), col)
+	c.draw_rect(Rect2(at.x, at.y, 1, 1), Color(1.0, 0.95, 0.75, col.a))
+
+
+## 両はしが消える線（まん中に ひし形）。mid は線のまん中、k は 0〜1 で のびぐあい
+static func rule_center(c: CanvasItem, mid: Vector2, w: float, k := 1.0, with_gem := true, col := C_LINE) -> void:
+	var half := int(w * 0.5 * k)
+	for x in range(-half, half + 1):
+		var a := 1.0 - absf(x) / maxf(1.0, w * 0.5)
+		c.draw_rect(Rect2(mid.x + x, mid.y, 1, 1), Color(col, col.a * clampf(a * 2.0, 0.0, 1.0)))
+	if with_gem:
+		gem(c, mid)

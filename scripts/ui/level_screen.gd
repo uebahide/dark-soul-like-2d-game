@@ -439,14 +439,14 @@ func _paint_fx() -> void:
 
 
 # ------------------------------------------------------------------ 小さな道具
-func _width(s: String, size := 16) -> float:
+func _width(s: String, size := UiSkin.FS) -> float:
 	if s == "":
 		return 0.0
 	return _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## 字を書く（黒いふちつき）。pos は字の左上。書いた幅を返す
-func _txt(pos: Vector2, s: String, col: Color, size := 16) -> float:
+func _txt(pos: Vector2, s: String, col: Color, size := UiSkin.FS) -> float:
 	if s == "":
 		return 0.0
 	var base := Vector2(roundf(pos.x), roundf(pos.y) + _font.get_ascent(size))
@@ -461,7 +461,7 @@ func _key(x: float, k: String, label: String) -> float:
 	var w := _width(k) + 8.0
 	_canvas.draw_rect(Rect2(x, y + 3, w, 17), Color(0.89, 0.87, 0.82))
 	_canvas.draw_rect(Rect2(x, y + 20, w, 1), Color(0.59, 0.57, 0.53))
-	_canvas.draw_string(_font, Vector2(x + 4, y + _font.get_ascent(16)), k, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	_canvas.draw_string(_font, Vector2(x + 4, y + _font.get_ascent(UiSkin.FS)), k, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, INK)
 	x += w + 5.0
 	return x + _txt(Vector2(x, y), label, C_TEXT) + 12.0
 

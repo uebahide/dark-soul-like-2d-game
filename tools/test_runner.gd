@@ -3756,3 +3756,124 @@ func world_icons() -> void:
 	await shot("world_icons_first")
 	print("world_icons NG=", [] if get_tree().get_first_node_in_group("world_map") != null else ["画面が開かない"])
 	get_tree().quit()
+
+
+## 字の見本の写真：タイトル・移動の画面・かがり火の画面・一時停止・持ち物
+## 写す前の数コマだけ描く（--fixed-fps が要る。GPU の粒を使うようになったら この切りかえは外す）
+## 持ち物の画面の見た目と、矢印でのタブ移動
+func inv_look() -> void:
+	var ng := []
+	RenderingServer.render_loop_enabled = false
+	await start_level()
+	await wait(2.5)
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
+	Game.souls = 4975
+	Game.gold = 16530
+	for id in ["iron_sword", "bone_sword", "leather_armor", "iron_helm", "wood_shield", "silk_shoes"]:
+		if Game.EQUIPMENT.has(id) and not Game.owned.has(id):
+			Game.owned.append(id)
+	for id in Game.owned:
+		if not Game.is_equipped(id) and Game.equipped.get(Game.EQUIPMENT[id]["slot"], "") == "":
+			Game.toggle_equip(id)
+	Game.skills.append("double_jump")
+	Game.skills.append("plunge")
+	Game.give_sub("bow")
+	Game.learn_spell("fire_ball")
+	await wait(4.0)
+	await tap("inventory")
+	await wait(0.5)
+	var inv: Node = get_tree().get_first_node_in_group("inventory_menu")
+	if inv == null:
+		print("INV_LOOK NG=", ["開かない"])
+		get_tree().quit()
+		return
+	await shot("inv_1_status")
+	await tap("ui_right")            # 矢印でタブが動く
+	await wait(0.2)
+	if inv._tab != 1:
+		ng.append("右でタブが動かない %d" % inv._tab)
+	await shot("inv_2_weapon_tabs")
+	await tap("ui_down")             # 格子へ
+	await wait(0.2)
+	if inv._on_tabs:
+		ng.append("下で格子に入らない")
+	await shot("inv_3_weapon_grid")
+	await tap("ui_up")               # いちばん上で上：タブの行へ
+	await wait(0.2)
+	if not inv._on_tabs:
+		ng.append("上でタブの行に戻らない")
+	await tap("ui_right")
+	await wait(0.2)
+	if inv._tab != 2:
+		ng.append("タブの行で右：%d" % inv._tab)
+	await tap("ui_down")
+	await wait(0.2)
+	await shot("inv_4_armor")
+	await tap("ui_left")             # 左はしで左：となりのタブへ
+	await wait(0.2)
+	if inv._tab != 1:
+		ng.append("左はしで左：%d" % inv._tab)
+	for k in 3:
+		await tap("ui_right")
+		await wait(0.15)
+	await shot("inv_5_after_right")
+	inv._on_tabs = false
+	inv._tab = 4
+	inv._refresh()
+	await wait(0.2)
+	await shot("inv_6_mats")
+	inv._tab = 6
+	inv._refresh()
+	await wait(0.2)
+	await shot("inv_7_spell")
+	await tap("ui_left")
+	await wait(0.2)
+	if inv._tab != 5:
+		ng.append("魔法のタブで左：%d" % inv._tab)
+	await tap("roll")
+	await wait(0.4)
+	if get_tree().paused:
+		ng.append("とじても止まったまま")
+	print("INV_LOOK NG=", ng)
+	get_tree().quit()
+
+
+func font_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(1.0)
+	await shot("font_title")
+	await start_level()
+	await wait(2.5)
+	for lv in Game.travel_levels():
+		for b in lv["bonfires"]:
+			if not Game.lit_bonfires.has(b["id"]):
+				Game.lit_bonfires.append(b["id"])
+	Game.defeated_bosses.append("grave_wolf")
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
+	Game.souls = 1234
+	Game.gold = 560
+	Game.open_travel_menu()
+	await wait(0.6)
+	await shot("font_travel")
+	var menu = get_tree().get_first_node_in_group("travel_menu")
+	if menu != null:
+		menu.queue_free()
+		get_tree().paused = false
+	await wait(0.3)
+	var hud: Hud = get_tree().current_scene.hud
+	hud.open_rest_menu()
+	await wait(0.8)
+	await shot("font_rest")
+	hud._close_rest_menu()
+	await wait(0.3)
+	await tap("pause")
+	await wait(0.4)
+	await shot("font_pause")
+	await tap("pause")
+	await wait(0.3)
+	await tap("inventory")
+	await wait(0.5)
+	await shot("font_inv")
+	print("font_look done")
+	get_tree().quit()

@@ -1,8 +1,8 @@
 [gd_resource type="FontVariation" format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/DotGothic16-Latin.ttf" id="1_p1y8d"]
+[ext_resource type="FontFile" path="res://assets/fonts/ShipporiMincho-SemiBold.ttf" id="1_new"]
 [ext_resource type="FontFile" path="res://assets/fonts/DotGothic16-Japanese.ttf" id="2_xvq83"]
 
 [resource]
 fallbacks = Array[Font]([ExtResource("2_xvq83")])
-base_font = ExtResource("1_p1y8d")
+base_font = ExtResource("1_new")

@@ -59,10 +59,10 @@ func _text(parent: Node, y: float, text: String, font_size: int, color: Color) -
 
 func _build() -> void:
 	_text(self, 52, GAME_TITLE, 48, Color(0.92, 0.9, 0.84))
-	_text(self, 108, SUBTITLE, 16, Color(0.93, 0.76, 0.42))
+	_text(self, 108, SUBTITLE, UiSkin.FS, Color(0.93, 0.76, 0.42))
 	for i in 4:
-		_labels.append(_text(self, 144 + i * 22, "", 16, Color.WHITE))
-	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", 16, Color(0.6, 0.6, 0.66))
+		_labels.append(_text(self, 144 + i * 22, "", UiSkin.FS, Color.WHITE))
+	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", UiSkin.FS, Color(0.6, 0.6, 0.66))
 
 	_help = Panel.new()
 	_help.position = Vector2(60, 26)

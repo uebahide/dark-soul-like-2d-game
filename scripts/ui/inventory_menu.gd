@@ -1,7 +1,10 @@
 extends CanvasLayer
 ## 持ち物の画面。I か Tab で開く。
-## 上のタブ（ステータス・武器・防具・アクセサリー・素材）を Q／W（または Tab）で切りかえ、矢印キーでアイコンを選ぶ。
+## 上のタブ（ステータス・武器・防具・アクセサリー・素材・サブ・魔法）は、左右の矢印か Q／W（Tab）で切りかえる。
+##   ・タブの行にいる間（ステータスのタブ、または格子のいちばん上で「上」）：左右でタブが動く。「下」で格子へ
+##   ・格子の中：矢印で物を選ぶ。左はし・右はしで さらに左右を押すと、となりのタブへ
 ## 選んだ物の効果と、装備したあとのステータスが右に出る。E：装備する／はずす　D・Esc・I：とじる
+## タブの行・下の案内・ステータスのページは _paint() が自分で描く（字の道具は UiSkin）。
 ## アイコンの絵は assets/icons/（描くプログラムは tools/art/icons.py）。
 
 const TABS := [
@@ -33,7 +36,9 @@ var _tab := 0
 var _index := 0
 var _scroll := 0             # 格子を何行ぶん 下へ送っているか（物が多いタブ用）
 var _ids: Array = []          # いまのタブに並んでいる物
-var _tab_labels: Array[Label] = []
+var _icon_kept := {}
+var _on_tabs := true         # タブの行にいる（左右でタブが動く）
+var _canvas: Control         # タブの行・下の案内・ステータスのページを描く所
 var _cells: Array[Panel] = []
 var _icons: Array[TextureRect] = []
 var _marks: Array[ColorRect] = []
@@ -43,7 +48,6 @@ var _desc: Label
 var _head: Label
 var _stats: Array[Label] = []
 var _action: Label
-var _foot: Label
 var _trait: Label
 var _stars: Array[Polygon2D] = []
 var _more: Label
@@ -51,10 +55,6 @@ var _grid_nodes: Array[Control] = []      # ステータスのタブでは か�
 var _status_nodes: Array[Control] = []    # ステータスのタブだけで 見せる物
 var _portrait: TextureRect
 var _portrait_tex: AtlasTexture
-var _st_rows: Array[Label] = []
-var _st_equip: Array[Label] = []
-var _st_skills: Label
-var _st_skills2: Label
 var _t := 0.0
 
 
@@ -63,12 +63,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("inventory_menu")
 	UiSkin.backdrop(self)
-	var x := 10.0
-	for t in TABS:
-		var l := _label(Vector2(x, 3), Vector2(110, 20), C_DIM)
-		l.text = t["name"]
-		_tab_labels.append(l)
-		x += 16.0 * t["name"].length() + 14.0
+	_canvas = Control.new()
+	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_paint)
+	add_child(_canvas)
 	for i in COLS * ROWS:
 		var cell := Panel.new()
 		cell.position = GRID + Vector2(i % COLS, i / COLS) * CELL
@@ -94,11 +93,13 @@ func _ready() -> void:
 	_cursor.add_theme_stylebox_override("panel", UiSkin.box("slot_sel", 9, 9))
 	add_child(_cursor)
 	_grid_nodes.append(_cursor)
-	var px := 160.0
-	_name = _label(Vector2(px, 28), Vector2(312, 20), C_GOLD)
-	_desc = _label(Vector2(px, 48), Vector2(306, 46))
+	var px := 168.0
+	_name = _label(Vector2(px, 32), Vector2(298, 22), C_GOLD)
+	_name.add_theme_font_size_override("font_size", UiSkin.FS_L)
+	_desc = _label(Vector2(px, 61), Vector2(296, 42))
+	_desc.clip_text = false
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_desc.add_theme_constant_override("line_spacing", -2)
+	_desc.add_theme_constant_override("line_spacing", -1)
 	for i in 5:
 		var star := Polygon2D.new()
 		var pts := PackedVector2Array()
@@ -106,23 +107,21 @@ func _ready() -> void:
 			var r := 6.5 if k % 2 == 0 else 2.8
 			pts.append(Vector2(sin(k * PI / 5.0), -cos(k * PI / 5.0)) * r)
 		star.polygon = pts
-		star.position = Vector2(px + 62 + i * 15, 60)
+		star.position = Vector2(px + 52 + i * 15, 71)
 		star.visible = false
 		add_child(star)
 		_stars.append(star)
-	_head = _label(Vector2(px, 94), Vector2(312, 20), C_GOLD)
+	_head = _label(Vector2(px, 104), Vector2(298, 18), C_GOLD)
+	_head.add_theme_font_size_override("font_size", UiSkin.FS_S)
 	for i in 5:
-		_stats.append(_label(Vector2(px + 8, 113 + i * 18), Vector2(304, 20)))
-	_action = _label(Vector2(px, 208), Vector2(312, 20), C_GOLD)
-	_foot = _label(Vector2(268, 250), Vector2(208, 20), C_DIM)
-	_trait = _label(Vector2(10, 228), Vector2(466, 20))      # 武器の個性（中身は scripts/core/weapon_traits.gd）
-	_more = _label(Vector2(10, 142), Vector2(146, 20), C_DIM)
+		_stats.append(_label(Vector2(px + 8, 120 + i * 16), Vector2(288, 18)))
+	_action = _label(Vector2(px, 201), Vector2(296, 18), C_GOLD)
+	_action.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_trait = _label(Vector2(12, 228), Vector2(456, 18))      # 武器の個性（中身は scripts/core/weapon_traits.gd）
+	_trait.add_theme_font_size_override("font_size", UiSkin.FS_S)
+	_more = _label(Vector2(10, 144), Vector2(146, 18), C_DIM)
+	_more.add_theme_font_size_override("font_size", UiSkin.FS_S)
 	_grid_nodes.append(_more)
-	for row in [[176, "矢印キー：選ぶ"], [194, "金のしるし＝装備中"]]:
-		var hint := _label(Vector2(10, row[0]), Vector2(146, 20), C_DIM)
-		hint.text = row[1]
-		_grid_nodes.append(hint)
-	_label(Vector2(10, 250), Vector2(250, 20), C_DIM).text = "Q・W：タブ　D：とじる"
 	_grid_nodes.append_array([_name, _desc, _head, _action])
 	for st in _stats:
 		_grid_nodes.append(st)
@@ -134,7 +133,7 @@ func _ready() -> void:
 ## ステータスのタブ：主人公の絵、レベルと強さ、いまの装備、覚えた技
 func _build_status() -> void:
 	var frame := Panel.new()
-	frame.position = Vector2(10, 28)
+	frame.position = Vector2(12, 32)
 	frame.size = Vector2(140, 112)
 	frame.add_theme_stylebox_override("panel", UiSkin.box("slot", 3, 3))
 	frame.clip_contents = true
@@ -153,25 +152,6 @@ func _build_status() -> void:
 	look.shader = load("res://assets/shaders/player_look.gdshader")
 	_portrait.material = look
 	frame.add_child(_portrait)
-	for i in 6:
-		var l := _label(Vector2(162, 28 + i * 18), Vector2(310, 20))
-		_st_rows.append(l)
-		_status_nodes.append(l)
-	var head := _label(Vector2(162, 140), Vector2(200, 20), C_GOLD)
-	head.text = "いまの装備"
-	_status_nodes.append(head)
-	for i in 6:
-		var l := _label(Vector2(162 + (i % 2) * 156, 158 + (i / 2) * 18), Vector2(154, 20))
-		_st_equip.append(l)
-		_status_nodes.append(l)
-	_st_skills = _label(Vector2(162, 213), Vector2(318, 20), C_DIM)     # 覚えた技（3つずつ、2行）
-	_st_skills2 = _label(Vector2(162, 230), Vector2(312, 20), C_DIM)
-	_status_nodes.append(_st_skills)
-	_status_nodes.append(_st_skills2)
-	var who := _label(Vector2(10, 144), Vector2(146, 20), C_DIM)
-	who.text = "主人公"
-	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_nodes.append(who)
 
 
 func _process(delta: float) -> void:
@@ -179,38 +159,164 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _portrait_tex != null:
 		_portrait_tex.region = Rect2((int(_t * 5.0) % 4) * 128, 0, 128, 96)
+	if _on_tabs:
+		_canvas.queue_redraw()      # タブの左右のしるしが ゆれる
 
 
 func _refresh_status() -> void:
 	Game.apply_look(_portrait.material as ShaderMaterial)
 	_portrait_tex.atlas = Game.hero_texture()
+
+
+## 小さな絵を1枚 描く（ドットのまま）
+func _pic(tex: Texture2D, pos: Vector2, mod := Color.WHITE) -> void:
+	if tex != null:
+		_canvas.draw_texture(tex, pos.round(), mod)
+
+
+## タブの行・下の案内・（ステータスのタブなら）ステータスのページを描く
+func _paint() -> void:
+	var c := _canvas
+	# ---- タブの行 ----
+	var pad := 19.0
+	var total := 0.0
+	for t in TABS:
+		total += UiSkin.width(t["name"]) + pad
+	var x := roundf((480.0 - total) * 0.5 + pad * 0.5)
+	UiSkin.keycap(c, Vector2(8, 5), "Q", "")
+	UiSkin.keycap(c, Vector2(457, 5), "W", "")
+	for i in TABS.size():
+		var name: String = TABS[i]["name"]
+		var w := UiSkin.width(name)
+		if i == _tab:
+			if _on_tabs:      # タブの行にいる間は、下じきと 左右のしるしを出す
+				c.draw_texture_rect(UiSkin.tex("band"), Rect2(x - 12, 5, w + 24, 17), false, Color(1, 1, 1, 0.9))
+				var bob := roundf(sin(_t * 6.0))
+				UiSkin.text(c, Vector2(x - 11 - bob, 5), "＜", C_GOLD, UiSkin.FS_S)
+				UiSkin.text(c, Vector2(x + w + bob, 5), "＞", C_GOLD, UiSkin.FS_S)
+			UiSkin.text(c, Vector2(x, 4), name, C_GOLD)
+			c.draw_rect(Rect2(x - 2, 22, w + 4, 1), C_GOLD)
+			UiSkin.gem(c, Vector2(roundf(x + w * 0.5), 22))
+		else:
+			UiSkin.text(c, Vector2(x, 4), name, C_DIM)
+		x += w + pad
+	UiSkin.rule_center(c, Vector2(240, 24), 464.0, 1.0, false, Color(UiSkin.C_LINE, 0.8))
+	# ---- 下の案内と、お金・残り火 ----
+	UiSkin.rule_center(c, Vector2(240, 247), 464.0, 1.0, false, Color(UiSkin.C_LINE, 0.6))
+	var kx := 10.0
+	if _on_tabs:
+		kx = UiSkin.keycap(c, Vector2(kx, 250), "左右", "タブ")
+		if not _is_status_tab() and not _ids.is_empty():
+			kx = UiSkin.keycap(c, Vector2(kx, 250), "下", "中へ")
+	else:
+		kx = UiSkin.keycap(c, Vector2(kx, 250), "矢印", "えらぶ")
+		kx = UiSkin.keycap(c, Vector2(kx, 250), "上", "タブへ")
+	kx = UiSkin.keycap(c, Vector2(kx, 250), "D", "とじる")
+	var souls := str(Game.souls)
+	var gold := str(Game.gold)
+	var rx := 470.0 - UiSkin.width(souls)
+	UiSkin.text(c, Vector2(rx, 249), souls, C_TEXT)
+	_pic(UiSkin.tex("ember"), Vector2(rx - 16, 250))
+	rx -= 30.0 + UiSkin.width(gold)
+	UiSkin.text(c, Vector2(rx, 249), gold, C_GOLD)
+	_pic(UiSkin.tex("coin"), Vector2(rx - 15, 253))
+	if _is_status_tab():
+		_paint_status()
+	else:
+		# 右の説明の下じき
+		c.draw_rect(Rect2(160, 28, 312, 196), Color(0.02, 0.02, 0.05, 0.35))
+		for edge in [Rect2(160, 28, 312, 1), Rect2(160, 223, 312, 1), Rect2(160, 28, 1, 196), Rect2(471, 28, 1, 196)]:
+			c.draw_rect(edge, Color(UiSkin.C_LINE, 0.45))
+		if not _ids.is_empty():
+			UiSkin.rule(c, Vector2(168, 57), 296.0, Color(UiSkin.C_LINE, 0.8))
+		c.draw_rect(Rect2(12, 164, 6, 6), C_GOLD)
+		UiSkin.text(c, Vector2(22, 159), "装備中のしるし", C_DIM, UiSkin.FS_S)
+
+
+## ステータスのページ：左に主人公とレベル、右に強さ・5つの数字・いまの装備・覚えた技
+func _paint_status() -> void:
+	var c := _canvas
 	var p := get_tree().get_first_node_in_group("player") as Player
 	var st := _status(Game.equipped)
-	_st_rows[0].text = "レベル %d" % Game.player_level()
-	_st_rows[0].add_theme_color_override("font_color", C_GOLD)
-	_st_rows[1].text = "HP　%d／%d" % [roundi(p.hp) if p != null else roundi(st[0][1]), roundi(st[0][1])]
-	_st_rows[2].text = "スタミナ　%d" % roundi(st[1][1])
-	_st_rows[3].text = "攻撃力 %d　魔法 %d　軽減 %d％" % [roundi(st[2][1]), Game.magic_power(), roundi(st[3][1])]
-	_st_rows[4].text = "足の速さ　%d％　　リーチ　%d％" % [roundi(st[4][1]), roundi(Game.reach() * 100.0)]
-	_st_rows[5].text = "生命%d 持久%d 筋力%d 防御%d 魔力%d" % [Game.vitality + 1, Game.endurance + 1, Game.strength + 1, Game.defense_total() + 1, Game.magic_total() + 1]     # かがり火の画面と同じく、1から数える
-	_st_rows[5].add_theme_color_override("font_color", C_DIM)
+	# 左：レベル
+	UiSkin.rule_center(c, Vector2(82, 150), 130.0)
+	var lv := str(Game.player_level())
+	var lw := UiSkin.width("レベル", UiSkin.FS_S) + 6.0 + UiSkin.width(lv, UiSkin.FS_XL)
+	var lx := roundf(82.0 - lw * 0.5)
+	UiSkin.text(c, Vector2(lx, 167), "レベル", C_DIM, UiSkin.FS_S)
+	UiSkin.text(c, Vector2(lx + UiSkin.width("レベル", UiSkin.FS_S) + 6.0, 153), lv, C_GOLD, UiSkin.FS_XL)
+	# 右：強さ（2列の表。名前は うすく、数字は右にそろえる）
+	var x0 := 166.0
+	var colw := 146.0
+	UiSkin.section(c, Vector2(x0, 28), 304.0, "強さ")
+	var hp_now := roundi(p.hp) if p != null else roundi(st[0][1])
+	var rows := [
+		["HP", "%d／%d" % [hp_now, roundi(st[0][1])], "スタミナ", "%d" % roundi(st[1][1])],
+		["攻撃力", "%d" % roundi(st[2][1]), "魔法の力", "%d" % Game.magic_power()],
+		["ダメージ軽減", "%d％" % roundi(st[3][1]), "足の速さ", "%d％" % roundi(st[4][1])],
+		["リーチ", "%d％" % roundi(Game.reach() * 100.0), "", ""],
+	]
+	for r in rows.size():
+		var y := 44.0 + r * 16.0
+		for k in 2:
+			var cx := x0 + 4.0 + k * (colw + 12.0)
+			if rows[r][k * 2] == "":
+				continue
+			UiSkin.text(c, Vector2(cx, y), rows[r][k * 2], C_DIM)
+			UiSkin.text_right(c, Vector2(cx + colw - 6.0, y), rows[r][k * 2 + 1], C_TEXT)
+			c.draw_rect(Rect2(cx, y + 16, colw - 6.0, 1), Color(UiSkin.C_LINE, 0.22))
+	# 5つの数字（かがり火で上げる。かがり火の画面と同じく「上げた回数＋1」）
+	var five := [["vitality", "生命", Game.vitality + 1], ["endurance", "持久", Game.endurance + 1], ["strength", "筋力", Game.strength + 1],
+		["defense", "防御", Game.defense_total() + 1], ["magic", "魔力", Game.magic_total() + 1]]
+	for i in five.size():
+		var fx := x0 + 4.0 + i * 61.0
+		_pic(UiSkin.tex("stat_" + five[i][0]), Vector2(fx, 115))
+		var fw := UiSkin.text(c, Vector2(fx + 17, 112), five[i][1], C_DIM, UiSkin.FS_S)
+		UiSkin.text(c, Vector2(fx + 20 + fw, 110), str(five[i][2]), C_TEXT)
+	# いまの装備（絵つき）
+	UiSkin.section(c, Vector2(x0, 131), 304.0, "いまの装備")
 	var i := 0
+	var slot_box := UiSkin.box("slot", 3, 3)
 	for slot in Game.SLOTS:
 		var id: String = Game.equipped.get(slot, "")
 		var short: String = {"weapon": "剣", "armor": "鎧", "shield": "盾", "helmet": "頭", "shoes": "靴", "accessory": "飾"}.get(slot, "")
-		_st_equip[i].text = "%s：%s" % [short, Game.EQUIPMENT[id]["name"] if id != "" else "なし"]
-		_st_equip[i].add_theme_color_override("font_color", C_TEXT if id != "" else C_DIM)
+		var at := Vector2(x0 + 4.0 + (i % 2) * (colw + 12.0), 146.0 + (i / 2) * 27.0)
+		c.draw_style_box(slot_box, Rect2(at, Vector2(26, 26)))
+		var name := str(Game.EQUIPMENT[id]["name"]) if id != "" else "なし"
+		var icon_id := id
 		if slot == "accessory" and Game.accessory_slots > 1:      # 2つ以上付けられるときは、数だけ出す（名前はアクセサリーのタブ）
 			var worn := _worn_accessories()
-			_st_equip[i].text = "飾：%d／%d こ装備" % [worn, Game.accessory_slots]
-			_st_equip[i].add_theme_color_override("font_color", C_TEXT if worn > 0 else C_DIM)
+			name = "%d／%d こ装備" % [worn, Game.accessory_slots]
+			for an in Game.accessory_names():
+				if icon_id == "" and Game.equipped.get(an, "") != "":
+					icon_id = Game.equipped[an]
+			id = icon_id
+		if icon_id != "":
+			_pic(_icon(icon_id), at + Vector2(1, 1))
+		UiSkin.text(c, at + Vector2(31, 7), short, C_DIM, UiSkin.FS_S)
+		UiSkin.text(c, at + Vector2(46, 5), name, C_TEXT if id != "" else C_DIM)
 		i += 1
+	# 覚えた技（入るだけ ならべて、あふれたら次の行）
 	var names := []
 	for sk in Game.skills:
 		if Game.SKILLS.has(sk):
 			names.append(Game.SKILLS[sk]["name"])
-	_st_skills.text = "技 " + ("・".join(names.slice(0, 3)) if not names.is_empty() else "まだない")
-	_st_skills2.text = "　 " + "・".join(names.slice(3)) if names.size() > 3 else ""
+	# 左下：覚えた技（入るだけ ならべて、あふれたら次の行。5行まで）
+	UiSkin.section(c, Vector2(12, 188), 140.0, "覚えた技")
+	if names.is_empty():
+		UiSkin.text(c, Vector2(16, 202), "まだない", C_DIM, UiSkin.FS_S)
+	var tx := 16.0
+	var ty := 202.0
+	for n in names.size():
+		var word: String = names[n] + ("・" if n < names.size() - 1 else "")
+		var ww := UiSkin.width(word, UiSkin.FS_S)
+		if tx + ww > 154.0 and tx > 16.0:
+			tx = 16.0
+			ty += 11.0
+		if ty > 236.0:
+			break
+		UiSkin.text(c, Vector2(tx, ty), word, C_TEXT, UiSkin.FS_S)
+		tx += ww
 
 
 func _box(fill: Color, border: Color, width := 1) -> StyleBoxFlat:
@@ -232,12 +338,17 @@ func _label(pos: Vector2, size: Vector2, color := C_TEXT) -> Label:
 
 
 func _icon(id: String) -> Texture2D:
-	var path := "res://assets/icons/%s.png" % id
-	return load(path) if ResourceLoader.exists(path) else null
+	# 一度読んだ絵は持っておく（_paint で描く絵は、だれかが持っていないと 白い四角になる）
+	if not _icon_kept.has(id):
+		var path := "res://assets/icons/%s.png" % id
+		_icon_kept[id] = load(path) if ResourceLoader.exists(path) else null
+	return _icon_kept[id]
 
 
 ## タブを切りかえる（dir：+1 で右、-1 で左）
-func switch_tab(dir: int) -> void:
+## Q・W で動かしたときは、すぐ格子の中へ（keep_on_tabs＝矢印で動かしたとき：タブの行にいるまま）
+func switch_tab(dir: int, keep_on_tabs := false) -> void:
+	_on_tabs = keep_on_tabs
 	_tab = (_tab + dir + TABS.size()) % TABS.size()
 	_index = 0
 	_scroll = 0
@@ -261,16 +372,14 @@ func _kind() -> String:
 func _refresh() -> void:
 	_trait.text = ""
 	_show_stars(0)
-	for i in TABS.size():
-		_tab_labels[i].add_theme_color_override("font_color", C_GOLD if i == _tab else C_DIM)
-		_tab_labels[i].text = ("［%s］" if i == _tab else "　%s　") % TABS[i]["name"]
+	_canvas.queue_redraw()
 	for n in _grid_nodes:
 		n.visible = not _is_status_tab()
 	for n in _status_nodes:
 		n.visible = _is_status_tab()
-	_foot.text = "お金 %d　残り火 %d" % [Game.gold, Game.souls]
 	_ids = []
 	if _is_status_tab():
+		_on_tabs = true
 		_refresh_status()
 		return
 	if _is_material_tab():
@@ -295,7 +404,9 @@ func _refresh() -> void:
 		var i := first + cell_i
 		_show_cell(cell_i, i)
 	_more.text = "↓ つづきあり" if _ids.size() > first + COLS * ROWS else ("↑ 上にもある" if _scroll > 0 else "")
-	_cursor.visible = not _ids.is_empty()
+	if _ids.is_empty():
+		_on_tabs = true
+	_cursor.visible = not _ids.is_empty() and not _on_tabs
 	_cursor.position = GRID + Vector2(_index % COLS, _index / COLS - _scroll) * CELL - Vector2(1, 1)
 	for s in _stats:
 		s.text = ""
@@ -468,16 +579,46 @@ func _input(event: InputEvent) -> void:
 	if key == KEY_Q:
 		switch_tab(-1)
 		return
+	var first_press := not event.is_echo()
+	var grid := not _on_tabs and not _is_status_tab() and not _ids.is_empty()
 	if event.is_action_pressed("ui_right", true):
+		if not grid:
+			if first_press:
+				switch_tab(1, true)
+			return
+		if _index % COLS == COLS - 1 or _index == _ids.size() - 1:      # 右はしで さらに右：となりのタブへ
+			if first_press:
+				switch_tab(1)
+			return
 		_move(1, 0)
 	elif event.is_action_pressed("ui_left", true):
+		if not grid:
+			if first_press:
+				switch_tab(-1, true)
+			return
+		if _index % COLS == 0:                                          # 左はしで さらに左：となりのタブへ
+			if first_press:
+				switch_tab(-1)
+			return
 		_move(-1, 0)
 	elif event.is_action_pressed("ui_down", true):
-		_move(0, 1)
+		if _on_tabs:
+			if not _is_status_tab() and not _ids.is_empty():
+				_on_tabs = false
+				Game.sfx("ui", -10.0)
+		else:
+			_move(0, 1)
 	elif event.is_action_pressed("ui_up", true):
-		_move(0, -1)
+		if grid and _index / COLS == 0:                                 # いちばん上で さらに上：タブの行へ
+			_on_tabs = true
+			Game.sfx("ui", -10.0)
+		elif grid:
+			_move(0, -1)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
-		if not _ids.is_empty() and _kind() == "sub":
+		if _on_tabs:
+			if not _is_status_tab() and not _ids.is_empty():      # タブの行で決定：格子へ入る
+				_on_tabs = false
+		elif not _ids.is_empty() and _kind() == "sub":
 			Game.sub_equipped = _ids[_index]
 			Game.sfx("ui", -4.0)
 			Game.save_game()

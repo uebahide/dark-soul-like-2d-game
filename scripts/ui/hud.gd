@@ -93,7 +93,7 @@ func _rect(parent: Node, pos: Vector2, size: Vector2, color: Color) -> ColorRect
 	return r
 
 
-func _label(parent: Node, pos: Vector2, size: Vector2, text: String, font_size := 16, color := C_TEXT, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+func _label(parent: Node, pos: Vector2, size: Vector2, text: String, font_size := UiSkin.FS, color := C_TEXT, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.position = pos
 	l.size = size
@@ -126,7 +126,7 @@ func _build() -> void:
 	_mp_bar = UiSkin.stretch(root, "bar_mp", Vector2(BAR_X, 26), Vector2(MP_W, 3))
 	# 左の丸いかざりの中に、今のレベル
 	UiSkin.image(root, "emblem", Vector2(2, 2))
-	_level_label = _label(root, Vector2(2, 5), Vector2(28, 20), "1", 16, Color(1.0, 0.93, 0.74), HORIZONTAL_ALIGNMENT_CENTER)
+	_level_label = _label(root, Vector2(2, 5), Vector2(28, 20), "1", UiSkin.FS, Color(1.0, 0.93, 0.74), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 回復びん（バーの下）と、いまのサブ武器・魔法のアイコン
 	_flask_icon = UiSkin.image(root, "flask", Vector2(6, 37))
@@ -141,14 +141,14 @@ func _build() -> void:
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		root.add_child(ic)
 		_tool_icons.append(ic)
-		_tool_keys.append(_label(root, Vector2(75 + i * 42, 39), Vector2(20, 20), "G" if i == 0 else "F", 16, Color(0.7, 0.7, 0.75)))
+		_tool_keys.append(_label(root, Vector2(75 + i * 42, 39), Vector2(20, 20), "G" if i == 0 else "F", UiSkin.FS, Color(0.7, 0.7, 0.75)))
 
 	# お金と残り火（右下）。しるし＋数字
 	UiSkin.image(root, "fade_plate", Vector2(396, 228))
 	UiSkin.image(root, "coin", Vector2(408, 233))
 	UiSkin.image(root, "ember", Vector2(408, 249))
-	_gold_label = _label(root, Vector2(330, 229), Vector2(144, 20), "0", 16, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_souls_label = _label(root, Vector2(330, 246), Vector2(144, 20), "0", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_gold_label = _label(root, Vector2(330, 229), Vector2(144, 20), "0", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_souls_label = _label(root, Vector2(330, 246), Vector2(144, 20), "0", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# 手に入れた物の知らせ（左下）と、「E：休む」などの案内（下の中央）。文字の長さに合わせて札がのびる
 	_toast_box = _plate(root, Vector2(6, 242), Vector2(300, 22), false)
@@ -168,7 +168,7 @@ func _build() -> void:
 	_goal_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_goal_box)
 	UiSkin.panel(_goal_box, Vector2.ZERO, Vector2(196, 98)).modulate.a = 0.92
-	_label(_goal_box, Vector2(0, 4), Vector2(196, 20), "ボスの目安（今／目安）", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_goal_box, Vector2(0, 4), Vector2(196, 20), "ボスの目安（今／目安）", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	UiSkin.divider(_goal_box, Vector2(18, 22), 160, false)
 	for i in 4:
 		_goal_rows.append(_label(_goal_box, Vector2(26, 25 + i * 17), Vector2(160, 20), ""))
@@ -178,14 +178,14 @@ func _build() -> void:
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.visible = false
 	root.add_child(_boss_box)
-	_boss_name = _label(_boss_box, Vector2(90, 206), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_name = _label(_boss_box, Vector2(90, 206), Vector2(300, 20), "", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	UiSkin.frame(_boss_box, "boss_frame", Vector2(80, 230), Vector2(320, 13), 14, 3)
 	_boss_lag = UiSkin.stretch(_boss_box, "bar_lag", Vector2(90, 233), Vector2(300, 7))
 	_boss_bar = UiSkin.stretch(_boss_box, "bar_hp", Vector2(90, 233), Vector2(300, 7))
 
 	# 画面を暗くする幕と、中央のメッセージ
 	_fade = _rect(root, Vector2.ZERO, Vector2(480, 270), Color(0, 0, 0, 0))
-	_banner_sub = _label(root, Vector2(0, 50), Vector2(480, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_banner_sub = _label(root, Vector2(0, 50), Vector2(480, 20), "", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner = _label(root, Vector2(0, 68), Vector2(480, 40), "", 32, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.modulate.a = 0.0
 	_banner_sub.modulate.a = 0.0
@@ -199,9 +199,9 @@ func _build() -> void:
 
 	# 一時停止
 	_pause = _panel(root, Vector2(24, 22), Vector2(432, 226))
-	_label(_pause, Vector2(0, 7), Vector2(432, 20), "一時停止", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_pause, Vector2(0, 7), Vector2(432, 20), "一時停止", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	UiSkin.divider(_pause, Vector2(96, 28), 240)
-	_label(_pause, Vector2(236, 36), Vector2(190, 20), "覚えた技", 16, C_GOLD)
+	_label(_pause, Vector2(236, 36), Vector2(190, 20), "覚えた技", UiSkin.FS, C_GOLD)
 	_skill_list = _label(_pause, Vector2(236, 54), Vector2(190, 140), "")
 	_skill_list.add_theme_constant_override("line_spacing", -5)
 	var help := _label(_pause, Vector2(18, 36), Vector2(250, 150),
@@ -214,8 +214,8 @@ func _build() -> void:
 回復 Q　　調べる E")
 	help.add_theme_constant_override("line_spacing", -5)
 	UiSkin.divider(_pause, Vector2(16, 172), 400, false)
-	_bag_label = _label(_pause, Vector2(18, 178), Vector2(410, 20), "", 16, C_TEXT)
-	_label(_pause, Vector2(0, 198), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_bag_label = _label(_pause, Vector2(18, 178), Vector2(410, 20), "", UiSkin.FS, C_TEXT)
+	_label(_pause, Vector2(0, 198), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 
 	# クリア画面
 	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
@@ -442,11 +442,11 @@ func show_clear() -> void:
 		c.queue_free()
 	var minutes := int(Game.play_time) / 60
 	var seconds := int(Game.play_time) % 60
-	_label(_clear, Vector2(0, 12), Vector2(300, 20), "全ステージ クリア", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 38), Vector2(300, 40), "最初の王は眠りについた", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 86), Vector2(300, 20), "時間 %d分%02d秒　　倒れた回数 %d" % [minutes, seconds, Game.deaths], 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 108), Vector2(300, 20), "遊んでくれて、ありがとう", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 140), Vector2(300, 20), "E：タイトルへ", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 12), Vector2(300, 20), "全ステージ クリア", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 38), Vector2(300, 40), "最初の王は眠りについた", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 86), Vector2(300, 20), "時間 %d分%02d秒　　倒れた回数 %d" % [minutes, seconds, Game.deaths], UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 108), Vector2(300, 20), "遊んでくれて、ありがとう", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_clear, Vector2(0, 140), Vector2(300, 20), "E：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_clear.visible = true
 
 

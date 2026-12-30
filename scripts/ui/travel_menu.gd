@@ -259,7 +259,7 @@ func _wanted(m: String) -> bool:
 	return _need.has(m) or m == _seek
 
 
-func _width(s: String, size := 16) -> float:
+func _width(s: String, size := UiSkin.FS) -> float:
 	return 0.0 if s == "" else _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
@@ -267,9 +267,9 @@ func _width(s: String, size := 16) -> float:
 func _txt(c: Control, pos: Vector2, s: String, col: Color) -> float:
 	if s == "":
 		return 0.0
-	var base := Vector2(roundf(pos.x), roundf(pos.y) + _font.get_ascent(16))
-	c.draw_string_outline(_font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(INK, col.a))
-	c.draw_string(_font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+	var base := Vector2(roundf(pos.x), roundf(pos.y) + _font.get_ascent(UiSkin.FS))
+	c.draw_string_outline(_font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, 4, Color(INK, col.a))
+	c.draw_string(_font, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, col)
 	return _width(s)
 
 
@@ -280,6 +280,11 @@ func _txt_right(c: Control, right: Vector2, s: String, col: Color) -> void:
 
 ## 小さな字（10ドット。敵の名前用）。pos は字の左上。書いた幅を返す
 func _small(c: Control, pos: Vector2, s: String, col: Color) -> float:
+	if UiSkin.FS != 16 and UiSkin.FS != 10:      # 試し：なめらかな字のときは、小さな字も同じ書体で
+		var b := Vector2(roundf(pos.x), roundf(pos.y) + _font.get_ascent(10) - 1.0)
+		c.draw_string_outline(_font, b, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(INK, col.a))
+		c.draw_string(_font, b, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
+		return _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 	var base := Vector2(roundf(pos.x), roundf(pos.y) + 10.0)
 	c.draw_string(SMALL, base + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.9 * col.a))
 	c.draw_string(SMALL, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
@@ -296,7 +301,7 @@ func _key(x: float, k: String, label: String, col := C_TEXT) -> float:
 	var w := _width(k) + 8.0
 	_canvas.draw_rect(Rect2(x, y + 3, w, 17), Color(0.89, 0.87, 0.82))
 	_canvas.draw_rect(Rect2(x, y + 20, w, 1), Color(0.59, 0.57, 0.53))
-	_canvas.draw_string(_font, Vector2(x + 4, y + _font.get_ascent(16)), k, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	_canvas.draw_string(_font, Vector2(x + 4, y + _font.get_ascent(UiSkin.FS)), k, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, INK)
 	x += w + 5.0
 	return x + _txt(_canvas, Vector2(x, y), label, col) + 10.0
 
