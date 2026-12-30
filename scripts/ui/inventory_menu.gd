@@ -318,6 +318,8 @@ func _refresh() -> void:
 		_show_stars(int(Game.RARITY.get(id, 0)))
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
 		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, "錬成所の「素材」タブで作る" if Game.REFINED.has(id) else _world_info(id)))
+		if Game.MATERIALS.has(id) and not Game.REFINED.has(id) and id != "heartwood":      # items.gd の CARRY
+			_trait.text = "この先の ステージやワールドでも出る"
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]
 	var on: bool = Game.is_equipped(id)

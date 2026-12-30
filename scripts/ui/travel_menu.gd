@@ -17,6 +17,7 @@ var _top := 0                  # 一覧のいちばん上に出ている行
 var _head: Label
 var _rows: Array[Label] = []
 var _stage: Label
+var _mats_head: Label      # 「取れる素材」の見出し
 var _mats: Array[Label] = []
 var _band: TextureRect
 var _cursor: TextureRect
@@ -40,7 +41,7 @@ func _ready() -> void:
 	_more.append(_label(Vector2(236, 54), Vector2(20, 20), "↑", C_DIM))
 	_more.append(_label(Vector2(236, 54 + (ROWS - 1) * 20), Vector2(20, 20), "↓", C_DIM))
 	_stage = _label(Vector2(270, 54), Vector2(200, 20), "", C_GOLD)
-	_label(Vector2(270, 76), Vector2(200, 20), "ここで取れる素材", C_DIM)
+	_mats_head = _label(Vector2(270, 76), Vector2(200, 20), "ここで取れる素材", C_DIM)
 	for i in 8:
 		_mats.append(_label(Vector2(270, 96 + i * 18), Vector2(200, 20), "", C_TEXT))
 	_label(Vector2(0, 250), Vector2(480, 20), "↑↓：えらぶ　左右：ワールド　E：移動　D：もどる", C_DIM, HORIZONTAL_ALIGNMENT_CENTER)
@@ -124,9 +125,18 @@ func _refresh() -> void:
 	var boss_mat := Game.stage_boss_material(info)
 	if boss_mat != "":
 		lines.append("ボス：%s　×%d" % [Game.MATERIALS.get(boss_mat, boss_mat), Game.material_count(boss_mat)])
+	_mats_head.text = "取れる素材（前の場所も）" if _has_past(info) else "ここで取れる素材"
 	for i in _mats.size():
 		_mats[i].text = lines[i] if i < lines.size() else ""
 		_mats[i].add_theme_color_override("font_color", C_DIM if i < lines.size() and str(lines[i]).begins_with("ボス") else C_TEXT)
+
+
+## 前のステージや前のワールドの素材も出る場所か（items.gd の CARRY）
+func _has_past(info: Dictionary) -> bool:
+	for pool: Dictionary in Game.carry_pools(info).values():
+		if not pool.is_empty():
+			return true
+	return false
 
 
 func _input(event: InputEvent) -> void:

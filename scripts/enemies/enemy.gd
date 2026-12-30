@@ -680,6 +680,10 @@ func _finish_death(dir: float) -> void:
 		var what: String = Game.BOSS_DROPS.get(str(get("boss_id")), "scale") if self is Boss else Game.DROPS.get(scene_file_path.get_file().get_basename(), "bone")
 		count = Game.loot_count(count, self is Boss)      # 素材が増える指輪（game.gd）
 		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
+		if not self is Boss:
+			var carried := Game.carry_loot(2 if elite else 1)      # 前のステージ・前のワールドの素材
+			for m in carried:
+				Game.drop_loot(global_position, m, carried[m], 0)
 	died.emit(self)
 
 

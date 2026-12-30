@@ -3,7 +3,7 @@ extends RefCounted
 ## 装備・素材・錬成のデータ。【装備・錬成担当のファイル】
 ## ゲームの中では Game.EQUIPMENT、Game.MATERIALS のように Game を通して使う（game.gd が名前をつないでいる）。
 ## 中身：MATERIALS 素材の名前／RARITY レア度／REFINED 錬成素材の作り方／SLOTS 装備する場所／EQUIPMENT 装備／
-## 　　　TINTS 装備の色／SLOT_PART・KIND_PART 色を変える部分／DROPS・BOSS_DROPS どの敵が何を落とすか
+## 　　　TINTS 装備の色／SLOT_PART・KIND_PART 色を変える部分／DROPS・BOSS_DROPS どの敵が何を落とすか／CARRY 前の場所の素材
 ## 値段をまとめて変える：python3 tools/rebalance_recipes.py　　アイコンを描き直す：python3 tools/art/icons.py
 
 ## 素材。敵を倒すと手に入る（どの敵が何を落とすかは、敵の「Drop」）
@@ -238,4 +238,16 @@ const DROPS := {
 const BOSS_DROPS := {
 	"ghost_captain": "doubloon", "great_octopus": "coral", "mermaid_witch": "mermaid", "sea_idol": "pearl", "lantern_fish": "deeplight", "sea_king": "seaking",
 	"swamp_toad": "toadskin", "root_worm": "amber", "forest_witch": "leaf", "hollow_knight": "beetle", "spore_queen": "mist", "heart_of_tree": "heartwood",
+}
+
+## 前の場所の素材：敵を1体倒すたびに、上の DROPS とは別に、下の確率で1つずつ落とす（強敵は2つ）。中身は game.gd の carry_pools
+## stage＝同じワールドの前のステージの素材（1つ前のステージの物は NEAR_STAGE 倍 出やすい）／world＝1つ前のワールドの素材／older＝もっと前のワールドの素材。
+## 装備を作るのに、前へ戻らなくてよいように（ユーザーの希望 2026-12-30）。
+## 選ばれやすさは CARRY_WEIGHT（装備づくりで たくさん要る物ほど大きい。書いていない物は 2）。
+## 数字を変えたら tools/gear_check.py で「何周ぶん足りないか」を見る。
+const NEAR_STAGE := 3.0
+const CARRY := {"stage": 0.7, "world": 0.8, "older": 0.8}
+const CARRY_WEIGHT := {
+	"iron": 9, "steel": 7, "bone": 4, "hide": 3.5, "magic": 3.5, "silk": 2.5, "spirit": 2.5, "fang": 2, "ember": 1.5, "scale": 1,
+	"crabshell": 5, "shell": 5, "coral": 4, "seaweed": 3, "seaking": 0.3,
 }

@@ -46,6 +46,7 @@ const SLOT_PART := Items.SLOT_PART
 const KIND_PART := Items.KIND_PART
 const DROPS := Items.DROPS
 const BOSS_DROPS := Items.BOSS_DROPS
+const CARRY := Items.CARRY
 ## ---------- サブ武器（G キー）----------
 ## 宝箱から手に入る。1つだけ装備して G で使う。鍛冶屋で Lv3 まで改造できる。
 ## cool＝次に使えるまでの秒数、stamina＝使うスタミナ、power＝ダメージ倍率（攻撃力にかける）
@@ -119,6 +120,8 @@ var souls := 0          # 敵を倒すと手に入る「残り火」
 var flasks_max := 3     # 回復びんの最大数
 var flasks := 3
 var gold := 0           # お金。敵を倒すと手に入る。錬成に使う
+var _carry_of := ""     # 下の _carry を作ったステージ
+var _carry := {}        # いまのステージで出る、前の場所の素材（carry_pools）
 var materials := {}     # 素材の数 {"bone": 3, …}
 var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
 var equipped := {}      # 装備中 {"weapon": "bone_sword", …}。アクセサリーは "accessory"・"accessory2"・"accessory3"
@@ -550,6 +553,45 @@ func stage_materials(lv: Dictionary) -> Array:
 		var m: String = DROPS.get(foe, "bone")
 		if not out.has(m):
 			out.append(m)
+	return out
+
+
+## 前の場所の素材（items.gd の CARRY）：{"stage": {素材: 選ばれやすさ}, "world": {…}, "older": {…}}。
+## lv は travel.json のステージの行。その場所に まだ前がないものは空
+func carry_pools(lv: Dictionary) -> Dictionary:
+	var out := {"stage": {}, "world": {}, "older": {}}
+	var levels := travel_levels()
+	var here := levels.find(lv)
+	var world := world_of(str(lv.get("path", "")))
+	for i in here:
+		var ago := world - world_of(levels[i]["path"])
+		var key := "stage" if ago == 0 else ("world" if ago == 1 else "older")
+		for m in stage_materials(levels[i]) + [stage_boss_material(levels[i])]:
+			if m != "":
+				var weight: float = Items.CARRY_WEIGHT.get(m, 2.0) * (Items.NEAR_STAGE if ago == 0 and i == here - 1 else 1.0)
+				out[key][m] = maxf(out[key].get(m, 0.0), weight)
+	return out
+
+
+## 敵を1体倒したときの、前の場所の素材：{素材: 1}。count＝強敵なら2
+func carry_loot(count: int) -> Dictionary:
+	if _carry_of != level_path:
+		_carry_of = level_path
+		_carry = {}
+		for lv in travel_levels():
+			if lv["path"] == level_path:
+				_carry = carry_pools(lv)
+	var out := {}
+	for key in _carry:
+		var pool: Dictionary = _carry[key]
+		if pool.is_empty() or randf() >= CARRY[key]:
+			continue
+		var pick := randf() * float(pool.values().reduce(func(a, b): return a + b, 0.0))
+		for m in pool:
+			pick -= pool[m]
+			if pick <= 0.0:
+				out[m] = int(out.get(m, 0)) + loot_count(count)
+				break
 	return out
 
 

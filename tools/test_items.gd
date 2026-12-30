@@ -1287,3 +1287,97 @@ func loot_movie() -> void:
 		await wait(0.7)
 		i += 1
 	get_tree().quit()
+
+
+## 前のステージ・前のワールドの素材：どのステージで何が出るか、出る数は決めた確率どおりか、実際に敵を倒して落ちるか
+func carry_drops() -> void:
+	Game.new_game()
+	var ng := []
+	var levels := Game.travel_levels()
+	for i in levels.size():
+		var lv: Dictionary = levels[i]
+		var pools := Game.carry_pools(lv)
+		var world := Game.world_of(lv["path"])
+		var first := i == 0 or Game.world_of(levels[i - 1]["path"]) != world
+		if pools["stage"].is_empty() != first or pools["world"].is_empty() != (world < 1) or pools["older"].is_empty() != (world < 2):
+			ng.append([lv["name"], "空のはず・あるはず", pools])
+		for j in i:      # 1つ前のステージと、1つ前のワールドの素材は ぜんぶ出る
+			var ago := world - Game.world_of(levels[j]["path"])
+			if j == i - 1 or ago == 1:
+				for m in Game.stage_materials(levels[j]) + [Game.stage_boss_material(levels[j])]:
+					if m != "" and not pools["stage" if ago == 0 else "world"].has(m):
+						ng.append([lv["name"], m])
+		var later := []
+		for j in range(i, levels.size()):
+			if Game.world_of(levels[j]["path"]) > world:
+				later.append_array(Game.stage_materials(levels[j]))
+		for m in later:
+			for key in pools:
+				if pools[key].has(m):
+					ng.append([lv["name"], "先の素材", m])
+		Game.level_path = lv["path"]
+		var n := 0
+		for k in 4000:
+			for m in Game.carry_loot(1):
+				n += 1
+		var want := 0.0
+		for key in pools:
+			want += 0.0 if pools[key].is_empty() else Game.CARRY[key]
+		if absf(n / 4000.0 - want) > 0.12:
+			ng.append([lv["name"], "1体あたり", n / 4000.0, want])
+		print("LOOT ", lv["name"], " 1体あたり ", snappedf(n / 4000.0, 0.01))
+	# 実際に倒す（第2ワールドのさんごの洞くつ）
+	Game.level_path = "res://scenes/levels/w2_2_coral.tscn"
+	get_tree().change_scene_to_file(Game.level_path)
+	Game.dev_invincible = true
+	await wait(1.0)
+	var got := {}
+	for i in 24:
+		var e := dummy(60.0, 10.0, "w2_crab")
+		e.souls = 5
+		e.take_hit(99999.0, player().global_position.x, 0.0, 0.0)
+	await wait(1.0)
+	for l in get_tree().get_nodes_in_group("loot"):
+		got[l.kind] = int(got.get(l.kind, 0)) + l.amount
+	print("LOOT 24体 ", got)
+	if not (got.has("iron") or got.has("steel")) or not (got.has("shell") or got.has("doubloon") or got.has("jelly")):
+		ng.append("落ちない")
+	var fps0 := Time.get_ticks_usec()
+	for k in 60:
+		await get_tree().process_frame
+	print("LOOT 落とし物 ", get_tree().get_nodes_in_group("loot").size(), " 個で 60コマ ", (Time.get_ticks_usec() - fps0) / 1000, "ms")
+	print("LOOT NG=", ng)
+	get_tree().quit()
+
+
+## 素材の説明と、かがり火の移動の画面の写真（前の場所の素材の1行）
+func carry_shots() -> void:
+	RenderingServer.render_loop_enabled = false
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	for m in ["bone", "coral", "petal"]:
+		Game.materials[m] = 3
+	for lv in Game.travel_levels():
+		for b in lv["bonfires"]:
+			Game.lit_bonfires.append(b["id"])
+	Game.level_path = "res://scenes/levels/stage4_cathedral.tscn"
+	for path in ["res://scripts/ui/travel_menu.gd", "res://scripts/ui/inventory_menu.gd"]:
+		var menu := CanvasLayer.new()
+		menu.set_script(load(path))
+		get_tree().current_scene.add_child(menu)
+		await get_tree().process_frame
+		if path.contains("inventory"):
+			menu._tab = menu.TABS.size() - 1
+			for i in menu.TABS.size():
+				if menu.TABS[i]["name"] == "素材":
+					menu._tab = i
+			menu._refresh()
+		else:
+			for k in 11:
+				menu._index += 1 if k > 0 else 0
+			menu._refresh()
+		await shot("carry_" + path.get_file().get_basename())
+		menu.queue_free()
+		await get_tree().process_frame
+	get_tree().quit()
