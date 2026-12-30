@@ -13,7 +13,7 @@ extends Node2D
 const KINDS := {   # 色, 重力, 落ちる速さ, 大きさ, 寿命
 	"leaves": [Color(0.95, 0.55, 0.25), 14.0, 30.0, 2.0, 7.0],
 	"rain": [Color(0.75, 0.84, 1.0, 0.75), 500.0, 420.0, 1.5, 1.2],
-	"snow": [Color(0.95, 0.97, 1.0, 0.9), 6.0, 40.0, 1.6, 8.0],
+	"snow": [Color(0.95, 0.97, 1.0, 0.9), 6.0, 40.0, 2.2, 8.0],
 	"ash": [Color(1.0, 0.55, 0.25, 0.9), -8.0, -18.0, 1.4, 6.0],
 	"fireflies": [Color(0.8, 1.0, 0.5, 0.9), 0.0, 6.0, 1.6, 6.0],
 }
@@ -44,8 +44,9 @@ func _ready() -> void:
 	var d: Array = KINDS[kind]
 	_p = CPUParticles2D.new()
 	_p.amount = amount
-	_p.lifetime = d[4]
-	_p.preprocess = d[4]
+	var life := minf(d[4], 760.0 / Vector2(wind, d[2]).length())      # 風が強いほど、早く画面を通りぬける
+	_p.lifetime = life
+	_p.preprocess = life
 	_p.local_coords = false
 	_p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_p.emission_rect_extents = Vector2(420, 150)
@@ -76,7 +77,7 @@ func _process(delta: float) -> void:
 		out = out or r.has_point(c)
 	_k = move_toward(_k, 1.0 if out else 0.0, delta * 1.6)
 	if _p != null:
-		_p.global_position = c + Vector2(-wind * 1.2, 0)
+		_p.global_position = c + Vector2(-clampf(wind * 1.2, -230.0, 230.0), 0)
 		_p.modulate.a = _k
 	if thunder:
 		_next -= delta

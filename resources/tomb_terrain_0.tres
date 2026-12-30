@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_rftej"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/tomb_cap.png" id="2_emdgd"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/tomb_rock.png" id="3_ef5at"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/tomb_wall.png" id="4_wngbl"]
+
+[resource]
+shader = ExtResource("1_rftej")
+shader_parameter/mode = 0
+shader_parameter/wall_tex = ExtResource("4_wngbl")
+shader_parameter/rock_tex = ExtResource("3_ef5at")
+shader_parameter/cap_tex = ExtResource("2_emdgd")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null

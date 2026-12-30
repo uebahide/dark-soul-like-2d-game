@@ -370,5 +370,56 @@ def forge_bg():
         for x in range(x0,x1,16):
             if r.rand()<.8: S[0][y0:y0+9,x:x+6]=(255,150,56);S[0][y0:y0+9,x+3]=(60,24,18);q=np.exp(-((xg-x-3)**2+(yg-y0-4)**2)/110.)*.35;over(np.array((255,110,40),'f')*one,q*S[1])
     bg_save(S[0],S[1],'forge_near')
+# ================= 凍った王墓 =================
+def tomb_tiles():
+    c,_=stonewall('tomb',rowset(43,512,18,32),30,70,411,((54,70,98),(82,104,134)),.26,moss=(150,180,208),bright=.80,cracks=.9);save(c,'tiles/real/tomb_wall')
+    c,_=stonewall('tomb',rowset(45,512,20,38),32,78,441,((76,96,126),(118,144,172)),.26,moss=(196,216,234),bright=.98,cracks=1.);save(c,'tiles/real/tomb_rock')
+    cap('tomb',471,(196,216,236))
+def peak(over,cx,top,base,hw,seed,lit,shade,W,yg,xg,side=1,snow=1.):      # 雪山：ぎざぎざの尾根で、月の当たる面と かげの面に分かれる
+    u=(xg-cx+W/2)%W-W/2;t=np.clip((yg-top)/(base-top),0,1);n=fbm(VH,W,seed,1.9);w=hw*t**1.12+n*5*t
+    al=np.clip(w-np.abs(u)+.5,0,1)*(yg>=top);rg=np.abs(fbm(VH,W,seed+1,2.1,sx=1.,sy=.7));rid=fbm(VH,W,seed+2,2.3)*hw*.10
+    face=smooth(-hw*.05,hw*.05,(u-rid*(.3+t)-np.sin(yg*.11+seed)*hw*.05*t)*side);k=np.clip(face*.85+(1-smooth(0,.5,rg))*.35-.12*t,0,1)
+    rock=smooth(.55,1.1,fbm(VH,W,seed+3,1.7,sx=.8,sy=1.6)+t*.55*snow-.2);c=np.array(shade,'f')*(1-k)[...,None]+np.array(lit,'f')*k[...,None]
+    c=c*(1-rock*.45)[...,None];over(c,al)
+def tomb_bg():
+    """月と オーロラの雪山。こおった墓の都"""
+    c=grad([(0,(8,16,42)),(.35,(22,48,86)),(.6,(74,118,154)),(.72,(150,186,206)),(1,(60,88,120))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f')
+    r=np.random.RandomState(31)
+    for _ in range(90):
+        x,y=r.randint(VW),r.randint(110);c[y,x]+=r.uniform(40,150)*(1-y/130)
+    for k,(y0,a,col) in enumerate([(66,.85,(70,230,180)),(48,.5,(90,190,230)),(92,.4,(120,150,240))]):      # オーロラ：下のふちが明るい、ゆれる幕
+        x=np.arange(VW);yc=y0+12*np.sin(x*2*math.pi/480+k*2)+7*np.sin(x*4*math.pi/480+k)+3*np.sin(x*10*math.pi/480+k*3)
+        ray=.62+.38*fbm(4,VW,331+k,1.3)[0];d=yc[None]-yy;v=np.where(d>0,np.exp(-d/34.),np.exp(d/3.))*np.clip(ray,.1,1.5)[None]*a*(.45+.55*np.sin(x*2*math.pi/480+1.1+k))[None].clip(0,1)
+        c+=np.array(col,'f')*v[...,None]*.62
+    d=np.hypot((xx-352),(yy-60));c+=np.array((160,190,220),'f')*(np.exp(-d/40)*.55)[...,None];m=smooth(19.5,18,d);cr=fbm(VH,VW,341,2.2);c=c*(1-m[...,None])+(np.array((236,242,250),'f')*(1-.10*smooth(.2,1.4,cr))[...,None])*m[...,None]
+    c=clouds(c,351,.30,.66,(190,214,230),(60,92,126),(352,60),.1,4.)
+    bg_save(c,None,'tomb_sky')
+    W=960;yg,xg=np.mgrid[0:VH,0:W].astype('f');one=np.ones((VH,W,1),'f');S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')]
+    def over(col,al): S[0]=S[0]*(1-al[...,None])+col*al[...,None];S[1]=S[1]+(1-S[1])*al
+    for cx,top,hw,sd in((60,120,130,361),(300,86,190,365),(560,128,140,369),(770,72,200,373),(930,130,120,377)): peak(over,cx,top,252,hw,sd,(206,224,238),(70,104,142),W,yg,xg)
+    over(np.array((150,184,206),'f')*one,np.clip((yg-176)/90,0,.62)*S[1])
+    for cx,top,hw,sd in((170,166,110,381),(430,150,130,385),(660,160,120,389),(880,168,110,393)): peak(over,cx,top,258,hw,sd,(168,196,220),(40,70,108),W,yg,xg)
+    hill=ridge(W,238,18,313,3.);g=lambda x:float(hill[int(x)%W]);b=Big(W);win=[]
+    b.poly([(x,hill[x]) for x in range(W)]+[(W,VH),(0,VH)])
+    for x,h,w,rf in((205,52,11,26),(222,72,14,34),(244,44,10,22),(262,30,9,16),(588,40,10,20),(604,60,13,30),(626,36,10,18)): spire(b,x,g(x)+3,w,h,rf,False)
+    town(b,win,150,204,g,305,1.);town(b,win,276,330,g,307,1.);town(b,win,640,700,g,309,1.)
+    al=b.out();edge=np.clip(al-np.roll(al,1,0),0,1)+np.clip(al-np.roll(al,2,0),0,1);over(np.array((34,56,88),'f')*one+(fbm(VH,W,377,1.8)*3)[...,None]+np.clip(edge,0,1)[...,None]*np.array((130,146,150)),al)
+    sn=np.clip(yg-hill[None]+.5,0,1);L=.72+fbm(VH,W,379,2.4,sx=.8,sy=2.)*.09;over(np.array((128,162,192),'f')*L[...,None],sn*.9)
+    for x,y in win+[(228,190),(228,204),(609,196)]:
+        x,y=int(x)%W,int(y)
+        if y<VH-1: S[0][y:y+2,x]=(255,214,140)
+    mist=np.exp(-((yg-244)/12.)**2)*.55*np.clip(1+.5*fbm(VH,W,331,2.6,sx=.4,sy=2.),0,1.6);over(np.array((186,210,226),'f')*one,np.clip(mist,0,.8)*S[1])
+    bg_save(S[0],S[1],'tomb_far')
+    S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')];b=Big(W);low=ridge(W,252,40,333,2.5)
+    r=np.random.RandomState(8);b.poly([(x,low[x]) for x in range(W)]+[(W,VH),(0,VH)])
+    for x in list(range(10,150,15))+list(range(330,520,14))+list(range(720,950,15)):      # 雪をかぶった もみの木
+        x+=r.uniform(-4,4);h=r.uniform(26,58);by=low[int(x)%W]+4
+        for k in range(6): q=k/6;ww=(1-q)*h*.24+1;b.poly([(x-ww,by-h*q),(x-ww*.3,by-h*(q+.16)),(x,by-h*(q+.32)),(x+ww*.3,by-h*(q+.16)),(x+ww,by-h*q)])
+    for x,h in((196,64),(232,86),(268,58),(590,78),(628,60)):      # 折れた墓の柱
+        y=low[x]+6;b.rect(x,y-h,x+12,y);b.rect(x-3,y-h-5,x+15,y-h);b.rect(x-3,y-6,x+15,y)
+    b.rect(229,low[232]+6-86-14,283,low[232]+6-86-5) if 0 else None
+    al=b.out();up=np.clip(al-np.roll(al,3,0),0,1);over(np.array((16,30,54),'f')*one+(fbm(VH,W,388,1.6)*2)[...,None],al);over(np.array((166,194,216),'f')*one,up*al*.9)
+    sn=np.clip(yg-low[None]+.5,0,1);over(np.array((92,126,160),'f')*(.8-np.clip((yg-low[None])/70,0,.5)+fbm(VH,W,389,2.4,sx=.7,sy=2.2)*.07)[...,None],sn)
+    bg_save(S[0],S[1],'tomb_near')
 if __name__=='__main__':
     for n in sys.argv[1:] or ['castle_tiles','castle_bg']: globals()[n]()
