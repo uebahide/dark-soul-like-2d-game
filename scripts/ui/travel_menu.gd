@@ -495,7 +495,9 @@ func _paint_mats() -> void:
 	var info := _info()
 	var boss := str(info.get("boss", ""))
 	var beaten: bool = Game.defeated_bosses.has(boss)
-	var pitch := 28.0          # 上に素材の名前（16ドットの字）、下に敵の名前（10ドットの字）。7行まで入る
+	# 上に素材の名前（16ドットの字）、下に敵の名前（10ドットの字）。7行まで そのまま入る。8行以上なら つめて、敵の名前は はぶく（顔絵は出る）
+	var pitch := minf(28.0, floorf(196.0 / maxi(1, _mats.size())))
+	var show_names := pitch >= 28.0
 	var slide := roundf((1.0 - _swap) * 6.0)
 	for i in _mats.size():
 		var row: Dictionary = _mats[i]
@@ -534,12 +536,13 @@ func _paint_mats() -> void:
 			c.draw_rect(Rect2(at.x, at.y + 23, 24, 1), Color(C_WARM, a))
 			if face != null:
 				c.draw_texture(face, at, Color(1, 1, 1, a) if beaten else Color(0.13, 0.11, 0.18, a))
-			nx += _small(c, Vector2(nx, y + 16), "ボス", Color(C_WARM, a)) + 3.0
-			if beaten:          # まだ倒していないボスの名前は ひみつ
-				nx += _small(c, Vector2(nx, y + 16), Game.boss_name(boss), Color(0.86, 0.8, 0.7, a))
-			if names != "":
-				nx += _small(c, Vector2(nx, y + 16), "・", Color(C_DIM, a))
-		if names != "":
+			if show_names:
+				nx += _small(c, Vector2(nx, y + 16), "ボス", Color(C_WARM, a)) + 3.0
+				if beaten:          # まだ倒していないボスの名前は ひみつ
+					nx += _small(c, Vector2(nx, y + 16), Game.boss_name(boss), Color(0.86, 0.8, 0.7, a))
+				if names != "":
+					nx += _small(c, Vector2(nx, y + 16), "・", Color(C_DIM, a))
+		if names != "" and show_names:
 			_small(c, Vector2(nx, y + 16), names, Color(0.7, 0.72, 0.8, a))
 	# 前の場所の素材（少しだけ落ちる）。行が多いステージでは場所が無いので出さない
 	var y := TOP + _mats.size() * pitch + 3.0

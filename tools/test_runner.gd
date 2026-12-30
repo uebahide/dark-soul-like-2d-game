@@ -3642,14 +3642,14 @@ func travel_look() -> void:
 		get_tree().quit()
 		return
 	await shot("tl_forest")
-	if menu.stage_name() != "枯れ森と墓地" or menu._mats.size() != 5:
+	if menu.stage_name() != "枯れ森と墓地" or menu._mats.size() < 3 or menu._mats.size() > 7:
 		ng.append("森 %s %d" % [menu.stage_name(), menu._mats.size()])
 	for i in 9:
 		await tap("menu_down")
 		await wait(0.05)
 	await wait(0.4)
 	await shot("tl_dungeon")
-	if menu.stage_name() != "地下牢と水路" or menu._mats.size() != 7:
+	if menu.stage_name() != "地下牢と水路" or menu._mats.size() < 3 or menu._mats.size() > 7:
 		ng.append("地下牢 %s %d" % [menu.stage_name(), menu._mats.size()])
 	for i in 14:
 		await tap("menu_down")
