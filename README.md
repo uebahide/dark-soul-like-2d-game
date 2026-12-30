@@ -198,6 +198,9 @@
 - 攻撃の速さや威力は `scripts/player/player.gd` の上のほうにある `ATTACKS` を直す
 - レベルアップの増え方・必要な残り火は `scripts/core/game.gd` の `max_hp()` などを直す
 - ジャンプの絵は `tools/art/chars.py` の `jump`・`fall`・`jump2`（二段ジャンプ）。直したら `python3 tools/art/hero.py` → `godot --headless --path . --import` → `godot --headless --path . res://tools/builder.tscn -- assets`
+- 盾を構えたまま歩く絵は `guard_walk`（後ろへ下がるときは同じ絵を逆回し）。歩く速さは `Player` の `guard_walk_speed`
+- 主人公の声：`assets/audio/hero_<male か female>_<場面><番号>.wav`（場面は attack・heavy・jump・dodge・cast・hurt・death）。ファイルが無い場面は鳴らないだけです。
+  数と出す割合は `scripts/core/game.gd` の `VOICE_COUNT`・`VOICE_CHANCE`、鳴らすのは `Game.voice("場面")`。声の種類（男性・女性・なし）はタイトルと一時停止（R）で変えられ、`user://settings.json` に残ります
 - 二段ジャンプの空気の輪は `scripts/player/air_burst.gd`（見た目だけで、当たり判定はなし）。音は `python3 tools/art/hero_sounds.py`
 - うすい足場（下からすり抜けられる足場・動く足場）の上で ↓ を少し長く押すと下へ降りる。押す長さは `scripts/player/player.gd` の `DROP_HOLD`（秒）。中身は `_update_drop()`
 

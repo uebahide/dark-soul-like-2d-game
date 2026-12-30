@@ -169,6 +169,18 @@ var dev_panel: CanvasLayer
 
 var _sfx_cache := {}
 var _players: Array[AudioStreamPlayer] = []
+
+# --- 主人公の声 ---
+# 音は assets/audio/hero_male_attack1.wav のような名前（hero_<声>_<場面><番号>.wav）。無いファイルは鳴らないだけ
+const SETTINGS_PATH := "user://settings.json"      # セーブデータとは別の、ゲーム全体の設定
+const VOICES := ["male", "female", "none"]
+const VOICE_NAMES := {"male": "男性", "female": "女性", "none": "なし"}
+const VOICE_COUNT := {"attack": 3, "heavy": 2, "jump": 2, "dodge": 2, "cast": 2, "hurt": 3, "death": 1}     # 場面ごとの音の数
+const VOICE_CHANCE := {"attack": 0.5, "jump": 0.34, "dodge": 0.34, "cast": 0.7}     # 声を出す割合（書いていない場面は必ず）
+const VOICE_CUT := ["hurt", "death"]               # 前の声の途中でも割りこむ場面
+var hero_voice := "male"
+var _voice_player: AudioStreamPlayer
+var _voice_last := {}                              # 場面ごとの、前に鳴らした番号（同じ番号を続けない）
 var _music: AudioStreamPlayer
 var _music_name := ""
 var _hitstop_id := 0
@@ -218,6 +230,9 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -9.0
 	add_child(_music)
+	_voice_player = AudioStreamPlayer.new()
+	add_child(_voice_player)
+	load_settings()
 	if DEV_MODE:
 		dev_panel = CanvasLayer.new()
 		dev_panel.set_script(load("res://scripts/ui/dev_panel.gd"))
@@ -910,6 +925,62 @@ func sfx(sound: String, volume_db := 0.0, pitch_var := 0.08) -> void:
 			p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 			p.play()
 			return
+
+
+## 主人公の声を出す。kind は VOICE_COUNT の場面の名前。always で、割合に関係なく必ず出す
+## 前の声が鳴っている間は重ねない（VOICE_CUT の場面だけ割りこむ）。鳴らしたら true
+func voice(kind: String, always := false) -> bool:
+	if hero_voice == "none" or not VOICE_COUNT.has(kind):
+		return false
+	if _voice_player.playing and not VOICE_CUT.has(kind):
+		return false
+	if not always and randf() > float(VOICE_CHANCE.get(kind, 1.0)):
+		return false
+	var count: int = VOICE_COUNT[kind]
+	var n := randi_range(1, count)
+	if count > 1 and n == int(_voice_last.get(kind, 0)):
+		n = n % count + 1
+	var sound := "hero_%s_%s%d" % [hero_voice, kind, n]
+	if not _sfx_cache.has(sound):
+		var path := "res://assets/audio/%s.wav" % sound
+		_sfx_cache[sound] = load(path) if ResourceLoader.exists(path) else null
+	var stream: AudioStream = _sfx_cache[sound]
+	if stream == null:
+		return false
+	_voice_last[kind] = n
+	_voice_player.stream = stream
+	_voice_player.volume_db = -3.0
+	_voice_player.pitch_scale = 1.0 + randf_range(-0.03, 0.03)     # ゆらぎは小さく（大きいと別人に聞こえる）
+	_voice_player.play()
+	return true
+
+
+## 声を次の種類に変える（男性 → 女性 → なし）。変えたら設定に書いて、ためしに1つ鳴らす
+func next_voice(step := 1) -> void:
+	var i := VOICES.find(hero_voice)
+	hero_voice = VOICES[posmod(i + step, VOICES.size())]
+	save_settings()
+	_voice_player.stop()
+	voice("attack", true)
+
+
+func voice_name() -> String:
+	return VOICE_NAMES.get(hero_voice, "男性")
+
+
+## ゲーム全体の設定（いまは声だけ）。セーブデータを消しても残る
+func save_settings() -> void:
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"hero_voice": hero_voice}))
+
+
+func load_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
+	if data is Dictionary and VOICES.has(str(data.get("hero_voice", ""))):
+		hero_voice = str(data["hero_voice"])
 
 
 ## 音楽を流す。"" を渡すと止める

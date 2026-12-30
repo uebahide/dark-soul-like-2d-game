@@ -2709,7 +2709,7 @@ func saves() -> void:
 	var ids := []
 	for it in title._items:
 		ids.append(it["id"])
-	if ids != ["new", "help"]:
+	if ids != ["new", "voice", "help"]:
 		ng.append("からのときのメニュー %s" % [ids])
 	await shot("saves_empty")
 	# 2) 前の形のデータ（場所や時刻が入っていない）は セーブ1 として読める
@@ -3192,4 +3192,159 @@ func air() -> void:
 		ng.append("へった分が出ない")
 	await still("air_9_bar")
 	print("air NG=", ng)
+	get_tree().quit()
+
+
+## 盾を構えたまま歩く絵と、主人公の声のしくみ（音のファイルが無くても試せるよう、ほかの音を仮の声にする）
+func voice() -> void:
+	var ng := []
+	if FileAccess.file_exists(Game.SETTINGS_PATH):
+		DirAccess.remove_absolute(Game.SETTINGS_PATH)
+	Game.hero_voice = "male"
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 150.0
+	p.camera.reset_smoothing()
+	Game.dev_invincible = true
+	await wait(0.4)
+	# 1) 盾を構えて前へ歩く → 後ろへ下がる → 止まる
+	Input.action_press("guard")
+	await wait(0.2)
+	var x0 := p.global_position.x
+	Input.action_press("move_right")
+	await wait(0.5)
+	var a1 := str(p.sprite.animation)
+	var s1 := p.sprite.speed_scale
+	await still("guard_walk_1")
+	await wait(0.3)
+	await still("guard_walk_2")
+	var x1 := p.global_position.x
+	Input.action_release("move_right")
+	Input.action_press("move_left")
+	await wait(0.6)
+	var a2 := str(p.sprite.animation)
+	var s2 := p.sprite.speed_scale
+	var face := p.facing
+	await still("guard_walk_back")
+	Input.action_release("move_left")
+	await wait(0.5)
+	var a3 := str(p.sprite.animation)
+	Input.action_release("guard")
+	await wait(0.3)
+	print("guard walk ", a1, " ", s1, " / ", a2, " ", s2, " / ", a3, " moved ", x1 - x0, " speed after ", p.sprite.speed_scale)
+	if a1 != "guard_walk" or s1 <= 0.0 or x1 - x0 < 12.0:
+		ng.append("構えて歩く %s %s %s" % [a1, s1, x1 - x0])
+	if a2 != "guard_walk" or s2 >= 0.0 or face != 1:
+		ng.append("構えて下がる %s %s" % [a2, s2])
+	if a3 != "guard" or p.sprite.speed_scale != 1.0:
+		ng.append("止まると構えの絵 %s %s" % [a3, p.sprite.speed_scale])
+	# 2) 声：音のファイルが無い間は鳴らない
+	if not ResourceLoader.exists("res://assets/audio/hero_male_attack1.wav") and Game.voice("attack", true):
+		ng.append("ファイルが無いのに鳴った")
+	# 仮の声を入れる（男性だけ）
+	var fake: AudioStream = load("res://assets/audio/heal.wav")
+	for kind in Game.VOICE_COUNT:
+		for n in range(1, int(Game.VOICE_COUNT[kind]) + 1):
+			Game._sfx_cache["hero_male_%s%d" % [kind, n]] = fake
+			if not Game._sfx_cache.has("hero_female_%s%d" % [kind, n]):
+				Game._sfx_cache["hero_female_%s%d" % [kind, n]] = null
+	Game._voice_player.stop()
+	if not Game.voice("heavy") or not Game._voice_player.playing:
+		ng.append("強攻撃の声が出ない")
+	if Game.voice("attack", true):
+		ng.append("前の声の途中なのに重ねた")
+	if not Game.voice("hurt"):
+		ng.append("ダメージの声が割りこまない")
+	var nums := []
+	for k in 12:
+		Game.voice("hurt")
+		nums.append(int(Game._voice_last["hurt"]))
+	var repeat := false
+	for k in range(1, nums.size()):
+		if nums[k] == nums[k - 1]:
+			repeat = true
+	print("hurt numbers ", nums)
+	if repeat:
+		ng.append("同じ番号が続いた %s" % [nums])
+	# 割合：ふつうの攻撃は 2回に1回くらい
+	var said := 0
+	for k in 200:
+		Game._voice_player.stop()
+		if Game.voice("attack"):
+			said += 1
+	print("attack voices ", said, "/200")
+	if said < 70 or said > 130:
+		ng.append("攻撃の声の割合 %d/200" % said)
+	# 3) 動きに合わせて声が出る（ジャンプは3回に1回なので、二段ジャンプと強攻撃・ダメージで見る）
+	Game._voice_player.stop()
+	Game._voice_last.clear()
+	await tap("heavy", 0.05)
+	await wait(0.5)
+	if not Game._voice_last.has("heavy"):
+		ng.append("強攻撃で声が出ない")
+	await wait(0.6)
+	Game.dev_invincible = false
+	Game._voice_player.stop()
+	p._invincible = 0.0
+	p.take_hit(1.0, p.global_position.x + 10.0)
+	await wait(0.2)
+	if not Game._voice_last.has("hurt"):
+		ng.append("ダメージで声が出ない")
+	Game.dev_invincible = true
+	await wait(0.8)
+	# 4) 声を変える：男性 → 女性 → なし → 男性。設定のファイルに残る
+	var order := []
+	for k in 3:
+		Game.next_voice()
+		order.append(Game.hero_voice)
+	if order != ["female", "none", "male"]:
+		ng.append("声の順番 %s" % [order])
+	Game.next_voice()
+	Game.hero_voice = "male"
+	Game.load_settings()
+	if Game.hero_voice != "female":
+		ng.append("設定が残らない %s" % Game.hero_voice)
+	Game.hero_voice = "none"
+	Game._voice_player.stop()
+	if Game.voice("death"):
+		ng.append("「なし」なのに鳴った")
+	# 5) 一時停止で R：声が変わって、下の行に出る
+	Game.hero_voice = "male"
+	Game.save_settings()
+	var hud: Hud = get_tree().current_scene.hud
+	await tap("pause")
+	await wait(0.3)
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_R
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait(0.2)
+	print("pause line: ", hud._bag_label.text)
+	if Game.hero_voice != "female" or not hud._bag_label.text.contains("主人公の声（女性）"):
+		ng.append("一時停止の R %s [%s]" % [Game.hero_voice, hud._bag_label.text])
+	await shot("voice_pause")
+	await tap("pause")
+	await wait(0.3)
+	# 6) タイトル：「主人公の声」の行で決定すると変わる
+	Game.go_to_title()
+	await wait(0.6)
+	var title = get_tree().current_scene
+	for i in title._items.size():
+		if title._items[i]["id"] == "voice":
+			title._index = i
+	title._refresh()
+	await tap("interact")
+	await wait(0.3)
+	var label := ""
+	for it in title._items:
+		if it["id"] == "voice":
+			label = it["label"]
+	print("title line: ", label)
+	if Game.hero_voice != "none" or label != "主人公の声：なし":
+		ng.append("タイトルの声 %s [%s]" % [Game.hero_voice, label])
+	await shot("voice_title")
+	DirAccess.remove_absolute(Game.SETTINGS_PATH)
+	Game.hero_voice = "male"
+	print("voice NG=", ng)
 	get_tree().quit()

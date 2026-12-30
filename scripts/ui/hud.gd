@@ -357,6 +357,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause") and player != null and player.state != Player.State.DEAD:
 		_set_paused(not get_tree().paused)
+	elif _pause.visible and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+		Game.next_voice()      # 声を 男性 → 女性 → なし と変える
+		_refresh_bag()
 	elif get_tree().paused and event is InputEventKey and event.pressed and event.physical_keycode == KEY_T:
 		Game.save_game()
 		Game.go_to_title()
@@ -367,11 +370,16 @@ func _show_loot(text: String) -> void:
 	_toast_time = 2.2
 
 
+## 一時停止のいちばん下の行：レベル・お金と、主人公の声（R で変える）
+func _refresh_bag() -> void:
+	_bag_label.text = "レベル %d　　お金 %d　　R：主人公の声（%s）" % [Game.player_level(), Game.gold, Game.voice_name()]
+
+
 func _set_paused(value: bool) -> void:
 	get_tree().paused = value
 	_pause.visible = value
 	if value:
-		_bag_label.text = "レベル %d　　お金 %d　　持ち物は I／Tab" % [Game.player_level(), Game.gold]
+		_refresh_bag()
 		var lines := ""
 		for id in Game.skills:
 			if Game.SKILLS.has(id):

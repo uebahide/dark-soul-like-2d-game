@@ -406,18 +406,21 @@ func _state_free(delta: float) -> void:
 				_wall_t = 0.17
 				_air_dash = true
 				Game.sfx("jump", -6.0)
+				Game.voice("jump")
 				_flash_color(Color(0.8, 1.0, 0.7), 0.4)
 			elif _coyote > 0.0:
 				_take_queued()
 				velocity.y = -jump_speed * (0.85 if speed_mult < 1.0 else 1.0)
 				_coyote = 0.0
 				Game.sfx("jump", -10.0)
+				Game.voice("jump")
 			elif _air_jump and Game.has_skill("double_jump"):
 				# 技：二段ジャンプ
 				_take_queued()
 				_air_jump = false
 				velocity.y = -jump_speed * 0.92
 				Game.sfx("air_jump", -5.0)
+				Game.voice("jump", true)
 				_flash_color(Color(0.8, 0.9, 1.0), 0.5)
 				# 空中をける絵と、足もとに広がる空気の輪（見た目だけ。当たり判定は無い）
 				_jump2_t = 0.3
@@ -440,6 +443,7 @@ func _state_free(delta: float) -> void:
 				_dash_t = air_dash_time
 				_invincible = maxf(_invincible, air_dash_time)
 				Game.sfx("roll", -4.0)
+				Game.voice("dodge")
 		"skill":
 			# 魔法（F）。中身は player_tools.gd
 			# 育てた魔法は、押したままにすると たまる（上の「ためている」へ）。Lv1 の魔法は すぐ出る
@@ -472,6 +476,7 @@ func _state_free(delta: float) -> void:
 				_take_queued()
 				_landed_t = -1.0
 				_start_attack("plunge")
+				Game.voice("heavy")
 		"heal":
 			_take_queued()
 			if is_on_floor() and Game.flasks > 0 and hp < Game.max_hp():
@@ -492,6 +497,7 @@ func _start_roll() -> void:
 	_enter(State.ROLL)
 	_play("roll")
 	Game.sfx("roll", -4.0)
+	Game.voice("dodge")
 
 
 func _state_roll(_delta: float) -> void:
@@ -535,6 +541,7 @@ func _state_attack(delta: float) -> void:
 			tools.fire_sub()
 		else:
 			tools.fire_spell(_cast_stage)
+			Game.voice("cast")
 	# ---- 武器の個性（weapon_traits.gd）：武器ごとの ふりの速さ
 	var pace := WeaponTraits.speed(_attack)
 	_t += delta * (pace - 1.0)
@@ -546,6 +553,7 @@ func _state_attack(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, target_speed, 1400.0 * delta)
 	if _t >= a["hit_from"] and _t - delta < a["hit_from"]:
 		Game.sfx(WeaponTraits.on_swing(self, _attack, a["sfx"]), -4.0)     # 武器の個性（weapon_traits.gd）
+		Game.voice("heavy" if _attack == "heavy" else "attack")
 	if active:
 		_check_hits(a)
 
@@ -630,7 +638,13 @@ func _check_hits(a: Dictionary) -> void:
 func _state_guard(delta: float) -> void:
 	var dir := _move_input()
 	velocity.x = move_toward(velocity.x, dir * guard_walk_speed, 700.0 * delta)
-	_play("guard")
+	# 盾を構えたまま歩く。後ろへ下がるときは、同じ絵を逆向きに回す
+	if absf(velocity.x) > 4.0 and not is_on_wall():
+		_play_or("guard_walk", "guard")
+		sprite.speed_scale = (1.0 if velocity.x * facing > 0.0 else -1.0) * clampf(absf(velocity.x) / guard_walk_speed, 0.5, 1.2)
+	else:
+		_play("guard")
+		sprite.speed_scale = 1.0
 	if not Input.is_action_pressed("guard") or not is_on_floor():
 		_enter(State.FREE)
 		return
@@ -704,6 +718,7 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 	hp = maxf(0.0, hp - damage)
 	hp_changed.emit()
 	Game.sfx("hurt", -2.0)
+	Game.voice("hurt")
 	shake(5.0)
 	Game.hitstop(0.08)
 	_flash_color(Color(1.0, 0.3, 0.3), 0.9)
@@ -739,6 +754,7 @@ func _die() -> void:
 	_enter(State.DEAD)
 	sprite.play("death")
 	Game.sfx("death", -2.0, 0.0)
+	Game.voice("death")
 	set_collision_mask_value(4, false)
 	died.emit()
 
