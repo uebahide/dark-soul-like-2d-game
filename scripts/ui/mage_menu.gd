@@ -1,12 +1,18 @@
 extends "res://scripts/ui/smith_menu.gd"
 ## 魔法を育てる画面。錬成所の魔導士（scripts/world/mage.gd）に話しかけると開く。【装備・錬成担当のファイル】
 ## ↑↓：選ぶ　E／Enter／A：育てる　D／Esc：とじる。覚えた魔法だけが ならぶ。
-## 段階ごとの強さ・説明・値段は scripts/player/spells.gd（STAGES・NOTES・COST_*）。値段の行の出し方は smith_menu.gd と同じ。
+## 段階ごとの強さ・説明・値段は scripts/player/spells.gd（STAGES・NOTES・COST_*）。色・わく・とじ方は smith_menu.gd の物を使う（smith_menu.gd を直したら、テスト mage も回す）。
 
 ## 第1ワールドの素材（はじめから名前を見せる）。ほかは、そのワールドへ行けるまで「？？？」
 const KNOWN := ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "hardbone", "leather", "ingot", "alloy", "crystal", "dragoncore"]
 const LIST_ROWS := 7
+const C_OK := Color(0.6, 0.9, 0.6)
 
+var _rows: Array[Label] = []
+var _row_icons: Array[TextureRect] = []
+var _cost_rows: Array[Label] = []
+var _cost_icons: Array[TextureRect] = []
+var _bag: Label
 var _ups: Array[Polygon2D] = []
 var _pips: Array = []          # 段階の目もり（1つの魔法に5つ）
 var _next: Label
@@ -25,6 +31,55 @@ func _ready() -> void:
 	get_tree().paused = true
 
 
+func _icon(pos: Vector2, s: float) -> TextureRect:
+	var ic := TextureRect.new()
+	ic.position = pos
+	ic.size = Vector2(24, 24)
+	ic.scale = Vector2(s, s)
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(ic)
+	return ic
+
+
+func _tex(id: String) -> Texture2D:
+	var path := "res://assets/icons/%s.png" % id
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+## 値段の行を出す。cost＝{"gold": お金, "souls": 残り火, "mats": {素材: 数}}
+func _show_cost(cost: Dictionary, _before := "") -> void:
+	var lines := []   # [アイコン, 文, 足りているか]
+	var g := int(cost.get("gold", 0))
+	var s := int(cost.get("souls", 0))
+	var mats: Dictionary = cost.get("mats", {})
+	var before: String = cost.get("from", "")
+	if s > 0 and mats.size() + (0 if before == "" else 1) > 4:      # 行が足りないときは、お金と残り火を1行にまとめる
+		lines.append(["gold", "お金 %d・残り火 %d" % [g, s], Game.gold >= g and Game.souls >= s])
+	else:
+		if g > 0:
+			lines.append(["gold", "お金 %d（今 %d）" % [g, Game.gold], Game.gold >= g])
+		if s > 0:
+			lines.append(["souls", "残り火 %d（今 %d）" % [s, Game.souls], Game.souls >= s])
+	if before != "":
+		lines.append([before, "%s（育てる）" % Game.EQUIPMENT[before]["name"], Game.owned.has(before)])
+	for m in mats:
+		var need := int(mats[m])
+		var mat_name: String = ("錬・" if Game.REFINED.has(m) else "") + Game.MATERIALS[m]
+		lines.append([m, "%s %d（今 %d）" % [mat_name, need, Game.material_count(m)], Game.material_count(m) >= need])
+	for i in _cost_rows.size():
+		if i < lines.size():
+			_cost_icons[i].texture = _tex(lines[i][0])
+			_cost_rows[i].text = lines[i][1]
+			_cost_rows[i].add_theme_color_override("font_color", C_OK if lines[i][2] else C_BAD)
+		else:
+			_cost_icons[i].texture = null
+			_cost_rows[i].text = ""
+
+
+func _process(delta: float) -> void:
+	_t += delta
+
+
 func _rect(pos: Vector2, size: Vector2, color: Color) -> ColorRect:
 	var r := ColorRect.new()
 	r.position = pos
@@ -36,9 +91,12 @@ func _rect(pos: Vector2, size: Vector2, color: Color) -> ColorRect:
 
 func _build() -> void:
 	UiSkin.backdrop(self)      # 全画面のメニューの背景（どのメニューも同じ絵）
+	_info = _canvas(Rect2(0, 0, 480, 270), func():
+		_panel(_info, Rect2(6, 26, 92, 196), Color(0.45, 0.5, 1.0, 0.16))
+		_panel(_info, Rect2(102, 26, 142, 196))
+		_panel(_info, Rect2(248, 26, 226, 196)))
 	_label(Vector2(8, 1), Vector2(70, 20), C_GOLD).text = "魔導士"
 	_label(Vector2(78, 1), Vector2(396, 20), C_DIM).text = "上下：えらぶ　E：育てる　D：とじる"
-	_rect(Vector2(6, 22), Vector2(468, 1), Color(0.65, 0.6, 0.95, 0.5))
 	# 左：魔導士の絵
 	_glow = _rect(Vector2(6, 98), Vector2(92, 90), Color(0.4, 0.45, 1.0, 0.06))
 	_pic = AnimatedSprite2D.new()
@@ -64,7 +122,6 @@ func _build() -> void:
 			five.append(_rect(Vector2(146 + k * 9, y + 19), Vector2(7, 2), C_DIM))
 		_pips.append(five)
 	# 右：次の段階
-	_rect(Vector2(246, 30), Vector2(1, 168), Color(0.65, 0.6, 0.95, 0.3))
 	_name = _label(Vector2(254, 26), Vector2(222, 22), C_GOLD)
 	_desc = _label(Vector2(254, 44), Vector2(222, 22), C_DIM)
 	_next = _label(Vector2(254, 62), Vector2(222, 40))
@@ -74,8 +131,8 @@ func _build() -> void:
 	_nums = _label(Vector2(254, 99), Vector2(222, 20), Color(0.7, 0.8, 1.0))
 	for i in 6:
 		_cost_icons.append(_icon(Vector2(254, 122 + i * 16), 0.66))
-		_costs.append(_label(Vector2(272, 120 + i * 16), Vector2(204, 20)))
-	_state = _label(Vector2(254, 204), Vector2(222, 22), C_GOLD)
+		_cost_rows.append(_label(Vector2(272, 120 + i * 16), Vector2(204, 20)))
+	_state = _label(Vector2(254, 202), Vector2(222, 22), C_GOLD)
 	_bag = _label(Vector2(8, 227), Vector2(464, 44))
 	_bag.add_theme_constant_override("line_spacing", -3)
 
@@ -97,7 +154,7 @@ func _refresh() -> void:
 	if _ids.is_empty():
 		_name.text = "魔法を育てる"
 		_desc.text = ""
-		_next.text = "まだ魔法を覚えていない。\n覚えたら、また来るがよい"
+		_next.text = "まだ魔法を覚えていない。\n宝箱の「魔法の本」を探せ"
 		_nums.text = ""
 		_state.text = ""
 		_show_cost({})
@@ -120,7 +177,7 @@ func _refresh() -> void:
 	var i := int(cost["gold"] > 0) + int(cost["souls"] > 0)
 	for m in cost["mats"]:
 		if _secret(m, lv + 1):
-			_costs[i].text = "？？？ %d" % int(cost["mats"][m])
+			_cost_rows[i].text = "？？？ %d" % int(cost["mats"][m])
 			_cost_icons[i].texture = null
 			hidden = true
 		i += 1

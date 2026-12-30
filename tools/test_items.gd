@@ -125,7 +125,7 @@ func mage() -> void:
 	await tap("interact")
 	await wait(0.3)
 	if Game.spell_level("fire_ball") != 3: ng.append("Lv3にならない")
-	if "？？？" not in menu._costs[2].text: ng.append(["第2ワールドの素材が見える", menu._costs[2].text])
+	if "？？？" not in menu._cost_rows[2].text: ng.append(["第2ワールドの素材が見える", menu._cost_rows[2].text])
 	await snap("mage_secret")
 	await tap("interact")
 	if Game.spell_level("fire_ball") != 3: ng.append("素材がないのに育った")
@@ -145,7 +145,7 @@ func mage() -> void:
 		for lv in range(1, 6):
 			Game.spell_levels[menu._ids[i]] = lv
 			menu._refresh()
-			for l in [menu._name, menu._desc, menu._nums, menu._state] + menu._costs + menu._rows:
+			for l in [menu._name, menu._desc, menu._nums, menu._state] + menu._cost_rows + menu._rows:
 				var w: float = l.get_theme_font("font").get_string_size(l.text, 0, -1, l.get_theme_font_size("font_size")).x
 				if w > l.size.x: ng.append(["はみ出す", l.text, w])
 			if lv < 5 and not Spells.can_grow(menu._ids[i]): ng.append(["育てられない", menu._ids[i], lv])
