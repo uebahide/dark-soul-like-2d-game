@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 ## 敵の頭の上。画面の外へ出るときは、はしで止める
 func _place(g: Dictionary) -> void:
 	var foe: Enemy = g.foe
-	var top := foe.global_position + Vector2(0, -foe._bar_height() * foe._size - (22.0 if foe is Boss else 12.0))
+	var top := foe.global_position + Vector2(0, -foe._bar_height() * foe._size - (22.0 if foe is Boss else 20.0))      # ふつうの敵は、名前とHPバーの上
 	var at := foe.get_viewport().get_canvas_transform() * top
 	var half := _width(g.text) * 0.5 + 12.0
 	at.x = clampf(at.x, half + 2.0, 478.0 - half)

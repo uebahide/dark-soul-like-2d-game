@@ -8687,3 +8687,20 @@ func name_look() -> void:
 	await wait(0.1)
 	await shot("nl_%s_%s" % [args[1], args[2]])
 	get_tree().quit()
+
+
+## 敵の名前の小さな字：全部の敵の名前の字がそろっているか（足りなければ python3 tools/art/small_font.py）
+func enemy_names() -> void:
+	var lost := {}
+	var n := 0
+	var dirs := ["res://scenes/enemies/", "res://scenes/levels/"]
+	var rule := RegEx.create_from_string('display_name = "([^"]*)"')
+	for dir: String in dirs:
+		for f in DirAccess.get_files_at(dir):
+			for m in rule.search_all(FileAccess.get_file_as_string(dir + f)):
+				n += 1
+				for ch in "古強者の" + m.get_string(1):
+					if ch != " " and not Enemy.SMALL.has_char(ch.unicode_at(0)):
+						lost[ch] = f
+	print("FIEND 名前=", n, " 足りない字=", lost)
+	_report("enemy_names", {"字がそろっている": n > 50 and lost.is_empty()})
