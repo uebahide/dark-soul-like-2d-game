@@ -1,11 +1,13 @@
 """主人公の声（男性・女性）を、人が演じた録音から作る。
 使い方：python3 tools/art/hero_voice.py 録音のフォルダ
 出る物：assets/audio/hero_male_場面番号.wav・hero_female_場面番号.wav（32000Hz・モノラル）
-録音（くわしくは assets/audio/CREDITS.txt）は、下の3ページからダウンロードして1つのフォルダに入れる（zip は開いて、中の wav を入れる）：
+録音（くわしくは assets/audio/CREDITS.txt）は、下の2ページからダウンロードして1つのフォルダに入れる（zip は開いて、中の wav を入れる）：
   https://opengameart.org/content/male-gruntyelling-sounds （CC0。名前が 3yell・3grunt で始まる人の声）
   https://opengameart.org/content/female-warrior-grunts （CC BY 3.0）
-  https://opengameart.org/content/female-warrior-cheer （CC0 も選べる）
 ユーザーが聞きくらべて選んだ2人（2026-12-30）。3yell14 の叫び声は「よくない」ので使わない。
+同じ女性の別の録音（female warrior cheer）は、笑い声や「yes」という言葉が入っているので使わない。
+転がる・ジャンプには、苦しそうな声を使わない。
+声の長さと高さを変えるのに pyworld を使う（pip install pyworld）。
 """
 import os
 import subprocess
@@ -13,11 +15,11 @@ import sys
 import wave
 
 import numpy as np
+import pyworld
 
 SR = 32000
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'audio')
 S = 'Grunts%20HD%20Deep.mp3'
-W = 'weirdwarriornosieslol.mp3'
 
 # 場面：(録音, はじめの秒, 終わりの秒, 高さ)。高さ .95 が、選んでもらった見本と同じ
 MALE = {
@@ -29,14 +31,15 @@ MALE = {
     'hurt1': ('3grunt5.wav', .14, .53, .95), 'hurt2': ('3yell4.wav', .22, .65, .95), 'hurt3': ('3yell11.wav', .60, 1.20, .95),
     'death1': ('3yell12.wav', .09, .92, .93),
 }
+# 女性は、6つの声から15個を作る。(録音, はじめ, 終わり, 高さ, 長さの倍率, 終わりの高さ)。後ろの2つがある物だけ、長さと高さを変える
 FEMALE = {
     'attack1': (S, 1.04, 1.22, .95), 'attack2': (S, 2.65, 2.84, .95), 'attack3': (S, 1.74, 2.04, .95),
-    'heavy1': (S, 3.46, 4.25, .95), 'heavy2': (W, 3.24, 3.80, .95),
-    'jump1': (S, .29, .46, .97), 'jump2': (W, 5.29, 5.43, .95),
-    'dodge1': (S, 4.50, 4.72, 1.0), 'dodge2': (S, .29, .46, .90),
-    'cast1': (W, 1.71, 2.01, .95), 'cast2': (W, 1.98, 2.55, .95),
-    'hurt1': (S, 4.50, 4.79, .94), 'hurt2': (W, 5.98, 6.20, .95), 'hurt3': (W, 6.24, 6.52, .95),
-    'death1': (W, .37, 1.36, .94),
+    'heavy1': (S, 3.46, 4.25, .95), 'heavy2': (S, 3.93, 4.25, .97, 1.35, .90),
+    'jump1': (S, .29, .46, .97), 'jump2': (S, 1.04, 1.22, 1.02, .85, 1.0),
+    'dodge1': (S, 1.04, 1.22, .92, .75, .92), 'dodge2': (S, 2.65, 2.84, .90, .75, .90),
+    'cast1': (S, 1.74, 2.04, .92, 1.4, 1.0), 'cast2': (S, 2.65, 2.84, .86, 1.7, .92),
+    'hurt1': (S, 4.50, 4.79, .94), 'hurt2': (S, 4.50, 4.79, 1.04, .7, 1.0), 'hurt3': (S, .29, .46, .90, 1.3, .80),
+    'death1': (S, 4.50, 4.79, .96, 2.8, .66),
 }
 # 声の大きさ（いちばん大きい50ミリ秒の平均）。小さな動きは小さく
 LEVEL = {'attack': .20, 'heavy': .25, 'jump': .13, 'dodge': .12, 'cast': .17, 'hurt': .22, 'death': .24}
@@ -66,6 +69,14 @@ def bend(x, start, end):
     return np.interp(pos, np.arange(len(x)), x)
 
 
+def reshape(x, dur, p0, p1):
+    """声の太さはそのままで、長さを dur 倍、高さを p0 倍から p1 倍へ変える"""
+    f0, t = pyworld.harvest(x, SR, f0_floor=70, f0_ceil=900, frame_period=2.5)
+    sp, ap = pyworld.cheaptrick(x, f0, t, SR), pyworld.d4c(x, f0, t, SR)
+    j = np.round(np.linspace(0, len(f0) - 1, int(len(f0) * dur))).astype(int)
+    return pyworld.synthesize(f0[j] * np.linspace(p0, p1, len(j)), sp[j], ap[j], SR, 2.5)
+
+
 def room(x):
     """石の部屋の、ごく小さなはね返り"""
     rng = np.random.default_rng(5)
@@ -80,11 +91,14 @@ def room(x):
 
 
 def make(who, scene, src, folder, cache):
-    name, a, b, p = src
+    name, a, b, p, *shape = src
     if name not in cache:
         cache[name] = load(os.path.join(folder, name))
     x = band(cache[name][int(a * SR):int(b * SR)])
-    x = bend(x, p, p * (.84 if scene == 'death1' else 1))  # 倒れる声は、だんだん低く
+    if shape:
+        x = reshape(x, shape[0], p, shape[1])
+    else:
+        x = bend(x, p, p * (.84 if scene == 'death1' else 1))  # 倒れる声は、だんだん低く
     n_in, n_out = int(.004 * SR), int(min(.08, len(x) / SR * .25) * SR)
     x[:n_in] *= np.linspace(0, 1, n_in)
     x[-n_out:] *= np.cos(np.linspace(0, np.pi / 2, n_out)) ** 2
