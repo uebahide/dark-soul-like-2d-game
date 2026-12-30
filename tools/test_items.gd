@@ -1721,7 +1721,7 @@ func kaji_look() -> void:
 	Game.owned = ["bone_sword", "iron_sword", "steel_sword", "leather_armor", "bone_armor", "iron_armor", "bone_shield", "iron_shield", "bone_helm", "iron_helm", "hide_shoes", "fang_necklace", "finder_ring"]
 	Game.equipped = {"weapon": "steel_sword", "armor": "iron_armor", "shield": "iron_shield", "helmet": "iron_helm", "shoes": "hide_shoes"}
 	Game.quality = {"steel_sword": 2, "iron_armor": 1, "bone_armor": -1}
-	Game.subs = {"bow": 1, "bomb": 3, "knife": 1}
+	Game.subs = {"bow": 1, "bomb": 3, "knife": 1, "torch": 1}
 	Game.materials = {"bone": 30, "fang": 12, "iron": 40, "hide": 12, "silk": 9, "ingot": 3, "leather": 2, "steel": 14, "hardbone": 2, "crystal": 6, "ember": 3}
 	Game.set_goal("magic_sword")
 	Game.set_goal("dragon_sword")
@@ -1730,7 +1730,7 @@ func kaji_look() -> void:
 	await shot("smith_goal")
 	var menu := CanvasLayer.new()
 	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
-	menu.set("last_tab", int(args[1]))
+	menu.set("last_tab", ["weapon", "armor", "shield", "helmet", "shoes", "accessory", "sub", "refine"].find(args[1]) if not args[1].is_valid_int() else int(args[1]))
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
 	if args.size() > 2:
