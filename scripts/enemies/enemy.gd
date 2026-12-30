@@ -9,6 +9,7 @@ signal hp_changed
 
 enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 
+const SMALL := preload("res://assets/fonts/small.fnt")     # 敵の名前の小さな字（tools/art/small_font.py）
 @export_group("能力")
 @export var display_name := "亡者の兵"
 @export var max_hp := 60.0
@@ -835,6 +836,26 @@ func _draw_bar() -> void:
 		_bar.draw_set_transform(Vector2.ZERO)
 	if _bar_time <= 0.0 or state == State.DEAD or _down or self is Boss:
 		return
+	var y := roundf(-_bar_height() * _size)
+	var fade := minf(1.0, _bar_time * 2.0)
+	var style := OS.get_environment("NAMESTYLE")
+	var tw := SMALL.get_string_size(display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	if style == "C":
+		return
+	if style == "B":
+		var half := roundf(maxf(20.0, tw * 0.5 + 4.0))
+		var dark := Color(0.03, 0.03, 0.055, 0.78 * fade)
+		_bar.draw_rect(Rect2(-half, y - 13, half * 2.0, 18), dark)
+		_bar.draw_rect(Rect2(-half, y, half * 2.0, 5), Color(0.55, 0.43, 0.24, fade))
+		_bar.draw_rect(Rect2(-half + 1, y + 1, half * 2.0 - 2, 3), Color(0.05, 0.04, 0.08, fade))
+		_bar.draw_rect(Rect2(-half + 1, y + 1, (half * 2.0 - 2) * hp / max_hp, 3), Color(1.0, 0.35, 0.3, fade))
+		_bar.draw_string(SMALL, Vector2(-roundf(tw * 0.5), y - 2), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.93, 0.84, 0.62, fade))
+		return
 	var w := 26.0 * _size / look
-	var y := -_bar_height() * _size
 	UiSkin.draw_enemy_bar(_bar, roundf(w), roundf(y), hp / max_hp, _bar_lag, clampf(_bar_time / 0.4, 0.0, 1.0))     # 見た目は scripts/ui/ui_skin.gd
+	var at := Vector2(-roundf(tw * 0.5), y - 3)
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			if dx != 0 or dy != 0:
+				_bar.draw_string(SMALL, at + Vector2(dx, dy), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.03, 0.03, 0.055, 0.85 * fade))
+	_bar.draw_string(SMALL, at, display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.92, 0.9, 0.86, fade))

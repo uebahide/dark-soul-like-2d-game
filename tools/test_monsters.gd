@@ -8660,3 +8660,30 @@ func skill_tag_look() -> void:
 			break
 	await shot("sl_" + args[2])
 	get_tree().quit()
+
+
+## 敵の名前とHPバーの写真：例 name_look stage2_castle soldier
+func name_look() -> void:
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e.scene_file_path.get_file() == args[2] + ".tscn":
+			p.global_position = e.global_position + Vector2(-70, -4)
+			p.camera.reset_smoothing()
+			break
+	await wait(3.4)
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if absf(e.global_position.x - p.global_position.x) < 300.0:
+			e.hp = e.max_hp * 0.6
+			e._bar_time = 4.0
+	await wait(0.1)
+	await shot("nl_%s_%s" % [args[1], args[2]])
+	get_tree().quit()
