@@ -27,6 +27,55 @@ func items_check() -> void:
 	get_tree().quit()
 
 
+## アクセサリーを最大3個：付ける・はずす・あふれる・同じ物は2つ付かない・指輪を育てる・セーブ・宝箱
+func accessories() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	var ng := []
+	var must := func(name: String, now, want) -> void:
+		if str(now) != str(want):
+			ng.append("%s：%s（正しくは %s）" % [name, now, want])
+	Game.owned = ["fang_necklace", "bone_charm", "gold_ring", "ash_cape", "finder_ring"]
+	Game.toggle_equip("fang_necklace")
+	Game.toggle_equip("bone_charm")
+	must.call("1個", Game.equipped, {"accessory": "bone_charm"})
+	var chest: Chest = load("res://scripts/world/chest.gd").new()
+	chest.chest_id = "test_slot"
+	chest.content = "slot:accessory"
+	get_tree().current_scene.add_child(chest)
+	chest.interact(player())
+	must.call("宝箱", Game.accessory_slots, 2)
+	must.call("3まで", [Game.add_accessory_slot(), Game.add_accessory_slot(), Game.accessory_slots], [true, false, 3])
+	Game.toggle_equip("finder_ring")
+	Game.toggle_equip("ash_cape")
+	must.call("3個", Game.equipped, {"accessory": "bone_charm", "accessory2": "finder_ring", "accessory3": "ash_cape"})
+	must.call("効果の合計", [Game.equip("hp"), Game.equip("drop_up"), Game.equip("regen")], [25.0, 0.25, 0.35])
+	must.call("マントの形", Game.hero_texture() != null and "ash_cape" in Game._hero_key, true)
+	Game.toggle_equip("gold_ring")
+	must.call("あふれる", Game.equipped, {"accessory": "finder_ring", "accessory2": "ash_cape", "accessory3": "gold_ring"})
+	Game.toggle_equip("ash_cape")
+	must.call("はずす", Game.equipped, {"accessory": "finder_ring", "accessory3": "gold_ring"})
+	Game.gold = 9999
+	Game.souls = 9999
+	for m in Game.MATERIALS:
+		Game.materials[m] = 99
+	Game.craft("grave_ring")
+	must.call("育てる", Game.equipped, {"accessory": "grave_ring", "accessory3": "gold_ring"})
+	Game.craft("bone_sword")
+	Game.toggle_equip("fang_necklace")
+	must.call("空いた所", Game.equipped, {"accessory": "grave_ring", "accessory3": "gold_ring", "weapon": "bone_sword", "accessory2": "fang_necklace"})
+	Game.save_game()
+	Game.accessory_slots = 1
+	Game.load_game()
+	must.call("セーブ", [Game.accessory_slots, Game.equipped.size()], [3, 4])
+	Game.new_game()
+	must.call("はじめから", Game.accessory_slots, 1)
+	print("CHECK accessories NG=", ng)
+	get_tree().quit()
+
+
 ## 素材の数が増える指輪：錬成所で1段階目から5段階目まで育て、落とす数を数える。写真は `-- loot_rings 5`（何段階目か）
 func loot_rings() -> void:
 	var args := OS.get_cmdline_user_args()

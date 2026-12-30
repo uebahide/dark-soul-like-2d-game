@@ -117,7 +117,8 @@ var flasks := 3
 var gold := 0           # お金。敵を倒すと手に入る。錬成に使う
 var materials := {}     # 素材の数 {"bone": 3, …}
 var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
-var equipped := {}      # 装備中 {"weapon": "bone_sword", …}
+var equipped := {}      # 装備中 {"weapon": "bone_sword", …}。アクセサリーは "accessory"・"accessory2"・"accessory3"
+var accessory_slots := 1    # アクセサリーを付けられる数（1〜3）。add_accessory_slot() で増える
 var subs := {}              # 持っているサブ武器とレベル {"bow": 1, …}
 var sub_equipped := ""      # いま装備しているサブ武器
 var spells: Array = []      # 覚えた魔法（SPELLS のキー。光の刃は技として覚える）
@@ -375,7 +376,10 @@ func craft(id: String) -> bool:
 	if item.has("from"):          # 前の装備は材料になって、なくなる
 		owned.erase(item["from"])
 	owned.append(id)
-	equipped[item["slot"]] = id
+	if item.has("from") and is_equipped(item["from"]):      # 育てた指輪は、前の指輪と同じ所に付ける
+		equipped[slot_of(item["from"])] = id
+	else:
+		_put_on(id)
 	souls_changed.emit()
 	stats_changed.emit()
 	save_game()
@@ -387,14 +391,67 @@ func craft(id: String) -> bool:
 func toggle_equip(id: String) -> void:
 	if not owned.has(id):
 		return
-	var slot: String = EQUIPMENT[id]["slot"]
-	if equipped.get(slot, "") == id:
-		equipped.erase(slot)
+	if is_equipped(id):
+		equipped.erase(slot_of(id))
 	else:
-		equipped[slot] = id
+		_put_on(id)
 	stats_changed.emit()
 	save_game()
 	equipment_changed.emit()
+
+
+# ---- アクセサリーの装備数（最大3） ----
+const ACCESSORY_SLOTS := ["accessory", "accessory2", "accessory3"]
+
+
+## いま使える、アクセサリーのスロット名
+func accessory_names() -> Array:
+	return ACCESSORY_SLOTS.slice(0, clampi(accessory_slots, 1, 3))
+
+
+## その装備を付けているスロット名。付けていなければ ""
+func slot_of(id: String) -> String:
+	for slot in equipped:
+		if equipped[slot] == id and id != "":
+			return slot
+	return ""
+
+
+func is_equipped(id: String) -> bool:
+	return slot_of(id) != ""
+
+
+## いま装備したら入るスロット名。アクセサリーは空いている所。全部うまっていれば1つ目
+func free_slot(id: String) -> String:
+	var slot: String = EQUIPMENT[id]["slot"]
+	if slot == "accessory":
+		for s in accessory_names():
+			if equipped.get(s, "") == "":
+				return s
+	return slot
+
+
+## 装備する。アクセサリーが全部うまっているときは、いちばん前に付けた物（1つ目）をはずして つめる
+func _put_on(id: String) -> void:
+	var slot := free_slot(id)
+	if slot == "accessory" and equipped.get(slot, "") != "":
+		var names := accessory_names()
+		for i in names.size() - 1:
+			equipped[names[i]] = equipped[names[i + 1]]
+		slot = names[-1]
+	equipped[slot] = id
+
+
+## アクセサリーの装備数を1つ増やす（宝箱など）。もう3つなら何もしないで false
+func add_accessory_slot() -> bool:
+	if accessory_slots >= 3:
+		return false
+	accessory_slots += 1
+	banner.emit("アクセサリーを %dつ 付けられるようになった" % accessory_slots, "持ち物（I）の「アクセサリー」で装備する", Color(1.0, 0.85, 0.5))
+	sfx("skill", -2.0)
+	stats_changed.emit()
+	save_game()
+	return true
 
 
 # ---------- ワールド ----------
@@ -550,7 +607,7 @@ func new_game() -> void:
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
 	arrive_door = ""
-	gold = 0; materials = {}; owned = []; equipped = {}
+	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1
 	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
@@ -688,7 +745,7 @@ func hitstop(seconds := 0.06) -> void:
 func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
-		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped,
+		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots,
 		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
@@ -724,6 +781,7 @@ func load_game() -> bool:
 	materials = data.get("materials", {})
 	owned = data.get("owned", [])
 	equipped = data.get("equipped", {})
+	accessory_slots = clampi(int(data.get("accessory_slots", 1)), 1, 3)
 	world_spots = data.get("world_spots", {})
 	subs = data.get("subs", {})
 	sub_equipped = str(data.get("sub_equipped", ""))
@@ -823,7 +881,7 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 
 # ---------------------------------------------------------------- 装備の形
 ## 形を重ねる順（あとの物ほど手前）。絵は assets/sprites/hero/（描くプログラムは tools/art/hero_parts.py）
-const SHAPE_ORDER := ["accessory", "armor", "shoes", "helmet", "shield", "weapon"]
+const SHAPE_ORDER := ["accessory3", "accessory2", "accessory", "armor", "shoes", "helmet", "shield", "weapon"]
 var _hero_tex: ImageTexture = null
 var _hero_key := "?"
 
