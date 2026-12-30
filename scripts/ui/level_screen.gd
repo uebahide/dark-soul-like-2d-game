@@ -12,7 +12,7 @@ signal picked(what: String)      # "leave"（立ち上がる）・"travel"（か
 const STATS := [
 	{"id": "vitality", "name": "生命力", "color": Color(0.84, 0.31, 0.27), "tip": Vector2(70, 124), "label": Vector2(12, 94)},
 	{"id": "endurance", "name": "持久力", "color": Color(0.45, 0.78, 0.39), "tip": Vector2(140, 70), "label": Vector2(84, 48)},
-	{"id": "strength", "name": "筋力", "color": Color(0.93, 0.61, 0.29), "tip": Vector2(240, 56), "label": Vector2(204, 31)},
+	{"id": "strength", "name": "筋力", "color": Color(0.93, 0.61, 0.29), "tip": Vector2(240, 52), "label": Vector2(204, 28)},
 	{"id": "defense", "name": "防御力", "color": Color(0.39, 0.61, 0.89), "tip": Vector2(340, 70), "label": Vector2(300, 48)},
 	{"id": "magic", "name": "魔力", "color": Color(0.70, 0.46, 0.93), "tip": Vector2(410, 124), "label": Vector2(384, 94)},
 ]
@@ -23,7 +23,7 @@ const TABS := [
 ]
 const RING := 10                       # 1本のすじに ともる星の数
 const FIRE := Vector2(240, 194)        # かがり火の足もと
-const ORIGIN := Vector2(240, 162)      # 光のすじが出る所（炎の少し上）
+const ORIGIN := Vector2(240, 156)      # 光のすじが出る所（炎の少し上）
 const EMBLEM := Vector2(264, 158)      # レベルの丸いかざり
 const C_GOLD := UiSkin.C_GOLD
 const C_TEXT := Color(0.89, 0.87, 0.82)
@@ -197,7 +197,7 @@ func _fx_done(f: Dictionary) -> void:
 ## 光のすじの上の、星を置く場所
 func _slot(stat: int, k: int) -> Vector2:
 	var tip: Vector2 = STATS[stat]["tip"]
-	var start := ORIGIN + (tip - ORIGIN).normalized() * 28.0
+	var start := ORIGIN + (tip - ORIGIN).normalized() * 30.0
 	return start.lerp(tip, k / float(RING - 1)).round()
 
 
