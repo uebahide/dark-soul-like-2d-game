@@ -1,7 +1,8 @@
 class_name ForgeHammer
 extends Control
 ## 錬成所のハンマー打ち。しまっていく輪が、緑の輪に重なったときに E を押す。3回。【装備・錬成担当のファイル】
-## 終わると done を出す。grade は出来ばえ（0 ふつう・1 良い・2 会心。game.gd の QUALITY）。失敗はなく、必ず作れる。
+## 輪は、途中で止まる・もどる・急に速くなる（_make_path）。3打とも ぴったりで会心。
+## 終わると done を出す。grade は打った結果（0 外した・1 まずまず・2 会心）。作るときは必ず作れる。打ち直しは外すと出来ばえが下がる（Game.reforge_result）。
 ## 1打目の前に D を押すと、やめる（canceled）。
 
 signal done(grade: int)
@@ -10,9 +11,9 @@ signal canceled
 const HITS := 3
 const RING := 24.0                         # 緑の輪の大きさ
 const FROM := 74.0                         # 輪の はじめの大きさ
-const TIMES: Array[float] = [1.15, 1.0, 0.86]   # 輪が 緑の輪に重なるまでの秒（1打ごとに速くなる）
-const PERFECT := 3.6                       # ずれがこれより小さければ会心（ドット）
-const GOOD := 9.0
+const SPEED: Array[float] = [62.0, 70.0, 78.0]   # 輪が重なる時の速さ（ドット/秒。1打ごとに速くなる）
+const PERFECT := 3.1                       # ずれがこれより小さければ ぴったり（ドット。約0.045秒）
+const GOOD := 8.0
 const C_HOT := Color(1.0, 0.5, 0.16)
 const C_OK := Color(0.62, 1.0, 0.55)
 const C_GOLD := Color(0.95, 0.78, 0.4)
@@ -20,6 +21,10 @@ const AT := Vector2(240, 122)
 
 var icon: Texture2D
 var title := ""
+var before := -9           # 打ち直しのとき、いまの出来ばえ。-9 は 新しく作るとき
+var results: Array = []    # 結果（0〜2）ごとの、できあがりの出来ばえ
+var _path: Array = []      # いまの輪の動き [[秒, 行き先の大きさ], …]
+var _last_trick := 0
 var _n := 0                 # 何打目か
 var _t := -0.45             # 輪の時計（マイナスの間は 待つ）
 var _marks: Array[int] = [] # 打った結果 0・1・2
@@ -35,17 +40,47 @@ var _hammer: Texture2D = load("res://assets/icons/sub_hammer.png")
 func _ready() -> void:
 	size = Vector2(480, 270)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_make_path()
+
+
+## 輪の動きを決める。1打目はすなお。2打目からは、止まる・もどる・ゆっくりから急に、のどれか（同じ物は続かない）
+func _make_path() -> void:
+	var v := SPEED[mini(_n, HITS - 1)]
+	var trick := 0
+	if _n > 0:
+		trick = [1, 2, 3].filter(func(k): return k != _last_trick).pick_random()
+	_last_trick = trick
+	var turn := randf_range(42.0, 56.0)      # しかけが起きる大きさ
+	match trick:
+		1: _path = [[(FROM - turn) / v, turn], [randf_range(0.22, 0.55), turn]]
+		2: _path = [[(FROM - turn) / v, turn], [0.22, turn + 14.0], [0.1, turn + 14.0]]
+		3: _path = [[(FROM - turn) / (v * 0.45), turn]]
+		_: _path = []
+	var from: float = FROM if _path.is_empty() else _path[-1][1]
+	_path.append([(from + 6.0) / v, -6.0])   # さいごは同じ速さで 緑の輪を通りすぎる
 
 
 func radius() -> float:
-	return lerpf(FROM, RING, maxf(0.0, _t) / TIMES[mini(_n, HITS - 1)])
+	var t := maxf(0.0, _t)
+	var r := FROM
+	for p in _path:
+		if t < p[0]:
+			return lerpf(r, p[1], t / p[0])
+		t -= p[0]
+		r = p[1]
+	return r
 
 
+## 3打ともぴったり＝2。外した打が1つでもあれば0（よそ見）。それ以外は1
 func grade() -> int:
-	var sum := 0
-	for m in _marks:
-		sum += m
-	return 2 if sum >= 5 else (1 if sum >= 3 else 0)
+	if _marks.all(func(m): return m == 2):
+		return 2
+	return 0 if _marks.has(0) else 1
+
+
+## できあがりの出来ばえ
+func final_grade() -> int:
+	return grade() if results.is_empty() else results[grade()]
 
 
 func _process(delta: float) -> void:
@@ -62,7 +97,7 @@ func _process(delta: float) -> void:
 		if _end > 1.7:
 			_finish()
 	elif _n < HITS:
-		_t += delta
+		_t += minf(delta, 0.05)      # 重くて止まっても、輪が飛ばないように
 		if radius() < RING - 14.0:      # 押さなかったら、鍛冶屋が ふつうに打つ
 			strike()
 	queue_redraw()
@@ -75,7 +110,7 @@ func strike() -> void:
 	var off := absf(radius() - RING)
 	var r := 2 if off <= PERFECT else (1 if off <= GOOD else 0)
 	_marks.append(r)
-	_word = ["カン", "いい音！", "会心！"][r]
+	_word = ["外した", "おしい！", "ぴったり！"][r]
 	_word_t = 0.6
 	_swing = 0.0
 	_shake = [2.0, 3.0, 5.0][r]
@@ -87,6 +122,7 @@ func strike() -> void:
 		_sparks.append([AT + Vector2(randf_range(-16, 16), 4), Vector2(cos(a), sin(a)) * randf_range(60, [120, 180, 260][r]), randf_range(0.25, 0.75), [C_HOT, Color(1.0, 0.8, 0.35), Color(1.0, 0.95, 0.75)].pick_random()])
 	_n += 1
 	_t = -0.4
+	_make_path()
 	if _n >= HITS:
 		_end = 0.0
 		Game.sfx("skill", -4.0)
@@ -121,10 +157,10 @@ func _draw() -> void:
 	var cool := clampf(_end * 1.4, 0.0, 1.0)        # 仕上げで 赤くやけた色が さめる
 	for i in 7:                                     # 炉の明かり
 		draw_circle(AT, 120.0 - i * 15.0, Color(1.0, 0.36, 0.08, 0.028 + 0.012 * sin(Time.get_ticks_msec() * 0.006 + i)) if cool < 1.0 else Color(1.0, 0.8, 0.4, 0.03))
-	if _end >= 0.0 and grade() > 0:                 # 光のすじ
+	if _end >= 0.0 and final_grade() > maxi(0, before):                 # 光のすじ
 		for i in 12:
 			var a := i * TAU / 12.0 + _end * 0.5
-			draw_line(AT + Vector2.from_angle(a) * 34.0, AT + Vector2.from_angle(a) * (50.0 + 34.0 * cool), Color(C_GOLD, 0.6 * cool), 3.0 if grade() == 2 else 1.0)
+			draw_line(AT + Vector2.from_angle(a) * 34.0, AT + Vector2.from_angle(a) * (50.0 + 34.0 * cool), Color(C_GOLD, 0.6 * cool), 3.0 if final_grade() == 2 else 1.0)
 	# かなとこ
 	var y := AT.y + 34.0
 	draw_colored_polygon(PackedVector2Array([Vector2(178, y), Vector2(302, y), Vector2(290, y + 12), Vector2(262, y + 16), Vector2(268, y + 40), Vector2(212, y + 40), Vector2(218, y + 16), Vector2(196, y + 12)]), Color(0.2, 0.2, 0.25))
@@ -152,9 +188,12 @@ func _draw() -> void:
 	_text(24, title, C_GOLD)
 	if _end < 0.0:
 		_text(214, "輪が重なったら E！", Color(0.9, 0.88, 0.8))
-		_text(262, "うまく打つと 効果がふえる　失敗しても 必ず作れる" if _n > 0 else "失敗しても 必ず作れる　D：やめる", Color(0.7, 0.67, 0.62))
+		var warn := "外しても 必ず作れる" if before < -1 else "外すと「%s」に なる" % Game.QUALITY[results[0]][0]
+		_text(262, "3打とも ぴったりで 会心の出来" if _n > 0 else warn + "　D：やめる", Color(0.7, 0.67, 0.62) if before < -1 or _n > 0 else Color(1.0, 0.6, 0.53))
 	else:
-		_text(214, Game.QUALITY[grade()][0] + ["", "　全部の効果 ＋3％", "！　全部の効果 ＋5％"][grade()], [Color(0.9, 0.88, 0.8), C_OK, C_GOLD][grade()])
+		var g := final_grade()
+		var word := "" if before < -1 else ("上がった！　" if g > before else ("下がった…　" if g < before else "そのまま　"))
+		_text(214, word + Game.grade_text(g), {-1: Color(1.0, 0.55, 0.45), 0: Color(0.9, 0.88, 0.8), 1: C_OK, 2: C_GOLD}[g])
 	for i in HITS:                                  # 3打のしるし
 		var c := Vector2(216 + i * 24, 232)
 		draw_circle(c, 7.0, Color(0, 0, 0, 0.8))

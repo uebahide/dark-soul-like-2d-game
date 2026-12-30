@@ -327,8 +327,8 @@ func _refresh() -> void:
 	if item["slot"] == "accessory" and Game.accessory_slots > 1:      # アクセサリーを2つ以上付けられるとき：いくつ付けているか
 		_name.text = "%s（飾 %d／%d）" % [item["name"], _worn_accessories(), Game.accessory_slots]
 	_desc.text = item["desc"]
-	var q := int(Game.quality.get(id, 0))
-	if q > 0 and Game.owned.has(id):      # 錬成所のハンマーで付いた 出来ばえ
+	var q := Game.grade_of(id)
+	if q != 0 and Game.owned.has(id):      # 錬成所のハンマーで付いた 出来ばえ
 		_name.text += "　" + Game.QUALITY[q][0]
 	if WeaponTraits.TRAITS.has(id):      # 武器は、ふりの速さと個性も出す
 		_name.text = "%s%s（ふり：%s）" % [item["name"], Elements.tag_of("weapon", id), WeaponTraits.pace(id)[0]]

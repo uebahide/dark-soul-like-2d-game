@@ -347,14 +347,14 @@ func equip(key: String) -> float:
 	var total := float(extra_equip.get(key, 0.0))
 	for slot in equipped:
 		var item: Dictionary = EQUIPMENT.get(equipped[slot], {})
-		total += float(item.get(key, 0.0)) * (1.0 + QUALITY[clampi(int(quality.get(equipped[slot], 0)), 0, 2)][1])
+		total += float(item.get(key, 0.0)) * (1.0 + QUALITY[grade_of(equipped[slot])][1])
 	return total
 
 
 # ---- 錬成の樹（gear_tree.gd）・出来ばえ・目標 ----
 ## 出来ばえ：[名前, 効果がふえる割合]。錬成所のハンマー打ち（smith_menu.gd）が上手いほど良くなる
-const QUALITY := [["ふつう", 0.0], ["良い出来", 0.03], ["会心の出来", 0.05]]
-var quality: Dictionary = {}     # 装備 → 出来ばえ（0〜2）。無ければ 0
+const QUALITY := {-1: ["ひび割れ", -0.05], 0: ["ふつう", 0.0], 1: ["良い出来", 0.03], 2: ["会心の出来", 0.05]}
+var quality: Dictionary = {}     # 装備 → 出来ばえ（-1〜2）。無ければ 0
 var goal_item := ""              # 錬成の「目標」にした装備。足りない素材を画面の右上に出す（goal_tag.gd）
 
 
@@ -441,9 +441,43 @@ func set_goal(id: String) -> void:
 	save_game()
 
 
-## 打ち直すお金（出来ばえをもう一度ためす）
-func reforge_cost(id: String) -> int:
-	return maxi(50, int(EQUIPMENT[id].get("gold", 0)) / 5)
+func grade_of(id: String) -> int:
+	return clampi(int(quality.get(id, 0)), -1, 2)
+
+
+## 「会心の出来（＋5％）」のような文
+func grade_text(g: int) -> String:
+	return QUALITY[g][0] + ("" if g == 0 else "（全部の効果 %s%d％）" % ["＋" if g > 0 else "-", absi(roundi(QUALITY[g][1] * 100.0))])
+
+
+## 打ち直しにかかる物：お金は作る時の4割、素材は3割
+func reforge_cost(id: String) -> Dictionary:
+	var item: Dictionary = EQUIPMENT[id]
+	var mats := {}
+	for m in item.get("mats", {}):
+		mats[m] = ceili(int(item["mats"][m]) * 0.3 - 0.001)
+	return {"gold": maxi(100, int(item.get("gold", 0)) * 2 / 5), "mats": mats}
+
+
+func can_reforge(id: String) -> bool:
+	return owned.has(id) and grade_of(id) < 2 and craft_plan(reforge_cost(id))["ok"]
+
+
+## 打ち直したあとの出来ばえ。3打ともぴったり（2）なら会心、まずまず（1）なら そのまま（ひびは直る）、外した（0）ら 1段下がる
+func reforge_result(id: String, hit: int) -> int:
+	if hit >= 2:
+		return 2
+	return maxi(0, grade_of(id)) if hit == 1 else maxi(-1, grade_of(id) - 1)
+
+
+func reforge(id: String, hit: int) -> bool:
+	if not can_reforge(id):
+		return false
+	_pay(craft_plan(reforge_cost(id)))
+	quality[id] = reforge_result(id, hit)
+	stats_changed.emit()
+	save_game()
+	return true
 
 
 ## 剣のとどく距離の倍率（装備している剣の reach。無ければ 1.0）
