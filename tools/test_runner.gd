@@ -3959,3 +3959,42 @@ func font_look() -> void:
 	await shot("font_inv")
 	print("font_look done")
 	get_tree().quit()
+
+
+## 光と空気の演出（scripts/core/air.gd）：森（日のすじ・もや）と、ほかのステージ（にじみと色だけ）を写す
+func air_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	Game.dev_invincible = true
+	var air := get_tree().current_scene.get_node_or_null("Air") as Air
+	if air == null:
+		ng.append("森に Air が無い")
+	elif air._back == null:
+		ng.append("森に 奥の光が無い")
+	await still("air_1_forest_start")
+	p.global_position.x += 330.0
+	p.camera.reset_smoothing()
+	await wait(0.6)
+	await still("air_2_forest")
+	if air != null:
+		print("AIR sun=", air._back_mat.get_shader_parameter("sun"), " back=", air._back.global_position, " ", air._back.size)
+	for f in ["stage2_castle", "stage3_dungeon", "w2_1_beach"]:
+		get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % f)
+		await wait(3.0)
+		var a2 := get_tree().current_scene.get_node_or_null("Air") as Air
+		if a2 == null:
+			ng.append("%s に Air が無い" % f)
+		elif a2._back != null:
+			ng.append("%s に 奥の光がある（数字を書いていないのに）" % f)
+		await still("air_3_" + f)
+	Air.enabled = false
+	get_tree().change_scene_to_file(Game.FIRST_LEVEL)
+	await wait(3.0)
+	if get_tree().current_scene.get_node_or_null("Air") != null:
+		ng.append("切っても Air がある")
+	await still("air_4_off")
+	Air.enabled = true
+	print("AIR_LOOK NG=", ng)
+	get_tree().quit()

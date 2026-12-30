@@ -87,6 +87,7 @@ func _ready() -> void:
 func setup(p: Player) -> void:
 	player = p
 	ring.player = p
+	Air.attach(get_parent())      # 光と空気の演出（scripts/core/air.gd）
 
 
 # ---------- 部品を作る ----------
