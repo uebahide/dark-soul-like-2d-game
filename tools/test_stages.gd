@@ -577,3 +577,16 @@ func gate_look() -> void:
 		await shot("gate_%s_%s" % [s[0], s[1]])
 		RenderingServer.render_loop_enabled = false
 	get_tree().quit()
+
+
+## 古いセーブ：なくした門の前から始まるはずだったとき、ステージの入口に立てるか
+func lost_door() -> void:
+	for d in [["stage3_dungeon", "dungeon_from_forest"], ["stage4_cathedral", "cathedral_from_castle"], ["stage5_forge", "forge_from_dungeon"], ["stage6_tomb", "tomb_from_cathedral"]]:
+		await open_stage("res://scenes/levels/%s.tscn" % d[0], d[0])
+		var start := player().global_position
+		Game.arrive_door = d[1]
+		get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % d[0])
+		await wait(1.0)
+		var p := player()
+		print("LOST ", "OK" if p.is_on_floor() and p.global_position.distance_to(start) < 24.0 else "NG", " ", d, " ", p.global_position / 16.0)
+	get_tree().quit()
