@@ -1352,11 +1352,9 @@ func waterfall(x: float, y0: float, y1: float, w: float, z := -18, molten := fal
 	m.shader = load("res://assets/shaders/waterfall.gdshader")
 	m.set_shader_parameter("tiles", s.scale)
 	if molten:          # 溶岩の滝
-		m.set_shader_parameter("deep", Color(0.50, 0.08, 0.02))
-		m.set_shader_parameter("bright", Color(1.0, 0.62, 0.20))
-		m.set_shader_parameter("tint", Color(1, 1, 1))
-		m.set_shader_parameter("speed", 0.35)
-		m.set_shader_parameter("solid", 1.0)
+		m.shader = load("res://assets/shaders/lava.gdshader")
+		m.set_shader_parameter("size", Vector2(w * T, (y1 - y0) * T))
+		m.set_shader_parameter("falling", true)
 	s.material = m
 	var l := light(props_group, Vector2((x + w / 2.0) * T, y1 * T - 8), Color(1.0, 0.5, 0.18) if molten else Color(0.5, 0.85, 0.9), 1.0 if molten else 0.5, 1.8 if molten else 1.2, false)
 	l.name = "FallLight"
@@ -1910,7 +1908,7 @@ func build_level_castle() -> void:
 	foes_at("soldier", [[80, 87], [84, 87]])
 	fliers("bat", [[76, 72]])
 	# 通路
-	foes_at("headless", [[112, 87]])
+	foes_at("assassin", [[112, 87]])
 	# 3 酒蔵
 	foes_at("crawler", [[56, 100], [66, 100], [74, 100]])
 	# 4 書庫：高い所の弓と、本だなのかげの待ちぶせ
@@ -2294,7 +2292,7 @@ func build_level_cathedral() -> void:
 	fliers("bat", [[105, 96], [105, 84]])
 	# 4 回廊：床のぬけた向こうから祈祷師。オルガンの前に聖騎士
 	foes_at("priest", [[70, 83], [40, 83]])
-	foes_at("headless", [[87, 83]])
+	foes_at("assassin", [[84, 83]])
 	foes_at("paladin", [[54, 83]], true)
 	fliers("gazer", [[78, 77]])
 	# 5 外の壁：せまい張り出しを 目玉とこうもりがじゃまする
