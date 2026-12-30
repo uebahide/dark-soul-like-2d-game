@@ -3686,3 +3686,24 @@ func travel_look() -> void:
 		ng.append("さがす %s %s" % [menu.stage_name(), menu._seek])
 	print("travel_look NG=", ng)
 	get_tree().quit()
+
+
+## ワールドを選ぶ画面の写真（水晶玉の絵）。全部ひらいた形と、第1ワールドだけの形
+func world_icons() -> void:
+	await start_level()
+	await wait(1.0)
+	Game.dev_all_worlds = true
+	Game.open_world_map()
+	await wait(0.6)
+	await shot("world_icons_all")
+	var m = get_tree().get_first_node_in_group("world_map")
+	if m != null:
+		m.queue_free()
+		get_tree().paused = false
+	await wait(0.2)
+	Game.dev_all_worlds = false
+	Game.open_world_map()
+	await wait(0.6)
+	await shot("world_icons_first")
+	print("world_icons NG=", [] if get_tree().get_first_node_in_group("world_map") != null else ["画面が開かない"])
+	get_tree().quit()
