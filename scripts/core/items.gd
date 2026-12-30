@@ -242,6 +242,10 @@ const DROPS := {
 	# 第3ワールド
 	"w3_toad": "toadskin", "w3_snake": "venom", "w3_shroom": "spore", "w3_beetle": "beetle", "w3_flower": "petal", "w3_witch": "leaf",
 	"w3_wasp": "thorn", "w3_thorn": "thorn", "w3_mist": "mist", "w3_treant": "amber", "w3_guard": "beetle", "w3_moth": "amber", "w3_hunter": "thorn",
+	# 魔法を使う敵3種（どのワールドにも出る）
+	"mage": "magic", "nurse": "silk", "summoner": "spirit",
+	"w2_mage": "pearl", "w2_nurse": "coral", "w2_summoner": "doubloon",
+	"w3_mage": "venom", "w3_nurse": "toadskin", "w3_summoner": "thorn",
 }
 ## ボスが落とす素材（書いていないボスは 竜のうろこ）
 ## ボスは、そのステージで初めて出る（いちばん新しい）素材を落とす
@@ -255,7 +259,7 @@ const BOSS_DROPS := {
 ## 森 骨・鉄 → 城 鋼 → 地下牢 魔石 → 大聖堂 霊・騎士 → 鍛冶場 火石 → 王墓 竜 → 浜 海ぞく → さんご 真珠 → 町 さんごの剣 → 神殿 深海 → さけ目 いかり → 玉座 海王
 ## → 沼 毒牙 → 根の国 いばら → こずえ 花びら・こはく → うろ 霧 → きのこの谷 甲虫 → いただき 大樹。確かめるのは tools/gear_when.py と、テスト craft_order
 const STAGE_DROPS := {
-	"stage2_castle": {"reaper": "steel"},
+	"stage2_castle": {"reaper": "steel", "mage": "steel"},
 	"stage3_dungeon": {"reaper": "magic"},
 	"stage5_forge": {"dragon": "ember"},      # 竜のうろこは、氷の竜と 初代の王（第6ステージ）から
 	"w2_1_beach": {"w2_duelist": "shell"},

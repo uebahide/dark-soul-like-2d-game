@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/three_fire_mage.gd" id="1_xtptr"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_65c7l"]
+[ext_resource type="SpriteFrames" path="res://resources/three_fire_king_frames.tres" id="3_1i4kq"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nae5y"]
+size = Vector2(14, 42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_86ate"]
+resource_local_to_scene = true
+shader = ExtResource("2_65c7l")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_txoyi"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W3Mage" type="CharacterBody2D" unique_id=400822185]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_xtptr")
+rank = 3
+display_name = "三つ火の大賢者"
+max_hp = 162.5
+souls = 360
+move_speed = 48.0
+poise_max = 2.0
+hurt_time = 0.4
+sight_range = 260.0
+leash = 440.0
+attack_cooldown = 1.0
+combo_chance = 0.3
+bar_height = 88.0
+power = 1.6
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=216496058]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_nae5y")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=637210639]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=448866393]
+material = SubResource("ShaderMaterial_86ate")
+sprite_frames = ExtResource("3_1i4kq")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(3, -46)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1272690228]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1583276374]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_txoyi")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1778133286]
+position = Vector2(15, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1266071100]
+position = Vector2(0, -10)
+target_position = Vector2(15, 0)

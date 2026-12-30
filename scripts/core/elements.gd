@@ -79,6 +79,16 @@ const FOES := {
 	"ice_knight": {"weak": ["fire", "thunder"], "resist": ["ice"]},
 	"ice_dragon": {"weak": ["fire"], "resist": ["ice", "water"]},
 	"boss_first_king": {"weak": ["fire"], "resist": ["ice"]},
+	# ---- 魔法を使う敵（どのワールドにも出る）。魔導師は 自分の使う属性が効きにくい
+	"mage": {"weak": ["water"], "resist": ["fire"]},
+	"w2_mage": {"weak": ["thunder"], "resist": ["ice"]},
+	"w3_mage": {"weak": ["wind", "poison"], "resist": ["fire", "thunder", "ice"]},
+	"nurse": {"weak": ["fire"]},
+	"w2_nurse": {"weak": ["fire"]},
+	"w3_nurse": {"weak": ["fire"]},
+	"summoner": {"weak": ["light"], "resist": ["poison"]},
+	"w2_summoner": {"weak": ["light"], "resist": ["poison"]},
+	"w3_summoner": {"weak": ["light"], "resist": ["poison"]},
 	# ---- 第2ワールド：海。水は ほとんど効かない
 	"w2_clam": {"weak": ["thunder"], "resist": ["water"]},
 	"w2_crab": {"weak": ["thunder"], "resist": ["water"]},
