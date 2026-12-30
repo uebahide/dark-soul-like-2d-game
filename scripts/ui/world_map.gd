@@ -180,9 +180,10 @@ func _draw_finds() -> void:
 		var groups := Finds.group(Game.stage_finds(lv)).filter(func(g): return g["kind"] != "souls")     # 残り火のかたまりは多いので出さない
 		rows.append(groups)
 		for g in groups:
-			var s: Dictionary = sum.get_or_add(g["kind"], {"all": 0, "got": 0})
+			var s: Dictionary = sum.get_or_add(g["kind"], {"all": 0, "got": 0, "boss": 0})
 			s["all"] += g["all"]
 			s["got"] += g["got"]
+			s["boss"] += g["all"] if g["boss"] else 0
 	# 全部の数
 	var x := 14.0
 	for kind in Finds.LABEL:
@@ -191,6 +192,8 @@ func _draw_finds() -> void:
 			var done: bool = s["got"] >= s["all"]
 			x += _small(c, Vector2(x, 186), Finds.LABEL[kind], Color(0.72, 0.7, 0.66)) + 4.0
 			x += _small(c, Vector2(x, 186), "%d/%d" % [s["got"], s["all"]], Color(0.55, 0.92, 0.51) if done else C_GOLD) + 14.0
+			if s["boss"] > 0 and not done:
+				x += _small(c, Vector2(x - 9.0, 186), "うち%dつはボス" % s["boss"], Color(1.0, 0.62, 0.3)) - 9.0 + 14.0
 	c.draw_rect(Rect2(12, 200, 456, 1), Color(0.5, 0.42, 0.28, 0.6))
 	# ステージごと。まだ行っていないステージの名前はかくす
 	var w := 456.0 / maxi(1, stages.size())

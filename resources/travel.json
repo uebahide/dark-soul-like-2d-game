@@ -299,7 +299,8 @@
     {
      "id": "",
      "kind": "spell",
-     "what": "light_blade"
+     "what": "light_blade",
+     "boss": true
     },
     {
      "id": "cathedral_chest_1200",

@@ -775,7 +775,7 @@ func travel_spots() -> Array:
 
 
 ## そのステージで手に入る物（宝箱・魔法の本・落ちている宝物・石碑）。lv は travel.json のステージの行。
-## [{"kind", "what", "got"}, …]。kind は sub＝サブ武器・spell＝魔法・chest＝宝箱・flask＝回復びん・souls＝残り火のかたまり・stone＝技の石碑（この順）。
+## [{"kind", "what", "got", "boss"}, …]。boss＝ボスを倒すと手に入る（ステージの中をさがしても無い）。kind は sub＝サブ武器・spell＝魔法・chest＝宝箱・flask＝回復びん・souls＝残り火のかたまり・stone＝技の石碑（この順）。
 ## what は中身の名前。まだ取っていない物の名前は、画面に出さない（ネタバレになるから）
 func stage_finds(lv: Dictionary) -> Array:
 	var out := []
@@ -783,7 +783,7 @@ func stage_finds(lv: Dictionary) -> Array:
 		var id := str(f["id"])
 		var what := str(f["what"])
 		var got := collected.has(id) if id != "" else has_skill(what)
-		out.append({"kind": str(f["kind"]), "what": what, "got": got})
+		out.append({"kind": str(f["kind"]), "what": what, "got": got, "boss": bool(f.get("boss", false))})
 	return out
 
 

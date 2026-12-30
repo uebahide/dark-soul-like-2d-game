@@ -10,12 +10,12 @@ const INK := Color(0.03, 0.02, 0.05)
 static var _kept := {}      # 読んだ絵は持っておく（持たないと、描いたときに白い四角になる）
 
 
-## 種類ごとにまとめる：[{"kind", "what"（1つだけのとき）, "all"（全部の数）, "got"（取った数）}]。ならびは stage_finds と同じ
+## 種類ごとにまとめる：[{"kind", "what"（1つだけのとき）, "all"（全部の数）, "got"（取った数）, "boss"（ボスから）}]。ならびは stage_finds と同じ
 static func group(finds: Array) -> Array:
 	var out := []
 	for f in finds:
-		if out.is_empty() or out[-1]["kind"] != f["kind"]:
-			out.append({"kind": f["kind"], "what": f["what"], "all": 0, "got": 0})
+		if out.is_empty() or out[-1]["kind"] != f["kind"] or out[-1]["boss"] != f["boss"]:
+			out.append({"kind": f["kind"], "what": f["what"], "all": 0, "got": 0, "boss": f["boss"]})
 		out[-1]["all"] += 1
 		out[-1]["got"] += 1 if f["got"] else 0
 	return out
@@ -57,6 +57,8 @@ static func draw(c: CanvasItem, at: Vector2, g: Dictionary, a := 1.0) -> void:
 		_edge(c, at + Vector2(9, 15), "%d/%d" % [g["got"], g["all"]], Color(1.0, 0.93, 0.7, a))
 	elif g["kind"] in ["sub", "spell", "stone"]:
 		_edge(c, at + Vector2(15, 14), "？", Color(1.0, 0.93, 0.7, a))
+	if g["boss"] and not done:       # ボスからもらえる物は、さがし回らなくていいように「ボス」と書く
+		_edge(c, at + Vector2(2, -4), "ボス", Color(1.0, 0.62, 0.3, a))
 
 
 ## 黒いふちつきの小さな字（10ドット）。pos は字の左上

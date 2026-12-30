@@ -380,26 +380,32 @@ func _paint_finds(info: Dictionary, left: float, a: float) -> void:
 	if finds.is_empty():
 		_txt_right(c, Vector2(472, 2), "かがり火へ移動", Color(C_GOLD, 0.9 * a))
 		return
-	var groups := []      # [種類, 取った数, 全部の数]
+	var groups := []      # [種類, 取った数, 全部の数, まだの物が ボスからだけか]
 	for kind in FIND_KINDS:
 		var all := 0
 		var got := 0
+		var left_boss := 0
 		for f in finds:
 			if str(f.get("kind", "")) == kind:
 				all += 1
 				got += 1 if f.get("got", false) else 0
+				left_boss += 1 if f.get("boss", false) and not f.get("got", false) else 0
 		if all > 0:
-			groups.append([kind, got, all])
+			groups.append([kind, got, all, left_boss > 0 and left_boss == all - got])
 	var x := 472.0
 	for i in range(groups.size() - 1, -1, -1):
 		var g: Array = groups[i]
 		var done: bool = g[1] >= g[2]
 		var s := "%d/%d" % [g[1], g[2]]
 		var w := SMALL.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		if g[3]:                   # ボスからもらえる物：数の上に「ボス」と書く
+			w = maxf(w, 20.0)
 		x -= w
 		if x - 19.0 < left:        # 入りきらない種類は出さない（左の名前にかぶせない）
 			break
-		_small(c, Vector2(x, 9), s, Color(C_GREEN if done else C_TEXT, a))
+		if g[3]:
+			_small(c, Vector2(x, 0), "ボス", Color(C_WARM, a))
+		_small(c, Vector2(x, 11 if g[3] else 9), s, Color(C_GREEN if done else C_TEXT, a))
 		x -= 19.0
 		var icon := _pic("res://assets/ui/find_%s.png" % g[0])
 		if icon != null:

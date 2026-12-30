@@ -4,7 +4,7 @@
 ステージにかがり火や敵を足したり、ステージを組み立て直したりしたら、もう一度これを回す
 （tools/web/make_web.sh は、ブラウザ用に書き出す前に自動で回す）。
 中身：ステージごとの 名前・かがり火の id（入口が先頭、ボスの先が最後）・出てくる敵・ボス・手に入る物。
-　　　finds は手に入る物のならび {id: 取ったかを見る名前, kind: 種類, what: 中身}。kind は FINDS の順。Game.stage_finds() が使う。
+　　　finds は手に入る物のならび {id: 取ったかを見る名前, kind: 種類, what: 中身}。kind は FINDS の順。boss が true なら、ボスを倒すと手に入る。Game.stage_finds() が使う。
 　　　names は敵の名前（{敵のファイル名: 名前}）、boss_names はボスの名前（{boss_id: 名前}）。移動の画面が使う。
 """
 import json, os, re, sys
@@ -88,7 +88,7 @@ def read_level(name):
                 out["boss"] = boss
                 skill = props.get("reward_skill", scene_prop(base, "reward_skill"))
                 if skill == "light_blade":           # 技のうち、これだけは魔法
-                    out["finds"].append({"id": "", "kind": "spell", "what": skill})
+                    out["finds"].append({"id": "", "kind": "spell", "what": skill, "boss": True})
             elif base not in out["foes"]:
                 out["foes"].append(base)
     out["finds"].sort(key=lambda f: FINDS.index(f["kind"]))
