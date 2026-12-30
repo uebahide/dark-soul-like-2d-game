@@ -135,10 +135,10 @@ func _build() -> void:
 	_hero.material = look
 	_hero_box.add_child(_hero)
 	# 下：名前・説明
-	_name = _label(INFO.position + Vector2(8, -3), Vector2(210, 20), C_GOLD)
+	_name = _label(INFO.position + Vector2(8, -4), Vector2(210, 20), C_GOLD)
 	_state = _label(Vector2.ZERO, Vector2(200, 20))      # ボタンの言葉（絵は _draw_keys が描く）
 	_state.visible = false
-	_desc = _label(INFO.position + Vector2(8, 12), Vector2(INFO.size.x - 12, 38))
+	_desc = _label(INFO.position + Vector2(8, 13), Vector2(INFO.size.x - 12, 38))
 	_desc.clip_text = false
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_desc.add_theme_constant_override("line_spacing", -7)
@@ -368,8 +368,8 @@ func _font() -> Font:
 
 
 func _text(c: Control, at: Vector2, s: String, color: Color) -> float:
-	c.draw_string(_font(), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
-	return _font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	c.draw_string(_font(), at + Vector2(0, -1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, color)
+	return UiSkin.width(s)
 
 
 ## 区切りのわく。上の線に光、四すみに金具
@@ -400,7 +400,7 @@ func _key(c: Control, at: Vector2, key: String, s: String, hot := false) -> floa
 	var edge := C_CAN if hot else Color(0.78, 0.7, 0.55)
 	c.draw_rect(Rect2(at + Vector2(0, -1), Vector2(16, 17)), Color(edge, 0.9))
 	c.draw_rect(Rect2(at + Vector2(1, 0), Vector2(14, 15)), Color(0.06, 0.055, 0.09))
-	_text(c, at + Vector2(4, 13), key, edge)
+	_text(c, at + Vector2(8.0 - _wide(key) * 0.5, 13), key, edge)
 	return at.x + 19.0 + _text(c, at + Vector2(19, 13), s, C_CAN if hot else C_DIM)
 
 
@@ -502,7 +502,7 @@ func _draw_tree() -> void:
 		var tone := Color.WHITE if mine or _can[i] else (Color(0.03, 0.03, 0.05, 0.85) if secret else Color(0.5, 0.5, 0.56))
 		_tree.draw_texture_rect(_tex(("sub_" + id) if _kind() == "sub" else id), Rect2(at - Vector2(12, 12), Vector2(24, 24)), false, tone)
 		if secret:
-			_text(_tree, at + Vector2(-8, 6), "？", Color(0.55, 0.52, 0.58))
+			_text(_tree, at + Vector2(-_wide("？") * 0.5, 6), "？", Color(0.55, 0.52, 0.58))
 		if _can[i]:                       # いま作れる：緑のわくと「作」の札
 			_tree.draw_rect(box.grow(0.5), Color(C_CAN, 0.65 + 0.35 * sin(_t * 5.0)), false, 1.0)
 			_tag(at, "改" if _kind() == "sub" else "作", C_CAN, Color(0.04, 0.12, 0.05))
@@ -512,8 +512,8 @@ func _draw_tree() -> void:
 			_text(_tree, at + Vector2(6, 17), str(Game.sub_level(id)), C_GOLD)
 		elif not gear:
 			var n := str(Game.material_count(id))
-			_tree.draw_string_outline(_font(), at + Vector2(14 - n.length() * 8, 16), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.9))
-			_text(_tree, at + Vector2(14 - n.length() * 8, 16), n, C_TEXT)
+			_tree.draw_string_outline(_font(), at + Vector2(13 - _wide(n), 14), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, 4, Color(0, 0, 0, 0.9))
+			_text(_tree, at + Vector2(13 - _wide(n), 15), n, C_TEXT)
 		if gear and mine and Game.grade_of(id) < 0:      # ひび割れ
 			_tree.draw_polyline(PackedVector2Array([at + Vector2(-11, -13), at + Vector2(-6, -7), at + Vector2(-9, -3), at + Vector2(-3, 3)]), C_BAD, 2.0)
 		elif gear and mine:      # 出来ばえのしるし（点の数）
@@ -547,7 +547,7 @@ func _arrow(at: Vector2, dir: Vector2) -> void:
 
 func _tag(at: Vector2, s: String, back: Color, ink: Color) -> void:
 	_tree.draw_rect(Rect2(at + Vector2(1, 1), Vector2(16, 15)), back)
-	_text(_tree, at + Vector2(1, 14), s, ink)
+	_text(_tree, at + Vector2(9.0 - _wide(s) * 0.5, 14), s, ink)
 
 
 func _draw_info() -> void:
@@ -637,7 +637,7 @@ func _draw_costs(mine: bool) -> void:
 	_info.draw_rect(Rect2(MATS.position + Vector2(1, 1), Vector2(2, MATS.size.y - 2)), C_GOLD)
 	var word := "打直し" if mine else "素材"
 	for k in word.length():
-		_text(_info, MATS.position + Vector2(4, 15 + k * 14 + (0 if mine else 7)), word[k], Color(1.0, 0.9, 0.68))
+		_text(_info, MATS.position + Vector2(5, 15 + k * 14 + (0 if mine else 7)), word[k], Color(1.0, 0.9, 0.68))
 	if _costs.is_empty():
 		_text(_info, MATS.position + Vector2(30, 28), "これ以上は 打ち直せない" if mine else "なし", C_DIM)
 	for r in _cost_rects():
@@ -689,7 +689,7 @@ func _draw_keys(gear: bool, mine: bool, id: String) -> void:
 
 
 func _wide(t: String) -> float:
-	return _font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	return UiSkin.width(t)
 
 
 func _cost_icon(c: Array, at: Vector2) -> void:

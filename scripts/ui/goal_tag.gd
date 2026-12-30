@@ -62,5 +62,5 @@ func _draw() -> void:
 
 
 func _say(f: Font, at: Vector2, s: String, c: Color) -> void:
-	draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, Color(0, 0, 0, 0.75))
-	draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
+	draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, 3, Color(0, 0, 0, 0.75))
+	draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, c)
