@@ -177,6 +177,7 @@ const VOICES := ["male", "female", "none"]
 const VOICE_NAMES := {"male": "男性", "female": "女性", "none": "なし"}
 const VOICE_COUNT := {"attack": 3, "heavy": 2, "jump": 2, "dodge": 2, "cast": 2, "hurt": 3, "death": 1}     # 場面ごとの音の数
 const VOICE_CHANCE := {"attack": 0.5, "jump": 0.34, "dodge": 0.34, "cast": 0.7}     # 声を出す割合（書いていない場面は必ず）
+const VOICE_CREDIT := "声：VoiceBosch・PlumpDev（CC BY-SA 4.0、加工あり）"     # 録音の作者名とライセンス。必ず画面に出す（assets/audio/CREDITS.txt）
 const VOICE_CUT := ["hurt", "death"]               # 前の声の途中でも割りこむ場面
 var hero_voice := "male"
 var _voice_player: AudioStreamPlayer
@@ -949,7 +950,7 @@ func voice(kind: String, always := false) -> bool:
 		return false
 	_voice_last[kind] = n
 	_voice_player.stream = stream
-	_voice_player.volume_db = -3.0
+	_voice_player.volume_db = 0.0      # 音量は音のファイルの側でそろえてある（tools/art/hero_voice.py）
 	_voice_player.pitch_scale = 1.0 + randf_range(-0.03, 0.03)     # ゆらぎは小さく（大きいと別人に聞こえる）
 	_voice_player.play()
 	return true

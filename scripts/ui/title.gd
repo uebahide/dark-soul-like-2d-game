@@ -65,8 +65,8 @@ func _build() -> void:
 	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", 16, Color(0.6, 0.6, 0.66))
 
 	_help = Panel.new()
-	_help.position = Vector2(100, 40)
-	_help.size = Vector2(280, 196)
+	_help.position = Vector2(60, 26)
+	_help.size = Vector2(360, 222)
 	var sb := UiSkin.panel_box()
 	_help.add_theme_stylebox_override("panel", sb)
 	_help.visible = false
@@ -79,7 +79,7 @@ func _build() -> void:
 攻撃 A　　強攻撃 S
 回避 D　　走る シフト／C
 防御　　　W（押している間）
-回復 Q　　調べる E\n一時停止　Esc"
+回復 Q　　調べる E\n一時停止　Esc\n主人公の声の録音：VoiceBosch・PlumpDev\n（CC BY-SA 4.0、OpenGameArt。加工あり）"
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
 
@@ -122,6 +122,9 @@ func _refresh() -> void:
 		_labels[i].text = _items[i]["label"]
 		_labels[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if i == _index else Color(0.8, 0.8, 0.84))
 	_foot.visible = not _slots.visible
+	# 「主人公の声」の行では、録音の作者名とライセンスを出す
+	var on_voice: bool = _index < _items.size() and _items[_index]["id"] == "voice"
+	_foot.text = Game.VOICE_CREDIT if on_voice else "↑↓：えらぶ　　E・A：決定"
 	if _slots.visible:
 		_refresh_slots()
 

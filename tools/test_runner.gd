@@ -3343,7 +3343,14 @@ func voice() -> void:
 	print("title line: ", label)
 	if Game.hero_voice != "none" or label != "主人公の声：なし":
 		ng.append("タイトルの声 %s [%s]" % [Game.hero_voice, label])
+	if title._foot.text != Game.VOICE_CREDIT:
+		ng.append("声の作者名が出ない [%s]" % title._foot.text)
 	await shot("voice_title")
+	await tap("menu_down")
+	await wait(0.2)
+	await tap("interact")
+	await wait(0.3)
+	await shot("voice_help")
 	DirAccess.remove_absolute(Game.SETTINGS_PATH)
 	Game.hero_voice = "male"
 	print("voice NG=", ng)
