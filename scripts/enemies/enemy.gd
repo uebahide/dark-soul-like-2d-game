@@ -405,12 +405,25 @@ func _slip_past(dir: float) -> void:
 
 ## その向きの distance 先まで、かべがなく、床があるか
 func _ground_ahead(dir: float, distance := 24.0) -> bool:
+	# 8ドットずつ足もとをたしかめて進む（坂にそって上り下りできる。直角のかべと崖は だめ）
 	var space := get_world_2d().direct_space_state
-	var from := global_position + Vector2(0, -12)
-	var to := from + Vector2(dir * distance, 0)
-	if not space.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, 1)).is_empty():
-		return false
-	return not space.intersect_ray(PhysicsRayQueryParameters2D.create(to, to + Vector2(0, 26), 1)).is_empty()
+	var at := global_position
+	var left := distance
+	while left > 0.0:
+		var step := minf(8.0, left)
+		left -= step
+		at.x += dir * step
+		var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(at + Vector2(0, -13), at + Vector2(0, 14), 1))
+		if hit.is_empty():
+			return false
+		at.y = hit.position.y
+	return true
+
+
+## 横の位置 x の床（坂の上でも、とげや手が 地面から出るように）。見つからなければ 自分の足もとの高さ
+func _floor_at(x: float) -> Vector2:
+	var hit := get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(x, global_position.y - 44.0), Vector2(x, global_position.y + 60.0), 1))
+	return Vector2(x, global_position.y) if hit.is_empty() else hit.position
 
 
 ## 遠くから 同じように当てつづけると、見切られて 効きにくくなる（半分まで）。近くで戦えば、もとにもどる
@@ -498,7 +511,7 @@ func _shoot(a: AttackData) -> void:
 		# 足もとから とげ：主人公の立っている所に、少し先読みして出す
 		for i in (3 if elite else 2):
 			var x := player.global_position.x + player.velocity.x * 0.35 * i + (i * 14.0 * facing if i > 0 else 0.0)
-			BossHazard.make(get_parent(), Vector2(x, global_position.y), "spike", a.damage * power, modulate.lightened(0.2), {"delay": i * 0.22, "height": 44.0})
+			BossHazard.make(get_parent(), _floor_at(x), "spike", a.damage * power, modulate.lightened(0.2), {"delay": i * 0.22, "height": 44.0})
 		return
 	if projectile == null:
 		return

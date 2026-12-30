@@ -80,7 +80,7 @@ func _do_mode(delta: float) -> void:
 				for i in 4:
 					# 足もと → にげる先、の順に出る
 					var x := player.global_position.x + (i - 1) * 32.0 * signf(player.global_position.x - global_position.x)
-					BossHazard.make(get_parent(), Vector2(x, global_position.y), "spike", root_damage * power, THORN, {"delay": absf(i - 1) * 0.16, "warn": 0.6, "height": 46.0})
+					BossHazard.make(get_parent(), _floor_at(x), "spike", root_damage * power, THORN, {"delay": absf(i - 1) * 0.16, "warn": 0.6, "height": 46.0})
 			if _t >= 1.0:
 				_calm(attack_cooldown)
 		"close":

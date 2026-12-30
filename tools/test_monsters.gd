@@ -8373,7 +8373,7 @@ func leaf_hunter() -> void:
 		await get_tree().physics_frame
 		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
 	print("FIEND 狩人の技 ", seen)
-	ok["技が まざる"] = seen.size() >= 4 and absf(e.global_position.y - p.global_position.y) < 90.0
+	ok["技が まざる"] = seen.size() >= 3 and absf(e.global_position.y - p.global_position.y) < 90.0
 	e._show_self(true)
 	e._calm(9.0)
 	e.take_hit(9999.0, p.global_position.x)

@@ -16,6 +16,7 @@ const LEAF := Color(0.85, 0.42, 0.14)
 @export var split_every := 9.0
 @export var is_copy := false        ## にせもの（分身）なら true
 
+var _volleys := 0
 var _gone_wait := 1.0
 var _split_wait := 4.0
 var _shots: Array = []
@@ -60,7 +61,12 @@ func _choose() -> void:
 			_leap()
 		elif r < 0.45 and _gone_wait == 0.0:
 			_vanish("blades")
+		elif _volleys >= 2:         # 矢ばかりに ならないように、2回うったら 動きを変える
+			_volleys = 0
+			if _gone_wait == 0.0: _vanish("blades")
+			else: _leap()
 		else:
+			_volleys += 1
 			_aim_at(1 if randf() > _tricky() else 3)
 	else:
 		_cooldown = 0.2
