@@ -563,10 +563,10 @@ func stage_materials(lv: Dictionary) -> Array:
 	return out
 
 
-## 前の場所の素材（items.gd の CARRY）：{"stage": {素材: 選ばれやすさ}, "world": {…}, "older": {…}}。
+## 前の場所の素材（items.gd の CARRY）：{"stage": {素材: 選ばれやすさ}, "world": {…}, "older": {…}, "rare": {前のワールドの★5}}。
 ## lv は travel.json のステージの行。その場所に まだ前がないものは空
 func carry_pools(lv: Dictionary) -> Dictionary:
-	var out := {"stage": {}, "world": {}, "older": {}}
+	var out := {"stage": {}, "world": {}, "older": {}, "rare": {}}
 	var levels := travel_levels()
 	var here := levels.find(lv)
 	var world := world_of(str(lv.get("path", "")))
@@ -574,7 +574,10 @@ func carry_pools(lv: Dictionary) -> Dictionary:
 		var ago := world - world_of(levels[i]["path"])
 		var key := "stage" if ago == 0 else ("world" if ago == 1 else "older")
 		for m in stage_materials(levels[i]) + [stage_boss_material(levels[i])]:
-			if m != "":
+			if m != "" and int(RARITY.get(m, 0)) >= 5:
+				if ago > 0:
+					out["rare"][m] = 1.0      # ★5は強敵だけが落とす
+			elif m != "":
 				var weight: float = Items.CARRY_WEIGHT.get(m, 2.0) * (Items.NEAR_STAGE if ago == 0 and i == here - 1 else 1.0)
 				out[key][m] = maxf(out[key].get(m, 0.0), weight)
 	return out
@@ -591,13 +594,13 @@ func carry_loot(count: int) -> Dictionary:
 	var out := {}
 	for key in _carry:
 		var pool: Dictionary = _carry[key]
-		if pool.is_empty() or randf() >= CARRY[key]:
+		if pool.is_empty() or (count < 2 if key == "rare" else randf() >= CARRY[key]):
 			continue
 		var pick := randf() * float(pool.values().reduce(func(a, b): return a + b, 0.0))
 		for m in pool:
 			pick -= pool[m]
 			if pick <= 0.0:
-				out[m] = int(out.get(m, 0)) + loot_count(count)
+				out[m] = int(out.get(m, 0)) + loot_count(1 if key == "rare" else count)
 				break
 	return out
 

@@ -1305,7 +1305,7 @@ func carry_drops() -> void:
 			var ago := world - Game.world_of(levels[j]["path"])
 			if j == i - 1 or ago == 1:
 				for m in Game.stage_materials(levels[j]) + [Game.stage_boss_material(levels[j])]:
-					if m != "" and not pools["stage" if ago == 0 else "world"].has(m):
+					if m != "" and Game.RARITY[m] < 5 and not pools["stage" if ago == 0 else "world"].has(m):
 						ng.append([lv["name"], m])
 		var later := []
 		for j in range(i, levels.size()):
@@ -1315,13 +1315,24 @@ func carry_drops() -> void:
 			for key in pools:
 				if pools[key].has(m):
 					ng.append([lv["name"], "先の素材", m])
+		for key in ["stage", "world", "older"]:
+			for m in pools[key]:
+				if Game.RARITY[m] >= 5:
+					ng.append([lv["name"], "ふつうの敵から★5", m])
 		Game.level_path = lv["path"]
 		var n := 0
 		for k in 4000:
 			for m in Game.carry_loot(1):
 				n += 1
+				if Game.RARITY[m] >= 5:
+					ng.append([lv["name"], "★5", m])
+		var rare := 0
+		for m in Game.carry_loot(2):
+			rare += 1 if Game.RARITY[m] >= 5 else 0
+		if rare != (1 if world > 0 else 0):
+			ng.append([lv["name"], "強敵の★5", rare])
 		var want := 0.0
-		for key in pools:
+		for key in Game.CARRY:
 			want += 0.0 if pools[key].is_empty() else Game.CARRY[key]
 		if absf(n / 4000.0 - want) > 0.12:
 			ng.append([lv["name"], "1体あたり", n / 4000.0, want])
