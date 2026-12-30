@@ -44,7 +44,10 @@ func _ready() -> void:
 		var kind: String = t[1]
 		var ids := []
 		if kind == "sub":
-			ids = Game.SUBWEAPONS.keys()
+			# 手に入れたサブ武器だけ出す（まだ見つけていない物を見せるとネタバレになるため）
+			for id in Game.SUBWEAPONS:
+				if Game.sub_level(id) > 0:
+					ids.append(id)
 		elif kind == "refine":
 			ids = Game.REFINED.keys()
 		else:
@@ -181,6 +184,14 @@ func _refresh() -> void:
 			_row_icons[i].texture = _tex(id)
 			color = C_TEXT if (Game.owned.has(id) or Game.can_craft(id)) else C_DIM
 		_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else color)
+	if _ids.is_empty():   # いまはサブ武器のタブだけ：まだ1つも持っていないとき
+		_more.text = ""
+		_name.text = "サブ武器（改造）"
+		_desc.text = "まだ1つも持っていない。\n手に入れると、ここで改造できる"
+		_show_cost({})
+		_state.text = ""
+		_bag.text = "お金 %d　残り火 %d" % [Game.gold, Game.souls]
+		return
 	_more.text = "%d／%d%s" % [_index + 1, _ids.size(), "　↓ つづきあり" if _top + ROWS < _ids.size() else ""]
 
 	var sel: String = _ids[_index]
@@ -295,6 +306,9 @@ func _input(event: InputEvent) -> void:
 	if key == KEY_Q or event.is_action_pressed("ui_left"):
 		Game.sfx("ui", -8.0)
 		_set_tab(_tab - 1)
+		return
+	var empty := _ids.is_empty()   # 何もないタブでは、上下と決定は何もしない（とじる・タブ切りかえだけ）
+	if empty and not (event.is_action_pressed("roll") or event.is_action_pressed("pause")):
 		return
 	if event.is_action_pressed("ui_down", true) or event.is_action_pressed("menu_down", true):
 		_index = (_index + 1) % _ids.size()

@@ -2363,3 +2363,39 @@ func hero() -> void:
 	await shot("hero_menu")
 	print("HERO DONE")
 	get_tree().quit()
+
+
+## 錬成所の「サブ武器」タブ：手に入れた物だけ出るか（持っていない物は見せない）
+func smith_sub() -> void:
+	Game.new_game()
+	Game.gold = 99999
+	Game.go_dev_room()
+	await wait(1.0)
+	var SmithMenu: GDScript = load("res://scripts/ui/smith_menu.gd")
+	var tab := 0
+	for i in SmithMenu.TABS.size():
+		if SmithMenu.TABS[i][1] == "sub":
+			tab = i
+	for step in 2:
+		Game.subs = {} if step == 0 else {"knife": 2, "bow": 1}
+		var menu := CanvasLayer.new()
+		menu.set_script(SmithMenu)
+		SmithMenu.last_tab = tab
+		get_tree().current_scene.add_child(menu)
+		await wait(0.2)
+		print("smith_sub step=", step, " ids=", menu._ids, " state=", menu._state.text, " name=", menu._name.text)
+		# 何もないタブで 上下・決定 を押しても止まらないこと
+		for a in ["ui_down", "ui_up", "attack"]:
+			var e := InputEventAction.new()
+			e.action = a
+			e.pressed = true
+			menu._input(e)
+		await shot("smith_sub%d" % step)
+		# タブを一周しても止まらないこと
+		for k in SmithMenu.TABS.size():
+			menu._set_tab(menu._tab + 1)
+		print("  after tabs: tab=", menu._tab, " ids=", menu._ids.size())
+		menu.queue_free()
+		get_tree().paused = false
+		await wait(0.2)
+	get_tree().quit()
