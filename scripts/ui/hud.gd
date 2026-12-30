@@ -295,7 +295,7 @@ func _process(delta: float) -> void:
 		_tool_keys[i].visible = tool_ids[i] != ""
 		if tool_ids[i] != "" and _tool_shown[i] != tool_ids[i]:
 			_tool_shown[i] = tool_ids[i]
-			_tool_icons[i].texture = load("res://assets/icons/%s%s.png" % [tool_ids[i], "_18" if i == 1 else ""])      # 魔法は、この大きさ（18）用の絵
+			_tool_icons[i].texture = load("res://assets/icons/%s_18.png" % tool_ids[i])      # この大きさ（18）用の絵
 	if spell != "":
 		_tool_icons[1].modulate = Color.WHITE if Game.mp >= float(Game.SPELLS[spell]["mp"]) else Color(0.4, 0.4, 0.45)
 

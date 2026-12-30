@@ -210,7 +210,7 @@ func _layout() -> void:
 			var s := 28.0 if i == _sel else 18.0
 			var ic := _icons[i]
 			ic.visible = true
-			ic.texture = load("res://assets/icons/%s_%s%s.png" % [kind, _ids[i], "_%d" % int(s) if kind == "spell" else ""])      # 魔法は、大きさごとの絵（18 と 28）
+			ic.texture = load("res://assets/icons/%s_%s_%d.png" % [kind, _ids[i], int(s)])      # 大きさごとの絵（18 と 28）
 			ic.size = Vector2(s, s)
 			ic.position = _slot_pos(i, c) - Vector2(s, s) / 2.0
 			ic.modulate = Color.WHITE if i == _sel else Color(0.75, 0.75, 0.8)
@@ -235,7 +235,7 @@ func _layout() -> void:
 		if has_icon:
 			var k := _pop_id.get_slice("_", 0)
 			text = _info(k, _pop_id.substr(k.length() + 1))["name"]
-			_pop_icon.texture = load("res://assets/icons/%s%s.png" % [_pop_id, "_18" if k == "spell" else ""])
+			_pop_icon.texture = load("res://assets/icons/%s_18.png" % _pop_id)
 		var w := text.length() * 16.0 + (22.0 if has_icon else 0.0)
 		var x := clampf(c.x - w / 2.0, 6.0, _vs.x - w - 6.0)
 		var y := maxf(c.y, 30.0)

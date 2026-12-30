@@ -1,8 +1,10 @@
-"""魔法のアイコン7つ。【装備・錬成担当のファイル】
+"""魔法のアイコン7つと、サブ武器のアイコン10個。【装備・錬成担当のファイル】
 使い方：python3 tools/art/spell_icons.py  →  assets/icons/spell_<魔法>.png（24）と spell_<魔法>_18.png・_28.png（画面で使う大きさごと。縮めて出すと ドットがつぶれるため）
 　　　　python3 tools/art/spell_icons.py /tmp/x.png  →  見本だけ
-384×384 で 光・炎・氷を計算して描き、最後に小さくする。足す時は ICONS に1つ関数を足す。関数は (色[0〜1], こさ[0〜1]) を返す。"""
+384×384 で 光・炎・氷を計算して描き、最後に小さくする。足す時は ICONS か SUBS に1つ関数を足す（サブ武器の絵は sub_<名前>.png）。関数は (色[0〜1], こさ[0〜1]) を返す。"""
 import os,sys;sys.dont_write_bytecode=True
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from loot_art import I,dk,math,WHITE,BLK,STEEL,STEELD,GOLD,GOLDD,GOLDL,LEA,LEAD,CORD,WOOD
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 N=384;K=N/24;sn,cs=np.sin,np.cos
@@ -100,16 +102,81 @@ def wind_blade():      # うずをまく 風の刃
     p.add(C(190,255,225),dot(12,12,2)*.9)
     return p
 ICONS=dict(light_blade=light_blade,fire_ball=fire_ball,ice_spear=ice_spear,thunder=thunder,heal=heal,barrier=barrier,wind_blade=wind_blade)
+# ================================================================ サブ武器10種
+# 物の形は loot_art.py の道具（管と面に光をつける）で描き、火や光は上の L で足す
+def thing(draw):       # 物の絵を L にする
+    A=I();draw(A);f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((N,N),Image.BICUBIC),'f')
+    p=L();p.a=np.clip(f(A.a),0,1);p.c=np.clip(np.stack([f(A.rgb[...,i]) for i in range(3)],-1)/255*1.12,0,1)
+    b=L().over(C(10,8,14),soft(p.a>.3,.55)*.75);return b.over(p.c,p.a)
+STR=(226,220,200);DW=(74,46,30)
+def bow(A):
+    A.t(STR,(17.8,2.6,.32),(5.6,20,.32),rad=.4,drop=0)
+    A.t(WOOD,(17.6,2,.6),(20.6,7,1.3),(18.6,13.4,1.7),(13,18.6,1.5),(5,20.6,.6),rad=1.4,blot=.4,blotc=DW,lines=.15,ang=120);A.t(LEA,(20,9.4,1.7),(19,12.8,1.8),(17.2,15,1.7),rad=1.3,lines=.2,ang=30)
+    for q in ((20.2,5.4),(9.4,20)): A.t(GOLD,(*q,1.2),rad=.8)
+    A.t((196,168,120),(3.4,3.8,.5),(17.6,17.4,.5),rad=.5);A.g(STEEL,(22.6,22.4),(16.6,19.6),(17.9,17.9),(19.6,16.4),rad=.7,drop=.4)
+    for i in range(3): x=3+i*1.3;A.g((170,44,40),(x,x+.4),(x-1.6,x+2.4),(x-.4,x+3),(x+1.2,x+1.4),rad=.4,drop=.1);A.g((206,70,56),(x+.4,x),(x+2.6,x-1.4),(x+3,x-.2),(x+1.4,x+1.2),rad=.4,drop=.1)
+    A.hl((19.2,4.4,.25),(20.4,8,.3),k=.7)
+def knife(A):
+    for dx,dy,k in ((-3.4,-2.6,.95),(2.6,3,1.2)):
+        q=lambda x,y:(x+dx,y+dy);A.g(dk(STEEL,1.15*k),q(20.8,2.6),q(18.8,8.8),q(11,15.6),q(8.8,13.2),rad=.9,drop=.5);A.g(dk(STEELD,1.2*k),q(20.8,2.6),q(18.8,8.8),q(11,15.6),q(9.9,14.4),rad=.6,drop=0)
+        A.hl((*q(19.8,3.6),.25),(*q(9.6,13),.35),k=.95);A.t(dk(LEA,k),(*q(9.4,14.8),1.35),(*q(5.6,18.6),1.2),rad=.9,lines=.3,ang=45);A.t(dk(GOLD,k),(*q(8.6,13),.6),(*q(11.2,15.8),.6),rad=.5);A.t(dk(STEEL,k),(*q(4.4,19.8),1.4),rad=.8);A.glow(BLK,(*q(4.4,19.8),.5),k=1,blur=.1)
+def bomb(A):
+    A.t((48,50,60),(10.8,14.4,7.6),rad=7.4,blot=.3,blotc=(26,26,34),grit=.12);A.hl((7,10.4,1.1),(9.4,8.6,.8),k=.75,blur=.5);A.glow((90,110,160),(14.6,19.4,1),(17,16.2,.7),k=.5,blur=.7)
+    A.t((92,94,106),(15,8.4,1.9),(16.4,6.8,1.9),rad=1);A.t(CORD,(16.4,6.6,.7),(17.6,3.8,.6),(20.2,4,.5),rad=.6,lines=.3,ang=20)
+def torch(A):
+    A.t(WOOD,(5,21.6,1.2),(12.4,12.4,1.7),rad=1.3,blot=.5,blotc=DW,lines=.3,ang=130)
+    for t in (.62,.8,.98): x,y=5+7.4*t,21.6-9.2*t;A.t((190,168,128),(x-1.7,y-1.1,.55),(x+1.7,y+1.3,.55),rad=.5)
+    A.t((60,34,24),(12.2,12.6,2.6),(13.6,10.8,2.8),rad=1.6,blot=.5,blotc=(24,14,12))
+def whip(A):
+    c=(140,80,46)
+    A.t(dk(c,.8),*[(13.4+(7.2-i*.13)*math.cos(i*.42-.4),9.6+(6.2-i*.12)*math.sin(i*.42-.4),1.15-i*.008) for i in range(28)],rad=1,lines=.35,ang=50,drop=.8)
+    A.t(c,(16.6,11,.9),(20.6,14.6,.8),(20,19,.65),(15.6,20.6,.5),(12.4,18.6,.3),rad=.8,lines=.35,ang=40);A.t(LEAD,(9.4,13.6,1.4),(3.4,21,1.5),rad=1.1,lines=.4,ang=130)
+    for q in ((9.4,13.6),(3.2,21.2)): A.t(GOLD,(*q,1.7),rad=1,blot=.3,blotc=GOLDD)
+    A.hl((9,5.6,.25),(13,3.8,.3),(17,5,.25),k=.6)
+def boomerang(A):
+    c=(168,104,56);A.g(c,(2.4,17.4),(4,9),(8,3.6),(13,2.4),(19,4.4),(22,9.4),(19.6,10.6),(16,8.6),(12,8.8),(9,11.6),(6.4,18.6),(4,19.6),rad=2,blot=.35,blotc=DW,lines=.25,ang=100)
+    for p in (((2.6,16),(3.1,13.4),(8,14.4),(7,17)),((18.6,4.2),(20.4,6.2),(18.4,9.9),(16.4,8.8))): A.g((150,40,36),*p,rad=.6,drop=.2);A.hl((*p[0],.2),(*p[1],.2),c=GOLDL,k=.8)
+    A.g(STEEL,(2.4,17.4),(2.8,15.6),(6.8,17.2),(6.4,18.6),(4,19.8),rad=.8,drop=.3);A.g(STEEL,(20,5.8),(22.4,9.4),(19.6,10.8),(18,9.8),rad=.8,drop=.3);A.hl((5.4,8.6,.35),(9,4.6,.4),(13,3.4,.35),k=.7);A.t(GOLD,(9.4,8,1.3),rad=.9);A.glow((180,30,40),(9.4,8,.6),k=1,blur=.15)
+def hookshot(A):
+    A.t((92,96,112),(3.4,20.6,1.7),(9.6,14.4,1.9),rad=1.3,lines=.1,ang=135);A.t(LEAD,(5.4,18.6,1.9),(7.2,16.8,1.9),rad=1.2,lines=.35,ang=45);A.t(GOLD,(9.8,14.2,2.3),rad=1.3,blot=.3,blotc=GOLDD)
+    for i in range(3): x=11.4+i*1.5;A.t((150,156,172),(x-.5,25-x-1.4+.5,.55),(x+.6,25-x-1.4-.6,.55),rad=.5)
+    A.t(STEEL,(15,8.8,1.5),rad=1)
+    for p in (((15,8.6,1.1),(18,4.4,1),(22,2.6,.3)),((14.4,8.2,1),(12.2,4.4,.9),(15.4,1.6,.25)),((15.6,9.2,1),(19.6,11.4,.9),(22.4,8.2,.25))): A.t(STEEL,*p,rad=.9,blot=.3,blotc=STEELD)
+    A.hl((15.6,7.4,.25),(18.4,4,.2),k=.95);A.hl((4,19.4,.3),(8.6,14.4,.3),k=.5)
+def hammer(A):
+    A.t(dk(WOOD,1.2),(3,22,1.4),(13.4,11.2,1.5),rad=1.2,blot=.4,blotc=DW,lines=.25,ang=130);A.t(LEAD,(3.4,21.6,1.8),(6.4,18.4,1.8),rad=1,lines=.4,ang=40)
+    A.g((136,144,164),(4.8,8.2),(11.4,1.4),(23,12),(16.6,18.8),rad=2.1,blot=.4,blotc=(76,74,90),grit=.2);A.g((182,192,212),(4.8,8.2),(11.4,1.4),(13.8,3.6),(7.2,10.4),rad=.9,drop=.2);A.g((92,98,120),(20.6,9.8),(23,12),(16.6,18.8),(14.2,16.6),rad=.9,drop=.2)
+    A.t(GOLD,(9,11.8,.6),(15.4,5.2,.6),rad=.6);A.t(GOLD,(12.6,15,.6),(19,8.4,.6),rad=.6);A.hl((5.6,8,.3),(11.4,2,.35),k=.95);A.hl((14,4.2,.3),(20.4,10,.25),k=.6);A.t((206,60,46),(14,10,1.6),rad=1.1);A.hl((13.6,9.4,.4),k=.95)
+def gun(A):
+    A.g(WOOD,(3,20.4),(5.4,12.6),(10,9.6),(14.6,9.6),(14,13),(9.6,14),(7.4,21.4),rad=1.6,blot=.4,blotc=DW,lines=.25,ang=110);A.t((104,110,126),(8.4,9.4,1.6),(22,5,1.4),rad=1.2,blot=.2,blotc=(50,52,66));A.t(GOLD,(20.8,5.4,1.9),(22.2,5,1.9),rad=1,blot=.3,blotc=GOLDD);A.glow(BLK,(23,4.8,.8),k=1,blur=.15)
+    A.t(GOLD,(11.6,8.6,2),(13,8.2,2),rad=.8,blot=.3,blotc=GOLDD);A.t((84,88,102),(8.6,8,1.2),(7.2,5.2,.9),(8.8,4,.6),rad=.8);A.t(GOLD,(11,13.4,.45),(12.4,16.4,.5),(15,15.8,.45),(14.6,12.4,.4),rad=.5);A.t((90,94,108),(12.8,12.8,.4),(12.4,15,.35),rad=.4)
+    A.hl((9.6,8.2,.3),(20,4.6,.25),k=.85);A.t(GOLD,(5.2,19.6,1.6),(6,17.4,1),rad=.8)
+def mirror(A):
+    A.t(GOLD,(12,12,10.6),rad=2,blot=.35,blotc=GOLDD);A.t((96,58,28),(12,12,8.6),rad=.6,drop=.3);A.t((96,150,196),(12,12,7.9),rad=1,grit=0)
+    A.g((190,226,246),(5.6,15.6),(15.6,5.2),(18.4,7.4),(8,18.4),rad=.4,drop=0,grit=0);A.glow((230,246,255),(7.4,8.4,1.4),(9.8,6.4,1),k=.8,blur=.5);A.glow((40,80,130),(15,18,1.2),(18.4,14.6,1),k=.6,blur=.7)
+    for a in range(4): t=a*math.pi/2;x,y=12+9.6*math.sin(t),12-9.6*math.cos(t);A.t((186,40,52),(x,y,1.35),rad=1);A.hl((x-.3,y-.4,.3),k=.9)
+    A.hl(*[(12+9.9*math.sin(a),12-9.9*math.cos(a),.3) for a in np.linspace(-1.3,-.3,8)],c=GOLDL,k=.9)
+def flame_(p,x0,y0,h,w):
+    v=(X-x0)+(fbm(3,3)-.5)*np.clip(y0-Y,0,20)*.75;u=(y0-Y)/h;d=np.abs(v)/(w*np.where(u>0,np.clip(1-u,0,1)**.8*(1+.5*np.clip(u,0,.4)),1));d=np.where(u>0,d,np.hypot(v/w,(Y-y0)/(w*.8)));t=np.clip(1.2-d,0,1)*np.clip(1.15-u*.8,0,1)
+    p.add(C(255,110,20),soft(t>.15,1.5)*.45);return p.over(ramp(t**.85,(90,10,8),(210,44,10),(250,120,20),(255,204,80),(255,248,200)),np.clip((t-.12)*7,0,1))
+def sub(name):
+    p=thing(globals()[name])
+    if name=='torch': flame_(p,13.6,10.6,10.6,4.4)
+    if name=='bomb': p.add(C(255,150,40),dot(20.6,4,2.4)*.9);star(p,20.6,4,5,C(255,240,180),1.2)
+    if name=='mirror': star(p,16.6,6.4,4.6,C(255,255,255))
+    if name=='knife': star(p,22.2,6.8,3.4,C(240,248,255),.7)
+    return p
+SUBS=['bow','boomerang','whip','gun','hookshot','bomb','knife','torch','hammer','mirror']
 def small(p,n):
     a=np.clip(p.a,0,1);c=np.clip(p.c,0,1.0);f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((n,n),Image.BOX if N%n==0 else Image.LANCZOS),'f')
     al=np.clip(f(a),0,1);pm=np.stack([f(c[...,i]*a) for i in range(3)],-1);col=pm/np.maximum(al,.02)[...,None]
     im=Image.fromarray((np.clip(col,0,1)*255).astype('uint8'));b=np.asarray(im.filter(ImageFilter.GaussianBlur(.8)),'f')/255;col=np.clip(col+(col-b)*.55,0,1);col=np.clip((col-.5)*1.08+.5,0,1)
     al=np.where(al<.06,0,al**.85);return Image.fromarray((np.dstack([col,al])*255).round().astype('uint8'),'RGBA')
 if __name__=='__main__':
-    P={k:f() for k,f in ICONS.items()}
+    P={**{'spell_'+k:f() for k,f in ICONS.items()},**{'sub_'+k:sub(k) for k in SUBS}}
     if len(sys.argv)>1:
-        o=Image.new('RGB',(7*176,470),(34,30,38))
-        for i,p in enumerate(P.values()):
+        Q=[p for k,p in P.items() if k.startswith(sys.argv[2] if len(sys.argv)>2 else '')];o=Image.new('RGB',(len(Q)*176,420),(34,30,38))
+        for i,p in enumerate(Q):
             big=Image.fromarray((np.dstack([np.clip(p.c,0,1),np.clip(p.a,0,1)])*255).astype('uint8'),'RGBA').resize((160,160),Image.LANCZOS);o.paste(big,(i*176+8,4),big)
             m=small(p,24).resize((168,168),0);o.paste(m,(i*176+4,168),m);x=i*176+4
             for n in (18,24,28): m=small(p,n).resize((n*2,n*2),0);o.paste(m,(x,360),m);x+=n*2+4
@@ -117,4 +184,4 @@ if __name__=='__main__':
     else:
         d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','icons','')
         for k,p in P.items():
-            for n in (18,24,28): small(p,n).save(d+'spell_'+k+('' if n==24 else '_%d'%n)+'.png')
+            for n in (18,24,28): small(p,n).save(d+k+('' if n==24 else '_%d'%n)+'.png')
