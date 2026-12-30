@@ -27,16 +27,9 @@ PAL.update(hide=(150, 98, 58), silk=(206, 198, 226), spirit=(120, 220, 200), cor
 icon('souls', (P([(12, 2), (17, 10), (19, 16), (15, 21), (9, 21), (5, 16), (8, 11), (9, 14)]), 'ember'), (P([(12, 11), (15, 17), (12, 20), (9, 17)]), 'gold'))
 print(len(os.listdir(OUT)), 'icons')
 
-# ---- 魔法（spell_◯◯）、宝箱と魔法の本 ----
+# ---- 宝箱と魔法の本（魔法のアイコンは spell_icons.py）----
 PAL.update(blue=(90, 150, 240), ice=(150, 220, 255), green=(120, 220, 150), dark=(52, 50, 66), yellow=(255, 230, 110))
 A = lambda box, a0, a1, w: (lambda d: d.arc(box, a0, a1, fill=255, width=w))
-icon('spell_light_blade', (P([(3, 12), (16, 8), (22, 12), (16, 16)]), 'yellow'), (Ln((6, 12), (18, 12), 1), 'white'))
-icon('spell_fire_ball', (E((6, 7, 20, 21)), 'ember'), (P([(8, 10), (6, 2), (12, 7), (15, 3), (17, 9)]), 'ember'), (E((10, 12, 16, 18)), 'yellow'))
-icon('spell_ice_spear', (P([(3, 21), (14, 6), (21, 3), (18, 10)]), 'ice'), (Ln((6, 18), (18, 6), 1), 'white'))
-icon('spell_thunder', (P([(13, 1), (6, 13), (11, 13), (8, 23), (18, 9), (13, 9), (16, 1)]), 'yellow'))
-icon('spell_heal', (R((9, 4, 14, 20)), 'green'), (R((4, 9, 19, 14)), 'green'), (R((11, 6, 12, 18)), 'white'))
-icon('spell_barrier', (lambda d: d.ellipse((3, 3, 21, 21), outline=255, width=3), 'blue'), (E((9, 9, 15, 15)), 'ice'))
-icon('spell_wind_blade', (A((0, 2, 18, 22), -70, 70, 3), 'green'), (A((6, 5, 22, 19), -60, 60, 2), 'white'))
 icon('chest', (R((3, 10, 20, 20)), 'wood'), (P([(3, 10), (5, 5), (18, 5), (20, 10)]), 'leather'), (R((3, 10, 20, 11)), 'gold'), (R((10, 9, 13, 14)), 'gold'))
 icon('chest_open', (R((3, 12, 20, 20)), 'wood'), (P([(4, 4), (19, 4), (20, 8), (3, 8)]), 'leather'), (R((4, 9, 19, 11)), 'dark'), (R((3, 12, 20, 13)), 'gold'))
 icon('book', (P([(4, 5), (12, 7), (20, 5), (20, 19), (12, 21), (4, 19)]), 'magic'), (Ln((12, 7), (12, 21), 1), 'gold'), (E((14, 10, 18, 14)), 'yellow'))

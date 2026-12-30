@@ -110,7 +110,7 @@ func _build() -> void:
 	for i in LIST_ROWS:
 		var y := 30 + i * 25
 		_rows.append(_label(Vector2(104, y - 4), Vector2(140, 22)))
-		_row_icons.append(_icon(Vector2(122, y - 2), 0.85))
+		_row_icons.append(_icon(Vector2(120, y - 4), 1.0))
 		var up := Polygon2D.new()      # 緑の三角＝いま育てられる
 		up.polygon = PackedVector2Array([Vector2(0, 7), Vector2(4, 0), Vector2(8, 7)])
 		up.color = Color(0.62, 1.0, 0.55)
