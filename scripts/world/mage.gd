@@ -3,8 +3,8 @@ extends Interactable
 ## 錬成所の魔導士。話しかけると、魔法を育てる画面が開く。【装備・錬成担当のファイル】
 ## 絵は assets/sprites/mage.png（描くプログラムは tools/art/npc/mage.py）。絵と明かりは、ここで付ける。
 
-const SIZE := Vector2i(96, 106)
-const FOOT := 101                                   # 絵の中の、地面の高さ
+const SIZE := Vector2i(68, 75)
+const FOOT := 72                                    # 絵の中の、地面の高さ
 const ANIMS := {"idle": [0, 8, 7.0, true], "grow": [8, 8, 9.0, false]}      # [はじめのコマ, コマ数, 1秒のコマ数, くり返すか]
 static var _frames: SpriteFrames
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 	var l := PointLight2D.new()
 	l.texture = preload("res://assets/props/light.png")
 	l.color = Color(0.55, 0.65, 1.0)
-	l.position = Vector2(20, -72)                   # 杖の水晶
+	l.position = Vector2(14, -51)                   # 杖の水晶
 	l.texture_scale = 1.3
 	l.set_script(preload("res://scripts/world/flicker_light.gd"))
 	l.set("base_energy", 0.55)

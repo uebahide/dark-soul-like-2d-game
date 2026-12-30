@@ -1,15 +1,21 @@
 """錬成所の魔導士。深いフードの老いた魔法使い。胸に古い魔法の本をくさりで下げ、氷と火の宿った水晶の杖をつく。【装備・錬成担当のファイル】
-使い方：python3 tools/art/npc/mage.py  →  assets/sprites/mage.png（96×106、8列。idle 8コマ・grow 8コマ）。見るだけ：mage.py /tmp/x.png
+使い方：python3 tools/art/npc/mage.py  →  assets/sprites/mage.png（68×75、8列。idle 8コマ・grow 8コマ）。見るだけ：mage.py /tmp/x.png
 描き方の道具は tools/art/monsters/realistic.py。右向きに描く。動かすのは scripts/world/mage.gd"""
 import os,sys;sys.dont_write_bytecode=True
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(HERE,'..','monsters'))
 from realistic import *
-W,H,G,CX=96,106,101,42
+W,H,G,CX=96,106,101,42       # 絵を描くときの紙の大きさ
+K=.71                        # できあがりの大きさ（主人公とならぶ背たけ。2026-12-30「デカすぎ」と言われて小さくした）
+w,h=round(W*K),round(H*K)    # 1コマの大きさ。scripts/world/mage.gd の SIZE と同じ
 ROBE=(62,52,98);ROBED=(30,24,54);INNER=(34,28,44);TRIM=(176,138,70);TRIMD=(92,62,30);SKIN=(150,128,118);HAIR=(196,192,200);HAIRD=(110,106,124);WOOD=(96,68,48);WOODD=(46,30,24);BLK=(6,5,12);CRY=(110,170,255);CRYL=(225,240,255);VIO=(170,110,255);BOOK=(120,52,40);BOOKD=(56,22,20);PAGE=(214,198,160);IRON=(120,118,130)
 P=lambda q,r:(q[0],q[1],r)
+_sc=lambda t:[[tuple(v*K for v in q) for q in u] for u in t]
+class Small(Parts):          # 書いた数を ぜんぶ K 倍して描く
+    def put(A,base,tubes=(),polys=(),rad=3,**k): super().put(base,[[(a*K,b*K,max(r*K,.42)) for a,b,r in t] for t in tubes],_sc(polys),rad=max(rad*K,.5),**k)
+    def tint(A,c,k,tubes=(),blur=.6,**o): super().tint(c,k,_sc(tubes),blur=blur*K,**o)
 def fig(b,sw,glow,up,ph):
     """b＝呼吸で下がる量、sw＝すその ゆれ、glow＝水晶の光、up＝杖を上げる量（0〜1）、ph＝浮かぶ光の位置"""
-    A=Parts(W,H);y=lambda v:G-v+b*(v/60.);x=CX
+    A=Small(w,h);y=lambda v:G-v+b*(v/60.);x=CX
     R=lambda t=(),p=(),sh=1,**k:A.put(ROBE,t,p,shade=sh,**dict(dict(rad=3.4,blot=.6,blotc=ROBED,lines=.1,ang=88,drop=.45),**k))
     # おくの そで（左手は本をささえる）
     R([[P((x+5,y(43)),5),P((x+12,y(35)),5.4),P((x+14,y(28)),5)]],sh=.62)
@@ -60,10 +66,10 @@ def fig(b,sw,glow,up,ph):
     for k in range(3): A.put(SKIN,[[P((hd[0]-1.8,hd[1]-1.8+k*1.5),.75),P((hd[0]+1.4,hd[1]-1.6+k*1.5),.75)]],rad=.6,drop=.35)
     im=A.finish((.98,.98,1.08),lift=.56)
     # 水晶の光と、まわりに浮かぶ光のつぶ
-    al=im[...,3]>0;yy,xx=np.mgrid[0:H,0:W];d=np.hypot(xx-c[0],yy-c[1]);g=np.clip(1-d/16,0,1)**1.6*(.55+.5*up)*glow
+    al=im[...,3]>0;yy,xx=np.mgrid[0:h,0:w]/K;d=np.hypot(xx-c[0],yy-c[1]);g=np.clip(1-d/16,0,1)**1.6*(.55+.5*up)*glow
     rgb=im[...,:3].astype(float)+g[...,None]*np.array([70,105,190])*al[...,None];im[...,:3]=np.clip(rgb,0,255).astype('uint8')
     for k in range(5+int(up*9)):
-        t=(ph+k*.618)%1;a=k*2.4+ph*6.28;q=(c[0]+math.cos(a)*(7+k%3*3)*(1+up*.7),c[1]+6-t*20);px(im,q,CRYL if k%3==0 else CRY if k%3==1 else VIO)
+        t=(ph+k*.618)%1;a=k*2.4+ph*6.28;q=(c[0]+math.cos(a)*(7+k%3*3)*(1+up*.7),c[1]+6-t*20);px(im,(q[0]*K,q[1]*K),CRYL if k%3==0 else CRY if k%3==1 else VIO)
     return Image.fromarray(im,'RGBA')
 def anims():
     s=lambda i,n:math.sin(i/n*2*math.pi)
@@ -72,7 +78,7 @@ def anims():
     return dict(idle=(7,True,idle),grow=(9,False,grow))
 if __name__=='__main__':
     if len(sys.argv)>1:
-        fr=[fig(.5,0,.9,0,.1),fig(0,1.2,1,0,.5),fig(-.7,1,1.3,1,.3)];o=Image.new('RGBA',(W*5*3,H*5),(44,40,52,255))
-        for i,f in enumerate(fr): f=f.resize((W*5,H*5),0);o.paste(f,(i*W*5,0),f)
+        fr=[fig(.5,0,.9,0,.1),fig(0,1.2,1,0,.5),fig(-.7,1,1.3,1,.3)];o=Image.new('RGBA',(w*7*3,h*7),(44,40,52,255))
+        for i,f in enumerate(fr): f=f.resize((w*7,h*7),0);o.paste(f,(i*w*7,0),f)
         o.save(sys.argv[1])
     else: sheet(os.path.join(HERE,'..','..','..'),'mage',anims())

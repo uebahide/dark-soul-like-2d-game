@@ -39,11 +39,11 @@ func _build() -> void:
 	_label(Vector2(78, 1), Vector2(396, 20), C_DIM).text = "上下：えらぶ　E：育てる　D：とじる"
 	_rect(Vector2(6, 22), Vector2(468, 1), Color(0.65, 0.6, 0.95, 0.5))
 	# 左：魔導士の絵
-	_glow = _rect(Vector2(6, 78), Vector2(92, 118), Color(0.4, 0.45, 1.0, 0.06))
+	_glow = _rect(Vector2(6, 98), Vector2(92, 90), Color(0.4, 0.45, 1.0, 0.06))
 	_pic = AnimatedSprite2D.new()
 	_pic.sprite_frames = Mage.frames()
 	_pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_pic.position = Vector2(54, 143)
+	_pic.position = Vector2(54, 147)
 	add_child(_pic)
 	_pic.play("idle")
 	_pic.animation_finished.connect(func(): _pic.play("idle"))
