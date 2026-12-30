@@ -1433,3 +1433,39 @@ func rarity_drops() -> void:
 	print("LOOT 沈んだ町 ", stars)
 	print("LOOT NG=", ng)
 	get_tree().quit()
+
+
+## 錬成所の一覧で「作れる物」が見分けられるか： -- smith_marks <タブの番号>
+func smith_marks() -> void:
+	RenderingServer.render_loop_enabled = false
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	Game.gold = 2600
+	Game.souls = 900
+	Game.owned = ["bone_sword", "bone_helm"]
+	Game.equipped = {"weapon": "bone_sword"}
+	Game.subs = {"bow": 1, "bomb": 3, "knife": 1}
+	for m in {"bone": 30, "fang": 12, "iron": 30, "hide": 12, "silk": 5, "ingot": 3, "leather": 2, "steel": 6, "hardbone": 2}:
+		Game.materials[m] = {"bone": 30, "fang": 12, "iron": 30, "hide": 12, "silk": 5, "ingot": 3, "leather": 2, "steel": 6, "hardbone": 2}[m]
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	var ng := []
+	for t in menu.TABS.size():
+		menu._set_tab(t)
+		var any := false
+		for id in menu._lists[t]:
+			any = any or menu._can_make(id, menu.TABS[t][1])
+		if menu._tab_dots[t].visible != any:
+			ng.append(menu.TABS[t][0])
+		for i in menu.ROWS:
+			var k: int = menu._top + i
+			if (menu._marks[i].text in ["作", "改"]) != (k < menu._ids.size() and menu._can_make(menu._ids[k], menu.TABS[t][1])):
+				ng.append([menu.TABS[t][0], i])
+		print("LOOT ", menu.TABS[t][0], " ", menu._marks.map(func(m): return m.text))
+	menu._set_tab(int(OS.get_cmdline_user_args()[1]))
+	await shot("marks_" + OS.get_cmdline_user_args()[1])
+	print("LOOT NG=", ng)
+	get_tree().quit()

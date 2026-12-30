@@ -13,6 +13,8 @@ const C_GOLD := Color(0.95, 0.78, 0.4)
 const C_DIM := Color(0.74, 0.71, 0.66)
 const C_BAD := Color(1.0, 0.6, 0.53)
 const C_OK := Color(0.6, 0.9, 0.6)
+const C_CAN := Color(0.62, 1.0, 0.55)      # 一覧の、いま作れる物
+const C_CANNOT := Color(0.47, 0.45, 0.46)  # 一覧の、まだ作れない物（絵も暗くする）
 ## タブ：[画面に出す名前, 中身]。中身は EQUIPMENT の slot の名前か、"sub"（サブ武器の改造）、"refine"（素材の錬成）
 const TABS := [["武器", "weapon"], ["よろい", "armor"], ["盾", "shield"], ["かぶと", "helmet"], ["くつ", "shoes"], ["アクセ", "accessory"], ["サブ武器", "sub"], ["素材", "refine"]]
 
@@ -28,6 +30,10 @@ var _tabs: Array[Label] = []
 var _tab_mark: ColorRect
 var _rows: Array[Label] = []
 var _row_icons: Array[TextureRect] = []
+var _marks: Array[Label] = []     # 行の右はしのしるし：作（いま作れる）・改（いま改造できる）・持・装
+var _bands: Array[ColorRect] = [] # 作れる行の、うすい緑の帯
+var _plates: Array[ColorRect] = [] # 「作」の札の、緑の地
+var _tab_dots: Array[ColorRect] = []  # 作れる物があるタブの、緑のしるし
 var _more: Label
 var _name: Label
 var _desc: Label
@@ -114,10 +120,31 @@ func _build() -> void:
 		l.text = t[0]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_tabs.append(l)
+		var dot := ColorRect.new()
+		dot.color = C_CAN
+		dot.position = Vector2(x + w - 5, 22)
+		dot.size = Vector2(4, 4)
+		add_child(dot)
+		_tab_dots.append(dot)
 		x += w + 2.0
 	# 左：一覧
 	for i in ROWS:
-		_rows.append(_label(Vector2(8, 44 + i * 20), Vector2(214, 22)))
+		var band := ColorRect.new()
+		band.color = Color(C_CAN, 0.13)
+		band.position = Vector2(24, 45 + i * 20)
+		band.size = Vector2(198, 18)
+		add_child(band)
+		_bands.append(band)
+		var plate := ColorRect.new()
+		plate.color = C_CAN
+		plate.position = Vector2(204, 46 + i * 20)
+		plate.size = Vector2(18, 16)
+		add_child(plate)
+		_plates.append(plate)
+		var mark := _label(Vector2(204, 44 + i * 20), Vector2(18, 20), C_GOLD)
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_marks.append(mark)
+		_rows.append(_label(Vector2(8, 44 + i * 20), Vector2(196, 22)))
 		_row_icons.append(_icon(Vector2(28, 44 + i * 20), 0.8))     # アイコンは「＞」と名前のあいだ
 	_more = _label(Vector2(8, 206), Vector2(216, 20), C_DIM)
 	# 右：選んだ物の説明と値段
@@ -157,36 +184,54 @@ func _set_tab(t: int) -> void:
 	_refresh()
 
 
+## いま作れる（改造できる）か。もう持っている装備は数えない
+func _can_make(id: String, kind: String) -> bool:
+	if kind == "sub":
+		return Game.can_upgrade(id)
+	if kind == "refine":
+		return Game.can_refine(id)
+	return not Game.owned.has(id) and Game.can_craft(id)
+
+
 func _refresh() -> void:
 	_top = clampi(_top, maxi(0, _index - ROWS + 1), _index)
 	var kind := _kind()
+	for i in _tab_dots.size():
+		_tab_dots[i].visible = _lists[i].any(func(id): return _can_make(id, TABS[i][1]))
 	for i in ROWS:
 		var k := _top + i
+		_bands[i].visible = false
+		_marks[i].text = ""
+		_plates[i].visible = false
 		if k >= _ids.size():
 			_rows[i].text = ""
 			_row_icons[i].texture = null
 			continue
 		var id: String = _ids[k]
 		var cur := "＞" if k == _index else "　"
-		var color := C_TEXT
+		var can := _can_make(id, kind)
+		var have_it: bool = kind != "sub" and kind != "refine" and Game.owned.has(id)
 		if kind == "sub":
-			var lv := Game.sub_level(id)
-			_rows[i].text = "%s　　%s%s" % [cur, Game.SUBWEAPONS[id]["name"], "" if lv <= 0 else " Lv%d" % lv]
+			_rows[i].text = "%s　　%s Lv%d" % [cur, Game.SUBWEAPONS[id]["name"], Game.sub_level(id)]
 			_row_icons[i].texture = load("res://assets/icons/sub_%s.png" % id)
-			color = C_TEXT if lv > 0 else C_DIM
+			have_it = not can and Game.sub_level(id) >= 3      # これ以上 上がらない
 		elif kind == "refine":
 			_rows[i].text = "%s　　%s ×%d" % [cur, Game.MATERIALS[id], Game.material_count(id)]
 			_row_icons[i].texture = _tex(id)
-			color = C_TEXT if Game.can_refine(id) else C_DIM
 		else:
-			var mark := ""
-			if Game.is_equipped(id):
-				mark = " 装"
-			elif Game.owned.has(id):
-				mark = " 持"
-			_rows[i].text = "%s　　%s%s" % [cur, Game.EQUIPMENT[id]["name"], mark]
+			_rows[i].text = "%s　　%s" % [cur, Game.EQUIPMENT[id]["name"]]
 			_row_icons[i].texture = _tex(id)
-			color = C_TEXT if (Game.owned.has(id) or Game.can_craft(id)) else C_DIM
+			if have_it:
+				_marks[i].text = "装" if Game.is_equipped(id) else "持"
+				_marks[i].add_theme_color_override("font_color", C_GOLD)
+		# いま作れる物：緑の字・緑の帯・「作」の札。作れない物：字も絵も暗く
+		if can:
+			_bands[i].visible = true
+			_marks[i].text = "改" if kind == "sub" else "作"
+			_marks[i].add_theme_color_override("font_color", Color(0.04, 0.12, 0.05))
+			_plates[i].visible = true
+		_row_icons[i].modulate = Color.WHITE if can or have_it else Color(0.5, 0.5, 0.55)
+		var color := C_CAN if can else (C_TEXT if have_it else C_CANNOT)
 		_rows[i].add_theme_color_override("font_color", C_GOLD if k == _index else color)
 	if _ids.is_empty():   # いまはサブ武器のタブだけ：まだ1つも持っていないとき
 		_more.text = ""
