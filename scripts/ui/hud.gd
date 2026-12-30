@@ -13,16 +13,6 @@ const BAR_BASE := 60.0    # HP・スタミナが 100 のときのバーの長さ
 const MP_W := 44.0        # MPのバーの長さ
 const BAR_MAX := 200.0   # バーの長さの上限
 
-const REST_ITEMS := [
-	{"id": "vitality", "label": "生命力", "help": "HPアップ"},
-	{"id": "endurance", "label": "持久力", "help": "スタミナアップ"},
-	{"id": "strength", "label": "筋力", "help": "攻撃力アップ"},
-	{"id": "defense", "label": "防御力", "help": "ダメージ軽減"},
-	{"id": "magic", "label": "魔力", "help": "魔法とMPアップ"},
-	{"id": "travel", "label": "かがり火へ移動", "help": ""},
-	{"id": "world", "label": "ワールドを選ぶ", "help": ""},
-	{"id": "leave", "label": "立ち上がる", "help": ""},
-]
 
 var player: Player
 var boss: Boss
@@ -40,13 +30,9 @@ var _mp_back: NinePatchRect
 var _mp_bar: TextureRect
 var _flask_icon: TextureRect
 var _level_label: Label
-var _menu_level: Label
-var _menu_next: Label
 var _tool_slots: Array[TextureRect] = []
 var _prompt_box: PanelContainer
 var _toast_box: PanelContainer
-var _menu_cursor: TextureRect
-var _menu_band: TextureRect
 var ring: ToolRing
 var _tool_icons: Array[TextureRect] = []
 var _tool_keys: Array[Label] = []
@@ -67,15 +53,12 @@ var _boss_lag: TextureRect
 var _boss_name: Label
 var _fade: ColorRect
 var _death_label: Label
-var _menu: Panel
-var _menu_labels: Array[Label] = []
-var _menu_info: Label
+var _level: LevelScreen      # かがり火の画面（scripts/ui/level_screen.gd）
 var _pause: Panel
 var _skill_list: Label
 var _clear: Panel
 
 var _menu_open := false
-var _menu_index := 0
 var _lag_hp := 1.0
 var _boss_lag_v := 1.0
 var _souls_shown := 0.0
@@ -210,17 +193,9 @@ func _build() -> void:
 	_death_label.modulate.a = 0.0
 
 	# かがり火メニュー
-	_menu = _panel(root, Vector2(232, 14), Vector2(238, 242))
-	_label(_menu, Vector2(16, 8), Vector2(100, 20), "かがり火", 16, C_GOLD)
-	_menu_level = _label(_menu, Vector2(110, 8), Vector2(112, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-	UiSkin.divider(_menu, Vector2(24, 28), 190)
-	_menu_band = UiSkin.stretch(_menu, "band", Vector2.ZERO, Vector2(214, 18))
-	for i in REST_ITEMS.size():
-		_menu_labels.append(_label(_menu, Vector2(26, 36 + i * 19), Vector2(204, 20), ""))
-	_menu_cursor = UiSkin.image(_menu, "cursor", Vector2.ZERO)
-	UiSkin.divider(_menu, Vector2(24, 192), 190, false)
-	_menu_info = _label(_menu, Vector2(8, 196), Vector2(222, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_menu_next = _label(_menu, Vector2(8, 214), Vector2(222, 20), "", 16, Color(0.62, 0.6, 0.66), HORIZONTAL_ALIGNMENT_CENTER)
+	_level = LevelScreen.new()
+	root.add_child(_level)
+	_level.picked.connect(_on_rest_pick)
 
 	# 一時停止
 	_pause = _panel(root, Vector2(24, 22), Vector2(432, 226))
@@ -339,8 +314,6 @@ func _process(delta: float) -> void:
 	else:
 		_prompt.text = ""
 	_prompt_box.visible = _prompt.text != ""
-	if _menu_open:
-		UiSkin.place_cursor(_menu_cursor, _menu_band, Vector2(10, 36 + _menu_index * 19), 216)
 
 	if boss != null and is_instance_valid(boss):
 		var ratio := boss.hp / boss.max_hp
@@ -480,69 +453,24 @@ func show_clear() -> void:
 # ---------- かがり火メニュー ----------
 func open_rest_menu() -> void:
 	_menu_open = true
-	_menu_index = 0
-	_menu.visible = true
-	_refresh_menu()
+	_level.open(player)
 
 
 func _close_rest_menu() -> void:
 	_menu_open = false
-	_menu.visible = false
+	_level.close()
 	if player:
 		player.stop_rest()
 
 
-func _refresh_menu() -> void:
-	var values := {"vitality": Game.vitality, "endurance": Game.endurance, "strength": Game.strength, "defense": Game.defense, "magic": Game.magic}
-	for i in REST_ITEMS.size():
-		var item: Dictionary = REST_ITEMS[i]
-		var text: String = item["label"]
-		if values.has(item["id"]):
-			text = "%s %d　%s" % [item["label"], values[item["id"]] + 1, item["help"]]
-		_menu_labels[i].text = text
-		_menu_labels[i].add_theme_color_override("font_color", C_GOLD if i == _menu_index else C_TEXT)
-	_menu_level.text = "レベル %d" % Game.player_level()
-	_menu_next.text = "あと%d回で レベルアップ" % Game.level_ups_left()
-	var cost := Game.level_cost()
-	if REST_ITEMS[_menu_index]["id"] in ["leave", "world", "travel"]:
-		_menu_info.text = "残り火 %d" % Game.souls
-	else:
-		_menu_info.text = "必要 %d ／ 残り火 %d" % [cost, Game.souls]
-		_menu_info.add_theme_color_override("font_color", C_GOLD if Game.souls >= cost else Color(0.7, 0.4, 0.4))
-
-
 func _menu_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_down") or event.is_action_pressed("menu_down"):
-		_menu_index = (_menu_index + 1) % REST_ITEMS.size()
-		Game.sfx("ui", -10.0)
-	elif event.is_action_pressed("ui_up") or event.is_action_pressed("menu_up"):
-		_menu_index = (_menu_index - 1 + REST_ITEMS.size()) % REST_ITEMS.size()
-		Game.sfx("ui", -10.0)
-	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
-		var id: String = REST_ITEMS[_menu_index]["id"]
-		if id == "leave":
-			_close_rest_menu()
-			get_viewport().set_input_as_handled()
-			return
-		if id == "world":
-			_close_rest_menu()
-			get_viewport().set_input_as_handled()
-			Game.open_world_map()
-			return
-		if id == "travel":
-			_close_rest_menu()
-			get_viewport().set_input_as_handled()
-			Game.open_travel_menu()
-			return
-		if Game.try_level_up(id):
-			Game.sfx("soul", -4.0)
-		else:
-			Game.sfx("ui", -4.0, 0.0)
-	elif event.is_action_pressed("roll") or event.is_action_pressed("pause"):
-		_close_rest_menu()
-		get_viewport().set_input_as_handled()
-		return
-	else:
-		return
-	get_viewport().set_input_as_handled()
-	_refresh_menu()
+	_level.handle(event)
+
+
+## かがり火の画面で えらんだもの（"leave"・"travel"・"world"）
+func _on_rest_pick(what: String) -> void:
+	_close_rest_menu()
+	if what == "world":
+		Game.open_world_map()
+	elif what == "travel":
+		Game.open_travel_menu()

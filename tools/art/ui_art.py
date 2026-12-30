@@ -380,7 +380,34 @@ def flask_item():
     return from_map(FLASK, FLASK_PAL)
 
 
+# かがり火の「強くなる」画面の、5つの数字のしるし（12×10。X の所に色がつく）
+STAT_ICONS = {
+    'vitality': (["..XX...XX...", ".XXXX.XXXX..", "XXXXXXXXXXX.", "XXXXXXXXXXX.", "XXXXXXXXXXX.", ".XXXXXXXXX..", "..XXXXXXX...", "...XXXXX....", "....XXX.....", ".....X......"], (214, 78, 70)),
+    'endurance': ([".....XXX....", "....XXX.....", "...XXX......", "..XXXXXXX...", "..XXXXXXX...", ".....XXX....", "....XXX.....", "...XXX......", "..XXX.......", "..X........."], (116, 198, 100)),
+    'strength': (["........XX..", ".......XXX..", "......XXX...", ".....XXX....", "....XXX.....", "X..XXX......", "XXXXX.......", ".XXX........", "XXXXX.......", "X...X......."], (236, 156, 74)),
+    'defense': (["XXXXXXXXXX..", "XXXXXXXXXX..", "XXXX..XXXX..", "XXXX..XXXX..", "XX......XX..", "XXXX..XXXX..", ".XXX..XXX...", ".XXXXXXXX...", "..XXXXXX....", "...XXXX....."], (100, 156, 228)),
+    'magic': ([".....X......", ".....X......", "....XXX.....", "X...XXX...X.", ".XXXXXXXXX..", "..XXXXXXX...", "..XXXXXXX...", ".XXXX.XXXX..", ".XX.....XX..", "X.........X."], (178, 118, 236)),
+}
+
+
+def stat_icon(rows, color):
+    """しるし1つ（14×12）。上が明るく下が暗い色、右下に黒いかげ"""
+    img = new(14, 12)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch == 'X':
+                img.putpixel((x + 1, y + 1), INK)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch == 'X':
+                k = 1.25 if y < 3 else (1.0 if y < 7 else 0.78)
+                img.putpixel((x, y), tuple(min(255, int(v * k)) for v in color) + (255,))
+    return img
+
+
 if __name__ == '__main__':
+    for _name, (_rows, _color) in STAT_ICONS.items():
+        save(stat_icon(_rows, _color), 'stat_' + _name)
     save(panel(), 'panel')
     save(backdrop(), 'menu_back')
     save(plate(), 'plate')

@@ -192,7 +192,7 @@ func _refresh_status() -> void:
 	_st_rows[2].text = "スタミナ　%d" % roundi(st[1][1])
 	_st_rows[3].text = "攻撃力 %d　魔法 %d　軽減 %d％" % [roundi(st[2][1]), Game.magic_power(), roundi(st[3][1])]
 	_st_rows[4].text = "足の速さ　%d％　　リーチ　%d％" % [roundi(st[4][1]), roundi(Game.reach() * 100.0)]
-	_st_rows[5].text = "生命%d 持久%d 筋力%d 防御%d 魔力%d" % [Game.vitality, Game.endurance, Game.strength, Game.defense_total(), Game.magic_total()]
+	_st_rows[5].text = "生命%d 持久%d 筋力%d 防御%d 魔力%d" % [Game.vitality + 1, Game.endurance + 1, Game.strength + 1, Game.defense_total() + 1, Game.magic_total() + 1]     # かがり火の画面と同じく、1から数える
 	_st_rows[5].add_theme_color_override("font_color", C_DIM)
 	var i := 0
 	for slot in Game.SLOTS:

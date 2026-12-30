@@ -2854,11 +2854,10 @@ func travel() -> void:
 	hud.open_rest_menu()
 	await wait(0.2)
 	await shot("travel_rest")
-	for i in Hud.REST_ITEMS.size() - 3:     # 下から3つ目が「かがり火へ移動」
-		await tap("menu_down")
-		await wait(0.08)
-	if Hud.REST_ITEMS[hud._menu_index]["id"] != "travel":
-		ng.append("メニューの位置 %d" % hud._menu_index)
+	await tap("guard")                       # W：次のページ（かがり火へ移動）
+	await wait(0.08)
+	if LevelScreen.TABS[hud._level.tab]["id"] != "travel":
+		ng.append("ページの位置 %d" % hud._level.tab)
 	await tap("interact")
 	await wait(0.3)
 	var menu = get_tree().get_first_node_in_group("travel_menu")
@@ -3041,8 +3040,8 @@ func skin() -> void:
 		await tap("menu_down")
 		await wait(0.08)
 	await shot("skin_rest2")
-	if hud._menu_cursor.position.y < 100.0:
-		ng.append("しるしが動かない %s" % hud._menu_cursor.position)
+	if hud._level.index != 4:
+		ng.append("えらぶ場所が動かない %d" % hud._level.index)
 	hud._close_rest_menu()
 	await wait(0.2)
 	await tap("pause")
@@ -3476,16 +3475,102 @@ func guard2() -> void:
 	Game.vitality = 0
 	var hud: Hud = get_tree().current_scene.hud
 	hud.open_rest_menu()
-	hud._menu_index = 3
-	hud._refresh_menu()
+	hud._level.index = 3
 	await wait(0.3)
 	await shot("guard2_menu")
 	await tap("interact")
 	await wait(0.2)
-	print("menu rows: ", hud._menu_labels[3].text, " / ", hud._menu_labels[4].text)
-	if Game.defense != 1 or not hud._menu_labels[3].text.begins_with("防御力 2"):
-		ng.append("メニューで防御力 %d [%s]" % [Game.defense, hud._menu_labels[3].text])
+	if Game.defense != 1:
+		ng.append("かがり火の画面で防御力が上がらない %d" % Game.defense)
 	hud._close_rest_menu()
 	Game.defense = 0
 	print("guard2 NG=", ng)
+	get_tree().quit()
+
+
+
+## かがり火の画面「残り火の星座」：えらぶ・上げる・星がともる・10個そろう・レベルアップ・ページ
+func levelup() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	var hud: Hud = get_tree().current_scene.hud
+	var lv: LevelScreen = hud._level
+	Game.vitality = 12
+	Game.endurance = 5
+	Game.strength = 28
+	Game.defense = 3
+	Game.magic = 0
+	Game.souls = 999999
+	Game.extra_equip = {"defense": 2.0}
+	p.hp = Game.max_hp()
+	p.state = Player.State.REST
+	hud.open_rest_menu()
+	await wait(0.4)
+	await shot("levelup_open")
+	if not lv.visible or lv.index != 0:
+		ng.append("画面が開かない")
+	# 左右でえらぶ
+	await tap("ui_right")
+	await tap("ui_right")
+	await wait(0.2)
+	if lv.index != 2:
+		ng.append("えらぶ %d" % lv.index)
+	# 上げる：残り火が飛んで（途中の写真）、星がともる
+	var before := Game.strength
+	var level := Game.player_level()
+	await tap("interact", 0.03)
+	await wait(0.08)
+	await still("levelup_fly")
+	await wait(0.25)
+	await still("levelup_pop")
+	if Game.strength != before + 1:
+		ng.append("上がらない %d" % Game.strength)
+	# もう1回：星が10個そろい（28 → 30）、レベルも上がる
+	await wait(0.5)
+	await tap("interact", 0.03)
+	await wait(0.4)
+	await still("levelup_ring")
+	await wait(0.6)
+	await shot("levelup_after")
+	print("strength ", Game.strength, " level ", level, " -> ", Game.player_level(), " fx ", lv._fx.size())
+	if Game.strength != 30 or Game.player_level() != level + 1:
+		ng.append("2回目 %d Lv%d" % [Game.strength, Game.player_level()])
+	# 魔力（0 のすじ）と防御力（装備の＋2）
+	await tap("ui_right")
+	await wait(0.2)
+	await shot("levelup_defense")
+	await tap("ui_right")
+	await wait(0.2)
+	await shot("levelup_magic")
+	# 残り火が足りない：上がらず、字が赤くゆれる
+	Game.souls = 10
+	var magic := Game.magic
+	await tap("interact", 0.03)
+	await wait(0.1)
+	await still("levelup_deny")
+	if Game.magic != magic or Game.souls != 10:
+		ng.append("足りないのに上がった")
+	# ページ：W で かがり火へ移動 → ワールド、Q でもどる
+	await tap("guard")
+	await wait(0.2)
+	await shot("levelup_tab_travel")
+	await tap("guard")
+	await wait(0.2)
+	await shot("levelup_tab_world")
+	if LevelScreen.TABS[lv.tab]["id"] != "world":
+		ng.append("ページ %d" % lv.tab)
+	await tap("heal")
+	await tap("heal")
+	await wait(0.2)
+	if lv.tab != 0:
+		ng.append("Q でもどらない %d" % lv.tab)
+	# D で立ち上がる
+	await tap("roll")
+	await wait(0.6)
+	if lv.visible or hud._menu_open:
+		ng.append("とじない")
+	Game.extra_equip = {}
+	print("levelup NG=", ng)
 	get_tree().quit()
