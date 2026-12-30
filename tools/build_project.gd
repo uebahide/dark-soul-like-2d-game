@@ -2334,7 +2334,8 @@ func build_level_castle() -> void:
 	foes_at("crawler", [[56, 100], [66, 100], [74, 100]])
 	# 4 書庫：高い所の弓と、本だなのかげの待ちぶせ
 	foes_at("archer", [[140, 71], [126, 56]])
-	foes_at("soldier", [[146, 87]])
+	foes_at("soldier", [[130, 87]])
+	foes_at("mage", [[139, 87]])           # 書庫の主。前に兵士が1体
 	ambush(136, 58, 141, 62, [["headless", 140, 61]], "本だなの かげだ！")
 	fliers("bat", [[134, 66], [142, 52]])
 	# 5 城壁：せまい足場を弓がねらう
@@ -2530,8 +2531,11 @@ func build_level_dungeon() -> void:
 	foes_at("soldier", [[76, 20]])
 	fliers("gazer", [[70, 15]])
 	fliers("bat", [[84, 13]])
+	foes_at("mage", [[50, 19]])            # 橋の手前で 1つ目の部屋の兵士のうしろ
 	# 3 水車の部屋の番人
 	foes_at("jailer", [[112, 19]])
+	foes_at("soldier", [[106, 19]])
+	foes_at("nurse", [[118, 19]])          # はじめての癒やし手：獄卒と兵士のうしろ
 	foes_at("bloated", [[118, 43]])
 	fliers("bat", [[106, 34]])
 	# 寄り道
@@ -2697,18 +2701,19 @@ func build_level_cathedral() -> void:
 	# ---- 敵（場面ごとに役目をもたせる）
 	# 2 身廊：祈る骸骨の上にシャンデリア。大穴の向こうに祈祷師
 	foes_at("skeleton", [[45, 110], [50, 110]])
+	foes_at("nurse", [[54, 110]])
 	foes_at("priest", [[70, 105]])
 	foes_at("skeleton", [[82, 110], [86, 110]])
 	foes_at("paladin", [[95, 107]])
 	fliers("bat", [[60, 98]])
 	ambush(86, 100, 92, 111, [["skeleton", 80, 110], ["skeleton", 90, 110]], "祈りが 止まった……")
 	# 寄り道の墓所
-	foes_at("bloated", [[86, 118]])
-	fliers("reaper", [[80, 115]])
+	foes_at("summoner", [[80, 118]])       # 宝箱の前の広間に1体だけ（影を2体まで呼ぶ）
 	# 3 東の塔
 	fliers("bat", [[105, 96], [105, 84]])
 	# 4 回廊：床のぬけた向こうから祈祷師。オルガンの前に聖騎士
-	foes_at("priest", [[70, 83], [40, 83]])
+	foes_at("priest", [[70, 83]])
+	foes_at("mage", [[36, 83]])            # 聖騎士のうしろ
 	foes_at("assassin", [[84, 83]])
 	foes_at("paladin", [[54, 83]], true)
 	fliers("gazer", [[78, 77]])
@@ -2880,13 +2885,14 @@ func build_level_forge() -> void:
 	foes_at("ooze", [[47, 26]])
 	fliers("ember_bat", [[46, 36]])
 	foes_at("smith", [[38, 54]])
-	foes_at("ooze", [[30, 54]])
+	foes_at("ooze", [[33, 54]])
+	foes_at("mage", [[29, 54]])            # 火ふき口の向こう
 	foes_at("forge_guard", [[13, 54]])
 	foes_at("archer", [[8, 54]])
 	fliers("ember_bat", [[22, 50], [8, 68]])
 	foes_at("smith", [[39, 82], [73, 82]])
 	foes_at("archer", [[74, 82]])
-	foes_at("assassin", [[99, 82]])
+	foes_at("summoner", [[105, 82]])       # 溶岩の湖をわたった先の広間に1体だけ
 	fliers("ember_bat", [[32, 77], [48, 75], [64, 77], [82, 76]])
 	fliers("ember_bat", [[108, 58]])
 	foes_at("dragon", [[82, 45]])
@@ -3055,7 +3061,8 @@ func build_level_tomb() -> void:
 	passage(4, 26, "back", "forge", "boss_exit", "鍛冶場へ戻る", Color(0.6, 1.0, 0.6))
 
 	# ---- 敵（場面ごとに役目をもたせる）
-	foes_at("spearman", [[17, 23], [36, 23]])
+	foes_at("spearman", [[17, 23], [33, 23], [37, 23]])
+	foes_at("nurse", [[43, 23]])
 	foes_at("archer", [[41, 23]])
 	fliers("ghost", [[26, 18]])
 	foes_at("ice_knight", [[65, 20]], true)
@@ -3070,9 +3077,11 @@ func build_level_tomb() -> void:
 	foes_at("archer", [[43, 72]])
 	fliers("reaper", [[56, 69]])
 	foes_at("assassin", [[79, 74]])
+	foes_at("mage", [[82, 74]])
 	foes_at("spearman", [[95, 74]])
 	foes_at("ice_dragon", [[68, 95]])
 	foes_at("spearman", [[88, 95]])
+	foes_at("summoner", [[46, 95]])        # 竜の谷のおく。1体だけ
 	foes_at("ice_knight", [[30, 95]])
 	fliers("ghost", [[14, 102]])
 
@@ -3234,47 +3243,58 @@ func world_specs() -> Array:
 		{"file": "w2_2_coral", "stage": "w2_coral", "theme": "coral", "title": "第2ワールド 2", "sub": "さんごの洞くつ", "music": "music_w2_coral", "dark": D,
 			"plan": [["run","swim","tunnel","pit","pair"],["dive","steps","run","swim"],["tunnel","columns","swim","pair"],["pair","dive","arena","pit"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_crab", "w2_eel", "w2_fishman", "w2_clam"], "air": ["w2_jelly"], "elite": "w2_fishman",
-			"boss": "boss_w2_octopus", "boss_id": "great_octopus", "item": "spell:ice_spear", "barrier": "crack"},
+			"boss": "boss_w2_octopus", "boss_id": "great_octopus", "item": "spell:ice_spear", "barrier": "crack",
+			"casters": [["w2_nurse", 27, 31], ["w2_mage", 26, 83]]},
 		{"file": "w2_3_town", "stage": "w2_town", "theme": "town", "title": "第2ワールド 3", "sub": "沈んだ町", "music": "music_w2_town", "dark": D,
 			"plan": [["pair","steps","swim","arena","gap"],["columns","pair","dive","ledges","run"],["run","bridge","tide","arena","steps"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_pirate", "w2_fishman", "w2_knight", "w2_mermaid"], "air": ["w2_jelly", "w2_deepfish"], "elite": "w2_knight",
-			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "den": [1, "w2_den_boss", "slot:accessory"], "hint": "騎士は 正面から斬ると 反撃する"},
+			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "den": [1, "w2_den_boss", "slot:accessory"], "hint": "騎士は 正面から斬ると 反撃する",
+			"casters": [["w2_mage", 24, 57], ["w2_summoner", 78, 83]], "clear": [[70, 82, 86]]},
 		{"file": "w2_4_temple", "stage": "w2_temple", "theme": "temple", "title": "第2ワールド 4", "sub": "海底の神殿", "music": "music_w2_temple", "dark": D,
 			"plan": [["run","columns","pair","swim"],["steps","tunnel","dive"],["siphon:40","pair"],["ledges","bridge","pit","run"],["columns","arena","swim"]],
 			"shafts": {}, "dir": "up", "foes": ["w2_serpent", "w2_knight", "w2_mermaid", "w2_clam"], "air": ["w2_deepfish"], "elite": "w2_serpent",
-			"boss": "boss_w2_idol", "boss_id": "sea_idol", "item": "sub:hookshot", "barrier": "vines"},
+			"boss": "boss_w2_idol", "boss_id": "sea_idol", "item": "sub:hookshot", "barrier": "vines",
+			"casters": [["w2_knight", 80, 135], ["w2_mage", 86, 135], ["w2_nurse", 22, 57]]},
 		{"file": "w2_5_abyss", "stage": "w2_abyss", "theme": "abyss", "title": "第2ワールド 5", "sub": "深海のさけ目", "music": "music_w2_abyss", "dark": Color(0.5, 0.56, 0.74),
 			"plan": [["pair","gap","dive","tunnel"],["siphon:64"],["bridge","columns","pair","pit"],["swim","arena","tunnel","gap"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_shark", "w2_eel", "w2_golem", "w2_serpent"], "air": ["w2_deepfish", "w2_wisp"], "elite": "w2_golem",
-			"boss": "boss_w2_lantern", "boss_id": "lantern_fish", "item": "spell:thunder", "barrier": "crack", "hint": "海の鬼火は 魔法（F）でしか 倒せない"},
+			"boss": "boss_w2_lantern", "boss_id": "lantern_fish", "item": "spell:thunder", "barrier": "crack", "hint": "海の鬼火は 魔法（F）でしか 倒せない",
+			"casters": [["w2_mage", 28, 83], ["w2_summoner", 56, 109]], "clear": [[48, 58, 112]]},
 		{"file": "w2_6_seathrone", "stage": "w2_seathrone", "theme": "seathrone", "title": "第2ワールド 6", "sub": "海の王の玉座", "music": "music_w2_seathrone", "dark": D,
 			"plan": [["pair","columns","dive","steps"],["siphon:44","arena"],["ledges","bridge","pair","columns","run"]],
 			"shafts": {}, "dir": "up", "foes": ["w2_knight", "w2_serpent", "w2_golem", "w2_mermaid"], "air": ["w2_wisp", "w2_deepfish"], "elite": "w2_knight",
-			"boss": "boss_w2_king", "boss_id": "sea_king", "item": "flask", "barrier": "gate"},
+			"boss": "boss_w2_king", "boss_id": "sea_king", "item": "flask", "barrier": "gate",
+			"casters": [["w2_serpent", 94, 83], ["w2_mage", 102, 83], ["w2_nurse", 37, 83], ["w2_summoner", 30, 57]], "clear": [[34, 42, 60]]},
 		{"file": "w3_1_swamp", "stage": "w3_swamp", "theme": "swamp", "title": "第3ワールド 1", "sub": "毒の沼", "music": "music_w3_swamp", "dark": Color(0.8, 0.9, 0.8),
 			"plan": [["run","poison","pair","steps","bog","tide","caps","pit","fire","poison","arena","bog","deck","gap","poison","pair","bog","columns","run"]],
 			"shafts": {}, "dir": "down", "open": true, "foes": ["w3_toad", "w3_snake", "w3_shroom"], "air": ["w3_wasp"], "elite": "w3_toad",
-			"boss": "boss_w3_toad", "boss_id": "swamp_toad", "item": "sub:hammer", "barrier": "crack", "hint": "守る敵・反撃する敵に 気をつけて"},
+			"boss": "boss_w3_toad", "boss_id": "swamp_toad", "item": "sub:hammer", "barrier": "crack", "hint": "守る敵・反撃する敵に 気をつけて",
+			"casters": [["w3_mage", 60, 35]]},
 		{"file": "w3_2_roots", "stage": "w3_roots", "theme": "roots", "title": "第3ワールド 2", "sub": "大樹の根の国", "music": "music_w3_roots", "dark": Color(0.74, 0.76, 0.7),
 			"plan": [["run","tunnel","poison","pair","pit"],["bog","steps","tunnel","run"],["columns","poison","ledges","pair"],["tunnel","bog","arena"]],
 			"shafts": {}, "dir": "down", "foes": ["w3_snake", "w3_shroom", "w3_beetle", "w3_thorn"], "air": ["w3_moth"], "elite": "w3_beetle",
-			"boss": "boss_w3_worm", "boss_id": "root_worm", "item": "spell:barrier", "barrier": "vines"},
+			"boss": "boss_w3_worm", "boss_id": "root_worm", "item": "spell:barrier", "barrier": "vines",
+			"casters": [["w3_nurse", 33, 31], ["w3_mage", 25, 83]]},
 		{"file": "w3_3_canopy", "stage": "w3_canopy", "theme": "canopy", "title": "第3ワールド 3", "sub": "こずえの道", "music": "music_w3_canopy", "dark": Color(0.84, 0.94, 0.84),
 			"plan": [["run","caps","pair","gap"],["bridge","steps","poison"],["caps","bridge","run"],["columns","pair","ledges","pit"],["bridge","arena","gap"]],
 			"shafts": {1: "kick", 3: "kick"}, "dir": "up", "foes": ["w3_flower", "w3_beetle", "w3_witch", "w3_thorn"], "air": ["w3_wasp", "w3_moth"], "elite": "w3_flower",
-			"boss": "boss_w3_witch", "boss_id": "forest_witch", "item": "sub:gun", "barrier": "gate", "hint": "食人花には 魔法や飛び道具を"},
+			"boss": "boss_w3_witch", "boss_id": "forest_witch", "item": "sub:gun", "barrier": "gate", "hint": "食人花には 魔法や飛び道具を",
+			"casters": [["w3_mage", 64, 135], ["w3_summoner", 60, 31]], "clear": [[54, 62, 34]]},
 		{"file": "w3_4_hollow", "stage": "w3_hollow", "theme": "hollow", "title": "第3ワールド 4", "sub": "大樹のうろ", "music": "music_w3_hollow", "dark": Color(0.8, 0.74, 0.66),
 			"plan": [["pair","tunnel","ledges","poison"],["mire:30","steps","run"],["columns","tunnel","arena","pit"],["caps","bog","pair"]],
 			"shafts": {0: "kick", 2: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch"], "air": ["w3_mist"], "elite": "w3_guard",
-			"boss": "boss_w3_knight", "boss_id": "hollow_knight", "item": "sub:mirror", "barrier": "crack", "hint": "霧の精霊は 魔法（F）でしか 倒せない"},
+			"boss": "boss_w3_knight", "boss_id": "hollow_knight", "item": "sub:mirror", "barrier": "crack", "hint": "霧の精霊は 魔法（F）でしか 倒せない",
+			"casters": [["w3_guard", 81, 83], ["w3_mage", 87, 83], ["w3_guard", 37, 31], ["w3_nurse", 44, 31]]},
 		{"file": "w3_5_mush", "stage": "w3_mush", "theme": "mush", "title": "第3ワールド 5", "sub": "光るきのこの谷", "music": "music_w3_mush", "dark": Color(0.62, 0.56, 0.78),
 			"plan": [["run","caps","poison","pair"],["caps","bog","pit","run"],["mire:36","arena"],["columns","caps","tunnel"],["poison","pair","caps","gap"]],
 			"shafts": {}, "dir": "down", "foes": ["w3_shroom", "w3_treant", "w3_guard", "w3_beetle"], "air": ["w3_mist", "w3_moth"], "elite": "w3_treant",
-			"boss": "boss_w3_queen", "boss_id": "spore_queen", "item": "spell:wind_blade", "barrier": "vines"},
+			"boss": "boss_w3_queen", "boss_id": "spore_queen", "item": "spell:wind_blade", "barrier": "vines",
+			"casters": [["w3_mage", 80, 31], ["w3_summoner", 76, 83]], "clear": [[70, 78, 86]]},
 		{"file": "w3_6_crown", "stage": "w3_crown", "theme": "crown", "title": "第3ワールド 6", "sub": "大樹のいただき", "music": "music_w3_crown", "dark": Color(0.84, 0.92, 0.8),
 			"plan": [["pair","bridge","columns","poison","run"],["mire:26","caps","arena","pit"],["bridge","ledges","pair","columns","gap"]],
 			"shafts": {1: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch", "w3_thorn"], "air": ["w3_mist", "w3_wasp"], "elite": "w3_guard",
-			"boss": "boss_w3_heart", "boss_id": "heart_of_tree", "item": "flask", "barrier": "gate"},
+			"boss": "boss_w3_heart", "boss_id": "heart_of_tree", "item": "flask", "barrier": "gate",
+			"casters": [["w3_mage", 104, 83], ["w3_nurse", 71, 31], ["w3_summoner", 38, 57]], "clear": [[37, 45, 60]]},
 	]
 
 
@@ -3781,6 +3801,14 @@ func world_level(sp: Dictionary) -> void:
 		(points_group.get_child(-1) as Node).set("guard_group", grp)
 		torches([[W + 6, dfl - 4], [W + 14, dfl - 4], [W + 22, dfl - 4], [W + 30, dfl - 4]])
 		hint(W - 7.0, dfl - 7, "この奥に とても強い番人")
+	# ---- 癒やし手・召喚士・魔術師（world_specs の casters：[敵, 列, 部屋の中の行]）。clear＝召喚士だけの広間にするため、先にいた敵をどける [左, 右, 床の行]
+	for c in sp.get("clear", []):
+		for e in enemies_group.get_children():
+			if e.position.x >= c[0] * T and e.position.x < (c[1] + 1) * T and e.position.y <= c[2] * T + 1.0 and e.position.y > (c[2] - 9) * T:
+				enemies_group.remove_child(e)
+				e.free()
+	for c in sp.get("casters", []):
+		foes_at(c[0], [[c[1], c[2]]])
 	# ---- かくし部屋の中身と、ふさぐ物
 	var item: String = sp["item"]
 	if item == "flask":

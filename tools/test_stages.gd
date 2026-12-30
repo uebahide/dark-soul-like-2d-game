@@ -653,3 +653,68 @@ func _finds_shot(name: String, world: int) -> void:
 	await shot("finds_" + name)
 	wm.free()
 	get_tree().paused = false
+
+
+## 癒やし手・召喚士・魔術師の置き場所：床に立てるか、役目（手当て・影を呼ぶ・魔法）が出るか、部屋の外へ落ちないか。
+## 番号＝travel.json のステージの順（0〜17）。うしろに shot を付けると写真も撮る
+func caster_spots() -> void:
+	var args := OS.get_cmdline_user_args()
+	var shots := "shot" in args
+	var lv: Dictionary = Game.travel_levels()[int(args[1])]
+	var tag: String = str(lv["path"]).get_file().get_basename()
+	RenderingServer.render_loop_enabled = false      # --fixed-fps 60 で動かすこと
+	await open_stage(lv["path"], str(lv["name"]))
+	Game.dev_invincible = true
+	var names := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is BloodNurse or e is GateSummoner or e is ThreeFireMage:
+			names.append(e.name)
+	for n in names:
+		await open_stage(lv["path"], str(lv["name"]))
+		Game.dev_invincible = true
+		var e: Enemy = get_tree().current_scene.find_child(n, true, false)
+		var home := e.global_position
+		var friends := []
+		for o in get_tree().get_nodes_in_group("enemies"):
+			if o != e and not o is Boss and not o.flying and o.global_position.distance_to(home) < 260.0:
+				friends.append(o)
+		var side := -1.0
+		if not friends.is_empty():
+			side = signf(friends[0].global_position.x - home.x)
+		var space := get_viewport().get_world_2d().direct_space_state
+		for s in [side, -side]:      # 主人公が立てる側をえらぶ
+			var at := home + Vector2(s * 125.0, -20.0)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(at, at + Vector2(0, 60), 1))
+			if not hit.is_empty() and hit["position"].y > at.y + 4.0:
+				side = s
+				break
+		await tele((home.x + side * 125.0) / 16.0, home.y / 16.0 - 0.3)
+		for o in friends:
+			o.hp = o.max_hp * 0.5
+		var work := 0
+		var far := 0.0
+		var drop := 0.0
+		for i in 56:
+			await wait(0.25)
+			if not is_instance_valid(e):
+				break
+			far = maxf(far, absf(e.global_position.x - home.x))
+			drop = maxf(drop, absf(e.global_position.y - home.y) if e.is_on_floor() else 0.0)
+			var now := false
+			if e is BloodNurse:
+				now = not get_tree().get_nodes_in_group("blood_threads").is_empty()
+			elif e is GateSummoner:
+				now = e._shades.size() > 0
+			else:
+				now = e._spell != ""
+			if now:
+				work += 1
+				if shots and (work == 3 or work == 8):
+					RenderingServer.render_loop_enabled = true
+					for k in 5:
+						await get_tree().process_frame
+					await shot("caster_%s_%s_%d" % [tag, n, work])
+					RenderingServer.render_loop_enabled = false
+		var good := work > 0 and drop < 70.0 and (not e is BloodNurse or friends.size() >= 2)
+		print("CASTER ", "OK" if good else "NG", " ", tag, " ", n, " 役目=", work, " 横=", int(far), " 縦=", int(drop), " 仲間=", friends.map(func(o): return o.name if is_instance_valid(o) else "-"))
+	get_tree().quit()

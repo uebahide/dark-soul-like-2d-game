@@ -4,7 +4,7 @@ extends Node2D
 ## 主人公が下にいても当たるので注意。かがり火で休むと元にもどる。
 
 @export var drop := 200.0          ## 床までの高さ（ドット）
-@export var damage := 130.0        ## 敵へのダメージ
+@export var damage := 130.0        ## 敵へのダメージ（これより強い敵には、HPの割合で決める）
 @export var player_damage := 30.0  ## 主人公へのダメージ
 @export var half_width := 52.0     ## 当たる はば（中心から左右へ）
 
@@ -52,7 +52,11 @@ func _land() -> void:
 	var at := body.global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node2D and e.has_method("take_hit") and _under((e as Node2D).global_position, at):
-			e.take_hit(damage, at.x, 5.0, 160.0)
+			# 敵のHPはステージごとに変わるので、割合でも決める：ふつうの敵は たおれる、強敵は 半分へる
+			var hurt := damage
+			if e is Enemy and not e is Boss:
+				hurt = maxf(damage, e.max_hp * (0.5 if e.elite else 1.1))
+			e.take_hit(hurt, at.x, 5.0, 160.0)
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p != null:
 		p.shake(6.0)

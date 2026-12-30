@@ -1,0 +1,120 @@
+"""魔法のアイコン7つ。【装備・錬成担当のファイル】
+使い方：python3 tools/art/spell_icons.py  →  assets/icons/spell_<魔法>.png（24）と spell_<魔法>_18.png・_28.png（画面で使う大きさごと。縮めて出すと ドットがつぶれるため）
+　　　　python3 tools/art/spell_icons.py /tmp/x.png  →  見本だけ
+384×384 で 光・炎・氷を計算して描き、最後に小さくする。足す時は ICONS に1つ関数を足す。関数は (色[0〜1], こさ[0〜1]) を返す。"""
+import os,sys;sys.dont_write_bytecode=True
+import numpy as np
+from PIL import Image,ImageDraw,ImageFilter
+N=384;K=N/24;sn,cs=np.sin,np.cos
+Y,X=np.mgrid[0:N,0:N].astype('f')/K+.5/K
+def noise(c,seed):
+    r=np.random.RandomState(seed).rand(int(24/c)+5,int(24/c)+5)*255
+    m=np.asarray(Image.fromarray(r.astype('uint8')).resize((int(r.shape[1]*c*K),)*2,Image.BICUBIC),'f')/255
+    return m[:N,:N]
+def fbm(c,seed,o=4): return sum(noise(max(c/2**i,.25),seed+i)/2**i for i in range(o))/sum(1/2**i for i in range(o))
+def warp(f,dx,dy): return f[np.clip((Y+dy)*K,0,N-1).astype(int),np.clip((X+dx)*K,0,N-1).astype(int)]
+def ramp(t,*cs_):      # 0〜1 を 色のならびに
+    t=np.clip(t,0,1)*(len(cs_)-1);c=np.array(cs_,'f')/255;i=np.minimum(t.astype(int),len(cs_)-2);f=(t-i)[...,None];return c[i]*(1-f)+c[i+1]*f
+def mask(draw,blur=0):
+    im=Image.new('L',(N,N));draw(ImageDraw.Draw(im));im=im.filter(ImageFilter.GaussianBlur(blur*K)) if blur else im;return np.asarray(im,'f')/255
+def poly(*p,blur=0): return mask(lambda d:d.polygon([(x*K,y*K) for x,y in p],fill=255),blur)
+def line(p,w,blur=0):
+    def go(d):
+        for i in range(len(p)-1):
+            for t in np.linspace(0,1,60):
+                x,y=[(a+(b-a)*t)*K for a,b in zip(p[i],p[i+1])];u=(i+t)/(len(p)-1);r=(w(u) if callable(w) else w)*K/2;d.ellipse((x-r,y-r,x+r,y+r),fill=255)
+    return mask(go,blur)
+def soft(m,b): return np.asarray(Image.fromarray((np.clip(m,0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(b*K)),'f')/255
+def dot(x,y,r): return np.exp(-((X-x)**2+(Y-y)**2)/(r*r))
+class L:        # 重ねる紙
+    def __init__(s): s.c=np.zeros((N,N,3),'f');s.a=np.zeros((N,N),'f')
+    def over(s,c,m): m=np.clip(m,0,1);k=m[...,None];a=m+s.a*(1-m);s.c=(np.asarray(c,'f')*k+s.c*(s.a*(1-m))[...,None])/np.maximum(a,1e-4)[...,None];s.a=a;return s
+    def add(s,c,m):  # 光を足す
+        k=np.clip(m,0,2);a=np.maximum(s.a,np.clip(k,0,1));p=s.c*s.a[...,None]+np.asarray(c,'f')*k[...,None];s.c=p/np.maximum(a,1e-4)[...,None];s.a=a;return s
+C=lambda *c:np.array(c,'f')/255
+
+def fire_ball():       # 右上へ尾をひく火の玉
+    ax,ay=.70,-.714;u=(X-8.6)*ax+(Y-15.4)*ay;v=(X-8.6)*-ay+(Y-15.4)*ax
+    n1=fbm(4,3)-.5;n2=fbm(2.2,11)-.5;v2=v+n1*(1.2+np.clip(u,0,20)*.75)+n2*np.clip(u,0,20)*.3;w=np.where(u>0,6.6*np.clip(1-u/19,0,1)**.75,6.6)
+    d=np.where(u>0,np.abs(v2)/np.maximum(w,.05),np.hypot(u+n2*.8,v2)/6.6);t=np.clip(1.15-d,0,1)*np.where(u>0,np.clip(1.08-u/20,0,1),1)
+    lick=np.clip(.5+1.9*(fbm(3,23)-.5)+.4,0,1);t=t*np.where(u>0,.45+.55*lick,1);core=dot(8.4,15.6,3.4);t=np.clip(t*.92+core*.5,0,1)
+    p=L().over(C(60,10,6),soft(t>.1,.7)*.75).over(ramp(t**.9,(70,8,8),(176,30,10),(240,92,14),(255,176,40),(255,236,150),(255,255,236)),np.clip((t-.1)*7,0,1))
+    crust=np.clip((fbm(2.4,41)-.52)*7,0,1)*np.clip(1-np.hypot(X-8.6,Y-15.4)/6,0,1);p.over(C(120,22,8),crust*.6*(1-core))
+    for x,y,r in ((20.4,9,.55),(15,2.6,.5),(21.8,4.6,.4),(17.6,13.6,.45),(5,7.6,.4)): p.add(C(255,170,60),dot(x,y,r)*1.4)
+    return p
+def ice_spear():       # 面のある氷のやり。先は右上
+    ax=np.array((.7071,-.7071));no=np.array((.7071,.7071));o=np.array((11.6,12.4));q=lambda a,b:tuple(o+ax*a+no*b)
+    p=L().over(C(12,40,84),poly(q(15.4,0),q(6,-4.8),q(-5,-3.2),q(-14.6,0),q(-5,3.4),q(6,4.8),blur=.8)*.8)
+    for pts,c in ((((-8,-1),(-2,-6.4),(-1,-2)),(70,140,206)),(((-9,1),(-4,6.8),(-1.6,2)),(38,96,172))): p.over(C(*c),poly(*[q(*z) for z in pts])).over(C(200,240,255),line([q(*pts[0]),q(*pts[1])],.45)*.8)
+    F=((((15,0),(5.6,-4.2),(4,-.8)),(206,242,255)),(((5.6,-4.2),(4,-.8),(-14,0),(-5,-2.8)),(120,196,240)),(((15,0),(4,-.8),(5.4,4.2)),(74,152,220)),(((4,-.8),(5.4,4.2),(-5,3),(-14,0)),(34,88,170)))
+    tex=fbm(1.6,7)
+    for pts,c in F: p.over(C(*c)*(.82+.36*tex)[...,None],poly(*[q(*z) for z in pts]))
+    p.over(C(232,252,255),line([q(15,0),q(4,-.8),q(-14,0)],lambda u:.7*(1-u*.7))*.9).over(C(236,252,255),line([q(14.6,-.2),q(5.6,-4.1),q(-4,-2.8)],lambda u:.55*(1-u*.8))*.9)
+    p.add(C(150,220,255),line([q(9,1),q(1,1.4),q(-6,.8)],.7,.5)*.5).add(C(180,236,255),(dot(*q(10.4,-1),2.6)*.5))
+    return star(p,*q(12,-1.2),2.4,C(255,255,255))
+def star(p,x,y,r,c,k=1.):
+    m=np.exp(-np.abs(X-x)/(r*.5)-np.abs(Y-y)/(r*.09))+np.exp(-np.abs(Y-y)/(r*.5)-np.abs(X-x)/(r*.09));return p.add(c,m*k)
+def thunder():         # 黒い雲から落ちる いなずま
+    B=[(14.6,4.6),(9.4,11.6),(13.4,11.2),(6.6,22.6)]
+    p=L();cl=np.zeros((N,N),'f')
+    for x,y,r in ((6.4,6.6,3.6),(11,4.8,4.4),(16.4,5.4,4),(20,7.6,2.6),(3.8,8.2,2)): cl=np.maximum(cl,1-np.hypot(X-x+(fbm(2,5)-.5)*2.4,(Y-y)*1.25+(fbm(2,9)-.5)*2.4)/r)
+    lit=np.clip(.32+cl*.5+(5.4-Y)*.085+(fbm(1.8,31)-.5)*.7,0,1);p.over(ramp(lit,(22,20,40),(56,56,92),(112,116,160),(196,202,230)),np.clip(cl*7,0,1))
+    g=line(B,1.6,1.7);p.over(C(30,40,120),np.clip(g*1.3,0,1)*.55).add(C(90,120,255),g*.95)
+    for b in ([(9.4,11.6),(5.4,13.4),(4.2,16.6)],[(12.4,12.6),(16,15),(15.4,18),(18.4,20.4)]): p.add(C(120,150,255),line(b,lambda u:1-u*.6,.5)*.8).over(C(226,234,255),line(b,lambda u:.7*(1-u*.7)))
+    p.over(C(255,206,70),poly((16.4,3.6),(7.4,12.8),(11.6,12.4),(5.6,23.6),(17.4,10),(12.8,10.2),(17.6,4.2),blur=.14)).over(C(255,252,226),poly((15.6,4.6),(9,12),(12.6,11.6),(7.2,21),(15.4,10.6),(11.4,11),blur=.18))
+    return p.add(C(255,226,140),dot(6.2,21.4,1.7)*.8).add(C(190,200,255),dot(14.6,5.4,3)*.5)
+def light_blade():     # 光をまとった剣
+    ax=np.array((.7071,-.7071));no=np.array((.7071,.7071));o=np.array((12,12));q=lambda a,b:tuple(o+ax*a+no*b)
+    hal=line([q(-4,0),q(15,0)],lambda u:5.2-3.6*u,1.5);p=L().over(C(90,48,6),np.clip(hal*1.1,0,1)*.6).add(C(255,176,50),hal*.75)
+    u=(X-12)*.7071-(Y-12)*.7071;v=(X-12)*.7071+(Y-12)*.7071
+    aura=np.clip(1-np.abs(v+(fbm(3,13)-.5)*4)/(4.2-u*.16),0,1)*(u>-4)*np.clip((15-u)/5,0,1);p.add(C(255,206,90),aura*.55)
+    p.over(C(255,250,226),poly(q(15.6,0),q(12,-1.7),q(-4.6,-1.7),q(-4.6,0))).over(C(255,214,116),poly(q(15.6,0),q(12,1.7),q(-4.6,1.7),q(-4.6,0))).over(C(255,255,255),line([q(14,0),q(-4,0)],.55))
+    p.over(C(74,40,14),line([q(-4.8,-5.4),q(-5.2,0),q(-4.8,5.4)],2.5)).over(C(232,176,66),line([q(-4.8,-5.2),q(-5.2,0),q(-4.8,5.2)],1.7)).over(C(255,240,176),line([q(-4.6,-5),q(-4.8,0)],.5))
+    p.over(C(74,40,14),line([q(-6,0),q(-13.6,0)],2.5)).over(C(126,66,38),line([q(-6,0),q(-12.6,0)],1.6)).over(C(232,176,66),mask(lambda d:d.ellipse([z*K for z in (q(-13.2,0)[0]-1.4,q(-13.2,0)[1]-1.4,q(-13.2,0)[0]+1.4,q(-13.2,0)[1]+1.4)],fill=255)))
+    p.add(C(255,240,190),dot(*q(-4.8,0),1.3)*.9)
+    return star(p,*q(11.4,0),5.4,C(255,248,214),1.2)
+def heal():            # 光の輪から立ちのぼる、いやしの光
+    p=L();col=np.exp(-((X-12)/(5.6-(19-Y)*.05))**4)*np.clip((Y-1)/12,0,1)*(Y<19.4);ray=.55+.9*(noise(1.2,3)[8:9,:]*np.ones((N,1),'f'));p.over(C(8,60,40),col*.55).add(C(70,220,130),col*ray*.42)
+    e=np.hypot((X-12)/9.6,(Y-18.8)/3.7);ring=np.exp(-((e-1)/.11)**2);p.over(C(20,120,74),np.clip(1.25-e,0,1)*.8).add(C(60,210,120),np.exp(-((e-1)/.24)**2)*.7).over(ramp(ring,(40,170,100),(150,255,180),(240,255,226)),ring);r2=np.exp(-((e-.6)/.07)**2);p.add(C(120,250,160),r2*.6)
+    cr=lambda g,b=0:mask(lambda d:[d.polygon([(x*K,y*K) for x,y in pts],fill=255) for pts in (((9.3-g,1.4-g),(14.7+g,1.4-g),(13.8+g,8),(14.7+g,14.6+g),(9.3-g,14.6+g),(10.2-g,8)),((5.4-g,5.3-g),(12,6.2-g),(18.6+g,5.3-g),(18.6+g,10.7+g),(12,9.8+g),(5.4-g,10.7+g)))],b)
+    p.over(C(6,60,38),cr(.8,.3)*.9).add(C(90,240,150),cr(.8,1.2)*.6).over(ramp(np.clip((15-Y)/13+(12-X)*.045+(fbm(2,8)-.5)*.3,0,1),(30,160,92),(92,226,136),(214,255,196),(255,255,240)),cr(0)).over(C(255,255,250),soft(cr(-.9),.4)*.85)
+    return p
+def barrier():         # ガラスのような守りの玉
+    r=np.hypot(X-12,Y-12)/10.6;z=np.sqrt(np.clip(1-r*r,0,1));inn=np.clip((1-r)*30,0,1);p=L().add(C(60,140,255),np.exp(-((r-1)/.10)**2)*.7)
+    p.over(ramp(np.clip(r**2.4,0,1),(16,40,104),(24,72,170),(60,144,240),(190,236,255)),inn*(.62+.38*np.clip(r**3,0,1)))
+    hx=(X-12)/(.42+.58*z);hy=(Y-12)/(.42+.58*z);s=4.7;best=np.full((N,N),9.,'f');b2=best.copy()     # 六角形のもよう。はしほど つまって見える
+    for i in range(-7,8):
+        for j in range(-7,8):
+            d=np.hypot(hx-s*(i+j*.5)*1.732/1.5,hy-s*j);m=d<best;b2=np.where(m,best,np.minimum(b2,d));best=np.where(m,d,best)
+    e=np.exp(-((b2-best)/.42)**2)*inn;p.add(C(110,200,255),e*(.35+.55*np.clip(1-(X+Y-8)/26,0,1)));cell=noise(3.4,19);p.add(C(90,170,255),inn*np.clip(cell-.62,0,1)*1.1)
+    p.over(C(226,248,255),np.exp(-((r-.96)/.05)**2)*np.clip(.35+(12-Y)*.05+(12-X)*.04,0.1,1))
+    p.add(C(255,255,255),np.exp(-((X-7.6+(Y-7)*.75)/2.4)**2-((Y-7-(X-7.6)*.55)/1.15)**2)*.95).add(C(130,210,255),np.exp(-((np.hypot(X-12,Y-12)-8.6)/.6)**2)*np.clip((X+Y-29)/7,0,1)*1.1)
+    return star(p,17.8,5,3,C(235,250,255),.9)
+def wind_blade():      # うずをまく 風の刃
+    p=L();dx,dy=X-12,Y-12;R=np.hypot(dx,dy);A=np.arctan2(dy,dx);tot=np.zeros((N,N),'f')
+    vort=np.clip(1-R/11,0,1);p.over(C(14,70,70),np.clip(1.25-R/10.6,0,1)*.8)
+    st=.5+.5*sn(A*3-R*1.15+fbm(3,5)*2.4);p.add(C(120,235,200),st**3*vort*.95)
+    for k,(rad,a0,w) in enumerate(((10.2,-.5,3.7),(10.2,-.5+2.094,3.7),(10.2,-.5+4.189,3.7))):
+        a=(A-a0+np.pi)%(2*np.pi)-np.pi;t=np.clip((a+1.15)/2.1,0,1);on=(a>-1.15)&(a<.95);ro=rad+.8-(1-t)*2.6;wd=w*np.maximum(sn(np.pi*np.clip(t,0,1)**1.5),0)**.8+.02;d=(ro-R)/np.maximum(wd,.05)
+        m=np.where(on,np.clip(d*10,0,1)*np.clip((1-d)*3,0,1),0);p.over(C(4,40,44),soft(m,.5)*.7).over(ramp(np.clip(1-d*1.05,0,1),(48,168,146),(130,236,196),(222,255,236),(255,255,255)),soft(m,.1))
+    p.add(C(190,255,225),dot(12,12,2)*.9)
+    return p
+ICONS=dict(light_blade=light_blade,fire_ball=fire_ball,ice_spear=ice_spear,thunder=thunder,heal=heal,barrier=barrier,wind_blade=wind_blade)
+def small(p,n):
+    a=np.clip(p.a,0,1);c=np.clip(p.c,0,1.0);f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((n,n),Image.BOX if N%n==0 else Image.LANCZOS),'f')
+    al=np.clip(f(a),0,1);pm=np.stack([f(c[...,i]*a) for i in range(3)],-1);col=pm/np.maximum(al,.02)[...,None]
+    im=Image.fromarray((np.clip(col,0,1)*255).astype('uint8'));b=np.asarray(im.filter(ImageFilter.GaussianBlur(.8)),'f')/255;col=np.clip(col+(col-b)*.55,0,1);col=np.clip((col-.5)*1.08+.5,0,1)
+    al=np.where(al<.06,0,al**.85);return Image.fromarray((np.dstack([col,al])*255).round().astype('uint8'),'RGBA')
+if __name__=='__main__':
+    P={k:f() for k,f in ICONS.items()}
+    if len(sys.argv)>1:
+        o=Image.new('RGB',(7*176,470),(34,30,38))
+        for i,p in enumerate(P.values()):
+            big=Image.fromarray((np.dstack([np.clip(p.c,0,1),np.clip(p.a,0,1)])*255).astype('uint8'),'RGBA').resize((160,160),Image.LANCZOS);o.paste(big,(i*176+8,4),big)
+            m=small(p,24).resize((168,168),0);o.paste(m,(i*176+4,168),m);x=i*176+4
+            for n in (18,24,28): m=small(p,n).resize((n*2,n*2),0);o.paste(m,(x,360),m);x+=n*2+4
+        o.save(sys.argv[1])
+    else:
+        d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','icons','')
+        for k,p in P.items():
+            for n in (18,24,28): small(p,n).save(d+'spell_'+k+('' if n==24 else '_%d'%n)+'.png')
