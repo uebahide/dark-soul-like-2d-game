@@ -165,7 +165,7 @@ func build_prop_frames() -> void:
 	strip_frames("torch", 24, 40, {"burn": [0, 8, 13.0, true]}, "torch")
 	strip_frames("chandelier", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "chandelier")
 	strip_frames("crucible", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "crucible")
-	strip_frames("bonfire", 48, 48, {"unlit": [0, 1, 1.0, false], "lit": [1, 4, 9.0, true]}, "bonfire")
+	strip_frames("bonfire", 64, 64, {"unlit": [0, 1, 1.0, false], "lit": [1, 8, 11.0, true]}, "bonfire")     # 絵は tools/art/bonfire.py
 	strip_frames("fog_gate", 92, 104, {"default": [0, 4, 7.0, true]}, "fog_gate")
 	strip_frames("soul", 16, 16, {"default": [0, 4, 8.0, true]}, "soul")
 	strip_frames("shockwave", 24, 32, {"default": [0, 3, 12.0, true]}, "shockwave")
@@ -298,15 +298,15 @@ func build_props() -> void:
 	b.set_script(load("res://scripts/world/bonfire.gd"))
 	col(b, rect_shape(Vector2(44, 40)), Vector2(0, -20))
 	var bs := anim_sprite("bonfire", "unlit")
-	bs.offset = Vector2(0, -24)
+	bs.offset = Vector2(0, -30)      # 絵の地面は下から2ドット目
 	b.add_child(bs)
-	var bl := light(b, Vector2(0, -16), Color(1.0, 0.6, 0.28), 1.0, 1.7, false)
+	var bl := light(b, Vector2(0, -22), Color(1.0, 0.6, 0.28), 1.0, 2.0, false)
 	bl.visible = false
 	var em := CPUParticles2D.new()
 	em.name = "Embers"
-	em.position = Vector2(0, -12)
-	em.amount = 10
-	em.lifetime = 1.6
+	em.position = Vector2(0, -26)
+	em.amount = 16
+	em.lifetime = 1.8
 	em.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 	em.emission_sphere_radius = 5.0
 	em.direction = Vector2(0, -1)

@@ -3574,3 +3574,42 @@ func levelup() -> void:
 	Game.extra_equip = {}
 	print("levelup NG=", ng)
 	get_tree().quit()
+
+
+## かがり火の新しい絵：火なし → ともす → 休む（かがり火の画面）
+func bonfire_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	var fire: Node = null
+	for b in get_tree().get_nodes_in_group("bonfires"):
+		if b.bonfire_id == "forest_1":
+			fire = b
+	if fire == null:
+		ng.append("かがり火が無い")
+	else:
+		fire._set_lit(false)
+		await wait(0.3)
+		await shot("bonfire_unlit")
+		fire._set_lit(true)
+		await wait(0.5)
+		await shot("bonfire_lit1")
+		await wait(0.25)
+		await shot("bonfire_lit2")
+		if fire.sprite.sprite_frames.get_frame_count("lit") != 8:
+			ng.append("火のコマ数 %d" % fire.sprite.sprite_frames.get_frame_count("lit"))
+		p.global_position.x = fire.global_position.x - 26.0
+		await wait(0.4)
+		await tap("interact")
+		await wait(2.5)
+		await shot("bonfire_rest")
+		var hud: Hud = get_tree().current_scene.hud
+		if not hud._menu_open:
+			ng.append("休めない")
+		Game.souls = 500
+		await tap("interact", 0.03)
+		await wait(0.1)
+		await still("bonfire_raise")
+	print("bonfire_look NG=", ng)
+	get_tree().quit()

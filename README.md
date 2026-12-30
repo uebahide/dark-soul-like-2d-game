@@ -201,6 +201,7 @@
   - 防御力：1点で受けるダメージ −1.5％（`DEFENSE_CUT`、最大45％）、盾で守るスタミナ −2％（`GUARD_EASE`、最大50％）。装備の `defense`（点）も足される（`defense_total()`）
   - 魔力：1点で魔法のダメージ ＋8％（`MAGIC_UP`）、MPの上限 ＋3（`MAGIC_MP`）。装備の `mind`（点）も足される（`magic_total()`）。魔法の強さは `magic_mult()`（筋力は効かない。装備の `magic` は「魔法の力 ◯％」）
 - かがり火の画面は `scripts/ui/level_screen.gd`（残り火の星座）。5本の光のすじの向きと名前の場所は `STATS` の `tip`・`label`、1本にともる星の数は `RING`（そろうと大きな星1つ）、上のページは `TABS`。演出（残り火が飛ぶ `fly`・星がともる `pop`・すじが光る `beam`・レベルアップの輪 `ring`）は `_paint_fx()`。しるしの絵は `tools/art/ui_art.py` の `STAT_ICONS`。出し入れは `hud.gd` の `open_rest_menu()`。テストは `levelup`
+- かがり火の絵は `python3 tools/art/bonfire.py`（石の輪・まき・鉄の三脚・残り火のかご。64×64 のコマが、火なし1＋火あり8）。形や色はこのファイルの上の数字と `frame()`、炎のゆれは `flame_field()`。コマの数や大きさを変えたら `tools/build_project.gd` の `strip_frames("bonfire", …)` も合わせて `builder.tscn -- assets`
 - 盾で守るごほうび（`scripts/player/player.gd` の上のほうの数字）：
   - 守った直後 `GUARD_COUNTER_TIME` 秒は、次の剣の一撃が `GUARD_COUNTER_POWER` 倍で、敵を必ずひるませる（盾返し）
   - 構えてから `JUST_GUARD` 秒以内に受けると「ぴったり防御」：スタミナを使わず、敵がよろけ、盾返しが `JUST_COUNTER_POWER` 倍。技「受け流し」で時間が `PARRY_SKILL_TIME` のびる（装備の `parry` でも のびる）

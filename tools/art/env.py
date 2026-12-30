@@ -81,14 +81,7 @@ for f in range(4):
     d.rectangle([ox+7,16,ox+8,29],(70,46,32));d.line([ox+7,16,ox+7,29],(110,76,50));d.rectangle([ox+5,13,ox+10,16],(60,62,80));d.line([ox+5,13,ox+10,13],(120,126,148));d.rectangle([ox+6,29,ox+9,30],(60,62,80))
     flame(d,ox+7,12,9,f)
 save(i,'torch.png')
-i=Image.new('RGBA',(48*5,48));d=ImageDraw.Draw(i)
-for f in range(5):
-    ox=f*48
-    for k,(x,y,w) in enumerate([(12,44,24),(15,41,18),(18,38,13)]): d.ellipse([ox+x,y-3,ox+x+w,y+3],[(40,36,40),(58,52,54),(74,66,64)][k])
-    for b in [(16,42,22,38),(30,43,26,37),(22,44,28,40),(24,41,19,36)]: d.line([ox+b[0],b[1],ox+b[2],b[3]],(196,188,170),2)
-    d.line([ox+25,40,ox+22,12],(60,62,80),2);d.line([ox+26,40,ox+23,12],(150,156,176));d.line([ox+19,16,ox+27,15],(120,92,50),2);d.rectangle([ox+21,9,ox+23,12],(90,64,40))
-    if f>0: flame(d,ox+24,38,16+f%2*2,f,6)
-save(i,'bonfire.png')
+# かがり火の絵は tools/art/bonfire.py に移した（64×64、火なし1コマ＋火あり8コマ）
 i=Image.new('RGBA',(20,56));d=ImageDraw.Draw(i)
 d.rectangle([0,0,19,2],(90,70,40));d.line([0,0,19,0],(160,130,70))
 for y in range(3,52):

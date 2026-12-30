@@ -23,8 +23,8 @@ const TABS := [
 ]
 const RING := 10                       # 1本のすじに ともる星の数
 const FIRE := Vector2(240, 194)        # かがり火の足もと
-const ORIGIN := Vector2(240, 156)      # 光のすじが出る所（炎の少し上）
-const EMBLEM := Vector2(264, 158)      # レベルの丸いかざり
+const ORIGIN := Vector2(240, 152)      # 光のすじが出る所（三脚から下がる「残り火のかご」）
+const EMBLEM := Vector2(270, 158)      # レベルの丸いかざり
 const C_GOLD := UiSkin.C_GOLD
 const C_TEXT := Color(0.89, 0.87, 0.82)
 const C_DIM := Color(0.51, 0.5, 0.55)
@@ -46,6 +46,7 @@ var _hero_tex: AtlasTexture
 var _rest_regions: Array = []
 var _canvas: Control
 var _glow: Control
+var _fire_frames: SpriteFrames
 
 
 func _ready() -> void:
@@ -70,7 +71,7 @@ func _ready() -> void:
 	_hero.texture = _hero_tex
 	_hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hero.size = Vector2(128, 96)
-	_hero.position = Vector2(FIRE.x - 30.0 - 64.0, FIRE.y - 90.0)     # 足もとを かがり火の地面に合わせる
+	_hero.position = Vector2(FIRE.x - 44.0 - 64.0, FIRE.y - 90.0)     # 足もとを かがり火の地面に合わせる
 	_hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var look := ShaderMaterial.new()
 	look.shader = load("res://assets/shaders/player_look.gdshader")
@@ -255,21 +256,22 @@ func _paint_glow() -> void:
 	_glow.draw_set_transform(Vector2.ZERO)
 
 
+## かがり火（ステージに置いてあるのと同じ絵。resources/bonfire_frames.tres）
 func _paint_fire() -> void:
 	var c := _canvas
-	# 地面の灰と、ささった剣
-	c.draw_rect(Rect2(FIRE.x - 11, FIRE.y - 1, 22, 4), Color(0.2, 0.17, 0.17))
-	c.draw_rect(Rect2(FIRE.x - 8, FIRE.y - 3, 16, 3), Color(0.27, 0.22, 0.2))
-	c.draw_rect(Rect2(FIRE.x - 1, FIRE.y - 31, 2, 30), Color(0.66, 0.66, 0.7))
-	c.draw_rect(Rect2(FIRE.x - 5, FIRE.y - 25, 10, 2), Color(0.5, 0.48, 0.5))
-	# 炎（細い柱がゆれる）
-	var tongues := [[-6, 9.0, Color(0.86, 0.36, 0.14)], [-3, 15.0, Color(0.96, 0.6, 0.22)], [0, 20.0, Color(1.0, 0.86, 0.5)],
-		[3, 14.0, Color(0.96, 0.56, 0.2)], [6, 8.0, Color(0.82, 0.32, 0.12)]]
-	for k in tongues.size():
-		var tg: Array = tongues[k]
-		var h: float = tg[1] + sin(_t * (9.0 + k * 1.7) + k * 2.1) * 2.5 + _flare * 22.0
-		c.draw_rect(Rect2(FIRE.x + tg[0] - 1, FIRE.y - 2 - roundf(h), 3, roundf(h)), tg[2])
-	c.draw_rect(Rect2(FIRE.x - 1, FIRE.y - 9 - roundf(_flare * 10.0), 2, 7 + roundf(_flare * 10.0)), Color(1.0, 0.97, 0.8))
+	if _fire_frames == null:
+		_fire_frames = load("res://resources/bonfire_frames.tres")
+	var n := _fire_frames.get_frame_count("lit")
+	c.draw_texture(_fire_frames.get_frame_texture("lit", int(_t * 11.0) % n), FIRE + Vector2(-32, -62))
+	# 上げた直後：かごが明るく光って、火の粉がふき上がる
+	if _flare > 0.0:
+		var k := _flare / 0.4
+		c.draw_circle(ORIGIN, 7.0 + (1.0 - k) * 9.0, Color(1.0, 0.8, 0.4, 0.5 * k))
+		c.draw_circle(ORIGIN, 4.0, Color(1.0, 0.97, 0.8, 0.8 * k))
+		for s in 8:
+			var a := s * 0.785 + 0.3
+			var at := FIRE + Vector2(cos(a) * (4.0 + (1.0 - k) * 14.0), -24.0 - (1.0 - k) * (22.0 + s * 3.0))
+			c.draw_rect(Rect2(roundf(at.x), roundf(at.y), 1, 1), Color(1.0, 0.85, 0.45, k))
 
 
 func _paint_ray(i: int, a: float) -> void:
