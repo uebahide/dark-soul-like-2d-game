@@ -197,6 +197,14 @@
 - `scenes/player.tscn` を開き、`Player` を選ぶ → インスペクターで速さ・ジャンプ力・スタミナなどを変える
 - 攻撃の速さや威力は `scripts/player/player.gd` の上のほうにある `ATTACKS` を直す
 - レベルアップの増え方・必要な残り火は `scripts/core/game.gd` の `max_hp()` などを直す
+- かがり火で上げられる数字は5つ（`game.gd` の `STATS`）：生命力・持久力・筋力・防御力・魔力。
+  - 防御力：1点で受けるダメージ −1.5％（`DEFENSE_CUT`、最大45％）、盾で守るスタミナ −2％（`GUARD_EASE`、最大50％）。装備の `defense`（点）も足される（`defense_total()`）
+  - 魔力：1点で魔法のダメージ ＋8％（`MAGIC_UP`）、MPの上限 ＋3（`MAGIC_MP`）。装備の `mind`（点）も足される（`magic_total()`）。魔法の強さは `magic_mult()`（筋力は効かない。装備の `magic` は「魔法の力 ◯％」）
+- 盾で守るごほうび（`scripts/player/player.gd` の上のほうの数字）：
+  - 守った直後 `GUARD_COUNTER_TIME` 秒は、次の剣の一撃が `GUARD_COUNTER_POWER` 倍で、敵を必ずひるませる（盾返し）
+  - 構えてから `JUST_GUARD` 秒以内に受けると「ぴったり防御」：スタミナを使わず、敵がよろけ、盾返しが `JUST_COUNTER_POWER` 倍。技「受け流し」で時間が `PARRY_SKILL_TIME` のびる（装備の `parry` でも のびる）
+  - 守るスタミナは「受けるはずのダメージ × `GUARD_COST`」。構えている間のスタミナ回復は `GUARD_REGEN` 倍
+  - 盾の効果のキー：`guard_mp`（守るたびにMPがもどる）・`guard_hp`（HPがもどる）・`thorns`（自分の攻撃力のこの割合を、正面の敵に返す）
 - ジャンプの絵は `tools/art/chars.py` の `jump`・`fall`・`jump2`（二段ジャンプ）。直したら `python3 tools/art/hero.py` → `godot --headless --path . --import` → `godot --headless --path . res://tools/builder.tscn -- assets`
 - 盾を構えたまま歩く絵は `guard_walk`（後ろへ下がるときは同じ絵を逆回し）。歩く速さは `Player` の `guard_walk_speed`
 - 主人公の声：`assets/audio/hero_<male か female>_<場面><番号>.wav`（場面は attack・heavy・jump・dodge・cast・hurt・death）。ファイルが無い場面は鳴らないだけです。

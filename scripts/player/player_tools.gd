@@ -205,8 +205,8 @@ func fire_spell(stage := 1) -> void:
 	if Game.mp < cost:
 		return
 	Game.mp -= cost
-	# 中身は spells.gd（装備の「魔法の力」もここでかける）
-	var unit := _atk(1.0) * (1.0 + Game.equip("magic"))
+	# 中身は spells.gd。魔法の強さは、魔力と装備の「魔法の力」で決まる（game.gd の magic_mult。筋力は効かない）
+	var unit := player.base_damage * Game.magic_mult()
 	if _has_stages():
 		(Spells as GDScript).call("cast", player, id, unit, stage)
 	else:

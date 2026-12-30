@@ -102,12 +102,26 @@ var _breath_bar: Node2D
 ## COUNTER_TIME 秒の間、次の剣の一撃が COUNTER_POWER 倍になって、敵を必ずひるませる。
 const COUNTER_TIME := 1.6
 const COUNTER_POWER := 1.6
+## 盾で守るごほうび。
+## 守った直後 GUARD_COUNTER_TIME 秒の間、次の剣の一撃が GUARD_COUNTER_POWER 倍になって、敵を必ずひるませる（盾返し）。
+## 構えてから JUST_GUARD 秒以内に受けると「ぴったり防御」：スタミナを使わず、敵がよろけ、盾返しが JUST_COUNTER_POWER 倍になる。
+## 技「受け流し」を覚えると、ぴったり防御の時間が PARRY_SKILL_TIME だけのびる（装備の parry でも のびる）。
+const GUARD_COUNTER_TIME := 1.2
+const GUARD_COUNTER_POWER := 1.4
+const JUST_GUARD := 0.11
+const JUST_COUNTER_POWER := 1.7
+const PARRY_SKILL_TIME := 0.11
+const GUARD_REGEN := 0.55      # 構えている間のスタミナの回復（ふだんの何倍か）
+const GUARD_COST := 0.8        # 守るスタミナ＝受けるはずのダメージ × これ（盾と防御力で さらに軽くなる）
 const DODGE_REFUND := 24.0   # 見切りでもどるスタミナ
 ## 当たった瞬間に止まる長さ（秒）。攻撃ごと。ここに無い攻撃は 0.06
 const HIT_STOP := {"attack3": 0.09, "heavy": 0.13, "plunge": 0.12}
 var _dodged := false         # 今回の回避で、もう見切りが起きたか
 var _counter_t := 0.0        # 見切りのあと、反撃が強くなる残り時間
 var _empowered := false      # いまふっている攻撃が、見切りの反撃か
+var _counter_power := COUNTER_POWER     # 反撃の倍率（見切り・盾返し・ぴったり防御で ちがう）
+var _counter_text := "反撃！"
+static var _guard_tip := false
 const DROP_HOLD := 0.18      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
 var _down_t := 0.0           # ↓ を押しつづけている時間
 var _drop_t := 0.0           # 降りている最中（この間は うすい足場をすり抜ける）
@@ -219,7 +233,7 @@ func _physics_process(delta: float) -> void:
 	# スタミナの自然回復（防御中は遅い）
 	_regen_wait = maxf(0.0, _regen_wait - delta)
 	if _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK:
-		var rate := stamina_regen * (0.35 if state == State.GUARD else 1.0) * (1.0 + Game.equip("regen"))
+		var rate := stamina_regen * (GUARD_REGEN if state == State.GUARD else 1.0) * (1.0 + Game.equip("regen"))
 		stamina = minf(Game.max_stamina(), stamina + rate * delta)
 		stamina_changed.emit()
 
@@ -610,8 +624,8 @@ func _check_hits(a: Dictionary) -> void:
 			dmg *= flame_power
 			element = "fire"
 		var poise: float = a["poise"]
-		if _empowered:                 # 見切りの反撃：強く、必ずひるませる
-			dmg *= COUNTER_POWER
+		if _empowered:                 # 見切りの反撃・盾返し：強く、必ずひるませる
+			dmg *= _counter_power
 			poise = maxf(poise * 2.0, 3.0)
 		Elements.now = element
 		var struck := WeaponTraits.strike(self, body, dmg, poise, _attack)     # 武器の個性（weapon_traits.gd）
@@ -630,7 +644,7 @@ func _check_hits(a: Dictionary) -> void:
 				if _counter_t > 0.0:
 					_counter_t = 0.0
 					Game.sfx("clang", -4.0, 0.0)
-					pop_text("反撃！", Color(1.0, 0.85, 0.4))
+					pop_text(_counter_text, Color(1.0, 0.85, 0.4))
 			Game.hitstop(stop)
 			shake(power)
 
@@ -692,29 +706,32 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 
 	# 盾で受ける：正面からの攻撃だけ防げる。スタミナが足りないと崩される
 	if state == State.GUARD and not unblockable and push_dir != float(facing):
-		# 技：受け流し。防御をかまえた直後（0.22秒以内）に受けると、スタミナを使わず、敵がよろける
-		if _t <= 0.22 and Game.has_skill("parry"):
+		# ぴったり防御：構えた直後に受けると、スタミナを使わず、敵がよろける（技「受け流し」で時間がのびる）
+		if _t <= JUST_GUARD + (PARRY_SKILL_TIME if Game.has_skill("parry") else 0.0) + Game.equip("parry"):
 			Game.sfx("clang", 2.0, 0.0)
 			Game.hitstop(0.12)
 			shake(3.0)
 			_flash_color(Color(1.0, 1.0, 0.7), 0.8)
 			_invincible = 0.35
+			pop_text("ぴったり！", Color(1.0, 1.0, 0.7))
+			_guard_reward(damage, JUST_COUNTER_POWER)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if e is Enemy and absf(e.global_position.x - global_position.x) < 80.0 and absf(e.global_position.y - global_position.y) < 60.0 and (e.global_position.x - global_position.x) * facing > 0.0:
 					e.parried()
 			return true
-		var cost := damage * 1.1 * (1.0 - Game.equip("guard"))
+		var cost := damage * GUARD_COST * Game.guard_cost_mult()
 		if stamina >= cost:
 			_use_stamina(cost)
 			velocity.x = push_dir * knockback * 0.5
 			Game.sfx("clang", -3.0)
 			shake(2.0)
+			_guard_reward(damage, GUARD_COUNTER_POWER)
 			return true
 		_use_stamina(stamina)
 		damage *= 0.5
 		Game.sfx("clang", -3.0)
 
-	damage *= 1.0 - minf(Game.equip("def"), 0.8)   # 防具
+	damage *= Game.damage_taken_mult()   # 防具と防御力
 	hp = maxf(0.0, hp - damage)
 	hp_changed.emit()
 	Game.sfx("hurt", -2.0)
@@ -771,12 +788,41 @@ func stop_rest() -> void:
 		_enter(State.FREE)
 
 
+## 盾で守れたときの ごほうび：次の一撃が強くなる「盾返し」と、盾の効果（装備のキー guard_mp・guard_hp・thorns）
+func _guard_reward(_damage: float, power: float) -> void:
+	_counter_t = GUARD_COUNTER_TIME
+	_counter_power = power
+	_counter_text = "盾返し！"
+	if not _guard_tip:             # 遊び始めて最初の1回だけ、左下に教える
+		_guard_tip = true
+		Game.loot.emit("守った！ すぐ攻撃すると強い「盾返し」")
+	var mp_back := Game.equip("guard_mp")
+	if mp_back > 0.0:
+		Game.mp = minf(Game.max_mp(), Game.mp + mp_back)
+	var hp_back := Game.equip("guard_hp")
+	if hp_back > 0.0 and hp > 0.0:
+		hp = minf(Game.max_hp(), hp + hp_back)
+		hp_changed.emit()
+	var thorns := Game.equip("thorns")
+	if thorns > 0.0:
+		# とげの盾：正面のいちばん近い敵に、自分の攻撃力の何割かを返す
+		var best: Enemy = null
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is Enemy and (e.global_position.x - global_position.x) * facing > 0.0 and absf(e.global_position.x - global_position.x) < 90.0 and absf(e.global_position.y - global_position.y) < 60.0:
+				if best == null or absf(e.global_position.x - global_position.x) < absf(best.global_position.x - global_position.x):
+					best = e
+		if best != null:
+			best.take_hit(base_damage * Game.damage_mult() * thorns, global_position.x, 0.0, 0.0)
+
+
 ## 見切り：回避の無敵時間で敵の攻撃をすり抜けた
 func _just_dodge() -> void:
 	if _dodged:
 		return
 	_dodged = true
 	_counter_t = COUNTER_TIME
+	_counter_power = COUNTER_POWER
+	_counter_text = "反撃！"
 	stamina = minf(Game.max_stamina(), stamina + DODGE_REFUND)
 	stamina_changed.emit()
 	_regen_wait = 0.0

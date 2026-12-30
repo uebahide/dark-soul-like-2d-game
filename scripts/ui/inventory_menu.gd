@@ -190,9 +190,9 @@ func _refresh_status() -> void:
 	_st_rows[0].add_theme_color_override("font_color", C_GOLD)
 	_st_rows[1].text = "HP　%d／%d" % [roundi(p.hp) if p != null else roundi(st[0][1]), roundi(st[0][1])]
 	_st_rows[2].text = "スタミナ　%d" % roundi(st[1][1])
-	_st_rows[3].text = "攻撃力　%d　　　ダメージ軽減　%d％" % [roundi(st[2][1]), roundi(st[3][1])]
+	_st_rows[3].text = "攻撃力 %d　魔法 %d　軽減 %d％" % [roundi(st[2][1]), Game.magic_power(), roundi(st[3][1])]
 	_st_rows[4].text = "足の速さ　%d％　　リーチ　%d％" % [roundi(st[4][1]), roundi(Game.reach() * 100.0)]
-	_st_rows[5].text = "生命力 %d　持久力 %d　筋力 %d" % [Game.vitality, Game.endurance, Game.strength]
+	_st_rows[5].text = "生命%d 持久%d 筋力%d 防御%d 魔力%d" % [Game.vitality, Game.endurance, Game.strength, Game.defense_total(), Game.magic_total()]
 	_st_rows[5].add_theme_color_override("font_color", C_DIM)
 	var i := 0
 	for slot in Game.SLOTS:
@@ -438,7 +438,7 @@ func _status(equip_set: Dictionary) -> Array:
 		["最大HP", Game.max_hp(), ""],
 		["スタミナ", Game.max_stamina(), ""],
 		["攻撃力", float(Game.attack_power()), ""],
-		["ダメージ軽減", minf(Game.equip("def"), 0.8) * 100.0, "％"],
+		["ダメージ軽減", float(Game.defense_power()), "％"],     # 防具と「防御力」を合わせた数
 		["足の速さ", (1.0 + Game.equip("speed")) * 100.0, "％"],
 	]
 	Game.equipped = keep

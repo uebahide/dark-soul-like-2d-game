@@ -2856,7 +2856,7 @@ func travel() -> void:
 	hud.open_rest_menu()
 	await wait(0.2)
 	await shot("travel_rest")
-	for i in 3:
+	for i in Hud.REST_ITEMS.size() - 3:     # 下から3つ目が「かがり火へ移動」
 		await tap("menu_down")
 		await wait(0.08)
 	if Hud.REST_ITEMS[hud._menu_index]["id"] != "travel":
@@ -3354,4 +3354,140 @@ func voice() -> void:
 	DirAccess.remove_absolute(Game.SETTINGS_PATH)
 	Game.hero_voice = "male"
 	print("voice NG=", ng)
+	get_tree().quit()
+
+
+## 防御のごほうび（守るスタミナ・盾返し・ぴったり防御）と、新しいステータス（防御力・魔力）
+func guard2() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 150.0
+	p.camera.reset_smoothing()
+	await wait(0.4)
+	Game.vitality = 20
+	p.hp = Game.max_hp()
+	# 1) 防御力：受けるダメージがへる
+	var mult0 := Game.damage_taken_mult()
+	Game.defense = 10
+	var mult1 := Game.damage_taken_mult()
+	print("taken ", mult0, " -> ", mult1, " shown ", Game.defense_power(), " guard cost ", Game.guard_cost_mult())
+	if not is_equal_approx(mult1, mult0 * 0.85) or not is_equal_approx(Game.guard_cost_mult(), 0.8):
+		ng.append("防御力の計算 %s %s" % [mult1, Game.guard_cost_mult()])
+	Game.defense = 100
+	if not is_equal_approx(Game.damage_taken_mult(), mult0 * 0.55) or not is_equal_approx(Game.guard_cost_mult(), 0.5):
+		ng.append("防御力の上限")
+	Game.defense = 0
+	# 2) 魔力：魔法の倍率とMP。筋力は魔法に効かない
+	var m0 := Game.magic_mult()
+	var mp0 := Game.max_mp()
+	Game.strength = 10
+	if not is_equal_approx(Game.magic_mult(), m0):
+		ng.append("筋力が魔法に効いている")
+	Game.strength = 0
+	Game.magic = 5
+	print("magic ", m0, " -> ", Game.magic_mult(), " mp ", mp0, " -> ", Game.max_mp(), " shown ", Game.magic_power())
+	if not is_equal_approx(Game.magic_mult(), m0 * 1.4) or not is_equal_approx(Game.max_mp(), mp0 + 15.0):
+		ng.append("魔力の計算")
+	Game.magic = 0
+	# 3) レベル：5つの数字の合計で数える。上げるのに残り火がいる
+	Game.vitality = 0
+	Game.souls = 100000
+	for id in ["defense", "magic", "defense"]:
+		Game.try_level_up(id)
+	print("points ", Game.stat_points(), " level ", Game.player_level(), " def ", Game.defense, " magic ", Game.magic)
+	if Game.defense != 2 or Game.magic != 1 or Game.player_level() != 2:
+		ng.append("かがり火で上げる %d %d Lv%d" % [Game.defense, Game.magic, Game.player_level()])
+	if Game.try_level_up("nothing") or Game.souls != 100000 - (80 + 125 + 170):
+		ng.append("知らない名前で残り火がへった %d" % Game.souls)
+	Game.defense = 0
+	Game.magic = 0
+	Game.vitality = 20
+	p.hp = Game.max_hp()
+	# 4) ふつうの防御：スタミナがへる（ダメージ×0.8×敵の倍率）、盾返しがつく
+	Input.action_press("guard")
+	await wait(0.5)
+	p._invincible = 0.0
+	var st0 := p.stamina
+	var hp0 := p.hp
+	p.take_hit(20.0, p.global_position.x + 30.0)
+	var used := st0 - p.stamina
+	print("block used ", used, " want ", 20.0 * Game.enemy_damage() * 0.8, " counter ", p._counter_t, " x", p._counter_power)
+	if p.hp != hp0 or absf(used - 20.0 * Game.enemy_damage() * 0.8) > 0.6:
+		ng.append("守るスタミナ %s" % used)
+	if p._counter_t <= 0.0 or not is_equal_approx(p._counter_power, 1.4) or p._counter_text != "盾返し！":
+		ng.append("盾返しがつかない")
+	Input.action_release("guard")
+	await wait(0.2)
+	# 盾返し：次の一撃が 1.4倍
+	var e: Enemy = load("res://scenes/enemies/soldier.tscn").instantiate()
+	get_tree().current_scene.get_node("Enemies").add_child(e)
+	e.global_position = p.global_position + Vector2(26, -2)
+	e.max_hp = 100000.0
+	e.hp = 100000.0
+	e.set_physics_process(false)
+	await wait(0.1)
+	p._counter_t = 1.0
+	await tap("attack", 0.05)
+	await wait(0.45)
+	var hit1: float = 100000.0 - e.hp
+	e.hp = 100000.0
+	await wait(1.0)
+	p._counter_t = 0.0
+	await tap("attack", 0.05)
+	await wait(0.45)
+	var hit2: float = 100000.0 - e.hp
+	print("counter hit ", hit1, " normal ", hit2)
+	if hit2 <= 0.0 or absf(hit1 - p.base_damage * Game.damage_mult() * 1.4) > 0.5:     # 1回目は「弱攻撃の1段目 × 1.4」
+		ng.append("盾返しの強さ %s／%s" % [hit1, hit2])
+	e.queue_free()
+	await wait(1.0)
+	# 5) ぴったり防御：構えてすぐ受けると、スタミナがへらない。技が無くてもできる
+	Game.skills.erase("parry")
+	p.stamina = Game.max_stamina()
+	Input.action_press("guard")
+	await wait(0.05)
+	p._invincible = 0.0
+	st0 = p.stamina
+	p.take_hit(20.0, p.global_position.x + 30.0)
+	print("just guard: state ", p.state, " t ", p._t, " used ", st0 - p.stamina, " x", p._counter_power)
+	if p.stamina < st0 or not is_equal_approx(p._counter_power, 1.7):
+		ng.append("ぴったり防御 %s" % (st0 - p.stamina))
+	await still("guard2_just")
+	Input.action_release("guard")
+	await wait(0.6)
+	# 6) 盾の効果のキー（guard_mp・guard_hp）：仮の盾を持たせて見る
+	Game.extra_equip = {"guard_mp": 5.0, "guard_hp": 7.0, "defense": 4.0, "mind": 2.0}
+	if Game.defense_total() != 4 or Game.magic_total() != 2 or not is_equal_approx(Game.max_mp(), mp0 + 6.0):
+		ng.append("装備の防御力＋・魔力＋ %d %d" % [Game.defense_total(), Game.magic_total()])
+	Game.mp = 10.0
+	p.hp = 50.0
+	Input.action_press("guard")
+	await wait(0.5)
+	p._invincible = 0.0
+	p.take_hit(5.0, p.global_position.x + 30.0)
+	print("shield keys: mp ", Game.mp, " hp ", p.hp)
+	if Game.mp < 14.9 or Game.mp > 17.0 or not is_equal_approx(p.hp, 57.0):     # MP は待っている間にも少しもどる
+		ng.append("盾のキー mp %s hp %s" % [Game.mp, p.hp])
+	Input.action_release("guard")
+	Game.extra_equip = {}
+	await wait(0.3)
+	# 7) かがり火のメニューに 防御力と魔力 が出る
+	Game.souls = 5000
+	Game.vitality = 0
+	var hud: Hud = get_tree().current_scene.hud
+	hud.open_rest_menu()
+	hud._menu_index = 3
+	hud._refresh_menu()
+	await wait(0.3)
+	await shot("guard2_menu")
+	await tap("interact")
+	await wait(0.2)
+	print("menu rows: ", hud._menu_labels[3].text, " / ", hud._menu_labels[4].text)
+	if Game.defense != 1 or not hud._menu_labels[3].text.begins_with("防御力 2"):
+		ng.append("メニューで防御力 %d [%s]" % [Game.defense, hud._menu_labels[3].text])
+	hud._close_rest_menu()
+	Game.defense = 0
+	print("guard2 NG=", ng)
 	get_tree().quit()

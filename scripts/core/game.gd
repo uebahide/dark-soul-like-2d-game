@@ -25,7 +25,7 @@ const SKILLS := {
 	"frost_step": {"name": "氷渡り", "how": "氷の上ですべらない", "key": "氷で安定"},
 	# 第2ワールド
 	"mermaid_breath": {"name": "人魚の息", "how": "水の中で息が切れず、速く泳げる", "key": "水中で自由"},
-	"parry": {"name": "受け流し", "how": "攻撃が当たる直前に W。敵がよろける", "key": "直前にW"},
+	"parry": {"name": "受け流し", "how": "ぴったり防御の時間が2倍にのびる", "key": "直前にW"},
 	# 第3ワールド
 	"wall_kick": {"name": "壁けり", "how": "空中で かべにふれて ↑", "key": "かべで↑"},
 	"poison_ward": {"name": "毒よけ", "how": "毒の沼でダメージを受けない", "key": "毒が平気"},
@@ -116,6 +116,15 @@ const TITLE_SCENE := "res://scenes/main.tscn"
 var vitality := 0   # 生命力：HPが増える
 var endurance := 0  # 持久力：スタミナが増える
 var strength := 0   # 筋力：攻撃力が増える
+var defense := 0    # 防御力：受けるダメージがへる。盾で守るスタミナも軽くなる
+var magic := 0      # 魔力：魔法が強くなる。MPの上限も増える
+const STATS := ["vitality", "endurance", "strength", "defense", "magic"]     # かがり火で上げられる数字
+const DEFENSE_CUT := 0.015     # 防御力1につき、受けるダメージが へる割合（DEFENSE_CUT_MAX まで）
+const DEFENSE_CUT_MAX := 0.45
+const GUARD_EASE := 0.02       # 防御力1につき、盾で守るスタミナが へる割合（GUARD_EASE_MAX まで）
+const GUARD_EASE_MAX := 0.5
+const MAGIC_UP := 0.08         # 魔力1につき、魔法のダメージが増える割合
+const MAGIC_MP := 3.0          # 魔力1につき、MPの上限が増える数
 
 # ---- 持ち物 ----
 var souls := 0          # 敵を倒すと手に入る「残り火」
@@ -126,6 +135,7 @@ var _carry_of := ""     # 下の _carry を作ったステージ
 var _carry := {}        # いまのステージで出る、前の場所の素材（carry_pools）
 var materials := {}     # 素材の数 {"bone": 3, …}
 var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
+var extra_equip := {}   # 装備の効果に、その場だけ足す数（キー → 数）。テストで使う。セーブはしない
 var equipped := {}      # 装備中 {"weapon": "bone_sword", …}。アクセサリーは "accessory"・"accessory2"・"accessory3"
 var accessory_slots := 1    # アクセサリーを付けられる数（1〜3）。add_accessory_slot() で増える
 var subs := {}              # 持っているサブ武器とレベル {"bow": 1, …}
@@ -272,6 +282,40 @@ func max_stamina() -> float:
 func damage_mult() -> float:
 	return (1.0 + strength * 0.08) * (1.0 + equip("atk"))
 
+## 魔法のダメージの倍率。魔力と、装備の「魔法の力」（magic）で上がる。筋力は効かない（武器の攻撃力は効く）
+func magic_mult() -> float:
+	return (1.0 + magic_total() * MAGIC_UP) * (1.0 + equip("atk")) * (1.0 + equip("magic"))
+
+## 画面に出す「魔力」の数字（魔法1発ぶんのもとになるダメージ）
+func magic_power() -> int:
+	var p := get_tree().get_first_node_in_group("player")
+	var base: float = p.base_damage if p != null else 20.0
+	return roundi(base * magic_mult())
+
+## 受けるダメージに かける倍率（防具と防御力を合わせたもの）。0.7 なら 3割へる
+func damage_taken_mult() -> float:
+	return (1.0 - minf(equip("def"), 0.8)) * (1.0 - minf(defense_total() * DEFENSE_CUT, DEFENSE_CUT_MAX))
+
+## 画面に出す「防御力」の数字（受けるダメージが何％へるか）
+func defense_power() -> int:
+	return roundi((1.0 - damage_taken_mult()) * 100.0)
+
+## 盾で守るときのスタミナに かける倍率（盾の guard と、防御力で軽くなる）
+func guard_cost_mult() -> float:
+	return (1.0 - minf(equip("guard"), 0.9)) * (1.0 - minf(defense_total() * GUARD_EASE, GUARD_EASE_MAX))
+
+## 防御力の点＝かがり火で上げた数＋装備の「防御力＋」（装備のキー defense）
+func defense_total() -> int:
+	return defense + roundi(equip("defense"))
+
+## 魔力の点＝かがり火で上げた数＋装備の「魔力＋」（装備のキー mind。magic は「魔法の力 ◯％」で別もの）
+func magic_total() -> int:
+	return magic + roundi(equip("mind"))
+
+## ステータスを上げた回数の合計（レベルと、次に必要な残り火のもと）
+func stat_points() -> int:
+	return vitality + endurance + strength + defense + magic
+
 ## 画面に出す「攻撃力」の数字（弱攻撃1発ぶんのダメージ）。基本の値は主人公の base_damage
 func attack_power() -> int:
 	var p := get_tree().get_first_node_in_group("player")
@@ -280,27 +324,27 @@ func attack_power() -> int:
 
 ## 画面に出るレベル。ステータスを LEVEL_STEP 回上げるごとに 1 上がる（tools/power_table.py の LEVEL_STEP と同じ数にする）
 func player_level() -> int:
-	return 1 + (vitality + endurance + strength) / LEVEL_STEP
+	return 1 + stat_points() / LEVEL_STEP
 
 
 ## あと何回ステータスを上げると、レベルが上がるか
 func level_ups_left() -> int:
-	return LEVEL_STEP - (vitality + endurance + strength) % LEVEL_STEP
+	return LEVEL_STEP - stat_points() % LEVEL_STEP
 
 ## 次のレベルアップに必要な残り火
 func level_cost() -> int:
-	return 80 + (vitality + endurance + strength) * 45
+	return 80 + stat_points() * 45
 
 
 # ---------- 素材・お金・装備 ----------
 ## 装備している物の効果を合計する（例：equip("atk")）
 ## MPの上限（装備の mp で増える）
 func max_mp() -> float:
-	return MAX_MP + equip("mp")
+	return MAX_MP + magic_total() * MAGIC_MP + equip("mp")
 
 
 func equip(key: String) -> float:
-	var total := 0.0
+	var total := float(extra_equip.get(key, 0.0))
 	for slot in equipped:
 		var item: Dictionary = EQUIPMENT.get(equipped[slot], {})
 		total += float(item.get(key, 0.0))
@@ -830,13 +874,15 @@ func add_souls(amount: int) -> void:
 
 func try_level_up(stat: String) -> bool:
 	var cost := level_cost()
-	if souls < cost:
+	if souls < cost or not STATS.has(stat):
 		return false
 	souls -= cost
 	match stat:
 		"vitality": vitality += 1
 		"endurance": endurance += 1
 		"strength": strength += 1
+		"defense": defense += 1
+		"magic": magic += 1
 	souls_changed.emit()
 	stats_changed.emit()
 	save_game()
@@ -849,7 +895,7 @@ func new_game(slot := 0) -> void:
 	if slot > 0:
 		save_slot = clampi(slot, 1, SAVE_SLOTS)
 	place = ""
-	vitality = 0; endurance = 0; strength = 0
+	vitality = 0; endurance = 0; strength = 0; defense = 0; magic = 0
 	souls = 0; flasks_max = 3; flasks = 3
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
@@ -1047,7 +1093,7 @@ func hitstop(seconds := 0.06) -> void:
 # ---------- セーブ ----------
 func save_game() -> void:
 	var data := {
-		"vitality": vitality, "endurance": endurance, "strength": strength,
+		"vitality": vitality, "endurance": endurance, "strength": strength, "defense": defense, "magic": magic,
 		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots,
 		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
@@ -1122,7 +1168,7 @@ func save_info(slot: int) -> Dictionary:
 	return {
 		"place": str(data.get("place", "")) if str(data.get("place", "")) != "" else "第%dワールド" % (world_of(path) + 1),
 		# レベルは、いつも上げた回数から数え直す（前の数え方で書いたセーブでも、いまの数え方で出る）
-		"level": 1 + (int(data.get("vitality", 0)) + int(data.get("endurance", 0)) + int(data.get("strength", 0))) / LEVEL_STEP,
+		"level": 1 + (int(data.get("vitality", 0)) + int(data.get("endurance", 0)) + int(data.get("strength", 0)) + int(data.get("defense", 0)) + int(data.get("magic", 0))) / LEVEL_STEP,
 		"play_time": float(data.get("play_time", 0.0)),
 		"deaths": int(data.get("deaths", 0)),
 		"saved_at": float(data.get("saved_at", 0.0)),
@@ -1158,6 +1204,8 @@ func load_game(slot := 0) -> bool:
 	vitality = int(data.get("vitality", 0))
 	endurance = int(data.get("endurance", 0))
 	strength = int(data.get("strength", 0))
+	defense = int(data.get("defense", 0))
+	magic = int(data.get("magic", 0))
 	souls = int(data.get("souls", 0))
 	flasks_max = int(data.get("flasks_max", 3))
 	gold = int(data.get("gold", 0))

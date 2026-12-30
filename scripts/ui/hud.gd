@@ -17,6 +17,8 @@ const REST_ITEMS := [
 	{"id": "vitality", "label": "生命力", "help": "HPアップ"},
 	{"id": "endurance", "label": "持久力", "help": "スタミナアップ"},
 	{"id": "strength", "label": "筋力", "help": "攻撃力アップ"},
+	{"id": "defense", "label": "防御力", "help": "ダメージ軽減"},
+	{"id": "magic", "label": "魔力", "help": "魔法とMPアップ"},
 	{"id": "travel", "label": "かがり火へ移動", "help": ""},
 	{"id": "world", "label": "ワールドを選ぶ", "help": ""},
 	{"id": "leave", "label": "立ち上がる", "help": ""},
@@ -203,17 +205,17 @@ func _build() -> void:
 	_death_label.modulate.a = 0.0
 
 	# かがり火メニュー
-	_menu = _panel(root, Vector2(232, 24), Vector2(238, 214))
+	_menu = _panel(root, Vector2(232, 14), Vector2(238, 242))
 	_label(_menu, Vector2(16, 8), Vector2(100, 20), "かがり火", 16, C_GOLD)
 	_menu_level = _label(_menu, Vector2(110, 8), Vector2(112, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	UiSkin.divider(_menu, Vector2(24, 28), 190)
 	_menu_band = UiSkin.stretch(_menu, "band", Vector2.ZERO, Vector2(214, 18))
 	for i in REST_ITEMS.size():
-		_menu_labels.append(_label(_menu, Vector2(26, 38 + i * 20), Vector2(204, 20), ""))
+		_menu_labels.append(_label(_menu, Vector2(26, 36 + i * 19), Vector2(204, 20), ""))
 	_menu_cursor = UiSkin.image(_menu, "cursor", Vector2.ZERO)
-	UiSkin.divider(_menu, Vector2(24, 164), 190, false)
-	_menu_info = _label(_menu, Vector2(8, 169), Vector2(222, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_menu_next = _label(_menu, Vector2(8, 187), Vector2(222, 20), "", 16, Color(0.62, 0.6, 0.66), HORIZONTAL_ALIGNMENT_CENTER)
+	UiSkin.divider(_menu, Vector2(24, 192), 190, false)
+	_menu_info = _label(_menu, Vector2(8, 196), Vector2(222, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_menu_next = _label(_menu, Vector2(8, 214), Vector2(222, 20), "", 16, Color(0.62, 0.6, 0.66), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 一時停止
 	_pause = _panel(root, Vector2(24, 22), Vector2(432, 226))
@@ -228,7 +230,7 @@ func _build() -> void:
 降りる　　↓ 長押し
 攻撃 A　　強攻撃 S
 回避 D　　走る シフト／C
-防御　　　W（押している間）
+防御 W　　直後の一撃が強い
 回復 Q　　調べる E")
 	help.add_theme_constant_override("line_spacing", -5)
 	UiSkin.divider(_pause, Vector2(16, 172), 400, false)
@@ -333,7 +335,7 @@ func _process(delta: float) -> void:
 		_prompt.text = ""
 	_prompt_box.visible = _prompt.text != ""
 	if _menu_open:
-		UiSkin.place_cursor(_menu_cursor, _menu_band, Vector2(10, 38 + _menu_index * 20), 216)
+		UiSkin.place_cursor(_menu_cursor, _menu_band, Vector2(10, 36 + _menu_index * 19), 216)
 
 	if boss != null and is_instance_valid(boss):
 		var ratio := boss.hp / boss.max_hp
@@ -485,7 +487,7 @@ func _close_rest_menu() -> void:
 
 
 func _refresh_menu() -> void:
-	var values := {"vitality": Game.vitality, "endurance": Game.endurance, "strength": Game.strength}
+	var values := {"vitality": Game.vitality, "endurance": Game.endurance, "strength": Game.strength, "defense": Game.defense, "magic": Game.magic}
 	for i in REST_ITEMS.size():
 		var item: Dictionary = REST_ITEMS[i]
 		var text: String = item["label"]

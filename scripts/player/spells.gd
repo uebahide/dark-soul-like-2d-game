@@ -266,7 +266,7 @@ static func guard(p: Player) -> void:
 ## バリアが割れる：かけらが まわりの敵をはじく（Lv4 で3マスほど）
 static func shatter(p: Player) -> void:
 	_clear_shell(p)
-	var dmg := p.base_damage * Game.damage_mult() * (1.0 + Game.equip("magic")) * of("barrier", "power", p.tools.barrier_stage)
+	var dmg := p.base_damage * Game.magic_mult() * of("barrier", "power", p.tools.barrier_stage)     # 魔法の強さは、魔力と装備の「魔法の力」（game.gd の magic_mult）
 	var at := p.global_position + Vector2(0, -22)
 	SpellFx.cast(p.get_parent(), at, "barrier_hit", {"spell": "barrier", "life": 0.5, "size": 0.6 + p.tools.barrier_stage * 0.1})
 	for e in _foes(p):
