@@ -8,6 +8,9 @@ var height := 26.0
 var warn := 0.4
 var life := 0.45
 var delay := 0.0
+var dark := Color(0.05, 0.12, 0.25)      ## ふちの色。3つの色を変えると、さんご・根・骨の とげにもなる
+var mid := Color(0.45, 0.7, 0.9)
+var lit := Color(0.85, 0.97, 1.0)
 var _t := 0.0
 var _hit := false
 var _seed := 0
@@ -60,9 +63,9 @@ func _draw() -> void:
 	var k := clampf(_t / warn, 0.0, 1.0)
 	for i in 5:
 		var a := (i - 2) * width * 0.45
-		draw_line(Vector2(a, 0), Vector2(a + (5.0 if i % 2 else -5.0), 2.0), Color(0.8, 0.95, 1.0, k), 1.5)
+		draw_line(Vector2(a, 0), Vector2(a + (5.0 if i % 2 else -5.0), 2.0), Color(lit, k), 1.5)
 	if _t < warn:
-		draw_rect(Rect2(-width, -4.0 * k, width * 2.0, 4.0 * k), Color(0.6, 0.9, 1.0, 0.35 * k))
+		draw_rect(Rect2(-width, -4.0 * k, width * 2.0, 4.0 * k), Color(mid.lightened(0.3), 0.35 * k))
 		return
 	var u := _t - warn
 	var up := minf(1.0, u / 0.06)
@@ -73,6 +76,6 @@ func _draw() -> void:
 		var tall := height * up * (0.72 + 0.28 * absf(sin(_seed + i * 2.3))) * (1.0 - 0.35 * absf(x) / width)
 		var tip := Vector2(x + x * 0.35 + sin(_seed * 0.7 + i) * 3.0, -tall)
 		var w := 4.4
-		draw_colored_polygon(PackedVector2Array([Vector2(x - w - 1.2, 1), tip + Vector2(0, -2), Vector2(x + w + 1.2, 1)]), Color(0.05, 0.12, 0.25, fade))
-		draw_colored_polygon(PackedVector2Array([Vector2(x - w, 1), tip, Vector2(x + w, 1)]), Color(0.45, 0.7, 0.9, fade))
-		draw_colored_polygon(PackedVector2Array([Vector2(x - w * 0.7, 1), tip, Vector2(x, 1)]), Color(0.85, 0.97, 1.0, fade))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - w - 1.2, 1), tip + Vector2(0, -2), Vector2(x + w + 1.2, 1)]), Color(dark, fade))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - w, 1), tip, Vector2(x + w, 1)]), Color(mid, fade))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - w * 0.7, 1), tip, Vector2(x, 1)]), Color(lit, fade))

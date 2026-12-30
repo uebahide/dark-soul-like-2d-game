@@ -1,5 +1,5 @@
 # 血ぬれの怨骨（墓場の骸骨の、強くて凶悪な なかま）
-# 使い方：python3 tools/art/monsters/fiend.py
+# 使い方：python3 tools/art/monsters/fiend.py [bone_fiend|coral_fiend|root_fiend]（第1・第2・第3ワールドの なかま。なければ全部）
 #   assets/sprites/bone_fiend.png（体）と fiend_skull.png（投げる頭）を描き、tools/sprite_meta.json にコマの情報を書く。
 #   そのあと godot --headless --path . --import と、builder の「-- assets」「-- enemies」。動きは scripts/enemies/skeleton_fiend.gd
 # fig(Q(...)) の数字を変えると、かっこうが変わる：
@@ -59,6 +59,10 @@ def frames():
       rattle=(14,1,[pile(1,1,1),pile(1,1,-1)]),
       rise=(9,0,[pile(.7),pile(.4),fig(low),fig(Q(lean=54,lF=50,kF=-80)),fig(Q())]),
       shatter=(11,0,[shards(k) for k in range(5)]+[pile(1,head=0,spread=9)]))
-def save():
-    root=os.path.join(HERE,'..','..','..');sheet(root,'bone_fiend',frames());B.head(ST,34,15,13,3).save(os.path.join(root,'assets','sprites','fiend_skull.png'))
-if __name__=='__main__': save()
+def use(st): global ST,W,H,G;ST=st;W,H,G=st['W'],st['H'],st['G']
+KIN=dict(bone_fiend=(B.FIEND,'fiend_skull'),coral_fiend=(B.CORAL,'coral_skull'),root_fiend=(B.ROOT,'root_skull'))      # 第1・第2・第3ワールド
+def save(names):
+  for n in names:
+    use(KIN[n][0])
+    root=os.path.join(HERE,'..','..','..');sheet(root,n,frames());B.head(ST,34 if n=='bone_fiend' else 46,15 if n=='bone_fiend' else 23,13 if n=='bone_fiend' else 26,3).save(os.path.join(root,'assets','sprites',KIN[n][1]+'.png'))
+if __name__=='__main__': save(sys.argv[1:] or KIN)

@@ -79,6 +79,13 @@ const FOES := {
 	"ice_knight": {"weak": ["fire", "thunder"], "resist": ["ice"]},
 	"ice_dragon": {"weak": ["fire"], "resist": ["ice", "water"]},
 	"boss_first_king": {"weak": ["fire"], "resist": ["ice"]},
+	# ---- 骸骨・オーク・トロールの なかま
+	"w2_fiend": {"weak": ["thunder", "light"], "resist": ["water", "poison"]},
+	"w3_fiend": {"weak": ["fire", "light"], "resist": ["poison"]},
+	"w2_orc": {"weak": ["thunder"], "resist": ["water"]},
+	"w3_orc": {"weak": ["ice"], "resist": ["fire"]},
+	"w2_troll": {"weak": ["thunder"], "resist": ["water"]},
+	"w3_troll": {"weak": ["fire"], "resist": ["poison"]},
 	# ---- 魔法を使う敵（どのワールドにも出る）。魔導師は 自分の使う属性が効きにくい
 	"mage": {"weak": ["water"], "resist": ["fire"]},
 	"w2_mage": {"weak": ["thunder"], "resist": ["ice"]},

@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/troll.gd" id="1_au6fr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/troll_barrel.png" id="2_6sxh8"]
+[ext_resource type="PackedScene" path="res://scenes/props/shockwave.tscn" id="3_8704r"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="4_371gv"]
+[ext_resource type="PackedScene" path="res://scenes/props/arrow.tscn" id="5_btou2"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="6_w1n3u"]
+[ext_resource type="SpriteFrames" path="res://resources/barrel_troll_frames.tres" id="7_0qs8m"]
+
+[sub_resource type="Resource" id="Resource_474ur"]
+script = ExtResource("4_371gv")
+anim = "slam"
+damage = 38.0
+use_range = 92.0
+total = 0.84
+hit_from = 0.58
+hit_to = 0.7
+hit_offset = Vector2(66, -26)
+hit_size = Vector2(76, 52)
+lunge = 60.0
+knockback = 260.0
+unblockable = true
+sfx = "swing_heavy"
+
+[sub_resource type="Resource" id="Resource_2gxk5"]
+script = ExtResource("4_371gv")
+anim = "sweep"
+damage = 26.0
+use_range = 96.0
+total = 0.84
+hit_from = 0.5
+hit_to = 0.64
+hit_offset = Vector2(66, -40)
+hit_size = Vector2(92, 40)
+lunge = 50.0
+knockback = 230.0
+sfx = "swing_heavy"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0mbrn"]
+size = Vector2(36, 46)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kukdu"]
+resource_local_to_scene = true
+shader = ExtResource("6_w1n3u")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fhpip"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W2Troll" type="CharacterBody2D" unique_id=1783581843]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_au6fr")
+rank = 2
+grave_texture = ExtResource("2_6sxh8")
+shockwave = ExtResource("3_8704r")
+display_name = "樽背負いの海トロール"
+max_hp = 429.0
+souls = 1000
+move_speed = 32.0
+poise_max = 10.0
+hurt_time = 0.5
+sight_range = 240.0
+sight_height = 90.0
+attack_cooldown = 0.96
+attacks = Array[ExtResource("4_371gv")]([SubResource("Resource_474ur"), SubResource("Resource_2gxk5")])
+projectile = ExtResource("5_btou2")
+combo_chance = 0.3
+bar_height = 112.0
+power = 0.95
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=14474948]
+position = Vector2(0, -23)
+shape = SubResource("RectangleShape2D_0mbrn")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=2123306865]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=320456600]
+material = SubResource("ShaderMaterial_kukdu")
+sprite_frames = ExtResource("7_0qs8m")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(13, -74)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=466326529]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2022439085]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_fhpip")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=296546662]
+position = Vector2(26, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1684221678]
+position = Vector2(0, -10)
+target_position = Vector2(26, 0)

@@ -209,7 +209,7 @@ func fiend_moves() -> void:
 	await wait(1.2)
 	var p := player()
 	p._invincible = 9999.0
-	var e: SkeletonFiend = load("res://scenes/enemies/skeleton_fiend.tscn").instantiate()
+	var e: SkeletonFiend = load("res://scenes/enemies/%s.tscn" % _kin("skeleton_fiend")).instantiate()
 	get_tree().current_scene.add_child(e)
 	e.global_position = p.global_position + Vector2(130, -4)
 	e.leash = 2000.0
@@ -240,6 +240,7 @@ func fiend_moves() -> void:
 	e._start_attack(all["pounce"])
 	ok["身をかがめる"] = e._mode == "crouch"
 	p._invincible = 0.0
+	p.hp = 1000.0
 	before = p.hp
 	await wait(0.3)
 	await shot("fiend_2_crouch")
@@ -1142,7 +1143,7 @@ func butcher_orc() -> void:
 	var p := player()
 	p._invincible = 9999.0
 	var ok := {}
-	var e: ButcherOrc = load("res://scenes/enemies/orc.tscn").instantiate()
+	var e: ButcherOrc = load("res://scenes/enemies/%s.tscn" % _kin("orc")).instantiate()
 	e.position = p.global_position + Vector2(140, -4)
 	get_tree().current_scene.add_child(e)
 	e.leash = 3000.0
@@ -1224,6 +1225,7 @@ func butcher_orc() -> void:
 	p._invincible = 9999.0
 	await wait(0.8)
 	# 食べる
+	e._calm(99.0)
 	e.hp = e.max_hp * 0.4
 	e._cooldown = 0.0
 	p.global_position.x = e.global_position.x - 120.0
@@ -1257,7 +1259,7 @@ func grave_troll() -> void:
 	var p := player()
 	p._invincible = 9999.0
 	var ok := {}
-	var e: GraveTroll = load("res://scenes/enemies/troll.tscn").instantiate()
+	var e: GraveTroll = load("res://scenes/enemies/%s.tscn" % _kin("troll")).instantiate()
 	e.position = p.global_position + Vector2(150, -4)
 	get_tree().current_scene.add_child(e)
 	e.leash = 3000.0
@@ -1286,6 +1288,7 @@ func grave_troll() -> void:
 	p._invincible = 9999.0
 	await wait(1.4)
 	# 衝撃波はジャンプでよけられる
+	for f in get_tree().get_nodes_in_group("frost_spikes"): f.queue_free()
 	p.global_position.x = e.global_position.x - 170.0
 	p.velocity = Vector2.ZERO
 	await wait(0.1)
@@ -1294,6 +1297,8 @@ func grave_troll() -> void:
 	e._calm(99.0)
 	e._start_attack(e.attacks[0])
 	await wait(0.86)
+	e._shock = -1.0            # なかまの2回目の衝撃波と とげは kin_moves で見る
+	for f in get_tree().get_nodes_in_group("frost_spikes"): f.queue_free()
 	await tap("jump", 0.3)
 	await wait(0.8)
 	ok["衝撃波はジャンプでよけられる"] = p.hp == 100.0
@@ -8978,3 +8983,87 @@ func fire_mage() -> void:
 	await shot("fm%d_dead" % rank)
 	ok["たおせる"] = e.state == Enemy.State.DEAD
 	_report("fire_mage", ok)
+
+
+# ---------- 骸骨・オーク・トロールの なかま（第2・第3ワールド） ----------
+## 「fiend_moves w2_fiend」のように 名前をつけると、その なかまで同じテストをする
+func _kin(first: String) -> String:
+	var a := OS.get_cmdline_user_args()
+	return a[1] if a.size() > 1 else first
+
+
+## なかまだけの技：とげ走り・波の刃・百の叫び・ゆりもどし
+func kin_moves() -> void:
+	var w := int(_kin("2"))
+	var ok := {}
+	var a: Array = await _w3_spawn("w%d_orc" % w, 150.0)
+	var p: Player = a[0]
+	var o: ButcherOrc = a[1]
+	o._calm(99.0)
+	o._hook_cool = 99.0
+	await wait(0.1)
+	o.set("move_speed", 0.0)
+	p.global_position.x = o.global_position.x - 125.0
+	o._set_facing(-1)
+	p.hp = 100.0
+	p._invincible = 0.0
+	o._start_attack(o.attacks[0])
+	await wait(0.85)
+	await shot("kin%d_orc" % w)
+	await wait(0.6)
+	ok["たたき切りの先まで とどく"] = p.hp < 100.0
+	print("FIEND オークの波=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	o.queue_free()
+	await wait(0.8)
+	var t: GraveTroll = load("res://scenes/enemies/w%d_troll.tscn" % w).instantiate()
+	t.position = p.global_position + Vector2(230, -4)
+	get_tree().current_scene.add_child(t)
+	await wait(0.2)
+	t.move_speed = 0.0
+	t._calm(99.0)
+	t._throw_cool = 99.0
+	t._set_facing(-1)
+	await wait(0.3)
+	await shot("kin%d_troll_idle" % w)
+	t._start_attack(t.attacks[0])
+	await wait(0.7)
+	var n := get_tree().get_nodes_in_group("enemy_shots").size()
+	await wait(0.55)
+	await shot("kin%d_troll_slam" % w)
+	ok["衝撃波が2回"] = n == 2 and get_tree().get_nodes_in_group("enemy_shots").size() >= 3
+	await wait(1.6)
+	await shot("kin%d_troll_spike" % w)
+	t._calm(99.0)
+	t._set_mode("take")
+	await wait(0.95)
+	ok["まとめて投げる"] = get_tree().get_nodes_in_group("enemy_shots").size() == w
+	await shot("kin%d_troll_throw" % w)
+	t.queue_free()
+	await wait(0.8)
+	var e: SkeletonFiend = load("res://scenes/enemies/w%d_fiend.tscn" % w).instantiate()
+	e.position = p.global_position + Vector2(130, -4)
+	get_tree().current_scene.add_child(e)
+	await wait(0.3)
+	e._wake()
+	e.max_hp = 5000.0
+	e.hp = 5000.0
+	await wait(0.2)
+	await shot("kin%d_fiend_idle" % w)
+	for at in e.attacks:
+		if at.anim == "pounce":
+			e._start_attack(at)
+	var jumps := 0
+	var was := ""
+	for i in 260:
+		await get_tree().physics_frame
+		if e._mode == "air" and was != "air":
+			jumps += 1
+		was = e._mode
+		if e._mode == "stuck":
+			break
+	ok["とびかかりの回数"] = jumps == w - 1
+	await wait(0.55)
+	await shot("kin%d_fiend_spikes" % w)
+	ok["とげが走る"] = get_tree().get_nodes_in_group("frost_spikes").size() >= 2
+	_report("kin_moves", ok)

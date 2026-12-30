@@ -6,9 +6,13 @@ extends Enemy
 ## ・はなれていると、くさりの鉤を投げる（throw → hookout）。当たると引きよせられて（drag）、たたき切りが来る。
 ##   引きよせられたあと、光ってから振り下ろすので、転がればよけられる。盾なら鉤をはじける
 ## ・体力が半分より少なく、主人公がはなれていると、肉を食べて回復する（eat）。斬れば止められる
+## rank 2（第2ワールド）鮫あごのオーク：たたき切りで 床を波の刃が走る
+## rank 3（第3ワールド）百面のオーク：床から骨のとげも走る・横なぎを2回つづける・鉤を外すと すぐもう一度 投げる
 ## 絵は tools/art/monsters/orc.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("オーク")
+@export var rank := 1                   ## 1〜3。大きいほど凶悪（上の説明）
+@export var wave_damage := 13.0         ## たたき切りから走る波・とげのダメージ（rank 2から）
 @export var hook_damage := 8.0          ## 鉤が当たったときのダメージ
 @export var hook_speed := 330.0
 @export var hook_range := 185.0         ## 鉤がとどく長さ
@@ -26,6 +30,8 @@ var _hook := Vector2.ZERO   # 鉤の場所（ステージの座標）
 var _hook_cool := 1.0
 var _eaten := false
 var _chain: Node2D
+var _again := false         # 鉤を もう一度投げたか
+var _swings := 0            # つづけた 横なぎの数
 
 
 func _ready() -> void:
@@ -96,6 +102,7 @@ func _state_attack(delta: float) -> void:
 		Game.sfx("slam", -8.0)
 		if player != null and is_instance_valid(player) and absf(player.global_position.x - global_position.x) < 150.0:
 			player.shake(3.0)
+		_quake()
 	if state != State.RECOVER:
 		return
 	if chop and not _hit_done:
@@ -103,7 +110,10 @@ func _state_attack(delta: float) -> void:
 	elif not chop and randf() < (0.75 if elite else 0.5) and _player_alive() and absf(player.global_position.x - global_position.x) < 90.0:
 		# 横なぎから、続けて たたき切り
 		_set_facing(1 if player.global_position.x >= global_position.x else -1)
-		_start_attack(attacks[0])
+		_swings += 1
+		_start_attack(attacks[1] if rank >= 3 and _swings == 1 else attacks[0])
+	else:
+		_swings = 0
 
 
 func _do_mode(delta: float) -> void:
@@ -124,7 +134,14 @@ func _do_mode(delta: float) -> void:
 		"hookback":
 			_hook = _hook.move_toward(_hand(), hook_speed * 0.75 * delta)
 			if _hook.distance_to(_hand()) < 6.0:
-				_calm(0.5)
+				if rank >= 3 and not _again and _player_alive():
+					_again = true
+					_set_facing(1 if player.global_position.x >= global_position.x else -1)
+					_set_mode("throw", "throw")
+					_t = 0.15
+				else:
+					_again = false
+					_calm(0.5)
 		"drag":
 			_drag(delta)
 		"stuck":
@@ -141,6 +158,22 @@ func _do_mode(delta: float) -> void:
 				EnemyVoice.play(self, "alert", true)
 				_calm(0.3)
 	_chain.queue_redraw()
+
+
+## たたき切りのあと、前へ走るもの（第2・第3ワールドの なかま）
+func _quake() -> void:
+	if rank < 2:
+		return
+	var hit := wave_damage * power * (1.4 if elite else 1.0)
+	call_out("波の刃" if rank == 2 else "百の叫び", "とびこえる", Color(0.6, 0.9, 1.0) if rank == 2 else Color(1.0, 0.5, 0.4))
+	if rank == 2:
+		FlyingBlade.make(get_parent(), global_position + Vector2(facing * 66.0 * _size, 0), Vector2(facing * 210.0, 0), hit, "wave").life = 0.9
+		return
+	for i in 5:
+		var at := _path_end(facing, 72.0 + i * 27.0)
+		if at == Vector2.INF:
+			break
+		FrostSpikes.make(get_parent(), at, hit, {"warn": 0.34, "height": 34.0, "delay": i * 0.1, "width": 11.0, "dark": Color(0.2, 0.05, 0.06), "mid": Color(0.62, 0.46, 0.36), "lit": Color(0.96, 0.88, 0.72)})
 
 
 # ---------- くさりの鉤 ----------

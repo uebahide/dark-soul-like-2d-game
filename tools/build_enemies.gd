@@ -767,6 +767,40 @@ func build_unique_enemies() -> void:
 	# 木の葉の狩人（第3ワールド）：矢・空中からの矢・弓の刃・葉になって消える・分身
 	make_enemy("w3_hunter", "leaf_hunter", "res://scripts/enemies/leaf_hunter.gd", Vector2(6, -40), Vector2(14, 40),
 		{"display_name": "木の葉の狩人", "bar_height": 74.0, "max_hp": 150.0, "souls": 300, "power": 1.6, "move_speed": 96.0, "poise_max": 3.0, "hurt_time": 0.3, "attack_cooldown": 0.85, "sight_range": 260.0, "leash": 460.0}, [])
+	# ---------- 骸骨・オーク・トロールの、第2・第3ワールドの なかま（ユーザーの希望：弱いものをもとに 少しずつ凶悪に）。技は同じスクリプトの rank で強くなる ----------
+	# 珊瑚食いの怨骨（W2）・根まといの鬼骨（W3）
+	make_enemy("w2_fiend", "coral_fiend", "res://scripts/enemies/skeleton_fiend.gd", Vector2(30, -60), Vector2(12, 40),
+		{"rank": 2, "display_name": "珊瑚食いの怨骨", "bar_height": 78.0, "max_hp": 130.0, "souls": 260, "move_speed": 60.0, "poise_max": 3.0, "wake_range": 155.0, "skull_texture": load("res://assets/sprites/coral_skull.png"), "skull_height": 46.0, "revives": 99, "revive_time": 2.0, "attack_cooldown": 0.85, "sight_range": 200.0, "headless_damage": 1.3, "skull_chase": 3.4, "skull_time": 1.7},
+		[{"anim": "attack", "damage": 20.0, "use_range": 84.0, "min_range": 26.0, "total": 1.05, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(56, -24), "hit_size": Vector2(72, 46), "lunge": 0.0, "knockback": 160.0, "sfx": "swing_heavy"},
+		 {"anim": "attack3", "damage": 17.0, "use_range": 84.0, "min_range": 26.0, "total": 0.75, "hit_from": 0.27, "hit_to": 0.44, "hit_offset": Vector2(52, -34), "hit_size": Vector2(76, 60), "lunge": 40.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "attack2", "damage": 16.0, "use_range": 30.0, "total": 0.6, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -28), "hit_size": Vector2(28, 32), "lunge": 90.0, "knockback": 120.0, "sfx": "hit"},
+		 {"anim": "pounce", "damage": 24.0, "use_range": 170.0, "min_range": 60.0, "total": 9.0, "hit_from": 9.0, "hit_to": 9.0, "knockback": 210.0, "sfx": ""},
+		 {"anim": "throw", "damage": 15.0, "use_range": 170.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.62, "hit_to": 0.66, "ranged": true, "sfx": ""}])
+	make_enemy("w3_fiend", "root_fiend", "res://scripts/enemies/skeleton_fiend.gd", Vector2(30, -69), Vector2(14, 44),
+		{"rank": 3, "display_name": "根まといの鬼骨", "bar_height": 92.0, "max_hp": 175.0, "souls": 380, "power": 1.25, "move_speed": 66.0, "poise_max": 4.0, "wake_range": 165.0, "tunnel_speed": 100.0, "skull_texture": load("res://assets/sprites/root_skull.png"), "skull_height": 52.0, "revives": 99, "revive_time": 2.0, "attack_cooldown": 0.85, "sight_range": 200.0, "headless_damage": 1.3, "skull_chase": 3.4, "skull_time": 1.7},
+		[{"anim": "attack", "damage": 20.0, "use_range": 84.0, "min_range": 26.0, "total": 1.05, "hit_from": 0.5, "hit_to": 0.66, "hit_offset": Vector2(56, -24), "hit_size": Vector2(72, 46), "lunge": 0.0, "knockback": 160.0, "sfx": "swing_heavy"},
+		 {"anim": "attack3", "damage": 17.0, "use_range": 84.0, "min_range": 26.0, "total": 0.75, "hit_from": 0.27, "hit_to": 0.44, "hit_offset": Vector2(52, -34), "hit_size": Vector2(76, 60), "lunge": 40.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "attack2", "damage": 16.0, "use_range": 30.0, "total": 0.6, "hit_from": 0.3, "hit_to": 0.45, "hit_offset": Vector2(20, -28), "hit_size": Vector2(28, 32), "lunge": 90.0, "knockback": 120.0, "sfx": "hit"},
+		 {"anim": "pounce", "damage": 24.0, "use_range": 170.0, "min_range": 60.0, "total": 9.0, "hit_from": 9.0, "hit_to": 9.0, "knockback": 210.0, "sfx": ""},
+		 {"anim": "throw", "damage": 15.0, "use_range": 170.0, "min_range": 70.0, "total": 0.85, "hit_from": 0.62, "hit_to": 0.66, "ranged": true, "sfx": ""}])
+	# 鮫あごのオーク（W2）・百面のオーク（W3）
+	make_enemy("w2_orc", "shark_orc", "res://scripts/enemies/orc.gd", Vector2(15, -53), Vector2(24, 42),
+		{"rank": 2, "display_name": "鮫あごのオーク", "bar_height": 78.0, "max_hp": 160.0, "souls": 320, "power": 1.0, "move_speed": 48.0, "poise_max": 4.0, "hurt_time": 0.4, "attack_cooldown": 1.0, "sight_range": 210.0, "hook_wait": 3.5},
+		[{"anim": "chop", "damage": 26.0, "use_range": 64.0, "total": 0.74, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(48, -24), "hit_size": Vector2(50, 48), "lunge": 90.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "swing", "damage": 18.0, "use_range": 66.0, "total": 0.74, "hit_from": 0.42, "hit_to": 0.56, "hit_offset": Vector2(46, -32), "hit_size": Vector2(60, 34), "lunge": 70.0, "knockback": 150.0, "sfx": "swing_heavy"}])
+	make_enemy("w3_orc", "face_orc", "res://scripts/enemies/orc.gd", Vector2(15, -53), Vector2(24, 42),
+		{"rank": 3, "display_name": "百面のオーク", "bar_height": 84.0, "max_hp": 210.0, "souls": 460, "power": 1.25, "move_speed": 54.0, "poise_max": 5.0, "hurt_time": 0.4, "attack_cooldown": 0.9, "sight_range": 220.0, "hook_wait": 3.0, "stuck_time": 1.0},
+		[{"anim": "chop", "damage": 26.0, "use_range": 64.0, "total": 0.74, "hit_from": 0.5, "hit_to": 0.62, "hit_offset": Vector2(48, -24), "hit_size": Vector2(50, 48), "lunge": 90.0, "knockback": 190.0, "sfx": "swing_heavy"},
+		 {"anim": "swing", "damage": 18.0, "use_range": 66.0, "total": 0.74, "hit_from": 0.42, "hit_to": 0.56, "hit_offset": Vector2(46, -32), "hit_size": Vector2(60, 34), "lunge": 70.0, "knockback": 150.0, "sfx": "swing_heavy"}])
+	# 樽背負いの海トロール（W2）・森を背おうトロール（W3）。とてもしぶとい、ステージに1体だけの敵
+	make_enemy("w2_troll", "barrel_troll", "res://scripts/enemies/troll.gd", Vector2(13, -74), Vector2(36, 46),
+		{"rank": 2, "display_name": "樽背負いの海トロール", "bar_height": 112.0, "max_hp": 330.0, "souls": 1000, "power": 0.95, "move_speed": 32.0, "poise_max": 10.0, "hurt_time": 0.5, "attack_cooldown": 1.2, "grave_texture": load("res://assets/sprites/troll_barrel.png"), "sight_range": 240.0, "sight_height": 90.0, "projectile": load("res://scenes/props/arrow.tscn"), "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "slam", "damage": 38.0, "use_range": 92.0, "total": 0.84, "hit_from": 0.58, "hit_to": 0.7, "hit_offset": Vector2(66, -26), "hit_size": Vector2(76, 52), "lunge": 60.0, "knockback": 260.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "sweep", "damage": 26.0, "use_range": 96.0, "total": 0.84, "hit_from": 0.5, "hit_to": 0.64, "hit_offset": Vector2(66, -40), "hit_size": Vector2(92, 40), "lunge": 50.0, "knockback": 230.0, "sfx": "swing_heavy"}])
+	make_enemy("w3_troll", "forest_troll", "res://scripts/enemies/troll.gd", Vector2(13, -74), Vector2(36, 46),
+		{"rank": 3, "display_name": "森を背おうトロール", "bar_height": 126.0, "max_hp": 420.0, "souls": 1500, "power": 1.15, "move_speed": 34.0, "poise_max": 11.0, "hurt_time": 0.5, "attack_cooldown": 1.1, "grave_texture": load("res://assets/sprites/troll_rune.png"), "sight_range": 240.0, "sight_height": 90.0, "projectile": load("res://scenes/props/arrow.tscn"), "shockwave": load("res://scenes/props/shockwave.tscn")},
+		[{"anim": "slam", "damage": 38.0, "use_range": 92.0, "total": 0.84, "hit_from": 0.58, "hit_to": 0.7, "hit_offset": Vector2(66, -26), "hit_size": Vector2(76, 52), "lunge": 60.0, "knockback": 260.0, "unblockable": true, "sfx": "swing_heavy"},
+		 {"anim": "sweep", "damage": 26.0, "use_range": 96.0, "total": 0.84, "hit_from": 0.5, "hit_to": 0.64, "hit_offset": Vector2(66, -40), "hit_size": Vector2(92, 40), "lunge": 50.0, "knockback": 230.0, "sfx": "swing_heavy"}])
 	# ---------- 魔法を使う敵3種（ユーザーの希望）。1・2・3＝ワールド。rank が上がるほど 技が強くなる ----------
 	var off := Vector2(3, -46)
 	for w in 3:
