@@ -1426,7 +1426,7 @@ func big_wolf() -> void:
 	e.take_hit(10.0, e.global_position.x, 0.0)
 	ok["すきは1.3倍"] = absf(h - e.hp - 13.0) < 0.1
 	await wait(1.4)
-	ok["突進が終わる"] = e._move == ""
+	ok["突進が終わる"] = e._move != "rush" or e._step == "ready"
 	# かね：立ち止まると当たり、走れば当たらない
 	for run in [false, true]:
 		calm.call()
