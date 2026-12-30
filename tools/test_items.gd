@@ -1469,3 +1469,47 @@ func smith_marks() -> void:
 	await shot("marks_" + OS.get_cmdline_user_args()[1])
 	print("LOOT NG=", ng)
 	get_tree().quit()
+
+
+## 装備の見た目の写真。まとめて着けた姿と、持ち物の画面。 gear_look <組の番号>
+func gear_look() -> void:
+	var sets := [["bone_sword", "bone_armor", "bone_shield", "bone_helm", "wolf_shoes", "ash_cape"], ["steel_sword", "steel_armor", "steel_shield", "steel_helm", "iron_boots", "ash_cape"],
+		["dragon_sword", "dragon_armor", "dragon_shield", "dragon_helm", "dragon_boots", "ash_cape"], ["pirate_cutlass", "pirate_coat", "shell_shield", "pirate_hat", "wave_boots", "ash_cape"],
+		["sea_trident", "mermaid_mail", "deep_shield", "deep_helm", "deep_boots", "silk_cape"], ["thorn_rapier", "leaf_robe", "amber_shield", "amber_crown", "leaf_shoes", "petal_cape"],
+		["beetle_greatsword", "beetle_armor", "beetle_shield", "beetle_helm", "toad_boots", "ash_cape"], ["ember_sword", "ember_armor", "ember_shield", "magic_crown", "ember_boots", "ash_cape"]]
+	var n := int(OS.get_cmdline_user_args()[1])
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	for id in Game.EQUIPMENT:
+		var it: Dictionary = Game.EQUIPMENT[id]
+		if not (ResourceLoader.exists("res://assets/icons/%s.png" % id)):
+			ng.append("アイコンがない " + id)
+		if not (Game.TINTS.has(it["tint"])):
+			ng.append("色がない " + id)
+		if it.has("form"):
+			if not (ResourceLoader.exists("res://assets/sprites/hero/%s.png" % it["form"]) and ResourceLoader.exists("res://assets/sprites/hero/%s_m.png" % it["form"])):
+				ng.append("形の絵がない " + id)
+		else:
+			if not (it["slot"] == "accessory"):
+				ng.append("形がない " + id)
+		Game.owned.append(id)
+	Game.equipped = {}
+	for id in sets[n]:
+		Game.equipped[Game.EQUIPMENT[id]["slot"]] = id
+	Game.equipment_changed.emit()
+	await wait(0.6)
+	print("LOOT NG=", ng)
+	if n == 0:
+		print("LOOT 装備 ", Game.EQUIPMENT.size())
+	await shot("gear_%d" % n)
+	RenderingServer.render_loop_enabled = false
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/inventory_menu.gd"))
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	await shot("gearmenu_%d" % n)
+	get_tree().quit()

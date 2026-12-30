@@ -2,7 +2,7 @@
 # ちがう所だけを assets/sprites/hero/<装備の名前>.png（絵）と <名前>_m.png（どこを置きかえるか）に書く。
 # ゲームは、これを主人公の絵に重ねて使う（scripts/core/game.gd の hero_texture）。
 # 新しい形を足す：下の SHAPES に1行足して、 python3 tools/art/hero_parts.py
-import os, sys
+import os, sys, json
 import numpy as np
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__))
@@ -53,37 +53,22 @@ def dragonhead(c, h, s, p, R):      # 竜のかぶと：うしろ向きの大き
     c.part([('poly', [(x + 1 * s, y - 3.8 * s), (x - 3 * s, y - 10.5 * s), (x + 3 * s, y - 3 * s)])], HORN)
 def ch(**k):
     d = dict(PL); d.update(k); return d
+# よろい・盾・くつ・マントと、ほかの かぶとは hero_gear.py、武器は hero_weapons.py。
 # 名前は、装備の "form"（scripts/core/items.gd の EQUIPMENT）に書く名前。剣の len は、装備の reach と合わせる
 SHAPES = {
-    'fang_dagger': ch(weapon=dict(kind='sword', len=12, w=2.6, guard=1.8)),
-    'bone_sword': ch(weapon=dict(kind='sword', len=17, w=3.4, guard=2.0)),
-    'iron_sword': ch(weapon=dict(kind='sword', len=18.5, w=2.8, guard=3.0)),
-    'steel_sword': ch(weapon=dict(kind='sword', len=20.5, w=3.0, guard=3.6)),
-    'silk_rapier': ch(weapon=dict(kind='sword', len=23, w=1.7, guard=1.6)),
-    'magic_sword': ch(weapon=dict(kind='sword', len=19.5, w=3.2, guard=3.0), fuller=1, fullercol=(230, 190, 255)),
-    'spirit_blade': ch(weapon=dict(kind='sword', len=22, w=2.2, guard=1.4), fuller=1, fullercol=(230, 255, 250)),
-    'knight_sword': ch(weapon=dict(kind='sword', len=24, w=4.2, guard=4.0)),
-    'ember_sword': ch(weapon=dict(kind='sword', len=25, w=4.8, guard=3.4), fuller=1, fullercol=(255, 230, 120)),
-    'dragon_sword': ch(weapon=dict(kind='sword', len=26, w=4.4, guard=3.8), fuller=1, fullercol=(120, 255, 210)),
-    'leather_armor': ch(pauldron=1.9, bulk=.92, skirt=1.35),
-    'robe': ch(pauldron=1.5, bulk=.94, skirt=1.9),
-    'steel_armor': ch(pauldron=3.5, bulk=1.08),
-    'dragon_armor': ch(pauldron=4.2, bulk=1.14, skirt=1.2),
-    'bone_shield': ch(shield=1.2),
-    'iron_shield': ch(shield=1.38),
-    'steel_shield': ch(shield=1.6),
-    'bone_helm': ch(head=horned),
     'steel_helm': ch(head=crested),
     'magic_crown': ch(head=crowned),
     'hide_hood': ch(head=hooded),
     'iron_helm': ch(head=flat),
     'spirit_mask': ch(head=masked),
     'dragon_helm': ch(head=dragonhead),
-    'ash_cape': ch(capeL=23, capeW=9),
 }
 sys.path.insert(0, here)
-import hero_weapons                 # 第2・第3ワールドの武器（1本ずつ描いた形）
+import hero_weapons, hero_gear      # 武器と、よろい・盾・かぶと・くつ・マント（1つずつ描いた形）
+for name, k in hero_gear.GEAR.items(): SHAPES[name] = ch(**k)
 for name, (fn, L) in hero_weapons.WEAPONS.items(): SHAPES[name] = ch(weapon=dict(kind='custom', len=L, w=3, fn=fn))
+for c in SHAPES.values():
+    if c['head'] is not PL['head']: c['ownhead'] = 1
 # ふったときの弧の色：(うすい色, 明るい色)
 SLASH = {
     'bone_sword': ((170, 160, 130), (250, 244, 220)),
@@ -118,18 +103,23 @@ def poses(name):                    # 長い武器は、走る・防御・休む
         ps = [dict(p) for p in ps]
         for p in ps:
             if L >= 17 and n == 'run': p['wep'] -= 24 + (L - 17) * 1.2
-            if L >= 17 and n in ('guard', 'rest'): p['wep'] = 62
+            if L >= 17 and n in ('guard', 'guard_walk', 'rest'): p['wep'] = 62
         out[n] = (fps, loop, ps)
     return out
 sheet(PL, pl, 128, 96, 88, '/tmp/hero_base.png'); base = np.array(Image.open('/tmp/hero_base.png').convert('RGBA'))
 real = np.array(Image.open(os.path.join(OUT, '..', 'player.png')).convert('RGBA'))
 assert (base == real).all(), 'player.png が chars.py と合っていない。先に chars.py で描き直す'
-only = sys.argv[1:]
-for name, c in SHAPES.items():
-    if only and name not in only: continue
-    sheet(c, poses(name), 128, 96, 88, '/tmp/hero_v.png'); v = np.array(Image.open('/tmp/hero_v.png').convert('RGBA'))
+known = {tuple(q) for v in json.load(open(os.path.join(OUT, '..', 'player_parts.json'))).values() for q in v['colors']}
+def make(name):
+    f = '/tmp/hero_v_%s.png' % name
+    sheet(SHAPES[name], poses(name), 128, 96, 88, f); v = np.array(Image.open(f).convert('RGBA')); os.remove(f)
     diff = (v != base).any(axis=2)
     patch = np.zeros_like(v); patch[diff] = v[diff]
     mask = np.zeros_like(v); mask[diff] = (255, 255, 255, 255)
     Image.fromarray(patch, 'RGBA').save(OUT + name + '.png'); Image.fromarray(mask, 'RGBA').save(OUT + name + '_m.png')
-    print(name, int(diff.sum()), 'px')
+    return '%s %d px' % (name, int(diff.sum()))
+if __name__ == '__main__':
+    from multiprocessing import Pool
+    for n, c in vars(hero_gear).items():        # 決まった色が、装備で変わる色と ぶつかっていないか
+        if n.isupper() and isinstance(c, tuple) and len(c) == 3: assert not {tuple(q) for q in c} & known, n
+    with Pool(max(1, (os.cpu_count() or 2) - 1)) as pool: [print(r, flush=True) for r in pool.imap_unordered(make, sys.argv[1:] or list(SHAPES))]

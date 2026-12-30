@@ -1,4 +1,4 @@
-# 持ち物メニューのアイコン（24×24）を描く。  python3 tools/art/icons.py → assets/icons/*.png
+# 残り火・魔法・宝箱・本のアイコン（装備とサブ武器は gear_art.py、素材とお金は loot_art.py）。もとは 持ち物メニューのアイコン（24×24）を描く。  python3 tools/art/icons.py → assets/icons/*.png
 import os
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'icons', '')
@@ -22,58 +22,14 @@ P = lambda pts: (lambda d: d.polygon(pts, fill=255))
 R = lambda box: (lambda d: d.rectangle(box, fill=255))
 E = lambda box: (lambda d: d.ellipse(box, fill=255))
 Ln = lambda a, b, w: (lambda d: d.line([a, b], fill=255, width=w))
-def sword(n, c, g): icon(n, (P([(20, 2), (22, 4), (11, 15), (9, 13)]), c), (Ln((6, 11), (13, 18), 2), g), (Ln((4, 20), (8, 16), 2), 'wood'), (E((2, 19, 5, 22)), g))
-def armor(n, c, t): icon(n, (P([(6, 4), (10, 3), (12, 6), (14, 3), (18, 4), (21, 9), (18, 11), (18, 21), (6, 21), (6, 11), (3, 9)]), c), (R((7, 15, 17, 16)), t), (R((11, 8, 13, 13)), t))
-def shield(n, c, t): icon(n, (P([(5, 3), (19, 3), (19, 12), (12, 21), (5, 12)]), c), (R((11, 6, 13, 16)), t), (R((8, 9, 16, 11)), t))
-def helm(n, c, t): icon(n, (lambda d: (d.ellipse((5, 4, 19, 18), fill=255), d.rectangle((5, 11, 19, 19), fill=255)), c), (R((8, 12, 16, 13)), (30, 26, 34)), (P([(12, 1), (16, 2), (13, 6)]), t))
-def shoes(n, c, t): icon(n, (P([(8, 3), (14, 3), (14, 13), (20, 16), (21, 20), (7, 20)]), c), (R((8, 5, 14, 6)), t), (R((7, 20, 21, 21)), sh(PAL[c], .5)))
-def dagger(n, c, g): icon(n, (P([(16, 6), (18, 8), (11, 15), (9, 13)]), c), (Ln((6, 11), (13, 18), 2), g), (Ln((4, 20), (8, 16), 2), 'wood'))
-def rapier(n, c, g): icon(n, (Ln((22, 2), (9, 15), 1), c), (E((6, 13, 11, 18)), g), (Ln((3, 21), (7, 17), 2), 'wood'))
-def great(n, c, g): icon(n, (P([(19, 1), (23, 5), (12, 16), (8, 12)]), c), (Ln((4, 9), (15, 20), 3), g), (Ln((3, 21), (7, 17), 3), 'wood'), (Ln((19, 5), (12, 12), 1), sh(PAL[c], 1.5)))
-def robe(n, c, t): icon(n, (P([(8, 3), (16, 3), (20, 8), (17, 10), (20, 22), (4, 22), (7, 10), (4, 8)]), c), (R((11, 4, 13, 21)), t))
-def hood(n, c, t): icon(n, (P([(12, 2), (19, 8), (19, 20), (5, 20), (5, 8)]), c), (E((8, 9, 16, 18)), (30, 26, 34)))
-def mask(n, c, t): icon(n, (E((5, 3, 19, 21)), c), (R((7, 9, 10, 11)), (30, 26, 34)), (R((14, 9, 17, 11)), (30, 26, 34)), (R((10, 15, 14, 16)), (30, 26, 34)))
-def crown(n, c, t): icon(n, (P([(4, 7), (8, 13), (12, 5), (16, 13), (20, 7), (19, 19), (5, 19)]), c), (E((10, 13, 14, 17)), t))
-def boots(n, c, t): icon(n, (P([(7, 2), (15, 2), (15, 13), (21, 16), (22, 21), (6, 21)]), c), (R((7, 7, 15, 9)), t), (R((6, 20, 22, 21)), sh(PAL[c], .5)))
-def cape(n, c, t): icon(n, (P([(8, 3), (16, 3), (20, 21), (15, 19), (12, 21), (9, 19), (4, 21)]), c), (E((10, 2, 14, 6)), t))
-def bracelet(n, c, t): icon(n, (lambda d: d.ellipse((4, 7, 20, 19), outline=255, width=4), c))
-def necklace(n, c, t): icon(n, (lambda d: d.arc((4, -8, 20, 14), 0, 180, fill=255, width=1), 'gold'), (P([(9, 12), (15, 12), (12, 21)]), c))
-def charm(n, c, t): icon(n, (lambda d: d.arc((5, -6, 19, 12), 0, 180, fill=255, width=1), 'gold'), (P([(12, 9), (18, 15), (12, 22), (6, 15)]), c), (E((10, 13, 14, 17)), t))
-def ring(n, c, gem): icon(n, (lambda d: d.ellipse((5, 8, 19, 22), outline=255, width=3), c), (P([(12, 2), (16, 6), (12, 10), (8, 6)]), gem))
 PAL.update(hide=(150, 98, 58), silk=(206, 198, 226), spirit=(120, 220, 200), coral=(236, 100, 110), pearl=(232, 224, 236), sea=(50, 160, 200), deep=(60, 70, 170), toad=(130, 160, 60), thorn=(50, 116, 70), leaf=(100, 200, 90), heart=(170, 90, 50), petal=(220, 80, 170), amber=(240, 160, 40), mist=(180, 180, 230))
-TRIM = dict(bone='wood', fang='wood', hide='wood', silk='white', iron='steel', steel='gold', magic='gold', spirit='white', ember='gold', dragon='gold', wolf='bone', wind='white', ash='gold', gold='magic')
-DRAW = dict(sword=sword, dagger=dagger, rapier=rapier, greatsword=great, armor=armor, robe=robe, shield=shield, helm=helm, hood=hood, mask=mask, crown=crown, shoes=shoes, boots=boots, cape=cape, ring=ring, bracelet=bracelet, necklace=necklace, charm=charm)
-# 装備の一覧は scripts/core/items.gd の EQUIPMENT から読む（"kind" が形、"tint" が色）
-import re
-gd = open(os.path.join(os.path.dirname(OUT[:-1]), '..', 'scripts', 'core', 'items.gd'), encoding='utf-8').read()
-for m in re.finditer(r'^\t"(\w+)": \{"slot": "\w+", .*?"kind": "(\w+)", "tint": "(\w+)"', gd, re.M):
-    name, kind, tint = m.groups()
-    if kind == 'ring': ring(name, 'gold' if tint in ('gold', 'pearl', 'amber') else 'iron', 'white' if tint == 'gold' else tint)
-    else: DRAW[kind](name, tint, TRIM.get(tint, 'gold'))
-# 素材の数が増える指輪：育つほど、かざりが増える
-def grow(n, band, gem, *more): icon(n, (lambda d: d.ellipse((4, 8, 19, 23), outline=255, width=3), band), *more, (P([(11, 3), (15, 7), (11, 11), (7, 7)]), gem))
-grow('finder_ring', 'bone', 'white', (R((5, 6, 17, 8)), 'bone'), (E((3, 4, 7, 8)), 'bone'), (E((15, 4, 19, 8)), 'bone'))
-grow('grave_ring', 'iron', 'spirit', (R((10, 0, 12, 12)), 'steel'), (R((6, 3, 16, 5)), 'steel'))
-grow('pirate_ring', 'gold', 'red', (E((1, 5, 8, 12)), 'gold'), (E((14, 5, 21, 12)), 'gold'), (E((3, 7, 6, 10)), sh(PAL['gold'], .6)), (E((16, 7, 19, 10)), sh(PAL['gold'], .6)))
-grow('treasure_ring', 'gold', 'amber', (P([(3, 8), (6, 4), (9, 8), (6, 12)]), 'leaf'), (P([(13, 8), (16, 4), (19, 8), (16, 12)]), 'spirit'))
-grow('greed_ring', 'gold', 'red', (P([(2, 1), (6, 6), (11, 0), (16, 6), (20, 1), (19, 11), (3, 11)]), 'gold'), (E((1, 0, 4, 3)), 'magic'), (E((18, 0, 21, 3)), 'magic'), (R((3, 10, 19, 11)), 'red'))
 # 残り火（お金と素材の絵は loot_art.py で描く）
 icon('souls', (P([(12, 2), (17, 10), (19, 16), (15, 21), (9, 21), (5, 16), (8, 11), (9, 14)]), 'ember'), (P([(12, 11), (15, 17), (12, 20), (9, 17)]), 'gold'))
 print(len(os.listdir(OUT)), 'icons')
 
-# ---- サブ武器（sub_◯◯）と魔法（spell_◯◯）、宝箱と魔法の本 ----
+# ---- 魔法（spell_◯◯）、宝箱と魔法の本 ----
 PAL.update(blue=(90, 150, 240), ice=(150, 220, 255), green=(120, 220, 150), dark=(52, 50, 66), yellow=(255, 230, 110))
 A = lambda box, a0, a1, w: (lambda d: d.arc(box, a0, a1, fill=255, width=w))
-icon('sub_bow', (A((2, 2, 22, 22), -70, 70, 2), 'wood'), (Ln((15, 3), (15, 21), 1), 'white'), (Ln((3, 12), (18, 12), 1), 'bone'), (P([(1, 12), (5, 9), (5, 15)]), 'steel'))
-icon('sub_boomerang', (lambda d: d.line([(4, 19), (12, 5), (20, 19)], fill=255, width=4), 'wood'), (Ln((11, 7), (13, 7), 2), 'gold'))
-icon('sub_whip', (A((5, 5, 21, 21), 20, 300, 2), 'leather'), (A((9, 9, 17, 17), 0, 250, 2), 'leather'), (Ln((3, 21), (8, 16), 3), 'wood'))
-icon('sub_gun', (R((4, 8, 20, 11)), 'steel'), (P([(4, 11), (10, 11), (8, 20), (4, 20)]), 'wood'), (R((10, 12, 13, 14)), 'iron'), (R((19, 7, 21, 8)), 'iron'))
-icon('sub_hookshot', (Ln((3, 21), (14, 10), 2), 'iron'), (P([(13, 5), (19, 11), (20, 4)]), 'steel'), (Ln((14, 10), (10, 8), 2), 'steel'), (Ln((14, 10), (16, 14), 2), 'steel'), (E((2, 18, 7, 23)), 'wood'))
-icon('sub_bomb', (E((4, 8, 18, 22)), 'dark'), (Ln((13, 9), (17, 4), 2), 'wood'), (E((16, 1, 21, 6)), 'ember'), (E((7, 11, 10, 14)), 'iron'))
-icon('sub_knife', (P([(14, 3), (20, 3), (20, 9), (10, 16), (8, 14)]), 'steel'), (Ln((4, 20), (9, 15), 3), 'wood'))
-icon('sub_torch', (Ln((8, 22), (12, 12), 3), 'wood'), (P([(9, 12), (7, 6), (11, 8), (13, 2), (17, 7), (16, 12)]), 'ember'), (P([(11, 11), (13, 7), (14, 11)]), 'yellow'))
-icon('sub_hammer', (Ln((5, 21), (14, 10), 3), 'wood'), (P([(9, 7), (15, 2), (22, 9), (16, 14)]), 'iron'), (Ln((12, 6), (18, 11), 1), 'steel'))
-icon('sub_mirror', (P([(5, 3), (19, 3), (19, 12), (12, 21), (5, 12)]), 'ice'), (Ln((8, 12), (14, 6), 2), 'white'), (Ln((11, 15), (16, 10), 1), 'white'))
 icon('spell_light_blade', (P([(3, 12), (16, 8), (22, 12), (16, 16)]), 'yellow'), (Ln((6, 12), (18, 12), 1), 'white'))
 icon('spell_fire_ball', (E((6, 7, 20, 21)), 'ember'), (P([(8, 10), (6, 2), (12, 7), (15, 3), (17, 9)]), 'ember'), (E((10, 12, 16, 18)), 'yellow'))
 icon('spell_ice_spear', (P([(3, 21), (14, 6), (21, 3), (18, 10)]), 'ice'), (Ln((6, 18), (18, 6), 1), 'white'))

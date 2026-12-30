@@ -41,6 +41,7 @@ class HDCanvas(Canvas):
         s.val = np.zeros((h * HK, w * HK), np.float32)    # 明るさ 0〜1
         s.ramps = [None]
         s.flat = False
+        s.mid = set()                                     # いちばん暗い段と明るい段を使わない色（かぶとと よろいで その段の色が同じになるため）
         s.metal = set()                                   # 金属の色（光と影を強くする）
 
     def _ramp(s, ramp):
@@ -123,7 +124,7 @@ class HDCanvas(Canvas):
             if r[0] == r[2]:
                 s.a[sel, :3] = r[1]
             else:
-                s.a[sel, :3] = np.array(ramp_levels(r), np.uint8)[q[sel]]
+                s.a[sel, :3] = np.array(ramp_levels(r), np.uint8)[np.clip(q[sel], 1, 5) if r in s.mid else q[sel]]
             s.a[sel, 3] = 255
 
     def img(s):
@@ -137,6 +138,10 @@ def draw_real(ch, p, W, H, ground):
     s = ch['s']; c = HDCanvas(W, H); R = ch['ramps']
     lg = ch.get('leg', 7) * s; to = ch.get('torso', 11) * s; ar = ch.get('arm', 6) * s; b = ch.get('bulk', 1) * s; hs = ch.get('headS', 1) * s
     c.metal = {tuple(tuple(v) for v in R[k]) for k in ('armor', 'helm', 'boot', 'blade', 'shield', 'trim', 'pauld') if k in R}
+    c.metal -= {tuple(tuple(v) for v in R[k]) for k in ch.get('matte', ())}                     # 革や布の装備は 光らせない
+    if ch.get('ownhead'):
+        c.mid = {tuple(tuple(v) for v in R['helm'])}
+    fx = lambda k, *a: ch[k](c, *a, s, b, R) if k in ch else None                           # 装備ごとの かざり（hero_gear.py）
     armor = R['armor']; cloth = R['cloth']; boot = R['boot']; pauld = R.get('pauld', armor)
 
     def leg(a, k):
@@ -169,6 +174,7 @@ def draw_real(ch, p, W, H, ground):
             pts = [(lerp(m[0], (f if k > 0 else bk)[0], abs(k) * 1.5), m[1]) for m, f, bk in zip(mid, front, back)]
             for i in range(1, n):
                 c.part([('limb', pts[i], pts[i + 1], lerp(1.6 * s, cw * .42, i / n), lerp(1.6 * s, cw * .42, (i + 1) / n))], R['cape'], bias=bi)
+        fx('capefn', mid, back, front, ground)
 
     def shield(at, front):
         if not ch.get('shield'):
@@ -176,6 +182,8 @@ def draw_real(ch, p, W, H, ground):
         k = ch['shield']; x, y = at
         w = (2.3 if not front else 3.2) * s * k; h = 6.2 * s * k
         pts = [(x - w * .6, y - h), (x + w, y - h * .9), (x + w * 1.35, y), (x + w * .7, y + h * .75), (x - w * .2, y + h * 1.05), (x - w * .9, y + h * .3), (x - w, y - h * .5)]
+        if 'shieldfn' in ch:
+            return ch['shieldfn'](c, x, y, w, h, front, s, R)
         cx = sum(q[0] for q in pts) / len(pts); cy = sum(q[1] for q in pts) / len(pts)
         c.part([('poly', pts)], R['trim'], bias=-.06 if front else -.2)                                    # ふち
         c.part([('poly', [(cx + (q[0] - cx) * .84, cy + (q[1] - cy) * .88) for q in pts])], R['shield'], bias=0 if front else -.15)
@@ -199,6 +207,7 @@ def draw_real(ch, p, W, H, ground):
         c.part([('limb', Kp, F, 3.5 * b, 2.8 * b)], boot, bias=bias)                                         # すね当て
         c.part([('poly', [add(F, (-1.6 * s, -1.4 * s)), add(F, (1.4 * s, -1.6 * s)), add(F, (3.7 * s, .3 * s)), add(F, (3.7 * s, 1.5 * s)), add(F, (-1.8 * s, 1.5 * s))])], boot, bias=bias - .03)
         c.part([('ell', (Kp[0] + n[0] * .6 * b, Kp[1] + n[1] * .6 * b), 2.2 * b, 2.2 * b)], armor, bias=bias + .06)   # ひざ当て
+        fx('bootfn', Kp, F, n, bias)
 
     # ---- 奥の腕と盾、足
     arm(shB, elB, haB, -.24)
@@ -206,7 +215,9 @@ def draw_real(ch, p, W, H, ground):
         shield(haB, False)
     dleg(kB, fB, -.22, False); dleg(kF, fF, 0.0, True)
     # ---- 腰布
-    if ch.get('skirt', 1):
+    if 'skirtfn' in ch:
+        ch['skirtfn'](c, hip, add(hip, kF), add(hip, kB), ground, s, b, R)
+    elif ch.get('skirt', 1):
         k = ch.get('skirt', 1)
         c.part([('poly', [add(hip, (-2.9 * b, -1.6 * s)), add(hip, (2.9 * b, -1.6 * s)), add(hip, (3.7 * b, 3.6 * s * k)), add(hip, (1.3 * b, 5.2 * s * k)), add(hip, (-.5 * b, 3.8 * s * k)), add(hip, (-3.6 * b, 4.8 * s * k))])], cloth, round=.7)
     # ---- 胴：腰のよろい、胸当て、ベルト、首
@@ -215,6 +226,8 @@ def draw_real(ch, p, W, H, ground):
     c.part([('limb', add(hip, up(2.8 * s)), ch1, 4.5 * b, 6.7 * b), ('limb', ch1, add(hip, up(to * .88)), 6.7 * b, 5.3 * b)], armor)
     c.part([('limb', add(add(hip, up(2.6 * s)), (-2.5 * b, 0)), add(add(hip, up(2.6 * s)), (2.6 * b, 0)), 1.35 * s, 1.35 * s)], R['trim'])
     c.part([('limb', add(hip, up(to * .9)), add(neck, up(1.2 * hs)), 3.3 * b, 2.9 * b)], armor, bias=-.14)
+    at = lambda l, f: add(hip, add(up(l * s), fw(f * s)))      # 胴の上の場所（l＝腰から上へ 0〜10、f＝前へ -3〜3）
+    fx('chestfn', at)
     # ---- 頭
     ch['head'](c, hd, hs, p, R)
 
@@ -238,6 +251,7 @@ def draw_real(ch, p, W, H, ground):
     pr = ch.get('pauldron', 2.8)
     c.part([('ell', add(sh, V(p['armF'], 2.0 * s)), pr * .78 * b, pr * .66 * b)], pauld, bias=-.08)                     # 肩当て（下の板）
     c.part([('ell', add(sh, (-.3 * s, -.5 * s)), pr * b, pr * .86 * b)], pauld, bias=.04)                               # 肩当て
+    fx('pauldfn', lambda x, y: add(sh, (x * s, y * s)))
     if p['shield'] >= .5:
         shield(add(haB, (1.5 * s, 0)), True)
     if p.get('flask'):
