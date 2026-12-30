@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_kd2vi"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_cap.png" id="2_csu5g"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_rock.png" id="3_so3pf"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_wall.png" id="4_0krp1"]
+
+[resource]
+shader = ExtResource("1_kd2vi")
+shader_parameter/mode = 2
+shader_parameter/wall_tex = ExtResource("4_0krp1")
+shader_parameter/rock_tex = ExtResource("3_so3pf")
+shader_parameter/cap_tex = ExtResource("2_csu5g")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = Vector3(1.1, 0.93500006, 0.55)

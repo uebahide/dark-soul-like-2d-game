@@ -17,7 +17,7 @@ const THEMES := ["castle", "forest", "dungeon", "cathedral", "forge", "tomb",
 	"beach", "coral", "town", "temple", "abyss", "seathrone",      # 第2ワールド（絵は tools/art/worlds_art.py が色を変えて作る）
 	"swamp", "roots", "canopy", "hollow", "mush", "crown"]         # 第3ワールド
 ## ステージの順番（この順に出口がつながる）
-const STAGES := ["forest", "castle", "dungeon", "cathedral", "forge", "tomb", "forest"]
+const STAGES := ["forest", "castle", "dungeon", "cathedral", "forge", "tomb", "forest", "beach", "coral", "town", "temple", "abyss", "seathrone", "swamp", "roots", "canopy", "hollow", "mush", "crown"]
 var meta := {}
 
 
@@ -1017,6 +1017,19 @@ func pool(kind: String, x0: int, x1: int, top: float, rows: float) -> void:
 		lm.shader = load("res://assets/shaders/lava.gdshader")
 		lm.set_shader_parameter("size", size)
 		body.material = lm
+	if kind != "lava" and level_theme in REAL_THEMES:
+		var wm := ShaderMaterial.new()
+		wm.shader = load("res://assets/shaders/liquid.gdshader")
+		wm.set_shader_parameter("size", size)
+		if kind == "poison":
+			wm.set_shader_parameter("shallow", Color(0.52, 0.66, 0.12, 0.82))
+			wm.set_shader_parameter("deep", Color(0.24, 0.12, 0.34, 0.94))
+			wm.set_shader_parameter("foam", Color(0.86, 1.0, 0.42, 0.9))
+			wm.set_shader_parameter("bubbles", 1.0)
+		elif kind == "water":
+			wm.set_shader_parameter("deep", Color(0.10, 0.34, 0.44, 0.55))
+		body.color = Color.WHITE
+		body.material = wm
 	a.add_child(body)
 	var top_line := ColorRect.new()
 	top_line.name = "Surface"
@@ -1024,7 +1037,7 @@ func pool(kind: String, x0: int, x1: int, top: float, rows: float) -> void:
 	top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_line.color = {"water": Color(0.6, 0.9, 0.95, 0.7), "lava": Color(1.0, 0.85, 0.4), "deep_water": Color(0.6, 0.9, 1.0, 0.8), "poison": Color(0.8, 1.0, 0.4, 0.8)}[kind]
 	a.add_child(top_line)
-	top_line.visible = not (kind == "lava" and level_theme in REAL_THEMES)
+	top_line.visible = not level_theme in REAL_THEMES
 	if kind == "lava":
 		var n := int(size.x / 48.0) + 1
 		for i in n:
@@ -1251,9 +1264,9 @@ func boss_room_carve(gx: int, fl: int) -> void:
 	room(gx + 2, fl - 16, gx + 49, fl - 1)
 	room(gx, fl - 5, gx + 1, fl - 1)
 	for x in range(gx + 8, gx + 48, 9):
-		if level_theme in REAL_THEMES:
+		if level_theme in STONE_THEMES:
 			_late_columns.append([x, fl - 16, fl])
-		else:
+		elif not level_theme in REAL_THEMES:
 			pillar(x, fl - 16, fl - 1)
 
 
@@ -1321,7 +1334,7 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 
 
 # ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
-const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge", "tomb", "forest"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge", "tomb", "forest", "beach", "coral", "town", "temple", "abyss", "seathrone", "swamp", "roots", "canopy", "hollow", "mush", "crown"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
 
 
 func real_mat(mode: int) -> ShaderMaterial:
@@ -1341,7 +1354,10 @@ func real_mat(mode: int) -> ShaderMaterial:
 
 
 ## 窓からさす光の色（テーマごと）
-const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24), "tomb": Color(0.55, 0.85, 1.0), "forest": Color(1.0, 0.8, 0.62)}
+const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24), "tomb": Color(0.55, 0.85, 1.0), "forest": Color(1.0, 0.8, 0.62),
+	"beach": Color(0.9, 0.95, 0.9), "coral": Color(0.45, 0.9, 1.0), "town": Color(0.5, 1.0, 0.9), "temple": Color(0.6, 0.85, 1.0), "abyss": Color(0.35, 0.7, 0.9), "seathrone": Color(0.65, 0.7, 1.0),
+	"swamp": Color(0.75, 0.9, 0.45), "roots": Color(1.0, 0.85, 0.5), "canopy": Color(0.85, 1.0, 0.7), "hollow": Color(1.0, 0.75, 0.35), "mush": Color(0.6, 0.5, 1.0), "crown": Color(1.0, 0.85, 0.8)}
+const STONE_THEMES := ["castle", "dungeon", "cathedral", "forge", "tomb", "town", "temple", "seathrone"]      # 石の柱が似合うテーマ
 
 
 ## 流れおちる滝。(x, y0) は左上のマス、y1 は下の行、w は幅（マス）
@@ -1661,7 +1677,7 @@ func build_level_forest() -> void:
 	plat(450, 457, 22)
 
 	deco("dead_tree", [6, 24, 47, 60, 108, 123, 134, 150, 160, 180, 308, 322, 338, 362, 372, 384, 398, 414, 432, 444, 458, 480, 500, 516])
-	for t in [[14, 0], [38, 1], [54, 0], [103, 1], [128, 0], [153, 1], [176, 0], [188, 1], [234, 0], [256, 1], [285, 0], [318, 1], [328, 0], [346, 1], [367, 0], [388, 1], [408, 0], [418, 1], [438, 0], [465, 1], [486, 0], [512, 1]]:
+	for t in [[2, 0], [38, 1], [54, 0], [103, 1], [128, 0], [153, 1], [176, 0], [188, 1], [234, 0], [256, 1], [285, 0], [318, 1], [328, 0], [346, 1], [367, 0], [388, 1], [408, 0], [418, 1], [438, 0], [465, 1], [486, 0], [512, 1]]:
 		sprite(props_group, ["big_tree", "big_tree2"][t[1]], Vector2(t[0] * T, fy(t[0]) * T - 92), -13, "BigTree")
 	for c in [[216, 48, 55], [240, 48, 55], [256, 48, 55], [282, 48, 55]]:
 		column(c[0], c[1], c[2])
@@ -1734,10 +1750,10 @@ func build_level_forest() -> void:
 	fliers("crow", [[444, 26]])
 	foes_at("spider", [[443, 25]])   # 空への道
 
-	hint(6.5, S - 5, "左右キー：移動\n↑：ジャンプ")
-	hint(16.0, S - 5, "A：攻撃（3回まで連続）\nS：強攻撃")
-	hint(22.5, S - 8, "緑のバー（スタミナ）が\n切れると 攻撃できない")
-	hint(33.0, S - 5, "W：防御\nQ：回復")
+	hint(6.5, S - 7, "左右キー：移動\n↑：ジャンプ")
+	hint(16.0, S - 7, "A：攻撃（3回まで連続）\nS：強攻撃")
+	hint(26.0, S - 7, "緑のバー（スタミナ）が\n切れると 攻撃できない")
+	hint(36.5, S - 7, "W：防御\nQ：回復")
 	hint(46.0, S - 8, "敵は 攻撃の前に光る\n光ったら D でよけよう\nぎりぎりでよけると「見切り」\nすぐ斬れば 大ダメージ")
 	hint(71.0, S - 5, "橋は くずれる\n止まらずに わたろう")
 	hint(97.0, S - 9, "木の上にも 道がある")
@@ -3077,7 +3093,7 @@ func world_seg(token: String, a: int, d: int, top: int, fl: int, phase: int, sp:
 				splat(2, 5, fl - 3)
 				splat(8, 11, fl - 5)
 				splat(13, 16, fl - 3)
-				for u in [3, 9, 15]:
+				for u in ([] if level_theme in REAL_THEMES else [3, 9, 15]):
 					pillar(int(sx(u)), fl - (4 if u == 9 else 2), fl - 1)
 				ssouls(9.5, fl - 7)
 				sfoe(sp, 6, fl - 2)
@@ -3095,8 +3111,45 @@ func world_seg(token: String, a: int, d: int, top: int, fl: int, phase: int, sp:
 		"arena":    # 広場。強敵と手下
 			if not terrain:
 				sfoe(sp, 8, fl - 3, true)
-				sfoe(sp, 4, fl - 3)
-				sfoe(sp, 12, fl - 3)
+				if _duels == 0:      # そのステージで最初の広場は、すばやい剣士か狩人が相手
+					foes_at("w2_duelist" if level_stage.begins_with("w2") else "w3_hunter", [[int(sx(12)), fl - 2]])
+				else:
+					sfoe(sp, 4, fl - 3)
+					sfoe(sp, 12, fl - 3)
+				_duels += 1
+
+
+var _duels := 0
+## ワールドのステージの見た目。floor＝床の飾り、ceil＝天井からさがる飾り、glow＝たいまつの代わりに光る物 [絵, 色]（無ければ たいまつ）、
+## win＝かべのあな、sky＝天気 [種類, 風, 数]
+const WORLD_LOOK := {
+	"beach": {"floor": ["anchor", "barrel", "crate", "reed", "rubble"], "ceil": [], "win": [], "sky": ["rain", 90.0, 40]},
+	"coral": {"floor": ["coral_red", "coral_gold", "seaweed", "coral_tube", "coral_violet", "pearl"], "ceil": ["moss", "stalactite"], "glow": ["tube_worm", Color(0.4, 1.0, 0.95)], "win": ["wall_hole"], "sky": ["bubbles", 6.0, 40]},
+	"town": {"floor": ["barrel", "seaweed", "crate", "anchor", "statue", "coral_tube"], "ceil": ["moss", "chain"], "win": ["window_tall", "wall_hole"], "sky": ["bubbles", 6.0, 30]},
+	"temple": {"floor": ["statue", "seaweed", "rubble", "coral_violet", "pearl"], "ceil": ["moss", "chain"], "win": ["window_tall", "wall_hole"], "sky": ["bubbles", 6.0, 30]},
+	"abyss": {"floor": ["ribs", "skulls", "tube_worm", "seaweed", "anchor"], "ceil": ["stalactite", "stalactite_s"], "glow": ["tube_worm", Color(0.35, 1.0, 0.95)], "win": ["wall_hole"], "sky": ["bubbles", 4.0, 24]},
+	"seathrone": {"floor": ["pearl", "statue", "coral_red", "armor", "coral_violet"], "ceil": ["chain", "moss"], "win": ["window_tall", "stained"], "sky": ["bubbles", 6.0, 30]},
+	"swamp": {"floor": ["reed", "dead_tree", "mush_brown", "fern", "big_tree", "skulls"], "ceil": [], "win": [], "sky": ["fireflies", 10.0, 46]},
+	"roots": {"floor": ["mush_brown", "fern", "mush_blue", "skulls"], "ceil": ["root_hang", "vine"], "glow": ["mush_blue", Color(0.5, 1.0, 0.9)], "win": ["wall_hole"], "sky": ["spores", 8.0, 34]},
+	"canopy": {"floor": ["fern", "flower_pink", "mush_brown", "fern"], "ceil": ["vine"], "win": ["wall_hole"], "sky": ["greenleaves", 40.0, 30]},
+	"hollow": {"floor": ["amber", "mush_brown", "fern", "armor"], "ceil": ["root_hang", "vine"], "glow": ["amber", Color(1.0, 0.7, 0.25)], "win": ["wall_hole"], "sky": ["embers", 6.0, 34]},
+	"mush": {"floor": ["mush_pink", "mush_blue", "mush_giant", "fern_blue"], "ceil": ["vine"], "glow": ["mush_pink", Color(1.0, 0.45, 0.85)], "win": ["wall_hole"], "sky": ["spores", 8.0, 46]},
+	"crown": {"floor": ["flower_pink", "fern", "flower_pink", "statue"], "ceil": ["vine"], "win": ["wall_hole"], "sky": ["petals", 50.0, 40]},
+}
+
+
+## 床の行 fl に立つ飾り（下のはしを床に合わせる）
+func stand_sprite(tex: String, x: float, fl: int, z := -12) -> Sprite2D:
+	var h: float = (load("res://assets/props/%s.png" % tex) as Texture2D).get_height()
+	return sprite(props_group, tex, Vector2(x * T + 8.0, fl * T - h / 2.0 + 1.0), z, "Deco")
+
+
+func glow_at(look: Dictionary, x: float, fl: int) -> void:      # たいまつか、光る生き物・こはく
+	if look.has("glow"):
+		stand_sprite(look["glow"][0], x, fl, -7)
+		light(props_group, Vector2(x * T + 8.0, fl * T - 22.0), look["glow"][1], 0.8, 1.9).name = "GlowLight"
+	else:
+		torches([[x, fl - 3]])
 
 
 ## 新しいワールドのステージを1つ作る。sp は world_specs() の1行。
@@ -3120,6 +3173,7 @@ func world_level(sp: Dictionary) -> void:
 	var W := X0 + 24 + usable
 	_si = 0
 	_sfire = 0
+	_duels = 0
 	begin_level(str(sp["file"]).capitalize().replace(" ", ""), stage, sp["theme"], sp["title"], sp["sub"], sp["music"], sp["dark"])
 	level_bottom = base + (n - 1) * gap + H + 14
 	var total_w := W + 55
@@ -3154,9 +3208,21 @@ func world_level(sp: Dictionary) -> void:
 			a += d * seg_width(token)
 	for sg in segs:
 		world_seg(sg[0], sg[1], sg[2], sg[3], sg[4], 0, sp)
+	var vistas := []                 # 奥のかべが無く、外の景色が見える広間 [左, 右, 天井, 床]
 	if not open:
+		for sg in segs:
+			var kind: String = str(sg[0]).split(":")[0]
+			if kind in ["arena", "bridge", "columns", "caps", "gap", "steps"]:
+				var e: int = sg[1] + sg[2] * (seg_width(sg[0]) - 1)
+				vistas.append([mini(sg[1], e), maxi(sg[1], e), sg[3] - 5, sg[4]])
+		for v in vistas:
+			carve(v[0] + 1, v[2], v[1] - 1, v[2] + 4)       # 天井を高くする
 		for k in n:
 			back(X0, tops[k] - 5, W, tops[k] + H + 9)     # くりぬいた穴・水の底にも 奥のかべをはる
+		for v in vistas:
+			for x in range(v[0] + 1, v[1]):
+				for y in range(v[2], v[3] + 9):
+					back_layer.erase_cell(Vector2i(x, y))
 	# かくし部屋（左のはし）。右へ進む階のうち、まん中あたりの階に作る
 	var a_floor := 0
 	for k in n:
@@ -3202,18 +3268,76 @@ func world_level(sp: Dictionary) -> void:
 	for sg in segs:
 		world_seg(sg[0], sg[1], sg[2], sg[3], sg[4], 1, sp)
 	# かざり
+	var look: Dictionary = WORLD_LOOK[level_theme]
+	var fi := 0
 	for k in n:
 		var fl: int = tops[k] + H
-		for x in range(X0 + 6, W - 2, 10):
-			if solid.has(Vector2i(x, fl - 3)) or not solid.has(Vector2i(x, fl)):
-				continue
-			torches([[x, fl - 3]])
-			var clear := not open and solid.has(Vector2i(x + 3, fl))
-			for y in range(tops[k], fl):
-				if solid.has(Vector2i(x + 3, y)) or plat_cells.has(Vector2i(x + 3, y)):
-					clear = false
-			if clear:
-				pillar(x + 3, tops[k], fl - 1)
+		var in_vista := func(x0: int, x1: int) -> bool:
+			for v in vistas:
+				if v[3] == fl and x1 >= v[0] and x0 <= v[1]:
+					return true
+			return false
+		var free := func(x0: int, x1: int, y0: int) -> bool:      # 床があり、上があいている
+			for x in range(x0, x1 + 1):
+				if not solid.has(Vector2i(x, fl)):
+					return false
+				for y in range(y0, fl):
+					if solid.has(Vector2i(x, y)) or plat_cells.has(Vector2i(x, y)):
+						return false
+			return true
+		var last_win := -99
+		for x in range(X0 + 2, W - 2):
+			if (x - X0) % 10 == 6 and free.call(x, x, fl - 3):
+				glow_at(look, x, fl)
+			elif (x - X0) % 5 == 3 and not (look["floor"] as Array).is_empty() and free.call(x - 1, x + 1, fl - 3):
+				var tex: String = look["floor"][(fi * 7 + k * 3 + fi / 3) % (look["floor"] as Array).size()]
+				fi += 1
+				if tex in ["mush_giant", "big_tree"] and not free.call(x - 3, x + 3, fl - 8):
+					tex = look["floor"][0]
+				stand_sprite(tex, x, fl)
+				if tex in ["mush_giant", "mush_blue", "mush_pink", "tube_worm", "amber", "pearl"]:
+					light(props_group, Vector2(x * T + 8.0, fl * T - 30.0), VIEW_LIGHT[level_theme], 0.4, 1.4, false).name = "GlowLight"
+			if not open and (x - X0) % 7 == 4 and not (look["ceil"] as Array).is_empty() and not in_vista.call(x - 1, x + 1) and solid.has(Vector2i(x, tops[k] - 1)) and not solid.has(Vector2i(x, tops[k])):
+				hang(look["ceil"][(x / 7 + k) % (look["ceil"] as Array).size()], [[x + 0.5, tops[k]]])
+			# かべのあな：外の景色が見える
+			if not (look["win"] as Array).is_empty() and x - last_win > 17 and not in_vista.call(x, x + 11) and x + 12 < W:
+				var clear_wall := true
+				for cx in range(x, x + 11):
+					for cy in range(tops[k], tops[k] + 9):
+						if solid.has(Vector2i(cx, cy)):
+							clear_wall = false
+				if clear_wall:
+					var wn: String = look["win"][(x / 18 + k) % (look["win"] as Array).size()]
+					if wn == "wall_hole":
+						opening("wall_hole", x, tops[k] + 1)
+					elif wn == "window_tall":
+						opening("window_tall", x + 1, tops[k] + 1)
+						opening("window_tall", x + 6, tops[k] + 1)
+					else:
+						opening("window_tall", x + 4, tops[k] + 1)
+					last_win = x
+	for v in vistas:       # 広間のはしの柱・たれた つる
+		for x in [v[0], v[1]]:
+			if level_theme in STONE_THEMES:
+				if solid.has(Vector2i(x, v[3])) and not solid.has(Vector2i(x, v[3] - 1)):
+					column(x, v[2] + 5, v[3])
+		if not (look["ceil"] as Array).is_empty():
+			for x in range(v[0] + 2, v[1] - 1, 4):
+				if solid.has(Vector2i(x, v[2] - 1)):
+					hang(look["ceil"][(x / 4) % (look["ceil"] as Array).size()], [[x + 0.5, v[2]]])
+	for c in [[gx + 12, 0], [gx + 21, 1], [gx + 30, 0], [gx + 38, 1]]:      # ボスの部屋
+		if level_theme in ["town", "temple", "seathrone"]:
+			opening("window_big" if c[1] == 0 else "stained_tall", c[0] - 2, bfl - 14)
+		else:
+			opening("wall_hole", c[0] - 4, bfl - 14 + c[1])
+		if not (look["floor"] as Array).is_empty():
+			stand_sprite(look["floor"][c[1]], c[0] + 3, bfl)
+	if not (look["ceil"] as Array).is_empty():
+		for x in range(gx + 5, gx + 46, 7):
+			hang(look["ceil"][x % (look["ceil"] as Array).size()], [[x, bfl - 16]])
+	for x in [gx + 6, gx + 18, gx + 28, gx + 41]:
+		glow_at(look, x, bfl)
+	weather(look["sky"][0], [], sp["dark"], look["sky"][1], look["sky"][2])
 	# ---- かがり火
 	var start_x: int = X0 + 3 if right[0] else W - 3
 	bonfire_at(start_x + (3 if right[0] else -3), tops[0] + H - 2, stage + "_0", true)

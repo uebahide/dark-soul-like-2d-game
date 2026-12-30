@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_g3ew6"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/temple_cap.png" id="2_fhevj"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/temple_rock.png" id="3_kk2ek"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/temple_wall.png" id="4_8ivet"]
+
+[resource]
+shader = ExtResource("1_g3ew6")
+shader_parameter/mode = 2
+shader_parameter/wall_tex = ExtResource("4_8ivet")
+shader_parameter/rock_tex = ExtResource("3_kk2ek")
+shader_parameter/cap_tex = ExtResource("2_fhevj")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = Vector3(0.66, 0.93500006, 1.1)

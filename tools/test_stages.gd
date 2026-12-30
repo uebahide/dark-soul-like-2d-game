@@ -372,3 +372,31 @@ func forest_look() -> void:
 
 func forest_play() -> void:
 	await _gate_play("res://scenes/levels/stage1_forest.tscn", "forest", [], ["forest_under", "forest_sky", ""])
+
+
+## 第2・第3ワールド：番号（0〜11）のステージを、敵のいる所とボスの部屋で4枚とる
+const WORLD_FILES := ["w2_1_beach", "w2_2_coral", "w2_3_town", "w2_4_temple", "w2_5_abyss", "w2_6_seathrone", "w3_1_swamp", "w3_2_roots", "w3_3_canopy", "w3_4_hollow", "w3_5_mush", "w3_6_crown"]
+
+
+func world_look() -> void:
+	var f: String = WORLD_FILES[int(OS.get_cmdline_user_args()[1])]
+	await open_stage("res://scenes/levels/%s.tscn" % f, f)
+	var spots := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+		if e is Enemy and not e.is_in_group("boss") and not e.is_in_group("flying"):
+			spots.append(e.global_position)
+	var boss := get_tree().get_first_node_in_group("boss") as Node2D
+	var pick := [spots[2], spots[int(spots.size() * 0.45)], spots[int(spots.size() * 0.75)], boss.global_position - Vector2(90, 0)]
+	for i in 4:
+		await tele(pick[i].x / 16.0 - 2.0, pick[i].y / 16.0 - 0.2)
+		await wait(0.8)
+		await shot("%s_%d" % [f, i])
+	get_tree().quit()
+
+
+## 入口・出口の位置、敵が地面に立つか、「戻る門」
+func world_play() -> void:
+	var f: String = WORLD_FILES[int(OS.get_cmdline_user_args()[1])]
+	print("== ", f)
+	await _gate_play("res://scenes/levels/%s.tscn" % f, f, [], ["", "boss_exit"] if f.contains("_1_") else ["", "back", "boss_exit"])

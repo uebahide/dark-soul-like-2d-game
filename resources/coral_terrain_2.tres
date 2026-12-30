@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_5fugl"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/coral_cap.png" id="2_qnrr3"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/coral_rock.png" id="3_nh60s"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/coral_wall.png" id="4_mixyi"]
+
+[resource]
+shader = ExtResource("1_5fugl")
+shader_parameter/mode = 2
+shader_parameter/wall_tex = ExtResource("4_mixyi")
+shader_parameter/rock_tex = ExtResource("3_nh60s")
+shader_parameter/cap_tex = ExtResource("2_qnrr3")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = Vector3(0.495, 0.99, 1.1)

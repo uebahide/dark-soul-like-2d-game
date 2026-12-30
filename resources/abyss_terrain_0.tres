@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_o87ax"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/abyss_cap.png" id="2_owjx8"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/abyss_rock.png" id="3_7rjjp"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/abyss_wall.png" id="4_hgxnc"]
+
+[resource]
+shader = ExtResource("1_o87ax")
+shader_parameter/mode = 0
+shader_parameter/wall_tex = ExtResource("4_hgxnc")
+shader_parameter/rock_tex = ExtResource("3_7rjjp")
+shader_parameter/cap_tex = ExtResource("2_owjx8")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null

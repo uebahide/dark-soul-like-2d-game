@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_hne51"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/crown_cap.png" id="2_b8jhq"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/crown_rock.png" id="3_4wsqm"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/crown_wall.png" id="4_dy3uy"]
+
+[resource]
+shader = ExtResource("1_hne51")
+shader_parameter/mode = 0
+shader_parameter/wall_tex = ExtResource("4_dy3uy")
+shader_parameter/rock_tex = ExtResource("3_4wsqm")
+shader_parameter/cap_tex = ExtResource("2_b8jhq")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null

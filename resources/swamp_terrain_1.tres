@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_py37e"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/swamp_cap.png" id="2_oauev"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/swamp_rock.png" id="3_23jr3"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/swamp_wall.png" id="4_sa11c"]
+
+[resource]
+shader = ExtResource("1_py37e")
+shader_parameter/mode = 1
+shader_parameter/wall_tex = ExtResource("4_sa11c")
+shader_parameter/rock_tex = ExtResource("3_23jr3")
+shader_parameter/cap_tex = ExtResource("2_oauev")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null

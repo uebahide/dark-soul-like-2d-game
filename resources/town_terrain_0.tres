@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_35upm"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/town_cap.png" id="2_gw6n5"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/town_rock.png" id="3_ptolt"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/town_wall.png" id="4_l2hqm"]
+
+[resource]
+shader = ExtResource("1_35upm")
+shader_parameter/mode = 0
+shader_parameter/wall_tex = ExtResource("4_l2hqm")
+shader_parameter/rock_tex = ExtResource("3_ptolt")
+shader_parameter/cap_tex = ExtResource("2_gw6n5")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null

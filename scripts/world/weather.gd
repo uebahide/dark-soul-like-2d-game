@@ -3,7 +3,7 @@ extends Node2D
 ## 天気と、外に出たときの明るさ。areas（外の範囲、ドット）の中にいるときだけ、天気が見えて画面が明るくなる。
 ## areas が空なら、ステージ全体が外になる。
 
-@export_enum("none", "leaves", "rain", "snow", "ash", "fireflies") var kind := "leaves"
+@export_enum("none", "leaves", "rain", "snow", "ash", "fireflies", "bubbles", "spores", "embers", "petals", "greenleaves") var kind := "leaves"
 @export var areas: Array[Rect2] = []
 @export var outside := Color(1, 1, 1)      ## 外にいるときの明るさと色
 @export var wind := 60.0                   ## 風の速さ（マイナスは左へ）
@@ -15,6 +15,11 @@ const KINDS := {   # 色, 重力, 落ちる速さ, 大きさ, 寿命
 	"rain": [Color(0.75, 0.84, 1.0, 0.75), 500.0, 420.0, 1.5, 1.2],
 	"snow": [Color(0.95, 0.97, 1.0, 0.9), 6.0, 40.0, 2.2, 8.0],
 	"ash": [Color(1.0, 0.55, 0.25, 0.9), -8.0, -18.0, 1.4, 6.0],
+	"bubbles": [Color(0.75, 0.95, 1.0, 0.55), -10.0, -22.0, 1.8, 7.0],
+	"spores": [Color(0.55, 1.0, 0.9, 0.85), -2.0, -8.0, 1.6, 7.0],
+	"embers": [Color(1.0, 0.78, 0.35, 0.9), -3.0, -8.0, 1.5, 7.0],
+	"petals": [Color(1.0, 0.72, 0.84, 0.95), 8.0, 26.0, 2.2, 7.0],
+	"greenleaves": [Color(0.62, 0.86, 0.34), 10.0, 28.0, 2.0, 7.0],
 	"fireflies": [Color(0.8, 1.0, 0.5, 0.9), 0.0, 6.0, 1.6, 6.0],
 }
 var _p: CPUParticles2D = null
@@ -61,7 +66,7 @@ func _ready() -> void:
 	if kind == "rain":
 		_p.texture = load("res://assets/props/rain.png")
 		_p.particle_flag_align_y = true
-	elif kind == "leaves":
+	elif kind in ["leaves", "petals", "greenleaves"]:
 		_p.angular_velocity_min = -200.0
 		_p.angular_velocity_max = 200.0
 	add_child(_p)

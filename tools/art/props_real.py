@@ -336,6 +336,67 @@ def graves():
     S=(132,132,130);k=dict(grit=.11,blot=.5,blotc=(78,92,62))
     p=Parts(18,26);p.put(S,polys=[box(1,22,17,26)],**k);p.put(S,polys=[ [(3,23),(3,9),(5,5),(9,3),(13,5),(15,9),(15,23)]],**k);p.put((70,70,72),[[(9,8,.7),(9,15,.7)],[(6.4,10.4,.7),(11.6,10.4,.7)]]);p.put((82,82,84),[[(6,18,.5),(12,18,.5)]]);out(p,'gravestone')
     p=Parts(18,30);p.put(S,polys=[box(3,26,15,30)],**k);p.put(S,polys=[[(7,27),(7.4,3),(10.6,3),(11,27)]],**k);p.put(S,polys=[[(2,9),(16,8.4),(16,12),(2,12.6)]],**k);out(p,'cross')
-ALL=['graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def paint(size,layers,name=None,seed=1):      # 影絵に、光と むらを つけて1枚の飾りにする。layers＝[(描く関数, 色, 明るい色)]
+    import env_nature as N
+    w,h=size;K=4;A=np.zeros((h,w),'f');C=np.zeros((h,w,3),'f')
+    for i,(fn,col,lit) in enumerate(layers):
+        b=E.Big(w*3,h,K);r=np.random.RandomState(seed+i);fn(b,w*1.0,r,N);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255;d=E.blur(a,3.);gx=np.roll(d,-2,1)-np.roll(d,2,1);gy=np.roll(d,-2,0)-np.roll(d,2,0)
+        n=E.fbm(h*K,w*K,seed+40+i,1.6);L=np.clip(.45+gx*1.9+gy*1.5+n*.10,.05,1.1);c=np.array(col,'f')*(1-np.clip(L,0,1))[...,None]*1.1+np.array(lit,'f')*np.clip(L,0,1)[...,None]
+        c=(c*a[...,None]).reshape(h,K,w,K,3).mean((1,3));al=a.reshape(h,K,w,K).mean((1,3));c=c/np.maximum(al,.01)[...,None];m=(al>.4)[...,None];C=np.where(m,c,C);A=np.maximum(A,m[...,0])
+    im=Image.fromarray(np.dstack([np.round(C/6)*6,A*255]).clip(0,255).astype('uint8'))
+    if name: im.save(P+name+'.png',optimize=True)
+    return im
+def nature():      # 第2・第3ワールドの飾り
+    m=math
+    def fan(b,x0,r,N): [N.limb(b,x0+32,63,a,32,1.9,r,3,.10,.55) for a in(-.75,-.35,.05,.42,.8)]
+    paint((64,64),[(fan,(96,20,52),(255,124,136))],'coral_red',3);paint((64,64),[(fan,(110,48,16),(255,186,104))],'coral_gold',9);paint((64,64),[(fan,(58,34,104),(196,150,244))],'coral_violet',15)
+    def tubes(b,x0,r,N):
+        for x,h,q in((9,20,3.4),(17,34,4),(26,26,3.4),(33,40,4.2),(41,22,3.2)): b.poly([(x0+x-q*.8,48),(x0+x-q,48-h),(x0+x+q,48-h),(x0+x+q*.8,48)])
+    def holes(b,x0,r,N):
+        for x,h,q in((9,20,3.4),(17,34,4),(26,26,3.4),(33,40,4.2),(41,22,3.2)): b.poly([(x0+x+m.cos(a)*q*.72,48-h+m.sin(a)*1.5) for a in np.linspace(0,6.28,10)])
+    paint((48,48),[(tubes,(60,56,110),(188,196,236)),(holes,(20,16,44),(40,30,70))],'coral_tube',5);paint((48,48),[(tubes,(30,40,60),(110,130,150)),(holes,(120,255,240),(220,255,250))],'tube_worm',6)
+    for n,(c,l),hh in(('seaweed',((14,54,38),(110,190,104)),88),('reed',((44,56,24),(168,180,92)),60)):
+        if n=='seaweed': f=lambda b,x0,r,N:N.kelp(b,[x0+12,x0+20,x0+29],95,(58,90),r,2.3)
+        else: f=lambda b,x0,r,N:[b.poly([(x0+x-1,96),(x0+x+dx,96-h),(x0+x+1,96)]) for x,dx,h in[(r.uniform(6,34),r.uniform(-7,7),r.uniform(18,58)) for _ in range(26)]]
+        paint((40,96),[(f,c,l)],n,7)
+    def anc(b,x0,r,N):
+        b.poly([(x0+23,8),(x0+27,8),(x0+28,50),(x0+22,50)]);b.poly([(x0+13,14),(x0+37,14),(x0+37,18),(x0+13,18)]);[b.poly([(x0+25+m.cos(t)*q,32+m.sin(t)*q) for t in np.linspace(.35,2.8,16)]+[(x0+25+m.cos(t)*(q-4),32+m.sin(t)*(q-4)) for t in np.linspace(2.8,.35,16)]) for q in(21,)]
+        b.poly([(x0+42,32),(x0+48,42),(x0+38,43)]);b.poly([(x0+8,32),(x0+2,42),(x0+12,43)]);[b.poly([(x0+25+m.cos(t)*5,6+m.sin(t)*5) for t in np.linspace(a,a+.7,4)]+[(x0+25+m.cos(t)*2.6,6+m.sin(t)*2.6) for t in np.linspace(a+.7,a,4)]) for a in np.arange(0,6.28,.6)]
+    paint((50,56),[(anc,(52,40,36),(158,140,122))],'anchor',8)
+    def shell(b,x0,r,N): b.poly([(x0+16,21)]+[(x0+16+m.cos(t)*15*(1+.06*m.cos(t*14)),20-m.sin(t)*15*(1+.06*m.cos(t*14))) for t in np.linspace(.05,m.pi-.05,40)]);
+    def lip(b,x0,r,N): b.poly([(x0+2,20),(x0+30,20),(x0+27,24),(x0+5,24)])
+    def pearl(b,x0,r,N): b.poly([(x0+16+m.cos(a)*4,17+m.sin(a)*4) for a in np.linspace(0,6.28,16)])
+    paint((32,24),[(shell,(120,70,110),(255,206,214)),(lip,(150,110,130),(250,226,224)),(pearl,(190,200,230),(255,255,255))],'pearl',4)
+    def rib(b,x0,r,N):
+        for i in range(6): h=52-abs(i-2)*7;x=8+i*12;pts=[(x0+x+m.sin(t*2.6)*9,64-h*m.sin(t*1.75)) for t in np.linspace(0,1.45,14)];[b.poly([(xa-1.7,ya),(xa+1.7,ya),(xb+1.4,yb),(xb-1.4,yb)]) for (xa,ya),(xb,yb) in zip(pts,pts[1:])]
+        b.poly([(x0+2,60),(x0+84,58),(x0+90,62),(x0+84,64),(x0+2,64)])
+    paint((92,64),[(rib,(66,70,74),(206,204,184))],'ribs',2)
+    def vin(b,x0,r,N): N.vines(b,int(r.randint(99)),1,0,(80,94),1);[N.vines(_Shift(b,x0+x),k,1,0,(h*.8,h),1,.9) for k,(x,h) in enumerate(((6,60),(13,92),(20,74),(27,50)))]
+    class _Shift:
+        def __init__(s,b,x): s.b,s.x=b,x
+        def poly(s,p,v=255): s.b.poly([(q+s.x,y) for q,y in p],v)
+    paint((36,96),[(vin,(20,50,20),(134,180,80))],'vine',11);paint((36,96),[(vin,(50,34,20),(150,112,70))],'root_hang',12)
+    def fern(b,x0,r,N):
+        for a in(-1.15,-.75,-.35,.05,.45,.85,1.2):
+            L=34*(1-.12*abs(a));px,py=x0+26,40
+            for i in range(14):
+                t=i/14;an=a*(1+t*.75);nx,ny=px+m.sin(an)*L/14,py-m.cos(an)*L/14;b.poly([(px-.5,py),(px+.5,py),(nx+.4,ny),(nx-.4,ny)]);q=6.5*m.sin(min(1,t*1.5+.2)*m.pi*.9)
+                for sd in(-1,1): b.poly([(px,py),(px+m.cos(an)*q*sd+m.sin(an)*2,py+m.sin(an)*q*sd-m.cos(an)*2),(px+m.sin(an)*2.2,py-m.cos(an)*2.2)])
+                px,py=nx,ny
+    paint((52,42),[(fern,(18,48,22),(142,196,84))],'fern',13);paint((52,42),[(fern,(24,70,80),(120,230,210))],'fern_blue',14)
+    def stem(xs): return lambda b,x0,r,N:[b.poly([(x0+x-q*.16,h0),(x0+x-q*.11,h0-h),(x0+x+q*.11,h0-h),(x0+x+q*.18,h0)]) for x,h,q,h0 in xs]
+    def capm(xs): return lambda b,x0,r,N:[b.poly([(x0+x+m.cos(t)*q*.5,h0-h+q*.05-m.sin(t)*q*.42) for t in np.linspace(0,m.pi,24)]+[(x0+x-q*.22,h0-h-q*.03),(x0+x+q*.22,h0-h-q*.03)]) for x,h,q,h0 in xs]
+    def gill(xs): return lambda b,x0,r,N:[b.poly([(x0+x+m.cos(t)*q*.47,h0-h+m.sin(t)*q*.085) for t in np.linspace(0,6.28,24)]) for x,h,q,h0 in xs]
+    def dotm(xs): return lambda b,x0,r,N:[b.poly([(x0+x+u*q+m.cos(a)*q*.045,h0-h-v*q+m.sin(a)*q*.03) for a in np.linspace(0,6.28,8)]) for x,h,q,h0 in xs for u,v in((-.3,.12),(-.12,.27),(.1,.18),(.26,.1),(.02,.35),(-.2,.05))]
+    for n,xs,sz,st,cp,gl in(('mush_blue',[(14,14,18,44),(30,26,26,44),(44,10,13,44)],(54,46),((70,70,110),(170,180,220)),((20,60,96),(96,190,220)),((90,220,220),(190,255,250))),('mush_pink',[(13,18,20,44),(32,11,16,44),(43,22,18,44)],(54,46),((90,60,100),(200,160,210)),((84,20,70),(226,110,180)),((230,120,210),(255,210,245))),
+        ('mush_brown',[(14,14,18,44),(30,24,24,44),(43,9,13,44)],(54,46),((120,100,76),(220,204,170)),((70,34,20),(196,116,66)),((130,104,76),(214,190,150))),('mush_giant',[(52,88,96,130)],(104,132),((66,58,110),(176,170,226)),((36,40,110),(132,150,240)),((100,220,230),(200,255,250)))):
+        paint(sz,[(stem(xs),*st),(gill(xs),*gl),(capm(xs),*cp),(dotm(xs),*gl)],n,16)
+    def petal(b,x0,r,N): [b.poly([(x0+x,y),(x0+x+m.cos(a-.35)*5,y+m.sin(a-.35)*5),(x0+x+m.cos(a)*7,y+m.sin(a)*7),(x0+x+m.cos(a+.35)*5,y+m.sin(a+.35)*5)]) for x,y in((10,16),(22,9),(33,18)) for a in np.arange(0,6.28,1.05)]
+    def stalk(b,x0,r,N):
+        for x,y in((10,16),(22,9),(33,18)): b.poly([(x0+21,38),(x0+x,y),(x0+x+1,y),(x0+23,38)]);b.poly([(x0+21,34),(x0+x*.6+6,26),(x0+22,30)])
+    paint((44,38),[(stalk,(24,60,26),(130,180,80)),(petal,(170,60,110),(255,200,220))],'flower_pink',17)
+    def amber(b,x0,r,N): [b.poly([(x0+x,34-h),(x0+x+q,34-h*.55),(x0+x+q*.7,34),(x0+x-q*.7,34),(x0+x-q,34-h*.6)]) for x,h,q in((9,18,5),(18,32,6),(27,22,5))]
+    paint((36,34),[(amber,(120,54,10),(255,206,96))],'amber',18)
+ALL=['nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
