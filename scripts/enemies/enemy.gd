@@ -86,6 +86,7 @@ var _flash := 0.0
 var _steady := 0.0          # 残りの「弱い攻撃では ひるまない」時間
 var _told := false          # いまの攻撃の合図の音を鳴らしたか
 var _bar_time := 0.0
+var _bar_lag := 1.0             # HPバーの「へった分」が追いかける位置（0〜1）
 var _bar: Node2D
 var _swoop_dir := Vector2.ZERO
 var _hint_wait := 0.0
@@ -162,6 +163,7 @@ func _physics_process(delta: float) -> void:
 	_steady = maxf(0.0, _steady - delta)
 	blessed = maxf(0.0, blessed - delta)
 	_bar_time = maxf(0.0, _bar_time - delta)
+	_bar_lag = maxf(hp / max_hp, move_toward(_bar_lag, hp / max_hp, delta * 0.55))
 	_update_flash(delta)
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Player
@@ -835,5 +837,4 @@ func _draw_bar() -> void:
 		return
 	var w := 26.0 * _size / look
 	var y := -_bar_height() * _size
-	_bar.draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color(0.05, 0.04, 0.08))
-	_bar.draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(1.0, 0.35, 0.3))
+	UiSkin.draw_enemy_bar(_bar, roundf(w), roundf(y), hp / max_hp, _bar_lag, clampf(_bar_time / 0.4, 0.0, 1.0))     # 見た目は scripts/ui/ui_skin.gd

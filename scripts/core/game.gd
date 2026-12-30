@@ -10,6 +10,7 @@ signal equipment_changed            # 装備を変えたとき（主人公の見
 signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
 
 const SAVE_PATH := "user://save.json"   # セーブ1。セーブ2・3 は save2.json・save3.json（save_path を見る）
+const LEVEL_STEP := 2           # ステータスを何回上げると、レベルが1上がるか
 const SAVE_SLOTS := 3                   # セーブデータの数
 const FIRST_LEVEL := "res://scenes/levels/stage1_forest.tscn"
 
@@ -260,8 +261,14 @@ func attack_power() -> int:
 	var base: float = p.base_damage if p != null else 20.0
 	return roundi(base * damage_mult())
 
+## 画面に出るレベル。ステータスを LEVEL_STEP 回上げるごとに 1 上がる（tools/power_table.py の LEVEL_STEP と同じ数にする）
 func player_level() -> int:
-	return 1 + vitality + endurance + strength
+	return 1 + (vitality + endurance + strength) / LEVEL_STEP
+
+
+## あと何回ステータスを上げると、レベルが上がるか
+func level_ups_left() -> int:
+	return LEVEL_STEP - (vitality + endurance + strength) % LEVEL_STEP
 
 ## 次のレベルアップに必要な残り火
 func level_cost() -> int:
@@ -1038,7 +1045,8 @@ func save_info(slot: int) -> Dictionary:
 	var path := str(data.get("level_path", FIRST_LEVEL))
 	return {
 		"place": str(data.get("place", "")) if str(data.get("place", "")) != "" else "第%dワールド" % (world_of(path) + 1),
-		"level": int(data.get("level", 1 + int(data.get("vitality", 0)) + int(data.get("endurance", 0)) + int(data.get("strength", 0)))),
+		# レベルは、いつも上げた回数から数え直す（前の数え方で書いたセーブでも、いまの数え方で出る）
+		"level": 1 + (int(data.get("vitality", 0)) + int(data.get("endurance", 0)) + int(data.get("strength", 0))) / LEVEL_STEP,
 		"play_time": float(data.get("play_time", 0.0)),
 		"deaths": int(data.get("deaths", 0)),
 		"saved_at": float(data.get("saved_at", 0.0)),

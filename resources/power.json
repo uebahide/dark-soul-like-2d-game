@@ -1,25 +1,25 @@
 {
  "stages": {
   "stage1_forest": {
-   "hp": 1.4,
-   "atk": 1.38,
+   "hp": 1.85,
+   "atk": 1.15,
    "souls": 1.0,
    "goal": {
-    "level": 7,
-    "attack": 27,
-    "hp": 130,
+    "level": 10,
+    "attack": 51,
+    "hp": 145,
     "def": 0.1,
     "magic": 1,
     "flask": 3
    }
   },
   "stage2_castle": {
-   "hp": 1.48,
-   "atk": 1.15,
+   "hp": 2.62,
+   "atk": 0.98,
    "souls": 1.1,
    "goal": {
-    "level": 11,
-    "attack": 33,
+    "level": 13,
+    "attack": 65,
     "hp": 180,
     "def": 0.12,
     "magic": 1,
@@ -27,208 +27,208 @@
    }
   },
   "stage3_dungeon": {
-   "hp": 1.45,
-   "atk": 1.71,
+   "hp": 2.83,
+   "atk": 1.38,
    "souls": 1.2,
    "goal": {
-    "level": 16,
-    "attack": 40,
-    "hp": 225,
+    "level": 18,
+    "attack": 90,
+    "hp": 210,
     "def": 0.18,
     "magic": 2,
     "flask": 4
    }
   },
   "stage4_cathedral": {
-   "hp": 2.53,
-   "atk": 2.9,
+   "hp": 5.31,
+   "atk": 2.39,
    "souls": 1.3,
    "goal": {
-    "level": 20,
-    "attack": 48,
-    "hp": 270,
+    "level": 22,
+    "attack": 113,
+    "hp": 240,
     "def": 0.25,
     "magic": 2,
     "flask": 4
    }
   },
   "stage5_forge": {
-   "hp": 3.02,
-   "atk": 2.09,
+   "hp": 6.82,
+   "atk": 1.78,
    "souls": 1.43,
    "goal": {
-    "level": 25,
-    "attack": 56,
-    "hp": 300,
+    "level": 27,
+    "attack": 140,
+    "hp": 270,
     "def": 0.25,
     "magic": 3,
     "flask": 4
    }
   },
   "stage6_tomb": {
-   "hp": 2.09,
-   "atk": 3.59,
+   "hp": 5.1,
+   "atk": 3.0,
    "souls": 1.55,
    "goal": {
-    "level": 30,
-    "attack": 65,
-    "hp": 330,
+    "level": 33,
+    "attack": 176,
+    "hp": 300,
     "def": 0.3,
     "magic": 3,
     "flask": 5
    }
   },
   "w2_1_beach": {
-   "hp": 2.03,
-   "atk": 4.88,
+   "hp": 5.31,
+   "atk": 3.79,
    "souls": 1.15,
    "goal": {
-    "level": 34,
-    "attack": 73,
-    "hp": 375,
+    "level": 36,
+    "attack": 209,
+    "hp": 330,
     "def": 0.4,
     "magic": 3,
     "flask": 5
    }
   },
   "w2_2_coral": {
-   "hp": 2.48,
-   "atk": 4.78,
+   "hp": 6.79,
+   "atk": 4.23,
    "souls": 1.2,
    "goal": {
-    "level": 37,
-    "attack": 81,
-    "hp": 390,
+    "level": 39,
+    "attack": 236,
+    "hp": 345,
     "def": 0.4,
     "magic": 3,
     "flask": 5
    }
   },
   "w2_3_town": {
-   "hp": 2.61,
-   "atk": 4.85,
+   "hp": 7.27,
+   "atk": 3.98,
    "souls": 1.25,
    "goal": {
-    "level": 40,
-    "attack": 89,
-    "hp": 420,
+    "level": 43,
+    "attack": 261,
+    "hp": 375,
     "def": 0.45,
     "magic": 4,
     "flask": 5
    }
   },
   "w2_4_temple": {
-   "hp": 3.17,
-   "atk": 6.69,
+   "hp": 9.19,
+   "atk": 5.66,
    "souls": 1.3,
    "goal": {
-    "level": 43,
-    "attack": 94,
-    "hp": 455,
+    "level": 46,
+    "attack": 283,
+    "hp": 410,
     "def": 0.45,
     "magic": 4,
     "flask": 6
    }
   },
   "w2_5_abyss": {
-   "hp": 3.83,
-   "atk": 8.39,
+   "hp": 11.33,
+   "atk": 6.97,
    "souls": 1.35,
    "goal": {
-    "level": 46,
-    "attack": 102,
-    "hp": 470,
+    "level": 50,
+    "attack": 321,
+    "hp": 425,
     "def": 0.5,
     "magic": 4,
     "flask": 6
    }
   },
   "w2_6_seathrone": {
-   "hp": 4.63,
-   "atk": 7.94,
+   "hp": 13.87,
+   "atk": 6.75,
    "souls": 1.4,
    "goal": {
-    "level": 50,
-    "attack": 112,
-    "hp": 500,
+    "level": 53,
+    "attack": 346,
+    "hp": 440,
     "def": 0.5,
     "magic": 4,
     "flask": 6
    }
   },
   "w3_1_swamp": {
-   "hp": 3.0,
-   "atk": 9.2,
+   "hp": 9.24,
+   "atk": 7.86,
    "souls": 1.2,
    "goal": {
-    "level": 54,
-    "attack": 118,
-    "hp": 515,
+    "level": 57,
+    "attack": 378,
+    "hp": 455,
     "def": 0.5,
     "magic": 4,
     "flask": 6
    }
   },
   "w3_2_roots": {
-   "hp": 3.08,
-   "atk": 10.38,
+   "hp": 9.66,
+   "atk": 8.67,
    "souls": 1.25,
    "goal": {
-    "level": 58,
-    "attack": 125,
-    "hp": 545,
+    "level": 61,
+    "attack": 403,
+    "hp": 470,
     "def": 0.5,
     "magic": 4,
     "flask": 6
    }
   },
   "w3_3_canopy": {
-   "hp": 3.77,
-   "atk": 11.05,
+   "hp": 11.88,
+   "atk": 9.43,
    "souls": 1.3,
    "goal": {
-    "level": 62,
-    "attack": 134,
-    "hp": 580,
+    "level": 65,
+    "attack": 447,
+    "hp": 505,
     "def": 0.5,
     "magic": 4,
     "flask": 6
    }
   },
   "w3_4_hollow": {
-   "hp": 3.12,
-   "atk": 13.36,
+   "hp": 10.06,
+   "atk": 10.79,
    "souls": 1.35,
    "goal": {
-    "level": 66,
-    "attack": 145,
-    "hp": 610,
+    "level": 70,
+    "attack": 487,
+    "hp": 535,
     "def": 0.55,
     "magic": 5,
     "flask": 7
    }
   },
   "w3_5_mush": {
-   "hp": 3.66,
-   "atk": 13.1,
+   "hp": 11.78,
+   "atk": 10.81,
    "souls": 1.43,
    "goal": {
-    "level": 71,
-    "attack": 162,
-    "hp": 660,
+    "level": 75,
+    "attack": 554,
+    "hp": 570,
     "def": 0.55,
     "magic": 5,
     "flask": 7
    }
   },
   "w3_6_crown": {
-   "hp": 4.51,
-   "atk": 18.3,
+   "hp": 15.13,
+   "atk": 14.6,
    "souls": 1.5,
    "goal": {
-    "level": 76,
-    "attack": 170,
-    "hp": 690,
+    "level": 80,
+    "attack": 586,
+    "hp": 600,
     "def": 0.6,
     "magic": 5,
     "flask": 7
@@ -237,118 +237,118 @@
  },
  "bosses": {
   "grave_wolf": {
-   "hp": 1010,
-   "atk": 1.43,
+   "hp": 1920,
+   "atk": 1.59,
    "souls": 1.1,
    "stage": "stage1_forest"
   },
   "ash_king": {
-   "hp": 1250,
+   "hp": 2470,
    "atk": 1.6,
    "souls": 1.22,
    "stage": "stage2_castle"
   },
   "drowned_warden": {
-   "hp": 1520,
-   "atk": 2.1,
+   "hp": 3410,
+   "atk": 1.96,
    "souls": 1.34,
    "stage": "stage3_dungeon"
   },
   "bell_bishop": {
-   "hp": 1810,
-   "atk": 2.86,
+   "hp": 4280,
+   "atk": 2.54,
    "souls": 1.46,
    "stage": "stage4_cathedral"
   },
   "forge_giant": {
-   "hp": 2120,
-   "atk": 2.78,
+   "hp": 5320,
+   "atk": 2.5,
    "souls": 1.61,
    "stage": "stage5_forge"
   },
   "first_king": {
-   "hp": 2460,
-   "atk": 3.64,
+   "hp": 6670,
+   "atk": 3.31,
    "souls": 1.76,
    "stage": "stage6_tomb"
   },
   "ghost_captain": {
-   "hp": 2790,
-   "atk": 5.48,
+   "hp": 7930,
+   "atk": 4.82,
    "souls": 1.28,
    "stage": "w2_1_beach"
   },
   "great_octopus": {
-   "hp": 3060,
-   "atk": 6.88,
+   "hp": 8950,
+   "atk": 6.08,
    "souls": 1.34,
    "stage": "w2_2_coral"
   },
   "mermaid_witch": {
-   "hp": 3380,
-   "atk": 8.28,
+   "hp": 9900,
+   "atk": 7.39,
    "souls": 1.4,
    "stage": "w2_3_town"
   },
   "sea_idol": {
-   "hp": 3590,
-   "atk": 8.97,
+   "hp": 10760,
+   "atk": 8.08,
    "souls": 1.46,
    "stage": "w2_4_temple"
   },
   "lantern_fish": {
-   "hp": 3890,
-   "atk": 10.19,
+   "hp": 12190,
+   "atk": 9.21,
    "souls": 1.52,
    "stage": "w2_5_abyss"
   },
   "sea_king": {
-   "hp": 4250,
-   "atk": 11.3,
+   "hp": 13140,
+   "atk": 9.94,
    "souls": 1.58,
    "stage": "w2_6_seathrone"
   },
   "swamp_toad": {
-   "hp": 4480,
-   "atk": 11.17,
+   "hp": 14380,
+   "atk": 9.86,
    "souls": 1.34,
    "stage": "w3_1_swamp"
   },
   "root_worm": {
-   "hp": 4750,
-   "atk": 11.01,
+   "hp": 15320,
+   "atk": 9.49,
    "souls": 1.4,
    "stage": "w3_2_roots"
   },
   "forest_witch": {
-   "hp": 5100,
-   "atk": 12.89,
+   "hp": 16990,
+   "atk": 11.22,
    "souls": 1.46,
    "stage": "w3_3_canopy"
   },
   "hollow_knight": {
-   "hp": 5500,
-   "atk": 16.14,
+   "hp": 18500,
+   "atk": 14.15,
    "souls": 1.52,
    "stage": "w3_4_hollow"
   },
   "spore_queen": {
-   "hp": 6160,
-   "atk": 14.81,
+   "hp": 21050,
+   "atk": 12.79,
    "souls": 1.61,
    "stage": "w3_5_mush"
   },
   "heart_of_tree": {
-   "hp": 6460,
-   "atk": 20.18,
+   "hp": 22270,
+   "atk": 17.54,
    "souls": 1.7,
    "stage": "w3_6_crown"
   }
  },
  "elites": {
   "w2_den_boss": {
-   "hp": 4000,
-   "atk": 9.55,
+   "hp": 11720,
+   "atk": 8.52,
    "souls": 1.25
   }
  }

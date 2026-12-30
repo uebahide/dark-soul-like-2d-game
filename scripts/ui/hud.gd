@@ -9,7 +9,9 @@ const C_STAMINA := Color(0.35, 0.72, 0.36)
 const C_GOLD := Color(0.93, 0.76, 0.42)
 const C_TEXT := Color(0.9, 0.88, 0.82)
 const BAR_X := 31.0      # バーの左はし
-const BAR_MAX := 240.0   # バーの長さの上限（これより HP が多くても のびない）
+const BAR_BASE := 60.0    # HP・スタミナが 100 のときのバーの長さ
+const MP_W := 44.0        # MPのバーの長さ
+const BAR_MAX := 200.0   # バーの長さの上限
 
 const REST_ITEMS := [
 	{"id": "vitality", "label": "生命力", "help": "HPアップ"},
@@ -36,6 +38,7 @@ var _mp_bar: TextureRect
 var _flask_icon: TextureRect
 var _level_label: Label
 var _menu_level: Label
+var _menu_next: Label
 var _tool_slots: Array[TextureRect] = []
 var _prompt_box: PanelContainer
 var _toast_box: PanelContainer
@@ -133,8 +136,8 @@ func _build() -> void:
 	_st_back = UiSkin.frame(root, "bar_frame", Vector2(BAR_X - 3, 17), Vector2(106, 8), 4, 2)
 	_st_bar = UiSkin.stretch(root, "bar_st", Vector2(BAR_X, 19), Vector2(100, 4))
 	# MP（魔法を1つでも使えるときだけ出す）
-	_mp_back = UiSkin.frame(root, "bar_frame", Vector2(BAR_X - 3, 24), Vector2(66, 7), 4, 2)
-	_mp_bar = UiSkin.stretch(root, "bar_mp", Vector2(BAR_X, 26), Vector2(60, 3))
+	_mp_back = UiSkin.frame(root, "bar_frame", Vector2(BAR_X - 3, 24), Vector2(MP_W + 6, 7), 4, 2)
+	_mp_bar = UiSkin.stretch(root, "bar_mp", Vector2(BAR_X, 26), Vector2(MP_W, 3))
 	# 左の丸いかざりの中に、今のレベル
 	UiSkin.image(root, "emblem", Vector2(2, 2))
 	_level_label = _label(root, Vector2(2, 5), Vector2(28, 20), "1", 16, Color(1.0, 0.93, 0.74), HORIZONTAL_ALIGNMENT_CENTER)
@@ -200,7 +203,7 @@ func _build() -> void:
 	_death_label.modulate.a = 0.0
 
 	# かがり火メニュー
-	_menu = _panel(root, Vector2(232, 30), Vector2(238, 200))
+	_menu = _panel(root, Vector2(232, 24), Vector2(238, 214))
 	_label(_menu, Vector2(16, 8), Vector2(100, 20), "かがり火", 16, C_GOLD)
 	_menu_level = _label(_menu, Vector2(110, 8), Vector2(112, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	UiSkin.divider(_menu, Vector2(24, 28), 190)
@@ -209,7 +212,8 @@ func _build() -> void:
 		_menu_labels.append(_label(_menu, Vector2(26, 38 + i * 20), Vector2(204, 20), ""))
 	_menu_cursor = UiSkin.image(_menu, "cursor", Vector2.ZERO)
 	UiSkin.divider(_menu, Vector2(24, 164), 190, false)
-	_menu_info = _label(_menu, Vector2(8, 172), Vector2(222, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_menu_info = _label(_menu, Vector2(8, 169), Vector2(222, 20), "", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_menu_next = _label(_menu, Vector2(8, 187), Vector2(222, 20), "", 16, Color(0.62, 0.6, 0.66), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# 一時停止
 	_pause = _panel(root, Vector2(24, 22), Vector2(432, 226))
@@ -263,6 +267,11 @@ func _plate(parent: Node, pos: Vector2, size: Vector2, center: bool) -> PanelCon
 	return box
 
 
+## HP・スタミナのバーの長さ。100 のとき BAR_BASE ドットで、数字が4倍になると長さが2倍（のび方を ゆるくしてある）
+static func bar_width(value: float) -> float:
+	return roundf(clampf(BAR_BASE * sqrt(maxf(value, 1.0) / 100.0), 24.0, BAR_MAX))
+
+
 # ---------- 毎フレームの更新 ----------
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
@@ -275,8 +284,8 @@ func _process(delta: float) -> void:
 	var max_hp := Game.max_hp()
 	var max_st := Game.max_stamina()
 	# バーの長さは最大値に合わせて伸びる
-	var hp_w := minf(max_hp, BAR_MAX)
-	var st_w := minf(max_st, BAR_MAX)
+	var hp_w := bar_width(max_hp)
+	var st_w := bar_width(max_st)
 	_hp_back.size.x = hp_w + 6.0
 	_st_back.size.x = st_w + 6.0
 	var hp_ratio := player.hp / max_hp
@@ -296,7 +305,7 @@ func _process(delta: float) -> void:
 	var spell := Game.current_spell()
 	_mp_back.visible = spell != ""
 	_mp_bar.visible = spell != ""
-	_mp_bar.size.x = 60.0 * clampf(Game.mp / Game.max_mp(), 0.0, 1.0)
+	_mp_bar.size.x = MP_W * clampf(Game.mp / Game.max_mp(), 0.0, 1.0)
 	var tool_ids := ["sub_" + Game.sub_equipped if Game.sub_equipped != "" else "", "spell_" + spell if spell != "" else ""]
 	for i in 2:
 		_tool_icons[i].visible = tool_ids[i] != ""
@@ -477,6 +486,7 @@ func _refresh_menu() -> void:
 		_menu_labels[i].text = text
 		_menu_labels[i].add_theme_color_override("font_color", C_GOLD if i == _menu_index else C_TEXT)
 	_menu_level.text = "レベル %d" % Game.player_level()
+	_menu_next.text = "あと%d回で レベルアップ" % Game.level_ups_left()
 	var cost := Game.level_cost()
 	if REST_ITEMS[_menu_index]["id"] in ["leave", "world", "travel"]:
 		_menu_info.text = "残り火 %d" % Game.souls
