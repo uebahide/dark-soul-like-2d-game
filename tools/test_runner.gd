@@ -3838,6 +3838,88 @@ func inv_look() -> void:
 	get_tree().quit()
 
 
+## 何かを手に入れたときの演出：時間が止まる・主人公が手をかかげる・札が出る・E で閉じる
+func get_look() -> void:
+	var ng := []
+	RenderingServer.render_loop_enabled = false
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 330.0
+	p.camera.reset_smoothing()
+	await wait(0.6)
+	Game.dev_invincible = true
+	var foe: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and (foe == null or absf(e.global_position.x - p.global_position.x) < absf(foe.global_position.x - p.global_position.x)):
+			foe = e
+	if foe != null:
+		foe.global_position.x = p.global_position.x + 70.0      # 少しはなれた所から 歩いてくる
+	# ふつうの知らせ（時間は止まらない）
+	Game.banner.emit("近道が開いた", "", Color(0.9, 0.88, 0.8))
+	await wait(1.0)
+	await shot("get_0_banner")
+	Game.banner.emit("入口", "枯れ森と墓地", Color(0.9, 0.88, 0.8))
+	await wait(1.0)
+	await shot("get_0_banner2")
+	await wait(3.0)
+	# 魔法を覚える（演出つき）
+	var x0 := foe.global_position.x if foe != null else 0.0
+	Game.learn_spell("fire_ball", true)
+	await wait(0.15)
+	if not GetShow.active or not get_tree().paused:
+		ng.append("演出が始まらない／時間が止まらない")
+	await shot("get_1_start")
+	await wait(0.3)
+	await shot("get_2_rise")
+	if p.sprite.animation != "get":
+		ng.append("かかげる絵にならない：%s" % p.sprite.animation)
+	await wait(0.5)
+	await shot("get_3_hold")
+	await tap("pause")               # 演出の間は 一時停止を開かない
+	await wait(0.4)
+	if get_tree().current_scene.hud._pause.visible or not get_tree().paused:
+		ng.append("演出の途中で一時停止が動いた")
+	await shot("get_4_key")
+	if foe != null and absf(foe.global_position.x - x0) > 0.5:
+		ng.append("敵が動いた")
+	await tap("interact")
+	await wait(0.6)
+	if GetShow.active or get_tree().paused:
+		ng.append("E で閉じない")
+	await wait(0.5)
+	if p.sprite.animation == "get":
+		ng.append("絵が戻らない")
+	# サブ武器と技を続けて（2つ目は 1つ目が終わってから）
+	Game.give_sub("bow", true)
+	Game.learn_skill("double_jump", 0.0, true)
+	await wait(1.2)
+	await shot("get_5_sub")
+	await tap("interact")
+	await wait(1.5)
+	if not GetShow.active:
+		ng.append("2つ目が出ない")
+	await shot("get_6_skill")
+	await wait(4.2)                  # 何も押さなくても閉じる
+	if GetShow.active or get_tree().paused:
+		ng.append("時間で閉じない")
+	Game.flasks_max += 1
+	Game.show_get(true, "回復びんを手に入れた", "回復びんが %d本に増えた" % Game.flasks_max, "Q で飲む。かがり火で休むと 満たされる", "res://assets/ui/flask.png", Color(1.0, 0.8, 0.45))
+	await wait(1.3)
+	await shot("get_7_flask")
+	await tap("attack")
+	await wait(0.6)
+	# 持ち物を開いている間（もう止まっている）は、ふつうの知らせになる
+	await tap("inventory")
+	await wait(0.4)
+	Game.learn_spell("ice_spear", true)
+	await wait(0.3)
+	if GetShow.active:
+		ng.append("メニューの上に演出が出た")
+	print("GET_LOOK NG=", ng)
+	get_tree().quit()
+
+
 func font_look() -> void:
 	RenderingServer.render_loop_enabled = false
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

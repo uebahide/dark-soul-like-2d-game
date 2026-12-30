@@ -108,7 +108,7 @@ func build_input() -> void:
 
 func build_font() -> void:
 	var f := FontVariation.new()
-	f.base_font = load("res://assets/fonts/DotGothic16-Latin.ttf")
+	f.base_font = load("res://assets/fonts/ShipporiMincho-SemiBold.ttf")      # なめらかな明朝。足りない字は下の DotGothic16 から
 	f.fallbacks = [load("res://assets/fonts/DotGothic16-Japanese.ttf")]
 	ResourceSaver.save(f, "res://assets/fonts/game_font.tres")
 

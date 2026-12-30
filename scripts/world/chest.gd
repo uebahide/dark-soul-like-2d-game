@@ -62,7 +62,7 @@ func interact(_player: Player) -> void:
 	Game.collected.append(chest_id)
 	var id := content.get_slice(":", 1)
 	if content.begins_with("slot:"):
-		Game.add_accessory_slot()
+		Game.add_accessory_slot(true)
 	elif content.begins_with("loot:"):
 		var part := content.split(":")
 		var mats := {}
@@ -71,9 +71,9 @@ func interact(_player: Player) -> void:
 		Game.give_loot(mats, int(part[1]))
 		Game.sfx("soul", 0.0)
 	elif _is_book():
-		Game.learn_spell(id)
+		Game.learn_spell(id, true)
 	else:
-		Game.give_sub(id)
+		Game.give_sub(id, true)
 	Game.save_game()
 	_show()
 	release()

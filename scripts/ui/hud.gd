@@ -45,8 +45,14 @@ var _toast: Label
 var _toast_time := 0.0
 var _bag_label: Label
 var _prompt: Label
-var _banner: Label
-var _banner_sub: Label
+var _banner: Control
+var _banner_text := ""
+var _banner_small := ""
+var _banner_color := C_TEXT
+var _banner_k := 0.0:
+	set(v):
+		_banner_k = v
+		_banner.queue_redraw()
 var _boss_box: Control
 var _boss_bar: TextureRect
 var _boss_lag: TextureRect
@@ -72,6 +78,7 @@ func _ready() -> void:
 	ring = ToolRing.new()        # 魔法とサブ武器の「えらぶ輪」（R・T）
 	add_child(ring)
 	Game.banner.connect(show_banner)
+	Game.got.connect(func(what: Dictionary): GetShow.play(self, player, what))
 	Game.loot.connect(_show_loot)
 	Game.souls_changed.connect(func(): pass)
 	_souls_shown = Game.souls
@@ -185,10 +192,12 @@ func _build() -> void:
 
 	# 画面を暗くする幕と、中央のメッセージ
 	_fade = _rect(root, Vector2.ZERO, Vector2(480, 270), Color(0, 0, 0, 0))
-	_banner_sub = _label(root, Vector2(0, 50), Vector2(480, 20), "", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_banner = _label(root, Vector2(0, 68), Vector2(480, 40), "", 32, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_banner.modulate.a = 0.0
-	_banner_sub.modulate.a = 0.0
+	# 知らせの札（金の線にはさまれた字。描き方は GetShow.paint_plate）
+	_banner = Control.new()
+	_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.draw.connect(func(): GetShow.paint_plate(_banner, 44.0, _banner_small, _banner_text, "", _banner_color, _banner_k))
+	root.add_child(_banner)
 	_death_label = _label(root, Vector2(0, 108), Vector2(480, 40), "力尽きた", 32, Color(0.75, 0.12, 0.12), HORIZONTAL_ALIGNMENT_CENTER)
 	_death_label.modulate.a = 0.0
 
@@ -323,6 +332,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GetShow.active:      # 手に入れた演出の間は、一時停止や持ち物を開かない
+		return
 	if _clear.visible:
 		if event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
 			Game.go_to_title()
@@ -368,19 +379,21 @@ func _set_paused(value: bool) -> void:
 
 
 # ---------- メッセージ ----------
+## 画面の上のほうに出る知らせ。text＝大きな字、sub＝その上の小さな字
 func show_banner(text: String, sub := "", color := C_TEXT) -> void:
-	_banner.text = text
-	_banner_sub.text = sub
-	_banner.add_theme_color_override("font_color", color)
+	_banner_text = text
+	_banner_small = sub
+	_banner_color = color
 	if _banner_tween:
 		_banner_tween.kill()
+	_banner_k = 0.0
+	_banner.modulate.a = 1.0
 	_banner_tween = create_tween()
 	_banner_tween.set_ignore_time_scale(true)
-	_banner_tween.tween_property(_banner, "modulate:a", 1.0, 0.5)
-	_banner_tween.parallel().tween_property(_banner_sub, "modulate:a", 1.0, 0.5)
+	_banner_tween.tween_property(self, "_banner_k", 1.0, 0.6)
 	_banner_tween.tween_interval(2.2)
-	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.8)
-	_banner_tween.parallel().tween_property(_banner_sub, "modulate:a", 0.0, 0.8)
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.7)
+	_banner_tween.tween_callback(func(): _banner_k = 0.0)
 
 
 func show_death() -> void:

@@ -133,7 +133,7 @@ func _on_boss_died(_enemy: Enemy) -> void:
 	Game.hitstop(0.25)
 	hud.hide_boss()
 	Game.banner.emit(_boss.death_text, "", Color(1.0, 0.85, 0.5))
-	Game.learn_skill(_boss.reward_skill, 3.8)
+	Game.learn_skill(_boss.reward_skill, 3.8, true)
 	player.camera.set_limits(_bounds)
 	get_tree().call_group("boss_gates", "open")
 	get_tree().call_group("boss_rewards", "appear")

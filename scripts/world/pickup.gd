@@ -28,7 +28,7 @@ func _on_body_entered(body: Node) -> void:
 	if kind == "flask":
 		Game.flasks_max += 1
 		Game.flasks += 1
-		Game.banner.emit("回復びんが1本増えた", "", Color(1.0, 0.8, 0.45))
+		Game.show_get(true, "回復びんを手に入れた", "回復びんが %d本に増えた" % Game.flasks_max, "Q で飲む。かがり火で休むと 満たされる", "res://assets/ui/flask.png", Color(1.0, 0.8, 0.45))
 	else:
 		Game.add_souls(amount)
 		Game.banner.emit("残り火のかたまり", "＋%d" % amount, Color(0.6, 1.0, 0.9))

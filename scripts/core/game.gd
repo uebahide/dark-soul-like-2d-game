@@ -5,6 +5,7 @@ extends Node
 signal souls_changed
 signal stats_changed
 signal banner(text: String, sub: String, color: Color)
+signal got(info: Dictionary)      # 何かを手に入れた／覚えた（時間を止める演出。scripts/ui/get_show.gd）
 signal skill_learned(id: String)
 signal equipment_changed            # 装備を変えたとき（主人公の見た目を変える）
 signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
@@ -234,6 +235,9 @@ func _ready() -> void:
 			ev.physical_keycode = code
 			InputMap.action_add_event("inventory", ev)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 大きさを書いていない字（Label など）の大きさ。project.godot の default_font_size は このバージョンでは効かないので、ここで決める
+	ThemeDB.fallback_font_size = UiSkin.FS
+	ThemeDB.get_default_theme().default_font_size = UiSkin.FS
 	for i in 20:      # 同時に鳴らせる音の数（魔法の音は長いので多め）
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -678,11 +682,12 @@ func _put_on(id: String) -> void:
 
 
 ## アクセサリーの装備数を1つ増やす（宝箱など）。もう3つなら何もしないで false
-func add_accessory_slot() -> bool:
+## show：true なら、時間を止める演出つきで知らせる（宝箱など）。false は ふつうの知らせ
+func add_accessory_slot(show := false) -> bool:
 	if accessory_slots >= 3:
 		return false
 	accessory_slots += 1
-	banner.emit("アクセサリーを %dつ 付けられるようになった" % accessory_slots, "持ち物（I）の「アクセサリー」で装備する", Color(1.0, 0.85, 0.5))
+	show_get(show, "力が広がった", "アクセサリーを %dつ 付けられる" % accessory_slots, "持ち物（I）の「アクセサリー」で装備する", "res://assets/ui/find_chest.png", Color(1.0, 0.85, 0.5))
 	sfx("skill", -2.0)
 	stats_changed.emit()
 	save_game()
@@ -875,13 +880,13 @@ func sub_level(id: String) -> int:
 
 
 ## 宝箱から手に入れる
-func give_sub(id: String) -> void:
+func give_sub(id: String, show := false) -> void:
 	if not SUBWEAPONS.has(id) or sub_level(id) > 0:
 		return
 	subs[id] = 1
 	if sub_equipped == "":
 		sub_equipped = id
-	banner.emit("サブ武器「%s」を手に入れた" % SUBWEAPONS[id]["name"], "G で使う。T で切りかえ（長押しで えらぶ輪）", Color(1.0, 0.85, 0.5))
+	show_get(show, "サブ武器を手に入れた", SUBWEAPONS[id]["name"], "G で使う。T で切りかえ（長押しで えらぶ輪）", _icon_path("sub_" + id), Color(1.0, 0.85, 0.5))
 	sfx("skill", -2.0)
 	save_game()
 
@@ -982,12 +987,12 @@ func current_spell() -> String:
 	return "" if known.is_empty() else str(known[0])
 
 
-func learn_spell(id: String) -> void:
+func learn_spell(id: String, show := false) -> void:
 	if not SPELLS.has(id) or spells.has(id):
 		return
 	spells.append(id)
 	spell_equipped = id
-	banner.emit("魔法「%s」を覚えた" % SPELLS[id]["name"], "F で使う。R で切りかえ（長押しで えらぶ輪）", Color(0.65, 0.8, 1.0))
+	show_get(show, "魔法を覚えた", SPELLS[id]["name"], "F で使う。R で切りかえ（長押しで えらぶ輪）", _icon_path("spell_" + id), Color(0.65, 0.8, 1.0))
 	sfx("skill", -2.0)
 	save_game()
 
@@ -1027,7 +1032,7 @@ func has_skill(id: String) -> bool:
 
 
 ## 技を覚える。はじめて覚えたときだけ画面に知らせる
-func learn_skill(id: String, delay := 0.0) -> void:
+func learn_skill(id: String, delay := 0.0, show := false) -> void:
 	if id == "" or skills.has(id) or not SKILLS.has(id):
 		return
 	skills.append(id)
@@ -1037,7 +1042,22 @@ func learn_skill(id: String, delay := 0.0) -> void:
 		await get_tree().create_timer(delay).timeout
 	sfx("bonfire", -4.0, 0.0)
 	skill_learned.emit(id)
-	banner.emit("技を覚えた：" + SKILLS[id]["name"], SKILLS[id]["how"], Color(0.6, 0.95, 1.0))
+	show_get(show, "技を覚えた", SKILLS[id]["name"], SKILLS[id]["how"], "res://assets/ui/find_stone_big.png", Color(0.6, 0.95, 1.0))
+
+
+## 何かを手に入れた／覚えた知らせ。show が true で、画面（hud.gd）がつながっていれば、時間を止める演出（get_show.gd）。
+## そうでなければ、ふつうの知らせ（小さな見出し＝kind、大きな字＝name）
+func show_get(show: bool, kind: String, name: String, how: String, icon: String, color: Color) -> void:
+	if show and not got.get_connections().is_empty():
+		got.emit({"kind": kind, "name": name, "how": how, "icon": icon, "color": color})
+	else:
+		banner.emit(name, kind, color)
+
+
+## アイコンの絵の場所（大きい絵 _28 があれば そちら）
+func _icon_path(id: String) -> String:
+	var big := "res://assets/icons/%s_28.png" % id
+	return big if ResourceLoader.exists(big) else "res://assets/icons/%s.png" % id
 
 
 func add_souls(amount: int) -> void:

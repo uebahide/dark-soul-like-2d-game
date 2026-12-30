@@ -14,5 +14,5 @@ func can_interact() -> bool:
 
 
 func interact(_player: Player) -> void:
-	Game.learn_skill(skill)
+	Game.learn_skill(skill, 0.0, true)
 	release()
