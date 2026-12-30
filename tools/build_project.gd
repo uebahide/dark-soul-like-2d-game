@@ -3239,62 +3239,74 @@ func world_specs() -> Array:
 		{"file": "w2_1_beach", "stage": "w2_beach", "theme": "beach", "title": "第2ワールド 1", "sub": "難破船の浜", "music": "music_w2_beach", "dark": Color(0.86, 0.9, 1.0),
 			"plan": [["run","tide","deck","pit","swim","pair","steps","tide","deck","fire","gap","dive","arena","columns","pair","deck","swim","run"]],
 			"shafts": {}, "dir": "down", "open": true, "foes": ["w2_crab", "w2_pirate", "w2_shark"], "air": ["w2_jelly"], "elite": "w2_pirate",
-			"boss": "boss_w2_captain", "boss_id": "ghost_captain", "item": "sub:whip", "barrier": "vines", "hint": "盾で守る敵は 強攻撃か 背後から"},
+			"boss": "boss_w2_captain", "boss_id": "ghost_captain", "item": "sub:whip", "barrier": "vines", "hint": "盾で守る敵は 強攻撃か 背後から",
+			"swap": [[57, 38, "w2_orc"], [234, 38, "w2_orc"]]},
 		{"file": "w2_2_coral", "stage": "w2_coral", "theme": "coral", "title": "第2ワールド 2", "sub": "さんごの洞くつ", "music": "music_w2_coral", "dark": D,
 			"plan": [["run","swim","tunnel","pit","pair"],["dive","steps","run","swim"],["tunnel","columns","swim","pair"],["pair","dive","arena","pit"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_crab", "w2_eel", "w2_fishman", "w2_clam"], "air": ["w2_jelly"], "elite": "w2_fishman",
 			"boss": "boss_w2_octopus", "boss_id": "great_octopus", "item": "spell:ice_spear", "barrier": "crack",
-			"casters": [["w2_nurse", 27, 31], ["w2_mage", 26, 83]]},
+			"casters": [["w2_nurse", 27, 31], ["w2_mage", 26, 83]],
+			"swap": [[70, 112, "w2_fiend"], [33, 34, "w2_fiend"]]},
 		{"file": "w2_3_town", "stage": "w2_town", "theme": "town", "title": "第2ワールド 3", "sub": "沈んだ町", "music": "music_w2_town", "dark": D,
 			"plan": [["pair","steps","swim","arena","gap"],["columns","pair","dive","ledges","run"],["run","bridge","tide","arena","steps"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_pirate", "w2_fishman", "w2_knight", "w2_mermaid"], "air": ["w2_jelly", "w2_deepfish"], "elite": "w2_knight",
 			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "den": [1, "w2_den_boss", "slot:accessory"], "hint": "騎士は 正面から斬ると 反撃する",
-			"casters": [["w2_mage", 24, 57], ["w2_summoner", 78, 83]], "clear": [[70, 82, 86]]},
+			"casters": [["w2_mage", 24, 57], ["w2_summoner", 78, 83]], "clear": [[79, 79, 34], [70, 82, 86]],
+			"swap": [[35, 34, "w2_orc"], [36, 60, "w2_orc"], [75, 34, "w2_troll"]]},
 		{"file": "w2_4_temple", "stage": "w2_temple", "theme": "temple", "title": "第2ワールド 4", "sub": "海底の神殿", "music": "music_w2_temple", "dark": D,
 			"plan": [["run","columns","pair","swim"],["steps","tunnel","dive"],["siphon:40","pair"],["ledges","bridge","pit","run"],["columns","arena","swim"]],
 			"shafts": {}, "dir": "up", "foes": ["w2_serpent", "w2_knight", "w2_mermaid", "w2_clam"], "air": ["w2_deepfish"], "elite": "w2_serpent",
 			"boss": "boss_w2_idol", "boss_id": "sea_idol", "item": "sub:hookshot", "barrier": "vines",
-			"casters": [["w2_knight", 80, 135], ["w2_mage", 86, 135], ["w2_nurse", 22, 57]]},
+			"casters": [["w2_knight", 80, 135], ["w2_mage", 86, 135], ["w2_nurse", 22, 57]],
+			"swap": [[71, 86, "w2_fiend"], [30, 60, "w2_fiend"]]},
 		{"file": "w2_5_abyss", "stage": "w2_abyss", "theme": "abyss", "title": "第2ワールド 5", "sub": "深海のさけ目", "music": "music_w2_abyss", "dark": Color(0.5, 0.56, 0.74),
 			"plan": [["pair","gap","dive","tunnel"],["siphon:64"],["bridge","columns","pair","pit"],["swim","arena","tunnel","gap"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_shark", "w2_eel", "w2_golem", "w2_serpent"], "air": ["w2_deepfish", "w2_wisp"], "elite": "w2_golem",
 			"boss": "boss_w2_lantern", "boss_id": "lantern_fish", "item": "spell:thunder", "barrier": "crack", "hint": "海の鬼火は 魔法（F）でしか 倒せない",
-			"casters": [["w2_mage", 28, 83], ["w2_summoner", 56, 109]], "clear": [[48, 58, 112]]},
+			"casters": [["w2_mage", 28, 83], ["w2_summoner", 56, 109]], "clear": [[48, 58, 112]],
+			"swap": [[81, 34, "w2_orc"], [36, 86, "w2_orc"]]},
 		{"file": "w2_6_seathrone", "stage": "w2_seathrone", "theme": "seathrone", "title": "第2ワールド 6", "sub": "海の王の玉座", "music": "music_w2_seathrone", "dark": D,
 			"plan": [["pair","columns","dive","steps"],["siphon:44","arena"],["ledges","bridge","pair","columns","run"]],
 			"shafts": {}, "dir": "up", "foes": ["w2_knight", "w2_serpent", "w2_golem", "w2_mermaid"], "air": ["w2_wisp", "w2_deepfish"], "elite": "w2_knight",
 			"boss": "boss_w2_king", "boss_id": "sea_king", "item": "flask", "barrier": "gate",
-			"casters": [["w2_serpent", 94, 83], ["w2_mage", 102, 83], ["w2_nurse", 37, 83], ["w2_summoner", 30, 57]], "clear": [[34, 42, 60]]},
+			"casters": [["w2_troll", 97, 83], ["w2_mage", 41, 31], ["w2_nurse", 37, 83], ["w2_summoner", 30, 57]], "clear": [[34, 42, 60]],
+			"swap": [[31, 86, "w2_fiend"], [65, 34, "w2_fiend"]]},
 		{"file": "w3_1_swamp", "stage": "w3_swamp", "theme": "swamp", "title": "第3ワールド 1", "sub": "毒の沼", "music": "music_w3_swamp", "dark": Color(0.8, 0.9, 0.8),
 			"plan": [["run","poison","pair","steps","bog","tide","caps","pit","fire","poison","arena","bog","deck","gap","poison","pair","bog","columns","run"]],
 			"shafts": {}, "dir": "down", "open": true, "foes": ["w3_toad", "w3_snake", "w3_shroom"], "air": ["w3_wasp"], "elite": "w3_toad",
 			"boss": "boss_w3_toad", "boss_id": "swamp_toad", "item": "sub:hammer", "barrier": "crack", "hint": "守る敵・反撃する敵に 気をつけて",
-			"casters": [["w3_mage", 60, 35]]},
+			"casters": [["w3_mage", 60, 35]],
+			"swap": [[53, 38, "w3_orc"], [195, 38, "w3_orc"]]},
 		{"file": "w3_2_roots", "stage": "w3_roots", "theme": "roots", "title": "第3ワールド 2", "sub": "大樹の根の国", "music": "music_w3_roots", "dark": Color(0.74, 0.76, 0.7),
 			"plan": [["run","tunnel","poison","pair","pit"],["bog","steps","tunnel","run"],["columns","poison","ledges","pair"],["tunnel","bog","arena"]],
 			"shafts": {}, "dir": "down", "foes": ["w3_snake", "w3_shroom", "w3_beetle", "w3_thorn"], "air": ["w3_moth"], "elite": "w3_beetle",
 			"boss": "boss_w3_worm", "boss_id": "root_worm", "item": "spell:barrier", "barrier": "vines",
-			"casters": [["w3_nurse", 33, 31], ["w3_mage", 25, 83]]},
+			"casters": [["w3_nurse", 33, 31], ["w3_mage", 25, 83]], "clear": [[74, 74, 112]],
+			"swap": [[40, 34, "w3_fiend"], [39, 86, "w3_fiend"], [70, 112, "w3_troll"]]},
 		{"file": "w3_3_canopy", "stage": "w3_canopy", "theme": "canopy", "title": "第3ワールド 3", "sub": "こずえの道", "music": "music_w3_canopy", "dark": Color(0.84, 0.94, 0.84),
 			"plan": [["run","caps","pair","gap"],["bridge","steps","poison"],["caps","bridge","run"],["columns","pair","ledges","pit"],["bridge","arena","gap"]],
 			"shafts": {1: "kick", 3: "kick"}, "dir": "up", "foes": ["w3_flower", "w3_beetle", "w3_witch", "w3_thorn"], "air": ["w3_wasp", "w3_moth"], "elite": "w3_flower",
 			"boss": "boss_w3_witch", "boss_id": "forest_witch", "item": "sub:gun", "barrier": "gate", "hint": "食人花には 魔法や飛び道具を",
-			"casters": [["w3_mage", 64, 135], ["w3_summoner", 60, 31]], "clear": [[54, 62, 34]]},
+			"casters": [["w3_mage", 64, 135], ["w3_summoner", 60, 31]], "clear": [[54, 62, 34]],
+			"swap": [[42, 138, "w3_orc"], [48, 60, "w3_orc"]]},
 		{"file": "w3_4_hollow", "stage": "w3_hollow", "theme": "hollow", "title": "第3ワールド 4", "sub": "大樹のうろ", "music": "music_w3_hollow", "dark": Color(0.8, 0.74, 0.66),
 			"plan": [["pair","tunnel","ledges","poison"],["mire:30","steps","run"],["columns","tunnel","arena","pit"],["caps","bog","pair"]],
 			"shafts": {0: "kick", 2: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch"], "air": ["w3_mist"], "elite": "w3_guard",
 			"boss": "boss_w3_knight", "boss_id": "hollow_knight", "item": "sub:mirror", "barrier": "crack", "hint": "霧の精霊は 魔法（F）でしか 倒せない",
-			"casters": [["w3_guard", 81, 83], ["w3_mage", 87, 83], ["w3_guard", 37, 31], ["w3_nurse", 44, 31]]},
+			"casters": [["w3_guard", 81, 83], ["w3_mage", 87, 83], ["w3_guard", 37, 31], ["w3_nurse", 44, 31]],
+			"swap": [[70, 112, "w3_fiend"], [43, 112, "w3_fiend"]]},
 		{"file": "w3_5_mush", "stage": "w3_mush", "theme": "mush", "title": "第3ワールド 5", "sub": "光るきのこの谷", "music": "music_w3_mush", "dark": Color(0.62, 0.56, 0.78),
 			"plan": [["run","caps","poison","pair"],["caps","bog","pit","run"],["mire:36","arena"],["columns","caps","tunnel"],["poison","pair","caps","gap"]],
 			"shafts": {}, "dir": "down", "foes": ["w3_shroom", "w3_treant", "w3_guard", "w3_beetle"], "air": ["w3_mist", "w3_moth"], "elite": "w3_treant",
 			"boss": "boss_w3_queen", "boss_id": "spore_queen", "item": "spell:wind_blade", "barrier": "vines",
-			"casters": [["w3_mage", 80, 31], ["w3_summoner", 76, 83]], "clear": [[70, 78, 86]]},
+			"casters": [["w3_mage", 80, 31], ["w3_summoner", 76, 83]], "clear": [[49, 49, 112], [70, 78, 86]],
+			"swap": [[42, 34, "w3_orc"], [45, 87, "w3_orc"], [55, 112, "w3_troll"]]},
 		{"file": "w3_6_crown", "stage": "w3_crown", "theme": "crown", "title": "第3ワールド 6", "sub": "大樹のいただき", "music": "music_w3_crown", "dark": Color(0.84, 0.92, 0.8),
 			"plan": [["pair","bridge","columns","poison","run"],["mire:26","caps","arena","pit"],["bridge","ledges","pair","columns","gap"]],
 			"shafts": {1: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch", "w3_thorn"], "air": ["w3_mist", "w3_wasp"], "elite": "w3_guard",
 			"boss": "boss_w3_heart", "boss_id": "heart_of_tree", "item": "flask", "barrier": "gate",
-			"casters": [["w3_mage", 104, 83], ["w3_nurse", 71, 31], ["w3_summoner", 38, 57]], "clear": [[37, 45, 60]]},
+			"casters": [["w3_mage", 104, 83], ["w3_nurse", 71, 31], ["w3_summoner", 38, 57]], "clear": [[37, 45, 60]],
+			"swap": [[31, 86, "w3_fiend"], [57, 60, "w3_fiend"]]},
 	]
 
 
@@ -3807,6 +3819,19 @@ func world_level(sp: Dictionary) -> void:
 			if e.position.x >= c[0] * T and e.position.x < (c[1] + 1) * T and e.position.y <= c[2] * T + 1.0 and e.position.y > (c[2] - 9) * T:
 				enemies_group.remove_child(e)
 				e.free()
+	# swap：前からいる敵を 別の敵に入れかえる [列, 床の行, 新しい敵]
+	for c in sp.get("swap", []):
+		var old: Node2D = null
+		for e in enemies_group.get_children():
+			if absf(e.position.x / T - c[0] - 0.5) < 1.5 and absf(e.position.y / T - c[1]) < 1.5 and (old == null or absf(e.position.x / T - c[0] - 0.5) < absf(old.position.x / T - c[0] - 0.5)):
+				old = e
+		if old == null:
+			print("SWAP NG ", sp["file"], " ", c)
+			continue
+		var at := old.position
+		enemies_group.remove_child(old)
+		old.free()
+		put(enemies_group, "enemies/" + str(c[2]), at.x / T, at.y / T)
 	for c in sp.get("casters", []):
 		foes_at(c[0], [[c[1], c[2]]])
 	# ---- かくし部屋の中身と、ふさぐ物

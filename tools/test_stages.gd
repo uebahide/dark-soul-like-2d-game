@@ -33,6 +33,7 @@ func open_stage(path: String, id: String) -> Player:
 	Game.new_game()
 	Game.skills = ["double_jump", "plunge"]
 	Game.seen_intro.append(id)
+	Game.level_path = path      # 敵の強さや 呼ぶ影が ステージで変わるので
 	get_tree().change_scene_to_file(path)
 	await wait(0.6)
 	var p := player()
@@ -656,7 +657,7 @@ func _finds_shot(name: String, world: int) -> void:
 
 
 ## 癒やし手・召喚士・魔術師の置き場所：床に立てるか、役目（手当て・影を呼ぶ・魔法）が出るか、部屋の外へ落ちないか。
-## 番号＝travel.json のステージの順（0〜17）。うしろに shot を付けると写真も撮る
+## 番号＝travel.json のステージの順（0〜17）。うしろに shot を付けると写真も撮る。beast なら 骸骨・オーク・トロールの仲間だけ
 func caster_spots() -> void:
 	var args := OS.get_cmdline_user_args()
 	var shots := "shot" in args
@@ -667,11 +668,13 @@ func caster_spots() -> void:
 	Game.dev_invincible = true
 	var names := []
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is BloodNurse or e is GateSummoner or e is ThreeFireMage:
+		var beast: bool = str(e.name).begins_with("W") and (str(e.name).contains("Fiend") or str(e.name).contains("Orc") or str(e.name).contains("Troll"))
+		if beast or (e is BloodNurse or e is GateSummoner or e is ThreeFireMage) and not "beast" in args:
 			names.append(e.name)
 	for n in names:
 		await open_stage(lv["path"], str(lv["name"]))
 		Game.dev_invincible = true
+		Game.skills.append("poison_ward")      # 毒の沼に立っても 主人公がたおれないように
 		var e: Enemy = get_tree().current_scene.find_child(n, true, false)
 		var home := e.global_position
 		var friends := []
@@ -691,6 +694,7 @@ func caster_spots() -> void:
 		await tele((home.x + side * 125.0) / 16.0, home.y / 16.0 - 0.3)
 		for o in friends:
 			o.hp = o.max_hp * 0.5
+		var last := ""
 		var work := 0
 		var far := 0.0
 		var drop := 0.0
@@ -698,6 +702,7 @@ func caster_spots() -> void:
 			await wait(0.25)
 			if not is_instance_valid(e):
 				break
+			last = "%s 状態=%d hp=%d" % [e.global_position / 16.0, e.state, e.hp]
 			far = maxf(far, absf(e.global_position.x - home.x))
 			drop = maxf(drop, absf(e.global_position.y - home.y) if e.is_on_floor() else 0.0)
 			var now := false
@@ -705,8 +710,10 @@ func caster_spots() -> void:
 				now = not get_tree().get_nodes_in_group("blood_threads").is_empty()
 			elif e is GateSummoner:
 				now = e._shades.size() > 0
-			else:
+			elif e is ThreeFireMage:
 				now = e._spell != ""
+			else:      # 骸骨・オーク・トロールの仲間：近づいて攻める
+				now = not e.state in [Enemy.State.IDLE, Enemy.State.CHASE]
 			if now:
 				work += 1
 				if shots and (work == 3 or work == 8):
@@ -715,6 +722,9 @@ func caster_spots() -> void:
 						await get_tree().process_frame
 					await shot("caster_%s_%s_%d" % [tag, n, work])
 					RenderingServer.render_loop_enabled = false
+		if not is_instance_valid(e):
+			print("CASTER NG ", tag, " ", n, " 消えた ", last, " 主人公=", player().global_position / 16.0 if player() != null else Vector2.ZERO, " ", player().state if player() != null else -1)
+			continue
 		var good := work > 0 and drop < 70.0 and (not e is BloodNurse or friends.size() >= 2)
 		print("CASTER ", "OK" if good else "NG", " ", tag, " ", n, " 役目=", work, " 横=", int(far), " 縦=", int(drop), " 仲間=", friends.map(func(o): return o.name if is_instance_valid(o) else "-"))
 	get_tree().quit()

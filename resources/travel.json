@@ -496,7 +496,8 @@
     "w2_pirate",
     "w2_shark",
     "w2_jelly",
-    "w2_duelist"
+    "w2_duelist",
+    "w2_orc"
    ],
    "boss": "ghost_captain",
    "finds": [
@@ -584,6 +585,7 @@
     "w2_clam",
     "w2_eel",
     "w2_duelist",
+    "w2_fiend",
     "w2_nurse",
     "w2_mage"
    ],
@@ -658,13 +660,14 @@
    ],
    "foes": [
     "w2_pirate",
-    "w2_fishman",
     "w2_jelly",
     "w2_mermaid",
     "w2_knight",
-    "w2_duelist",
     "w2_deepfish",
+    "w2_fishman",
     "w2_den_boss",
+    "w2_orc",
+    "w2_troll",
     "w2_mage",
     "w2_summoner"
    ],
@@ -754,6 +757,7 @@
     "w2_clam",
     "w2_knight",
     "w2_duelist",
+    "w2_fiend",
     "w2_mage",
     "w2_nurse"
    ],
@@ -833,11 +837,12 @@
    ],
    "foes": [
     "w2_shark",
-    "w2_eel",
     "w2_deepfish",
     "w2_serpent",
     "w2_wisp",
     "w2_golem",
+    "w2_eel",
+    "w2_orc",
     "w2_mage",
     "w2_summoner"
    ],
@@ -896,12 +901,13 @@
     }
    ],
    "foes": [
-    "w2_knight",
     "w2_serpent",
     "w2_wisp",
     "w2_deepfish",
     "w2_golem",
     "w2_mermaid",
+    "w2_fiend",
+    "w2_troll",
     "w2_mage",
     "w2_nurse",
     "w2_summoner"
@@ -966,6 +972,7 @@
     "w3_shroom",
     "w3_snake",
     "w3_hunter",
+    "w3_orc",
     "w3_mage"
    ],
    "boss": "swamp_toad",
@@ -1033,7 +1040,8 @@
     "w3_beetle",
     "w3_moth",
     "w3_thorn",
-    "w3_hunter",
+    "w3_fiend",
+    "w3_troll",
     "w3_nurse",
     "w3_mage"
    ],
@@ -1098,11 +1106,12 @@
    ],
    "foes": [
     "w3_flower",
-    "w3_beetle",
     "w3_witch",
     "w3_moth",
+    "w3_beetle",
     "w3_wasp",
     "w3_thorn",
+    "w3_orc",
     "w3_mage",
     "w3_summoner"
    ],
@@ -1172,11 +1181,12 @@
    ],
    "foes": [
     "w3_guard",
-    "w3_flower",
     "w3_mist",
     "w3_witch",
+    "w3_flower",
     "w3_treant",
     "w3_hunter",
+    "w3_fiend",
     "w3_mage",
     "w3_nurse"
    ],
@@ -1246,11 +1256,13 @@
    ],
    "foes": [
     "w3_shroom",
-    "w3_treant",
     "w3_guard",
     "w3_moth",
     "w3_mist",
+    "w3_treant",
     "w3_beetle",
+    "w3_orc",
+    "w3_troll",
     "w3_mage",
     "w3_summoner"
    ],
@@ -1314,13 +1326,14 @@
     }
    ],
    "foes": [
-    "w3_guard",
     "w3_flower",
     "w3_mist",
     "w3_wasp",
     "w3_treant",
     "w3_witch",
     "w3_thorn",
+    "w3_guard",
+    "w3_fiend",
     "w3_mage",
     "w3_nurse",
     "w3_summoner"
@@ -1385,6 +1398,7 @@
   "w2_den_boss": "海鳴りの剣聖",
   "w2_duelist": "波乗りの双剣士",
   "w2_eel": "どくろ宿のうつぼ",
+  "w2_fiend": "珊瑚食いの怨骨",
   "w2_fishman": "針ふぐの銛兵",
   "w2_golem": "くじら骨のゴーレム",
   "w2_jelly": "ねむり首の海月",
@@ -1392,12 +1406,15 @@
   "w2_mage": "三つ火の賢者",
   "w2_mermaid": "裂け顔の花嫁人魚",
   "w2_nurse": "血糸の看護尼",
+  "w2_orc": "鮫あごのオーク",
   "w2_pirate": "しばり首の海ぞく",
   "w2_serpent": "双頭の輪へび",
   "w2_shark": "人のみ陸ざめ",
   "w2_summoner": "門を背おう召喚士",
+  "w2_troll": "樽背負いの海トロール",
   "w2_wisp": "水死火のランタン",
   "w3_beetle": "棺を背おう虫",
+  "w3_fiend": "根まといの鬼骨",
   "w3_flower": "子守り花の口",
   "w3_guard": "年輪の盾の番兵",
   "w3_hunter": "木の葉の狩人",
@@ -1405,12 +1422,14 @@
   "w3_mist": "霧の子ら",
   "w3_moth": "泣き顔の蛾",
   "w3_nurse": "血糸の看護尼",
+  "w3_orc": "百面のオーク",
   "w3_shroom": "菌にのられた兵",
   "w3_snake": "うで継ぎの沼へび",
   "w3_summoner": "門を背おう召喚士",
   "w3_thorn": "いばら磔の番人",
   "w3_toad": "背卵のひきがえる",
   "w3_treant": "みの虫の古木",
+  "w3_troll": "森を背おうトロール",
   "w3_wasp": "首巣のはち",
   "w3_witch": "わら人形の魔女",
   "wolf": "飢えた狼"
