@@ -848,6 +848,7 @@ func _hammer_done(grade: int) -> void:
 func _go_look() -> void:
 	var Travel: GDScript = load("res://scripts/ui/travel_menu.gd")
 	Travel.want = _place["bonfire"]
+	Travel.want_mat = _place["mat"]      # 移動の画面で、さがしている素材を金色にする（本体の担当が足した1行）
 	Game.sfx("ui", -4.0)
 	await _close()
 	Game.open_travel_menu()
