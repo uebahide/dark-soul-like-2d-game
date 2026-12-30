@@ -409,7 +409,9 @@ func material_world(m: String) -> int:
 		for r in REFINED[m]["mats"]:
 			w = maxi(w, material_world(r))
 		return w
-	return MATERIALS.keys().find(m) / 10
+	var keys := MATERIALS.keys()
+	var at := keys.find(m)
+	return 2 if at >= keys.find("toadskin") else (1 if at >= keys.find("shell") else 0)
 
 
 ## まだ見せない装備か（行けないワールドの素材を使う物と、前の指輪がない育つ指輪）。ネタバレ防止
@@ -789,7 +791,7 @@ func stage_finds(lv: Dictionary) -> Array:
 func stage_materials(lv: Dictionary) -> Array:
 	var out := []
 	for foe in lv.get("foes", []):
-		var m: String = DROPS.get(foe, "bone")
+		var m: String = Items.drop_of(foe, str(lv["path"]).get_file().get_basename())
 		if not out.has(m):
 			out.append(m)
 	return out

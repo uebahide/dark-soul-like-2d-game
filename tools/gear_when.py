@@ -1,0 +1,26 @@
+"""どの装備が、どのステージから作れるか（いちばん新しい素材が初めて取れるステージ）を、ならべて出す。使い方：python3 tools/gear_when.py
+同じ武器の攻撃力の順と、作れる順がそろっているかも見る。ボスの素材だけの物は「ボス」と付く。【装備・錬成担当】"""
+import contextlib,io,os,re,sys
+sys.dont_write_bytecode=True; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+with contextlib.redirect_stdout(io.StringIO()): import gear_check as G
+NAME=dict(re.findall(r'"(\w+)": \{"slot": "\w+", "name": "([^"]+)"',G.it)); MAT=dict(re.findall(r'"(\w+)": "([^"]+)"',G.tab('MATERIALS')))
+SLOT=dict(re.findall(r'"(\w+)": \{"slot": "(\w+)"',G.it))
+FIRST={}
+for i,st in enumerate(G.ST):
+    m,_,b=G.lap(st)
+    for k in m: FIRST.setdefault(k,i+1)
+    if b: FIRST.setdefault(b[0],i+1.5)
+WHEN={i:max(FIRST.get(x,99) for x in G.raw(e['mats'])[0]) for i,e in G.EQ.items()}
+def val(i,k):
+    l=re.search(r'^\s*"%s": \{"slot".*$'%i,G.it,re.M)[0]; m=re.search(r'"%s": ([\d.]+)'%k,l); return float(m[1]) if m else 0
+if __name__=='__main__':
+    for i,st in enumerate(G.ST):
+        print(f'{i+1:2} {st}  新しい素材:',' '.join(MAT[k]+('(ボス)' if v%1 else '') for k,v in FIRST.items() if int(v)==i+1) or '-')
+        for k in [k for k in WHEN if int(WHEN[k])==i+1]: print('     ',SLOT[k][:6].ljust(7),NAME[k],('攻撃＋%d％'%round(val(k,'atk')*100) if SLOT[k]=='weapon' else ''),'ボス' if WHEN[k]%1 else '')
+    W=sorted((k for k in WHEN if SLOT[k]=='weapon'),key=lambda k:(WHEN[k],val(k,'atk')))
+    for a in W:
+        for b in W:
+            if WHEN[a]<WHEN[b] and val(a,'atk')>val(b,'atk'): print('NG 強いのに先に作れる:',NAME[a],'>',NAME[b])
+    t=open(G.R+'scripts/core/gear_tree.gd',encoding='utf-8').read()
+    for k,p in re.findall(r'"(\w+)": \["(\w+)", \d',t):
+        if WHEN[p]>WHEN[k]: print('NG 前の装備のほうが後:',NAME[p],WHEN[p],'→',NAME[k],WHEN[k])

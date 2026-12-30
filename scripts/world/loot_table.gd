@@ -2,7 +2,7 @@ class_name LootTable
 ## tools/art/loot_art.py が書き出す表。手で直さない。
 ## ROWS＝loot.png の行、FOOT＝絵の中心から下のはしまで、REST＝寝て止まれるコマ
 
-const ROWS: Array[String] = ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "shell", "seaweed", "crabshell", "jelly", "coral", "doubloon", "pearl", "mermaid", "deeplight", "seaking", "toadskin", "venom", "spore", "thorn", "amber", "beetle", "petal", "mist", "leaf", "heartwood", "coin_gold", "coin_silver", "coin_copper"]
+const ROWS: Array[String] = ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "shell", "seaweed", "crabshell", "jelly", "coral", "doubloon", "pearl", "mermaid", "deeplight", "seaking", "abyssiron", "toadskin", "venom", "spore", "thorn", "amber", "beetle", "petal", "mist", "leaf", "heartwood", "glowstone", "coin_gold", "coin_silver", "coin_copper"]
 const FOOT := {
 	"bone": [7, 3, 7, 8, 7, 3, 7, 8],
 	"fang": [5, 5, 3, 4, 6, 6, 4, 2],
@@ -24,6 +24,7 @@ const FOOT := {
 	"mermaid": [5, 6, 6, 5, 5, 5, 6, 6],
 	"deeplight": [7, 9, 6, 4, 3, 4, 5, 7],
 	"seaking": [8, 7, 7, 6, 7, 6, 7, 7],
+	"abyssiron": [5, 5, 5, 5, 5, 4, 5, 5],
 	"toadskin": [7, 8, 7, 8, 7, 8, 3, 4],
 	"venom": [6, 5, 4, 6, 6, 7, 5, 6],
 	"spore": [7, 6, 5, 4, 5, 5, 5, 7],
@@ -34,6 +35,7 @@ const FOOT := {
 	"mist": [6, 5, 4, 5, 6, 4, 4, 5],
 	"leaf": [7, 4, 5, 7, 5, 4, 3, 3],
 	"heartwood": [6, 6, 6, 6, 5, 6, 6, 6],
+	"glowstone": [6, 6, 5, 5, 5, 5, 5, 6],
 	"coin_gold": [3, 3, 3, 3, 3, 3, 2, 3],
 	"coin_silver": [3, 3, 3, 3, 3, 3, 2, 3],
 	"coin_copper": [3, 3, 3, 3, 3, 3, 2, 3],
@@ -59,6 +61,7 @@ const REST := {
 	"mermaid": [0, 1, 3, 4, 5, 7],
 	"deeplight": [0, 2, 3, 4, 6, 7],
 	"seaking": [1, 2, 3, 5, 6, 7],
+	"abyssiron": [0, 1, 2, 3, 4, 5, 6, 7],
 	"toadskin": [6, 7],
 	"venom": [2, 6],
 	"spore": [1, 2, 3, 5, 6, 7],
@@ -69,6 +72,7 @@ const REST := {
 	"mist": [0],
 	"leaf": [6, 7],
 	"heartwood": [0, 1, 2, 3, 4, 5, 6, 7],
+	"glowstone": [0, 1, 2, 3, 4, 5, 6, 7],
 	"coin_gold": [6, 7],
 	"coin_silver": [6, 7],
 	"coin_copper": [6, 7],

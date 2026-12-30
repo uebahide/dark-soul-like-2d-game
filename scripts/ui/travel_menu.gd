@@ -138,7 +138,7 @@ func _refresh() -> void:
 	# 右：素材ごとに、落とす敵をまとめる
 	var by := {}
 	for foe in info.get("foes", []):
-		var m: String = Game.DROPS.get(foe, "bone")
+		var m: String = Items.drop_of(foe, str(info["path"]).get_file().get_basename())
 		if not by.has(m):
 			by[m] = {"mat": m, "foes": [], "boss": false}
 			_mats.append(by[m])

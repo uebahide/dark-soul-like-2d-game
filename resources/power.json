@@ -209,12 +209,12 @@
    }
   },
   "w3_5_mush": {
-   "hp": 14.94,
+   "hp": 14.45,
    "atk": 15.72,
    "souls": 1.43,
    "goal": {
     "level": 75,
-    "attack": 554,
+    "attack": 532,
     "hp": 570,
     "def": 0.55,
     "magic": 5,
@@ -222,7 +222,7 @@
    }
   },
   "w3_6_crown": {
-   "hp": 18.96,
+   "hp": 18.81,
    "atk": 19.68,
    "souls": 1.5,
    "goal": {
@@ -333,7 +333,7 @@
    "stage": "w3_4_hollow"
   },
   "spore_queen": {
-   "hp": 21050,
+   "hp": 20210,
    "atk": 12.79,
    "souls": 1.61,
    "stage": "w3_5_mush"

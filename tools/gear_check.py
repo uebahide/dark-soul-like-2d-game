@@ -7,6 +7,8 @@ def tab(n):
     a=it.index('const %s := {'%n); b=it.index('\n}',a); return re.sub(r'#.*','',it[a:b])
 DR=dict(re.findall(r'"(\w+)": "(\w+)"',tab('DROPS'))); BD=dict(re.findall(r'"(\w+)": "(\w+)"',tab('BOSS_DROPS')))
 ST=['stage1_forest','stage2_castle','stage3_dungeon','stage4_cathedral','stage5_forge','stage6_tomb','w2_1_beach','w2_2_coral','w2_3_town','w2_4_temple','w2_5_abyss','w2_6_seathrone','w3_1_swamp','w3_2_roots','w3_3_canopy','w3_4_hollow','w3_5_mush','w3_6_crown']
+SD={a:dict(re.findall(r'"(\w+)": "(\w+)"',b)) for a,b in re.findall(r'"(\w+)": \{([^}]*)\}',tab('STAGE_DROPS'))}
+def dr(e,st): return SD.get(st,{}).get(e,DR.get(e,'bone'))
 def cost(tb):
     o={}
     for l in tab(tb).split('\n'):
@@ -32,8 +34,8 @@ def lap(st):
     for i in re.findall(r'instance=ExtResource\("([^"]+)"\)',s):
         if i not in ids: continue
         e=ids[i]; t=open(R+f'scenes/enemies/{e}.tscn').read(); so=num(t,'souls',10)*pw['stages'][st]['souls']
-        if e.startswith('boss'): b=re.search(r'boss_id = "(\w+)"',t); boss=(BD.get(b[1] if b else '','scale'),so*.4); continue
-        el='elite = true' in t; m[DR.get(e,'bone')]+=2 if el else min(1,num(t,'drop_chance',.6)*RD[RA[DR.get(e,'bone')]]); g+=so*.4
+        if e.startswith('boss'): b=re.search(r'boss_id = "(\w+)"',t); boss=(BD.get(b[1] if b else 'ash_king','scale'),so*.4); continue
+        el='elite = true' in t; k=dr(e,st); m[k]+=2 if el else min(1,num(t,'drop_chance',.6)*RD[RA[k]]); g+=so*.4
     return m,g,boss
 num2=lambda n:{a:float(b) for a,b in re.findall(r'"(\w+)": ([\d.]+)',tab(n) if n not in('CARRY','CARRY_MORE') else re.search(r'const %s := (.*)'%n,it)[1])}
 CR,CW=num2('CARRY'),{x:float(re.search(r'const CARRY_WEIGHT := \{.*?%d: ([\d.]+)'%r,it)[1])*num2('CARRY_MORE').get(x,1) for x,r in RA.items() if r<5}
@@ -54,8 +56,8 @@ def carry(i):
     for x in rare: o[x]+=elites[i]/len(rare)
     return o
 PLAN=[('bone_sword leather_armor',1),('iron_sword bone_armor bone_helm',1),('steel_sword iron_armor iron_helm',2),('magic_sword steel_armor steel_helm',2),('knight_sword',3),('ember_sword ember_armor',3),
-('dragon_sword dragon_armor dragon_helm',3),('pirate_cutlass',3),('pearl_rapier crab_armor',4),('coral_sword deep_helm',4),('abyss_blade mermaid_mail',4),('anchor_blade',4),
-('sea_trident',4),('',4),('thorn_rapier amber_crown',4),('amber_sword beetle_armor',5),('beetle_greatsword beetle_helm',5),('beetle_shield',5)]
+('dragon_sword dragon_armor dragon_helm',3),('pirate_cutlass',3),('pearl_rapier crab_armor',4),('coral_sword',4),('abyss_blade mermaid_mail deep_helm',4),('anchor_blade',4),
+('sea_trident',4),('',4),('thorn_rapier amber_crown',4),('amber_sword beetle_armor',5),('beetle_helm',5),('beetle_greatsword beetle_shield',5)]
 inv=collections.Counter(); gold=0; lv=1; seen=[]; tot=0
 for st,(items,mg) in zip(ST,PLAN):
     m,g,boss=lap(st); m=m+carry(ST.index(st)); inv+=m; gold+=g; seen.append((m,g))

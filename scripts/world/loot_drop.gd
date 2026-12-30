@@ -18,15 +18,15 @@ const FEEL := {
 	"soft": [0.08, 0.15, "soft"], "wet": [0.16, 0.2, "wet"], "wood": [0.32, 0.5, "wood"], "air": [0.0, 0.0, "air"],
 }
 const STUFF := {
-	"gold": "coin", "doubloon": "coin", "iron": "metal", "steel": "metal", "bone": "bone", "fang": "bone", "venom": "bone", "shell": "bone", "coral": "bone", "crabshell": "bone", "beetle": "bone",
-	"magic": "gem", "amber": "gem", "pearl": "gem", "seaking": "gem", "scale": "gem", "mermaid": "gem", "ember": "gem",
+	"gold": "coin", "doubloon": "coin", "iron": "metal", "steel": "metal", "abyssiron": "metal", "bone": "bone", "fang": "bone", "venom": "bone", "shell": "bone", "coral": "bone", "crabshell": "bone", "beetle": "bone",
+	"magic": "gem", "amber": "gem", "pearl": "gem", "seaking": "gem", "scale": "gem", "mermaid": "gem", "ember": "gem", "glowstone": "gem",
 	"hide": "soft", "silk": "soft", "petal": "soft", "leaf": "soft", "spore": "soft", "toadskin": "wet", "seaweed": "wet", "jelly": "wet", "deeplight": "wet",
 	"thorn": "wood", "heartwood": "wood", "spirit": "air", "mist": "air",
 }
 ## 自分で光る物
 const GLOW := {
 	"spirit": Color(0.45, 1.0, 0.88), "mist": Color(0.75, 0.75, 1.0), "ember": Color(1.0, 0.45, 0.12), "deeplight": Color(1.0, 0.85, 0.4),
-	"magic": Color(0.7, 0.4, 1.0), "heartwood": Color(1.0, 0.35, 0.2), "seaking": Color(0.35, 0.65, 1.0), "leaf": Color(0.7, 1.0, 0.4),
+	"magic": Color(0.7, 0.4, 1.0), "heartwood": Color(1.0, 0.35, 0.2), "seaking": Color(0.35, 0.65, 1.0), "leaf": Color(0.7, 1.0, 0.4), "glowstone": Color(0.35, 1.0, 0.75),
 }
 
 static var _last_sound := 0     # 音が重なりすぎないようにする

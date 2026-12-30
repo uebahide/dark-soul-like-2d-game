@@ -1768,3 +1768,37 @@ func kaji_look() -> void:
 		inv._refresh()
 		await shot("smith_inv")
 	get_tree().quit()
+
+
+## 強い装備ほど、後のステージで作れるようになるか（作れる時期＝いちばん新しい素材が初めて取れるステージ）
+func craft_order() -> void:
+	Game.new_game()
+	var ng := []
+	var levels := Game.travel_levels()
+	var first := {}
+	for i in levels.size():
+		for m in Game.stage_materials(levels[i]):
+			first.get_or_add(m, i + 1.0)
+		first.get_or_add(Game.stage_boss_material(levels[i]), i + 1.5)
+	var when := {}
+	for id in Game.EQUIPMENT:
+		var plan := Game.craft_plan(Game.craft_cost(id))
+		when[id] = 0.0
+		for m in plan["short"]:
+			if not first.has(m):
+				ng.append(["どこにも出ない素材", id, m])
+			when[id] = maxf(when[id], first.get(m, 99.0))
+	for a in when:
+		if GearTree.parent(a) != "" and when[GearTree.parent(a)] > when[a]:
+			ng.append(["前の装備のほうが後", GearTree.parent(a), a])
+		for b in when:
+			if Game.EQUIPMENT[a]["slot"] == "weapon" and Game.EQUIPMENT[b]["slot"] == "weapon" and when[a] < when[b] and Game.EQUIPMENT[a]["atk"] > Game.EQUIPMENT[b]["atk"]:
+				ng.append(["強いのに先に作れる", a, b])
+	if when["dragon_sword"] <= when["ember_sword"]:
+		ng.append("竜牙の剣が火石の大剣と同じ時期")
+	# 実際に倒して、ステージごとの落とし物になるか
+	for row in [["stage2_castle", "reaper", "steel"], ["stage4_cathedral", "reaper", "spirit"], ["stage5_forge", "dragon", "ember"], ["stage6_tomb", "ice_dragon", "scale"], ["w2_5_abyss", "w2_golem", "abyssiron"], ["w3_5_mush", "w3_shroom", "glowstone"]]:
+		if Items.drop_of(row[1], row[0]) != row[2]:
+			ng.append(row)
+	print("CHECK 竜牙の剣 ", when["dragon_sword"], " 火石の大剣 ", when["ember_sword"], " NG=", ng)
+	get_tree().quit()

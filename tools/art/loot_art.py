@@ -110,7 +110,15 @@ def seaking(A):
     A.t(GOLD,(5,17,1),(8.4,20,1.3),(12,21,1.5),(15.6,20,1.3),(19,17,1),rad=1,blot=.4,blotc=GOLDD)
     for s in (-1,1): A.t(GOLD,(12+s*7,17,1),(12+s*8.6,12.4,.8),(12+s*7,8.6,.3),rad=.8,blot=.4,blotc=GOLDD)
     A.t(GOLD,(12,21,1.2),(12,17.6,.9),(12,15.4,.3),rad=.8)
+def abyssiron(A):      # 深海の黒鉄：貝のついた黒い鉄のかたまり。割れ目が青く光る
+    rock(A,(50,56,74),(18,22,38),[((7,13),(10.6,11.4),(13,13.6),(17.4,11)),((13,13.6),(13.6,18))],((30,120,220),(150,230,255)))
+    for x,y,r in ((7.4,17,1.5),(17.6,16.4,1.3),(16.6,6.8,1.1)): A.t((168,160,150),(x,y,r),rad=r*.9,drop=.5);A.glow((60,54,64),(x,y,r*.4),k=.9,blur=.15)
+    A.hl((8,7.4,.3),(13,5,.3),k=.8)
 # ---------------------------------------------------------------- 第3ワールド
+def glowstone(A):      # 光苔の石：割れた面から青緑の光、上にこけ
+    A.g((92,92,88),(3.6,17),(5.4,10),(10,5.6),(16.6,6.4),(20.6,12),(19.6,18.6),(12.6,21.4),(6,20.6),rad=3,blot=.5,blotc=(48,48,54),grit=.35)
+    A.g((40,190,150),(9,12.4),(13.4,9.8),(17.6,12.6),(16.8,17.4),(11.6,18.8),(8.6,16.4),rad=1.2,drop=.1,grit=.05);A.glow((210,255,230),(13,14.4,2),k=.9,blur=1.1);A.hl((10.6,12.6,.3),(13.4,10.8,.3),k=.9)
+    for x,y,r in ((6.4,9.4,1.6),(9.4,6.4,1.7),(13,5.4,1.5),(17,7.2,1.4)): A.t((96,150,60),(x,y,r),rad=r*.9,blot=.4,blotc=(44,84,40));A.hl((x-.4,y-.6,.25),c=(210,255,150),k=.8)
 def toadskin(A,c=(88,116,52)):
     pelt(A,c,(40,54,34),(178,168,120),False);r=np.random.RandomState(9)
     for x,y in ((8,8),(13,9),(17,7),(7,14),(11.6,14),(16.4,12.6),(10,18),(14.6,17)): R=r.uniform(.9,1.6);A.t(mixc(c,(190,180,90),.4),(x,y,R),rad=R*.9,drop=.6);A.hl((x-.4,y-.5,.3),k=.8)
@@ -192,9 +200,9 @@ def gold(A):       # 持ち物のお金：重なった金貨
     for x,y,c,d,l in ((8,17.6,(176,176,186),(84,84,100),WHITE),(15.4,17.4,GOLD,GOLDD,GOLDL),(12,13.4,GOLD,GOLDD,GOLDL)):
         A.g(dk(c,.6),(x-6,y),(x+6,y),(x+5.6,y+2.4),(x,y+4.4),(x-5.6,y+2.4),rad=.8,lines=.3,ang=90);A.g(c,*[(x+6*sn(a),y+3*cs(a)) for a in np.linspace(0,6.28,20)],rad=1,blot=.3,blotc=d);A.glow(d,*[(x+4.2*sn(a),y+2*cs(a),.25) for a in np.linspace(0,6.28,16)],k=.8,blur=.15);A.hl(*[(x+5.4*sn(a),y+2.6*cs(a),.25) for a in np.linspace(3,5,8)],c=l,k=.9)
     B=I();coin(B);m=np.asarray(Image.fromarray(np.dstack([B.rgb.clip(0,255),B.a*255]).astype('uint8'),'RGBA').resize((88,88),Image.LANCZOS),'f');z=(slice(8,96),slice(80,168));k=m[...,3:]/255;A.rgb[z]=A.rgb[z]*(1-k)+m[...,:3]*k;A.a[z]=np.maximum(A.a[z],k[...,0])
-RAW=dict(bone=bone,fang=fang,hide=hide,silk=silk,iron=iron,steel=steel,magic=magic,spirit=spirit,ember=ember,scale=scale,shell=shell,seaweed=seaweed,crabshell=crabshell,jelly=jelly,coral=coral,doubloon=doubloon,pearl=pearl,mermaid=mermaid,deeplight=deeplight,seaking=seaking,toadskin=toadskin,venom=venom,spore=spore,thorn=thorn,amber=amber,beetle=beetle,petal=petal,mist=mist,leaf=leaf,heartwood=heartwood)
+RAW=dict(bone=bone,fang=fang,hide=hide,silk=silk,iron=iron,steel=steel,magic=magic,spirit=spirit,ember=ember,scale=scale,shell=shell,seaweed=seaweed,crabshell=crabshell,jelly=jelly,coral=coral,doubloon=doubloon,pearl=pearl,mermaid=mermaid,deeplight=deeplight,seaking=seaking,abyssiron=abyssiron,toadskin=toadskin,venom=venom,spore=spore,thorn=thorn,amber=amber,beetle=beetle,petal=petal,mist=mist,leaf=leaf,heartwood=heartwood,glowstone=glowstone)
 MADE=dict(hardbone=hardbone,leather=lambda A:roll_(A,LEA,LEAD,CORD),ingot=lambda A:ingot_(A,(118,120,130),WHITE),alloy=lambda A:ingot_(A,(150,166,196),WHITE,GOLD),crystal=crystal,dragoncore=core,shellpowder=pouch,seacloth=cloth,shellplate=shellplate,coralsteel=lambda A:ingot_(A,(190,84,92),(255,214,206)),goldbar=lambda A:ingot_(A,GOLD,GOLDL),moonpearl=moonpearl,seaheart=lambda A:heart_(A,(38,96,150),(18,40,90),(220,250,255),(130,230,255)),venomleather=lambda A:roll_(A,(92,112,52),(40,46,30),(150,96,190)),sporemed=lambda A:bottle(A,(150,96,176),(236,206,250)),thornthread=spool,amberorb=lambda A:pearl_(A,(224,128,26),12,12,8.8,(255,230,120)),beetlesteel=lambda A:ingot_(A,(44,104,88),(150,250,190),(120,70,170)),floweroil=lambda A:bottle(A,(206,76,116),(255,214,150)),heartstone=lambda A:heart_(A,(150,62,44),(70,26,26),(255,236,170),(255,170,80)),gold=gold)
-SIZE=dict(hide=.78,toadskin=.76,fang=.56,pearl=.52,doubloon=.42,venom=.58,scale=.62,shell=.56,crabshell=.7,jelly=.58,seaking=.72,heartwood=.74,thorn=.72,bone=.68,petal=.56,amber=.56,ember=.6)
+SIZE=dict(hide=.78,toadskin=.76,fang=.56,pearl=.52,doubloon=.42,venom=.58,scale=.62,shell=.56,crabshell=.7,jelly=.58,seaking=.72,heartwood=.74,thorn=.72,bone=.68,petal=.56,amber=.56,ember=.6,abyssiron=.6,glowstone=.6)
 ROWS=list(RAW)+['coin_gold','coin_silver','coin_copper']
 def finish(rgb,a,w,h,lift=.72):
     """大きい絵を w×h に縮めて、色をしめて、ふちどりする"""

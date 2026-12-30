@@ -45,7 +45,7 @@ GOALS = {
     "w3_2_roots":       {"points": 120,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
     "w3_3_canopy":      {"points": 128,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.5},
     "w3_4_hollow":      {"points": 138,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 5.2, "kill": 5.0},
-    "w3_5_mush":        {"points": 148,"atk": 1.50, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
+    "w3_5_mush":        {"points": 148,"atk": 1.40, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
     "w3_6_crown":       {"points": 158,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
 }
 
