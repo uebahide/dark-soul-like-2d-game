@@ -750,3 +750,50 @@ func _quick_shot(name: String) -> void:
 	await shot(name)
 	get_tree().current_scene.visible = true
 	RenderingServer.render_loop_enabled = false
+
+
+## 天井のくぼみの宝：となりの足場から、二段ジャンプで本当に取れるか
+func niche_items() -> void:
+	for c in [["w2_3_town", "Pickup4"], ["w2_4_temple", "Pickup5"], ["w2_6_seathrone", "Pickup4"], ["w3_2_roots", "Pickup2"], ["w3_3_canopy", "Pickup4"], ["w3_4_hollow", "Pickup"], ["w3_6_crown", "Pickup2"], ["stage4_cathedral", "Pickup2"]]:
+		var p := await open_stage("res://scenes/levels/%s.tscn" % c[0], str(c[0]))
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		if not Game.skills.has("double_jump"):
+			Game.skills.append("double_jump")
+		var it: Node2D = p.get_parent().get_node("Checkpoints/" + str(c[1]))
+		var at := it.global_position
+		var won := ""
+		for side in [-1, 1]:
+			for lead in [0.45, 0.55, 0.65]:      # 2回目のジャンプまでの秒数
+				if won != "":
+					break
+				var from := at + (Vector2(side * 64.0, 78.0) if c[0] != "stage4_cathedral" else Vector2(-80.0, 62.0))
+				p.global_position = from
+				p.velocity = Vector2.ZERO
+				await wait(0.4)
+				if absf(p.global_position.y - from.y) > 12.0:       # 足場が無い側
+					print("  足場なし ", side, " ", p.global_position.y - from.y)
+					break
+				var go := "move_right" if at.x > from.x else "move_left"
+				tap("jump", 0.3)
+				hold(go, true)
+				await wait(lead)
+				tap("jump", 0.3)
+				var top := 0.0
+				var nx := 999.0
+				for i in 24:
+					await wait(0.05)
+					if is_instance_valid(it):
+						top = maxf(top, from.y - p.global_position.y)
+						nx = minf(nx, absf(p.global_position.x - at.x))
+					if not is_instance_valid(it) or it.is_queued_for_deletion():
+						won = "向き%d 間%.1f" % [side, lead]
+						break
+					if absf(p.global_position.x - at.x) < 8.0:
+						hold(go, false)
+				hold(go, false)
+				await wait(0.3)
+				if won == "":
+					print("  とんだ高さ ", int(top), " 横の残り ", int(nx), " 向き", side, " 間", lead)
+		print("NICHE ", c[0], " ", "OK " + won if won != "" else "NG 取れない")
+	get_tree().quit()
