@@ -515,21 +515,20 @@ func smith_traits() -> void:
 			for own in [true, false]:
 				Game.owned = Game.EQUIPMENT.keys() if own else []
 				menu._refresh()
-				var w: float = font.get_string_size(menu._name.text + menu._state.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-				if w > 456.0:
-					print("CHECK はみ出し ", menu._name.text, menu._state.text, w)
-				var x := 10.0      # 値段の行数（出来ばえの行もふくめて3行まで）
-				var rows := 2 if own else 1
-				for c in menu._costs:
-					var nm: String = Game.MATERIALS.get(c[0], "")
-					var wide: float = 20.0 + menu._wide(nm) + menu._wide(c[1]) + (4.0 if nm != "" else 0.0)
-					if x + wide > 472.0:
-						x = 10.0
-						rows += 1
-					x += wide + 12.0
-				if rows > 3: print("CHECK 値段が4行 ", menu._ids[i], own)
+				var right := "会心の出来 ＋5％" if own else ("素材とお金 30％引き" if GearTree.parent(menu._ids[i]) != "" else "")
+				if menu._wide(menu._name.text + right) > menu.INFO.size.x - 20.0: print("CHECK 名前の行 ", menu._name.text, own)
+				var rects: Array = menu._cost_rects()
+				if not rects.is_empty() and rects[-1][1].y > menu.MATS.position.y + 34.0: print("CHECK 値段が4行 ", menu._ids[i], own)
 				if menu._desc.get_line_count() > 2:
 					print("CHECK 3行 ", menu._ids[i], " ", menu._desc.text)
+	for id in Game.SUBWEAPONS:          # サブ武器と素材の説明
+		for lv in [1, 2, 3]:
+			Game.subs[id] = lv
+			menu._refresh_upgrade(id)
+			if menu._desc.get_line_count() > 2: print("CHECK 3行 ", id, " ", menu._desc.text)
+	for id in Game.REFINED:
+		menu._refresh_refine(id)
+		if menu._desc.get_line_count() > 2: print("CHECK 3行 ", id)
 	Game.owned = []
 	menu._set_tab(0)
 	menu._index = menu._ids.find("thorn_rapier")
@@ -1622,7 +1621,7 @@ func forge_tree() -> void:
 		await get_tree().process_frame
 	if not Game.owned.has("bone_sword") or int(Game.quality.get("bone_sword", 0)) != 0: ng.append(["ふつう", Game.quality])
 	# 打ち直し：いまの出来ばえ・打った結果 → 新しい出来ばえ。お金と素材もへる
-	for c in [[0, 2, 2], [0, 1, 0], [0, 0, -1], [1, 1, 1], [1, 0, 0], [-1, 0, -1], [-1, 1, 0], [-1, 2, 2]]:
+	for c in [[0, 2, 2], [0, 1, -1], [0, 0, -1], [2, 2, 2], [1, 1, 0], [1, 0, 0], [-1, 0, -1], [-1, 1, 0], [-1, 2, 2]].filter(func(x): return x[0] < 2):
 		Game.quality["bone_sword"] = c[0]
 		var gold: int = Game.gold
 		var bones := Game.material_count("bone")
@@ -1630,6 +1629,19 @@ func forge_tree() -> void:
 		menu._hammer_done(c[1])
 		if Game.grade_of("bone_sword") != c[2] or Game.gold >= gold or Game.material_count("bone") >= bones: ng.append(["打ち直し", c, Game.quality, gold - Game.gold])
 	if Game.can_reforge("bone_sword"): ng.append("会心は打ち直せないはず")
+	# 3打とも外すと壊れる：装備から消えて、素材の半分がもどる
+	Game.quality["bone_sword"] = 1
+	Game.equipped = {"weapon": "bone_sword"}
+	var had := Game.material_count("bone")
+	menu._start_hammer("bone_sword")
+	if menu._hammer.results != {-1: Game.BROKEN, 0: 0, 1: 0, 2: 2}: ng.append(["予告", menu._hammer.results])
+	await wait(4.0)
+	if menu._hammer == null or menu._hammer._n > 0: ng.append("打つ前に始まってしまう")
+	menu._hammer_done(-1)
+	var full_bone: int = Game.EQUIPMENT["bone_sword"]["mats"]["bone"]
+	if Game.owned.has("bone_sword") or Game.equipped.has("weapon") or Game.quality.has("bone_sword") or Game.material_count("bone") != had - Game.reforge_cost("bone_sword")["mats"]["bone"] + full_bone / 2: ng.append(["壊れる", Game.owned, Game.equipped, had, Game.material_count("bone")])
+	Game.owned.append("bone_sword")
+	Game.quality["bone_sword"] = 2
 	# 輪：いつも緑の輪を通る。ぴったりの時間の長さ。外した打があれば0
 	var h := ForgeHammer.new()
 	var times := []
@@ -1716,7 +1728,14 @@ func kaji_look() -> void:
 	if args.size() > 2:
 		menu._index = maxi(0, menu._ids.find(args[2]))
 		menu._refresh()
-	if args.size() > 3:
+	if args.size() > 3 and args[3] == "broken":
+		menu._start_hammer(args[2])
+		menu._hammer._marks = [0, 0, 0] as Array[int]
+		menu._hammer._n = 3
+		menu._hammer._end = 0.0
+		await wait(1.0)
+		await shot("hammer_broken")
+	elif args.size() > 3:
 		menu._start_hammer(args[2])
 		var h: ForgeHammer = menu._hammer
 		var n := 0

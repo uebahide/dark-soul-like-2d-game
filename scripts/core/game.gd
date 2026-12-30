@@ -463,18 +463,35 @@ func can_reforge(id: String) -> bool:
 	return owned.has(id) and grade_of(id) < 2 and craft_plan(reforge_cost(id))["ok"]
 
 
-## 打ち直したあとの出来ばえ。3打ともぴったり（2）なら会心、まずまず（1）なら そのまま（ひびは直る）、外した（0）ら 1段下がる
+const BROKEN := -2      # 打ち直しで壊れた
+
+## 打ち直したあとの出来ばえ。hit＝打った結果（forge_hammer.gd の grade）
+## 3打ともぴったり（2）：会心／3打とも外した（-1）：壊れてなくなる／ほか：1段下がる。ただし、外さなければ（1）ひびは直る
 func reforge_result(id: String, hit: int) -> int:
 	if hit >= 2:
 		return 2
-	return maxi(0, grade_of(id)) if hit == 1 else maxi(-1, grade_of(id) - 1)
+	if hit < 0:
+		return BROKEN
+	if hit == 1 and grade_of(id) < 0:
+		return 0
+	return maxi(-1, grade_of(id) - 1)
 
 
 func reforge(id: String, hit: int) -> bool:
 	if not can_reforge(id):
 		return false
 	_pay(craft_plan(reforge_cost(id)))
-	quality[id] = reforge_result(id, hit)
+	var after := reforge_result(id, hit)
+	if after == BROKEN:       # はずして消す。作る時の素材の半分がもどる
+		if is_equipped(id):
+			equipped.erase(slot_of(id))
+			equipment_changed.emit()
+		owned.erase(id)
+		quality.erase(id)
+		for m in EQUIPMENT[id].get("mats", {}):
+			materials[m] = material_count(m) + int(EQUIPMENT[id]["mats"][m]) / 2
+	else:
+		quality[id] = after
 	stats_changed.emit()
 	save_game()
 	return true

@@ -13,11 +13,13 @@ const C_CAN := Color(0.62, 1.0, 0.55)      # いま作れる物
 ## タブ：[画面に出す名前, 中身, しるしの絵]。中身は EQUIPMENT の slot の名前か、"sub"（サブ武器の改造）、"refine"（素材の錬成）
 const TABS := [["武器", "weapon", "iron_sword"], ["よろい", "armor", "steel_armor"], ["盾", "shield", "iron_shield"], ["かぶと", "helmet", "iron_helm"], ["くつ", "shoes", "hide_shoes"],
 	["アクセ", "accessory", "gold_ring"], ["サブ武器", "sub", "sub_boomerang"], ["素材", "refine", "ingot"]]
-var TREE := Rect2(6, 34, 262, 117)       # 樹を見せる場所
+const TREE := Rect2(6, 36, 260, 112)       # 樹を見せる場所
 const CELL := Vector2(46, 38)              # 樹の1ますの大きさ
 const GRID_COLS := 5                       # サブ武器と素材の、横の数
-var HERO := Rect2(272, 34, 82, 117)      # 着けた姿のわく
-const STATS := Vector2(360, 34)            # 強さの前後
+const HERO := Rect2(270, 36, 82, 112)      # 着けた姿のわく
+const STATS := Rect2(356, 36, 118, 166)    # 強さの前後
+const INFO := Rect2(6, 152, 346, 50)       # 名前と説明
+const MATS := Rect2(6, 206, 468, 46)       # 必要な素材
 ## 強さの行：[名前, Game から数字を出す時の名前, うしろに付く字]
 const STAT_ROWS := [["攻撃", "atk", ""], ["防御", "defense", ""], ["軽減", "def", "％"], ["魔力", "mind", ""], ["HP", "hp", ""], ["MP", "mp", ""], ["スタミナ", "stamina", ""], ["足", "speed", "％"]]
 
@@ -47,6 +49,8 @@ var _hero_tex: AtlasTexture
 var _hammer: ForgeHammer
 var _hammer_id := ""
 var _t := 0.0
+var _dust: Array = []             # 背景の火の粉 [位置, 速さ, 明るさ]
+var _back: Control
 var _icons: Dictionary = {}     # id → 絵
 
 
@@ -106,9 +110,11 @@ func _canvas(rect: Rect2, paint: Callable, clip := false) -> Control:
 
 
 func _build() -> void:
-	UiSkin.backdrop(self)      # 全画面のメニューの背景（どのメニューも同じ絵）
-	_tree = _canvas(TREE, _draw_tree, true)
+	for i in 26:
+		_dust.append([Vector2(randf() * 480.0, randf() * 270.0), Vector2(randf_range(-4, 4), randf_range(-16, -6)), randf_range(0.25, 0.8)])
+	_back = _canvas(Rect2(0, 0, 480, 270), _draw_back)
 	_info = _canvas(Rect2(0, 0, 480, 270), _draw_info)
+	_tree = _canvas(TREE, _draw_tree, true)
 	_top = _canvas(Rect2(0, 0, 480, 34), _draw_top)
 	# 着けた姿
 	_hero_box = Control.new()
@@ -123,19 +129,19 @@ func _build() -> void:
 	_hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hero.stretch_mode = TextureRect.STRETCH_SCALE
 	_hero.size = Vector2(256, 192)
-	_hero.position = Vector2(31, 107) - Vector2(64, 90) * 2.0     # 足もとを わくの下に合わせる
+	_hero.position = Vector2(31, 100) - Vector2(64, 90) * 2.0     # 足もとを わくの下に合わせる
 	var look := ShaderMaterial.new()
 	look.shader = load("res://assets/shaders/player_look.gdshader")
 	_hero.material = look
 	_hero_box.add_child(_hero)
 	# 下：名前・説明
-	_name = _label(Vector2(10, 150), Vector2(210, 20), C_GOLD)
-	_state = _label(Vector2(196, 150), Vector2(274, 20))
-	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_desc = _label(Vector2(10, 165), Vector2(462, 38))
+	_name = _label(INFO.position + Vector2(8, -3), Vector2(210, 20), C_GOLD)
+	_state = _label(Vector2.ZERO, Vector2(200, 20))      # ボタンの言葉（絵は _draw_keys が描く）
+	_state.visible = false
+	_desc = _label(INFO.position + Vector2(8, 12), Vector2(INFO.size.x - 12, 38))
 	_desc.clip_text = false
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_desc.add_theme_constant_override("line_spacing", -6)
+	_desc.add_theme_constant_override("line_spacing", -7)
 
 
 func _kind() -> String:
@@ -235,7 +241,7 @@ func _show_cost(cost: Dictionary, before := "") -> void:
 ## 足りないときの言葉
 func _say_short(cost: Dictionary) -> void:
 	if not _place.is_empty():
-		_say_state("F：%sを さがしに行く" % Game.MATERIALS[_place["mat"]])
+		_say_state("F：素材を探しに行く")
 	elif Game.craft_plan(cost)["short"].is_empty():
 		_say_state("お金か残り火が足りない")
 	else:
@@ -261,8 +267,17 @@ func _refresh_equipment(id: String) -> void:
 		return
 	_name.text = it["name"] + Elements.tag_of("weapon", id)      # 属性のある剣は〔火〕などを付ける（scripts/core/elements.gd）
 	_desc.text = it["desc"]
-	if WeaponTraits.TRAITS.has(id):      # 武器は、2行目に個性とふりの速さ（weapon_traits.gd）
-		_desc.text += "\nふり：%s　%s" % [WeaponTraits.pace(id)[0], WeaponTraits.TRAITS[id][1]]
+	if WeaponTraits.TRAITS.has(id):      # 武器は、2行目に個性（weapon_traits.gd）。ふりの速さは、強さの「魔力」の行のかわりに出す
+		var words := Array(String(it["desc"]).split("、")).filter(func(w): return not w.begins_with("リーチ"))
+		_desc.text = "、".join(PackedStringArray(words))      # リーチも 強さの行（スタミナのかわり）に出す
+		var keep := Game.equipped
+		var now := roundi(Game.reach() * 100.0)
+		Game.equipped = after
+		_stats[6] = ["リーチ", now, roundi(Game.reach() * 100.0), "％"]
+		Game.equipped = keep
+		_desc.text += "\n" + WeaponTraits.TRAITS[id][1]
+		var old: String = Game.equipped.get("weapon", "")
+		_stats[3] = ["ふり", WeaponTraits.pace(old)[0] if WeaponTraits.TRAITS.has(old) else "", WeaponTraits.pace(id)[0], ""]
 	if Game.owned.has(id):
 		_say_state("E：はずす" if Game.is_equipped(id) else "E：装備する", not Game.is_equipped(id))
 		if Game.grade_of(id) < 2:
@@ -322,7 +337,7 @@ func _refresh_refine(id: String) -> void:
 		if Game.EQUIPMENT[e].get("mats", {}).has(id):
 			uses += 1
 	_name.text = Game.MATERIALS[id]
-	_desc.text = "錬成素材。装備 %d種に使う。\n装備を作るとき足りなければ、一緒に作られる" % uses
+	_desc.text = "錬成素材。装備 %d種に使う。\n足りないときは、装備と一緒に作られる" % uses
 	_show_cost(Game.REFINED[id])
 	if Game.can_refine(id):
 		_say_state("E：1つ作る", true)
@@ -357,21 +372,72 @@ func _text(c: Control, at: Vector2, s: String, color: Color) -> float:
 	return _font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 
 
+## 区切りのわく。上の線に光、四すみに金具
+func _panel(c: Control, r: Rect2, glow := Color(0.95, 0.62, 0.28, 0.10)) -> void:
+	var top := Color(0.075, 0.07, 0.115, 0.94)
+	var low := Color(0.03, 0.028, 0.05, 0.94)
+	c.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([top, top, low, low]))
+	c.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.position + Vector2(r.size.x, 18), r.position + Vector2(0, 18)]), PackedColorArray([glow, glow, Color(glow, 0), Color(glow, 0)]))
+	c.draw_rect(r.grow(0.5), Color(0.42, 0.33, 0.2), false, 1.0)
+	c.draw_rect(Rect2(r.position + Vector2(10, -1), Vector2(r.size.x - 20, 1)), Color(0.8, 0.62, 0.34))
+	for k in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at: Vector2 = r.position + r.size * k
+		var d: Vector2 = Vector2.ONE - k * 2.0
+		c.draw_line(at - d, at + Vector2(d.x * 6, -d.y), C_GOLD, 1.0)
+		c.draw_line(at - d, at + Vector2(-d.x, d.y * 6), C_GOLD, 1.0)
+
+
+## 見出しの帯。右へうすくなる
+func _head(c: Control, r: Rect2, s: String) -> void:
+	var on := Color(0.62, 0.36, 0.12, 0.75)
+	c.draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([on, Color(on, 0.05), Color(on, 0.05), on]))
+	c.draw_rect(Rect2(r.position, Vector2(3, r.size.y)), C_GOLD)
+	_text(c, r.position + Vector2(8, 13), s, Color(1.0, 0.9, 0.68))
+
+
+## キーの形。となりの文まで描いて、右はしの x を返す
+func _key(c: Control, at: Vector2, key: String, s: String, hot := false) -> float:
+	var edge := C_CAN if hot else Color(0.78, 0.7, 0.55)
+	c.draw_rect(Rect2(at + Vector2(0, -1), Vector2(16, 17)), Color(edge, 0.9))
+	c.draw_rect(Rect2(at + Vector2(1, 0), Vector2(14, 15)), Color(0.06, 0.055, 0.09))
+	_text(c, at + Vector2(4, 13), key, edge)
+	return at.x + 19.0 + _text(c, at + Vector2(19, 13), s, C_CAN if hot else C_DIM)
+
+
+## 背景：下から炉の明かり、のぼる火の粉
+func _draw_back() -> void:
+	var all := PackedVector2Array([Vector2.ZERO, Vector2(480, 0), Vector2(480, 270), Vector2(0, 270)])
+	var up := Color(0.02, 0.018, 0.035, 0.97)
+	var fire := 0.16 + 0.02 * sin(_t * 3.1) + 0.012 * sin(_t * 7.7)
+	_back.draw_polygon(all, PackedColorArray([up, up, Color(fire, fire * 0.36, 0.035, 0.97), Color(fire, fire * 0.36, 0.035, 0.97)]))
+	for d in _dust:
+		var a: float = d[2] * (0.6 + 0.4 * sin(_t * 5.0 + d[0].x))
+		_back.draw_rect(Rect2(d[0].round(), Vector2.ONE * (2.0 if d[2] > 0.6 else 1.0)), Color(1.0, 0.55, 0.2, a))
+
+
 func _draw_top() -> void:
+	_key(_top, Vector2(6, 10), "Q", "")
+	_key(_top, Vector2(256, 10), "W", "")
 	for i in TABS.size():
-		var box := Rect2(6 + i * 29, 3, 27, 27)
-		_top.draw_style_box(UiSkin.box("slot_on" if i == _tab else "slot", 3, 3), box)
-		_top.draw_texture_rect(_tex(TABS[i][2]), Rect2(box.position + Vector2(2, 2), Vector2(24, 24)), false, Color.WHITE if i == _tab else Color(0.6, 0.58, 0.62))
-		if i == _tab:
-			_top.draw_rect(Rect2(box.position.x + 2, 31, 23, 2), C_GOLD)
+		var on := i == _tab
+		var box := Rect2(25 + i * 28.5, 4 if on else 5, 26, 26).abs()
+		box.position = box.position.round()
+		if on:
+			_top.draw_rect(box.grow(1), Color(0.55, 0.3, 0.1, 0.55 + 0.15 * sin(_t * 3.0)))
+		else:
+			_top.draw_rect(box, Color(0.05, 0.045, 0.08, 0.85))
+		_top.draw_rect(box.grow(0.5), C_GOLD if on else Color(0.3, 0.26, 0.24), false, 1.0)
+		_top.draw_texture_rect(_tex(TABS[i][2]), Rect2(box.position + Vector2(1, 1), Vector2(24, 24)), false, Color.WHITE if on else Color(0.55, 0.53, 0.58))
 		if _tab_can[i]:           # 作れる物があるタブ
-			_top.draw_rect(Rect2(box.position.x + 20, 4, 6, 6), Color(0.02, 0.08, 0.02))
-			_top.draw_rect(Rect2(box.position.x + 21, 5, 4, 4), C_CAN)
-	_text(_top, Vector2(244, 22), TABS[_tab][0], C_GOLD)
-	_top.draw_texture_rect(_tex("gold"), Rect2(318, 8, 16, 16), false)
-	_text(_top, Vector2(337, 22), str(Game.gold), C_TEXT)
-	_top.draw_texture_rect(_tex("souls"), Rect2(400, 8, 16, 16), false)
-	_text(_top, Vector2(419, 22), str(Game.souls), C_TEXT)
+			_top.draw_rect(Rect2(box.position + Vector2(19, 1), Vector2(6, 6)), Color(0.02, 0.08, 0.02))
+			_top.draw_rect(Rect2(box.position + Vector2(20, 2), Vector2(4, 4)), C_CAN)
+	_text(_top, Vector2(280, 23), TABS[_tab][0], C_GOLD)
+	var x := 474.0 - _wide(str(Game.souls))
+	_text(_top, Vector2(x, 23), str(Game.souls), C_TEXT)
+	_top.draw_texture_rect(_tex("souls"), Rect2(x - 19, 9, 16, 16), false)
+	x -= 28.0 + _wide(str(Game.gold))
+	_text(_top, Vector2(x, 23), str(Game.gold), C_TEXT)
+	_top.draw_texture_rect(_tex("gold"), Rect2(x - 19, 9, 16, 16), false)
 
 
 ## 樹の、そのますのまん中
@@ -391,7 +457,13 @@ func _scroll_want() -> Vector2:
 
 
 func _draw_tree() -> void:
-	_tree.draw_rect(Rect2(Vector2.ZERO, TREE.size), Color(0, 0, 0, 0.3))
+	var off := _scroll.round()
+	for gx in range(-int(off.x * 0.5) % 16, int(TREE.size.x), 16):      # うすい点の地もよう（樹より ゆっくり動く）
+		for gy in range(-int(off.y * 0.5) % 16, int(TREE.size.y), 16):
+			_tree.draw_rect(Rect2(gx, gy, 1, 1), Color(0.6, 0.5, 0.45, 0.16))
+	if not _cells.is_empty():         # 選んだ物のまわりの明かり
+		for k in 5:
+			_tree.draw_circle(_node_at(_index), 50.0 - k * 9.0, Color(1.0, 0.5, 0.18, 0.028))
 	if _is_gear():
 		for i in _ids.size():             # 枝
 			var from := _ids.find(GearTree.parent(_ids[i]))
@@ -406,6 +478,17 @@ func _draw_tree() -> void:
 			_tree.draw_line(a, Vector2(mid, a.y), c, w)
 			_tree.draw_line(Vector2(mid, a.y), Vector2(mid, b.y), c, w)
 			_tree.draw_line(Vector2(mid, b.y), b, c, w)
+			if has_it:                    # 持っている枝を、火の光が流れる
+				var full := (mid - a.x) + absf(b.y - a.y) + (b.x - mid)
+				var go := fposmod(_t * 34.0 + i * 13.0, full + 40.0)
+				if go < full:
+					var at := Vector2(a.x + go, a.y)
+					if go > mid - a.x:
+						at = Vector2(mid, a.y + minf(go - (mid - a.x), absf(b.y - a.y)) * signf(b.y - a.y))
+					if go > mid - a.x + absf(b.y - a.y):
+						at = Vector2(b.x - (full - go), b.y)
+					_tree.draw_circle(at, 3.0, Color(1.0, 0.7, 0.3, 0.35))
+					_tree.draw_rect(Rect2(at - Vector2(1, 1), Vector2(2, 2)), Color(1.0, 0.95, 0.75))
 	for i in _ids.size():
 		var at := _node_at(i)
 		if at.x < -20 or at.x > TREE.size.x + 20 or at.y < -20 or at.y > TREE.size.y + 20:
@@ -469,72 +552,140 @@ func _tag(at: Vector2, s: String, back: Color, ink: Color) -> void:
 
 func _draw_info() -> void:
 	var gear := _is_gear()
-	_info.draw_style_box(UiSkin.box("slot", 3, 3), HERO)
+	var id: String = "" if _ids.is_empty() else _ids[_index]
+	var mine: bool = gear and Game.owned.has(id)
+	_panel(_info, TREE)
+	_panel(_info, HERO, Color(1.0, 0.6, 0.25, 0.18))
+	_panel(_info, STATS)
+	_panel(_info, INFO)
+	_panel(_info, MATS)
+	# まん中：着けた姿の、上からの光と台
+	var mid := HERO.position.x + 41.0
+	var foot := HERO.end.y - 11.0
+	_info.draw_polygon(PackedVector2Array([Vector2(mid - 12, HERO.position.y), Vector2(mid + 12, HERO.position.y), Vector2(mid + 36, foot), Vector2(mid - 36, foot)]), PackedColorArray([Color(1.0, 0.8, 0.5, 0.2), Color(1.0, 0.8, 0.5, 0.2), Color(1.0, 0.7, 0.4, 0.02), Color(1.0, 0.7, 0.4, 0.02)]))
+	_info.draw_set_transform(Vector2(mid, foot + 1), 0.0, Vector2(1.0, 0.24))
+	_info.draw_circle(Vector2(0, 10), 34.0, Color(0.2, 0.15, 0.13))
+	_info.draw_circle(Vector2.ZERO, 34.0, Color(0.42, 0.31, 0.22))
+	_info.draw_circle(Vector2.ZERO, 30.0, Color(0.25, 0.19, 0.17))
+	_info.draw_set_transform(Vector2.ZERO)
+	# 右：強さ
+	_head(_info, Rect2(STATS.position + Vector2(1, 1), Vector2(STATS.size.x - 2, 16)), "強さ" if gear else ("改造" if _kind() == "sub" else "素材"))
 	if gear:
-		for i in 5:                      # 足もとの明かり
-			_info.draw_circle(HERO.position + Vector2(41, 97), 38.0 - i * 7.0, Color(1.0, 0.6, 0.25, 0.035))
 		for i in _stats.size():
-			var s: Array = _stats[i]
-			var y: float = STATS.y + 13 + i * (14.6)
-			var up: int = s[2] - s[1]
-			_text(_info, Vector2(STATS.x, y), s[0], C_DIM)
-			var c := C_TEXT if up == 0 else (C_CAN if up > 0 else C_BAD)
-			var num := "%d%s" % [s[2], s[3]]
-			if up != 0:
-				if String(s[0]).length() < 4:      # 長い名前の行は、前の数字を出す場所がない
-					_text(_info, Vector2(STATS.x + 58 - str(s[1]).length() * 8, y), str(s[1]), C_DIM)
-				_info.draw_colored_polygon(PackedVector2Array([Vector2(STATS.x + 61, y - 10), Vector2(STATS.x + 66, y - 6), Vector2(STATS.x + 61, y - 2)]), C_DIM)
-				_text(_info, Vector2(STATS.x + 70, y), num, c)
-				var m := Vector2(STATS.x + 111, y - 6)      # 上がる・下がるの三角
-				var d := -4.0 if up > 0 else 4.0
-				_info.draw_colored_polygon(PackedVector2Array([m + Vector2(0, d), m + Vector2(4, -d * 0.6), m + Vector2(-4, -d * 0.6)]), c)
-			else:
-				_text(_info, Vector2(STATS.x + 70, y), num, c)
-	elif not _ids.is_empty():
-		var id: String = _ids[_index]
-		_info.draw_texture_rect(_tex(("sub_" + id) if _kind() == "sub" else id), Rect2(HERO.position + Vector2(5, 30), Vector2(72, 72)), false)
+			_draw_stat(_stats[i], Rect2(STATS.position + Vector2(1, 18 + i * 18.5), Vector2(STATS.size.x - 2, 18)), i % 2 == 0)
+	elif id != "":
+		_info.draw_texture_rect(_tex(("sub_" + id) if _kind() == "sub" else id), Rect2(HERO.position + Vector2(5, 20), Vector2(72, 72)), false)
 		var rows := []
 		if _kind() == "sub":
 			var lv := Game.sub_level(id)
-			rows = [["強さ", "Lv %d" % lv]] + ([["改造後", "Lv %d" % (lv + 1)]] if lv < 3 else [])
+			rows = [["いま", "Lv %d" % lv]] + ([["改造後", "Lv %d" % (lv + 1)]] if lv < 3 else [])
 		else:
 			rows = [["持ち数", "%d" % Game.material_count(id)]]
 		for i in rows.size():
-			_text(_info, Vector2(STATS.x, STATS.y + 44 + i * 22), rows[i][0], C_DIM)
-			_text(_info, Vector2(STATS.x + 58, STATS.y + 44 + i * 22), rows[i][1], C_GOLD)
-	# 値段：絵・名前・数を ならべ、入らなければ次の行へ
-	var x := 10.0
-	var y0 := 207.0
-	if not _ids.is_empty():
-		_info.draw_rect(Rect2(6, 206, 468, 48), Color(0, 0, 0, 0.38))
-	if gear and not _ids.is_empty() and Game.owned.has(_ids[_index]):      # 持っている物：1行目に出来ばえ、下に打ち直しにいる物
-		var g := Game.grade_of(_ids[_index])
-		var col: Color = {-1: C_BAD, 0: C_DIM, 1: C_CAN, 2: C_GOLD}[g]
-		var end := 10.0 + _text(_info, Vector2(10, y0 + 13), "出来ばえ：" + Game.grade_text(g), col)
-		if g < 2:
-			_text(_info, Vector2(end + 14, y0 + 13), "打ち直しに いる物：", C_DIM)
-		y0 += 15.5
+			_info.draw_rect(Rect2(STATS.position + Vector2(1, 22 + i * 22), Vector2(STATS.size.x - 2, 20)), Color(1, 1, 1, 0.04))
+			_text(_info, STATS.position + Vector2(8, 37 + i * 22), rows[i][0], C_DIM)
+			_text(_info, STATS.position + Vector2(70, 37 + i * 22), rows[i][1], C_GOLD)
+	# 名前の行の帯。右はしに出来ばえ
+	_info.draw_rect(Rect2(INFO.position + Vector2(1, 1), Vector2(INFO.size.x - 2, 16)), Color(0.55, 0.32, 0.1, 0.3))
+	_info.draw_rect(Rect2(INFO.position + Vector2(1, 1), Vector2(3, 16)), C_GOLD)
+	if mine:
+		var g := Game.grade_of(id)
+		var t: String = Game.QUALITY[g][0] + ("" if g == 0 else (" ＋%d％" if g > 0 else " -%d％") % absi(roundi(Game.QUALITY[g][1] * 100.0)))
+		_text(_info, Vector2(INFO.end.x - 6 - _wide(t), INFO.position.y + 14), t, {-1: C_BAD, 0: C_DIM, 1: C_CAN, 2: C_GOLD}[g])
+	elif gear and not _costs.is_empty() and Game.owned.has(GearTree.parent(id)) and not Game.EQUIPMENT[id].has("from"):
+		var off := "素材とお金 %d％引き" % roundi(GearTree.DISCOUNT * 100)
+		_text(_info, Vector2(INFO.end.x - 6 - _wide(off), INFO.position.y + 14), off, C_CAN)
+	_draw_costs(mine)
+	_draw_keys(gear, mine, id)
+
+
+func _draw_stat(s: Array, r: Rect2, stripe: bool) -> void:
+	if s[2] is String:                   # 数字でない行（ふりの速さ）
+		if s[1] != s[2]:
+			_info.draw_rect(r, Color(C_GOLD, 0.12))
+			_info.draw_rect(Rect2(r.position, Vector2(2, r.size.y)), C_GOLD)
+		elif stripe:
+			_info.draw_rect(r, Color(1, 1, 1, 0.035))
+		_text(_info, r.position + Vector2(6, 14), s[0], C_TEXT if s[1] != s[2] else C_DIM)
+		_text(_info, Vector2(r.end.x - 13.0 - _wide(s[2]), r.position.y + 14), s[2], C_GOLD if s[1] != s[2] else C_TEXT)
+		return
+	var up: int = s[2] - s[1]
+	if up != 0:                          # 変わる行は、地の色と左の線で目立たせる
+		_info.draw_rect(r, Color(C_CAN if up > 0 else C_BAD, 0.13))
+		_info.draw_rect(Rect2(r.position, Vector2(2, r.size.y)), C_CAN if up > 0 else C_BAD)
+	elif stripe:
+		_info.draw_rect(r, Color(1, 1, 1, 0.035))
+	var y := r.position.y + 14.0
+	_text(_info, Vector2(r.position.x + 6, y), s[0], C_TEXT if up != 0 else C_DIM)
+	var c := C_TEXT if up == 0 else (C_CAN if up > 0 else C_BAD)
+	var num := "%d%s" % [s[2], s[3]]
+	var x := r.end.x - 13.0 - _wide(num)
+	_text(_info, Vector2(x, y), num, c)
+	if up == 0:
+		return
+	if r.position.x + 8.0 + _wide(s[0]) < x - 11.0 - _wide(str(s[1])):        # 長い名前の行は、前の数字を出す場所がない
+		_info.draw_colored_polygon(PackedVector2Array([Vector2(x - 8, y - 9), Vector2(x - 4, y - 5.5), Vector2(x - 8, y - 2)]), C_DIM)
+		_text(_info, Vector2(x - 11 - _wide(str(s[1])), y), str(s[1]), C_DIM)
+	var m := Vector2(r.end.x - 6, y - 6)      # 上がる・下がるの三角
+	var d := -4.0 if up > 0 else 4.0
+	_info.draw_colored_polygon(PackedVector2Array([m + Vector2(0, d), m + Vector2(4, -d * 0.6), m + Vector2(-4, -d * 0.6)]), c)
+
+
+## 必要な素材：左に縦書きの見出し、右に札をならべる（絵・名前・数）。入らなければ次の行へ
+func _draw_costs(mine: bool) -> void:
+	_info.draw_rect(Rect2(MATS.position + Vector2(1, 1), Vector2(20, MATS.size.y - 2)), Color(0.55, 0.32, 0.1, 0.42))
+	_info.draw_rect(Rect2(MATS.position + Vector2(1, 1), Vector2(2, MATS.size.y - 2)), C_GOLD)
+	var word := "打直し" if mine else "素材"
+	for k in word.length():
+		_text(_info, MATS.position + Vector2(4, 15 + k * 14 + (0 if mine else 7)), word[k], Color(1.0, 0.9, 0.68))
+	if _costs.is_empty():
+		_text(_info, MATS.position + Vector2(30, 28), "これ以上は 打ち直せない" if mine else "なし", C_DIM)
+	for r in _cost_rects():
+		var c: Array = r[0]
+		var at: Vector2 = r[1]
+		var box := Rect2(at, Vector2(r[2], 14))
+		_info.draw_rect(box, Color(0.3, 0.75, 0.3, 0.13) if c[2] else Color(0.9, 0.3, 0.22, 0.15))
+		_info.draw_rect(Rect2(at, Vector2(1, 14)), C_CAN if c[2] else C_BAD)
+		_cost_icon(c, at + Vector2(2, -1))
+		var nm: String = Game.MATERIALS.get(c[0], "")
+		if nm != "":
+			_text(_info, at + Vector2(20, 12), nm, C_TEXT)
+		var w := _wide(c[1])
+		_text(_info, at + Vector2(r[2] - w - 3, 12), c[1], C_CAN if c[2] else C_BAD)
+		if not c[2]:                     # 足りない物は 下に線
+			_info.draw_rect(Rect2(at.x + r[2] - w - 3, at.y + 13, w, 1), C_BAD)
+
+
+## 素材の札の場所 [値段の行, 左上, 幅]
+func _cost_rects() -> Array:
+	var out := []
+	var at := MATS.position + Vector2(25, 2)
 	for c in _costs:
 		var nm: String = Game.MATERIALS.get(c[0], "")
-		var wide: float = 20.0 + _wide(nm) + _wide(c[1]) + (4.0 if nm != "" else 0.0)
-		if x + wide > 472.0:
-			x = 10.0
-			y0 += 15.5
-		_cost_icon(c, Vector2(x, y0))
-		if nm != "":
-			_text(_info, Vector2(x + 19, y0 + 13), nm, C_TEXT if c[2] else C_DIM)
-		var w := _wide(c[1])
-		var cx := x + wide - w
-		_text(_info, Vector2(cx, y0 + 13), c[1], C_CAN if c[2] else C_BAD)
-		if not c[2]:                     # 足りない物は 下に線
-			_info.draw_rect(Rect2(cx, y0 + 14, w, 1), C_BAD)
-		x += wide + 12.0
-	if gear and not _ids.is_empty() and _costs.size() > 0 and not Game.owned.has(_ids[_index]):
-		var id: String = _ids[_index]
-		if Game.owned.has(GearTree.parent(id)) and not Game.EQUIPMENT[id].has("from"):
-			_info.draw_rect(Rect2(HERO.position + Vector2(2, 2), Vector2(78, 17)), Color(0.04, 0.12, 0.05, 0.9))
-			_text(_info, HERO.position + Vector2(9, 16), "%d％引き" % roundi(GearTree.DISCOUNT * 100), C_CAN)
-	_text(_info, Vector2(10, 267), "矢印：選ぶ　Q・W：種類%s　D：とじる" % ("　R：目標" if gear else ""), Color(C_DIM, 0.85))
+		var wide: float = 24.0 + _wide(nm) + _wide(c[1]) + (3.0 if nm != "" else 0.0)
+		if at.x + wide > MATS.end.x - 1:
+			at = Vector2(MATS.position.x + 25, at.y + 15)
+		out.append([c, at, wide])
+		at.x += wide + 4.0
+	return out
+
+
+## いちばん下：いま押せるボタン。左は決定など、右は目標ととじる
+func _draw_keys(gear: bool, mine: bool, id: String) -> void:
+	var x := 8.0
+	for part in _state.text.split("　", false):
+		if part.contains("："):
+			var hot: bool = part.begins_with("E") and (id != "" and (_can[_index] or (mine and not Game.is_equipped(id))))
+			if hot:                      # いちばん押してほしいボタンは、光る札にのせる
+				_info.draw_rect(Rect2(x - 3, 253, 27 + _wide(part.substr(2)), 17), Color(0.25, 0.6, 0.25, 0.24 + 0.08 * sin(_t * 4.0)))
+			x = _key(_info, Vector2(x, 254), part[0], part.substr(2), hot) + 12.0
+		else:
+			x += _text(_info, Vector2(x, 267), part, C_BAD if gear else C_DIM) + 12.0
+	x = 474.0 - 19.0 - _wide("とじる")
+	_key(_info, Vector2(x, 254), "D", "とじる")
+	if gear and not mine and id != "" and not Game.craft_secret(id) and not Game._grown(id):
+		var s := "目標をやめる" if Game.goal_item == id else "目標にする"
+		_key(_info, Vector2(x - 31.0 - _wide(s), 254), "R", s)
 
 
 func _wide(t: String) -> float:
@@ -553,7 +704,12 @@ func _process(delta: float) -> void:
 	_t += delta
 	_hero_tex.region = Rect2((int(_t * 8.0) % 8) * 128, 0, 128, 96)      # 立ちポーズ
 	_scroll = _scroll.lerp(_scroll_want(), 1.0 - exp(-delta * 14.0))
-	_tree.queue_redraw()
+	for d in _dust:
+		d[0] += d[1] * delta
+		if d[0].y < -4.0:
+			d[0] = Vector2(randf() * 480.0, 272.0)
+	for c in [_back, _tree, _info, _top]:
+		c.queue_redraw()
 
 
 # ---------------------------------------------------------------- 操作
@@ -657,7 +813,9 @@ func _start_hammer(id: String) -> void:
 	_hammer.title = Game.EQUIPMENT[id]["name"] + ("を 打ち直す" if Game.owned.has(id) else "を 錬成する")
 	if Game.owned.has(id):
 		_hammer.before = Game.grade_of(id)
-		_hammer.results = [0, 1, 2].map(func(h): return Game.reforge_result(id, h))
+		_hammer.results = {-1: 0, 0: 0, 1: 0, 2: 0}
+		for h in _hammer.results:
+			_hammer.results[h] = Game.reforge_result(id, h)
 	_hammer.done.connect(_hammer_done)
 	_hammer.canceled.connect(_end_hammer)
 	add_child(_hammer)
@@ -674,7 +832,11 @@ func _end_hammer() -> void:
 func _hammer_done(grade: int) -> void:
 	if Game.owned.has(_hammer_id):
 		Game.reforge(_hammer_id, grade)
-	elif Game.craft(_hammer_id, grade):
+		if not Game.owned.has(_hammer_id):      # 壊れた
+			_make_lists()
+			_ids = _lists[_tab]
+			_index = maxi(0, _ids.find(_hammer_id))
+	elif Game.craft(_hammer_id, maxi(0, grade)):
 		_make_lists()
 		_ids = _lists[_tab]
 		_index = maxi(0, _ids.find(_hammer_id))
