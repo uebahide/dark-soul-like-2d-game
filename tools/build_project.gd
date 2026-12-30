@@ -952,6 +952,9 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 				if first == Vector2i.ZERO:
 					first = up1
 		print("LOW ", file, " ", low, " first=", first)
+	if OS.has_environment("DUMP_ALL"):       # 調べる用：どのステージでも /tmp/maps に文字の地図を書く
+		dump_map(file, ground_layer.get_used_rect().end.x)
+	check_items(file, Vector2i(start_x, (fy(start_x) if start_y < 0 else floor_at(start_x, start_y)) - 1))
 	place_signs(file)
 	calm_bonfires(file)
 	if level_theme in NATURE or (level_theme in STONE_THEMES and file.begins_with("stage") or file.begins_with("w")):
@@ -962,6 +965,22 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 	hud.name = "Hud"
 	level_root.add_child(hud)
 	save_scene(level_root, "res://scenes/levels/%s.tscn" % file)
+
+
+## 宝物・宝箱・石碑・敵が、石の中にうまっていないか。宝へ歩いて行けるか（だめなら ITEM NG と出る）
+func check_items(file: String, start: Vector2i) -> void:
+	var goals := {}
+	for g in [points_group, enemies_group]:
+		for n in g.get_children():
+			if not n is Node2D or not (g == enemies_group or String(n.name).begins_with("Pickup") or String(n.name).begins_with("Chest") or String(n.name).begins_with("SkillStone")):
+				continue
+			var c := Vector2i(floori(n.position.x / T), floori((n.position.y - 2.0) / T))
+			if solid.has(c) or (g == points_group and solid.has(c + Vector2i(0, -1))):
+				print("ITEM NG ", file, " 石の中 ", n.name, " ", c)
+			elif g == points_group:
+				goals["%s %s" % [n.name, c]] = c
+	if OS.has_environment("ITEM_ROUTE"):
+		check_route(start, goals, 6, 11)
 
 
 ## 土や岩のステージ。段差は坂になり、かべは ごつごつした崖になる
@@ -2617,7 +2636,7 @@ func build_level_cathedral() -> void:
 	plat(40, 45, 97)
 	plat(68, 74, 107)
 	plat(82, 89, 106)
-	plat(90, 94, 115)
+	plat(90, 94, 116)
 	plat(76, 78, 116)
 	cracked(76, 112)
 	for c in [[75, 85], [79, 85]]:
@@ -2692,7 +2711,7 @@ func build_level_cathedral() -> void:
 	boss_room(74, 31, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
 	treasure("souls", 42, 95, 1000)
 	chest(42, 95, "sub:torch")
-	treasure("souls", 93, 113, 700)
+	treasure("souls", 93, 114, 700)       # 墓所の木の足場の上（前は天井の石の中に うまっていた）
 	treasure("souls", 4, 55, 600)
 	treasure("souls", 63, 78, 400)
 	passage(4, 110, "back", "dungeon", "boss_exit", "地下牢へ戻る", Color(0.6, 1.0, 0.6))
