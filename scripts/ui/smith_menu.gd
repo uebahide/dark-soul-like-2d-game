@@ -10,8 +10,8 @@ extends CanvasLayer
 const ROWS := 8  # 一度に見える行数
 const C_TEXT := Color(0.9, 0.88, 0.8)
 const C_GOLD := Color(0.95, 0.78, 0.4)
-const C_DIM := Color(0.55, 0.53, 0.5)
-const C_BAD := Color(0.85, 0.45, 0.4)
+const C_DIM := Color(0.74, 0.71, 0.66)
+const C_BAD := Color(1.0, 0.6, 0.53)
 const C_OK := Color(0.6, 0.9, 0.6)
 ## タブ：[画面に出す名前, 中身]。中身は EQUIPMENT の slot の名前か、"sub"（サブ武器の改造）、"refine"（素材の錬成）
 const TABS := [["武器", "weapon"], ["よろい", "armor"], ["盾", "shield"], ["かぶと", "helmet"], ["くつ", "shoes"], ["アクセ", "accessory"], ["サブ武器", "sub"], ["素材", "refine"]]
