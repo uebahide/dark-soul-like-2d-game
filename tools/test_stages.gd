@@ -228,3 +228,25 @@ func castle_from_dev() -> void:
 	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
 	await wait(2.0)
 	get_tree().quit()
+
+
+## わき道の番人の宝箱（第2ワールド・沈んだ町）：番人が生きている間は開かず、たおすと開くか
+func den_chest() -> void:
+	await open_stage("res://scenes/levels/w2_3_town.tscn", "w2_town")
+	var c := get_tree().current_scene.find_child("Chest_accessory", true, false) as Chest
+	if c == null:
+		print("DEN まだ部屋が無い")
+		get_tree().quit()
+		return
+	var foe := get_tree().get_first_node_in_group(c.guard_group) as Enemy
+	await tele(c.global_position.x / 16.0, c.global_position.y / 16.0 - 0.1)
+	c.interact(player())
+	print("DEN locked ", "OK" if not Game.collected.has(c.chest_id) else "NG", " foe floor=", foe.is_on_floor())
+	await shot("den")
+	foe.take_hit(99999.0, foe.global_position.x, 0.0, 0.0)
+	await wait(0.3)
+	if is_instance_valid(foe) and foe.hp > 0.0:
+		foe.hp = 0.0
+	c.interact(player())
+	print("DEN open ", "OK" if Game.collected.has(c.chest_id) else "NG", " slots=", Game.get("accessory_slots"))
+	get_tree().quit()

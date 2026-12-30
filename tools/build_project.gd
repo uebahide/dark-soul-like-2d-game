@@ -2614,7 +2614,7 @@ func world_specs() -> Array:
 		{"file": "w2_3_town", "stage": "w2_town", "theme": "town", "title": "第2ワールド 3", "sub": "沈んだ町", "music": "music_w2_town", "dark": D,
 			"plan": [["pair","steps","swim","arena","gap"],["columns","pair","dive","ledges","run"],["run","bridge","tide","arena","steps"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_pirate", "w2_fishman", "w2_knight", "w2_mermaid"], "air": ["w2_jelly", "w2_deepfish"], "elite": "w2_knight",
-			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "hint": "騎士は 正面から斬ると 反撃する"},
+			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "den": [1, "w2_den_boss", "slot:accessory"], "hint": "騎士は 正面から斬ると 反撃する"},
 		{"file": "w2_4_temple", "stage": "w2_temple", "theme": "temple", "title": "第2ワールド 4", "sub": "海底の神殿", "music": "music_w2_temple", "dark": D,
 			"plan": [["run","columns","pair","swim"],["steps","tunnel","dive"],["siphon:40","pair"],["ledges","bridge","pit","run"],["columns","arena","swim"]],
 			"shafts": {}, "dir": "up", "foes": ["w2_serpent", "w2_knight", "w2_mermaid", "w2_clam"], "air": ["w2_deepfish"], "elite": "w2_serpent",
@@ -2974,6 +2974,14 @@ func world_level(sp: Dictionary) -> void:
 	var gx := W + 1
 	var bfl: int = tops[n - 1] + H
 	boss_room_carve(gx, bfl)
+	# わき道の強敵の部屋 "den": [階, 敵, 宝箱の中身]。その階の右のはしの外がわ（敵の絵ができるまでは作らない）
+	var den: Array = sp.get("den", [])
+	if not den.is_empty() and not ResourceLoader.exists("res://scenes/enemies/%s.tscn" % den[1]):
+		den = []
+	if not den.is_empty():
+		var dfl: int = tops[den[0]] + H
+		room(W + 1, dfl - 3, W + 3, dfl - 1)
+		room(W + 4, dfl - 12, W + 35, dfl - 1)
 	finish_terrain()
 
 	# ---- たて穴
@@ -3031,6 +3039,16 @@ func world_level(sp: Dictionary) -> void:
 		door.set("target_door", "boss_exit")
 		door.set("label", "「%s」へ戻る" % prev["sub"])
 		door.set("glow", Color(0.6, 1.0, 0.6))
+	# ---- わき道の強敵と宝箱
+	if not den.is_empty():
+		var dfl: int = tops[den[0]] + H
+		var grp := stage + "_den"
+		for e in drop(enemies_group, "enemies/" + str(den[1]), [[W + 25, dfl - 2]]):
+			e.add_to_group(grp, true)
+		chest(W + 33, dfl - 2, den[2])
+		(points_group.get_child(-1) as Node).set("guard_group", grp)
+		torches([[W + 6, dfl - 4], [W + 14, dfl - 4], [W + 22, dfl - 4], [W + 30, dfl - 4]])
+		hint(W - 7.0, dfl - 7, "この奥に とても強い番人")
 	# ---- かくし部屋の中身と、ふさぐ物
 	var item: String = sp["item"]
 	if item == "flask":

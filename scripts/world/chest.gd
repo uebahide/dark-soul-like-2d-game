@@ -5,6 +5,7 @@ extends Interactable
 
 @export var chest_id := ""           ## ゲーム全体で重ならない名前
 @export var content := "sub:bow"
+@export var guard_group := ""        ## このグループの敵が生きている間は開かない（番人の宝箱。空なら いつでも開く）
 
 var _sprite: Sprite2D
 
@@ -40,7 +41,23 @@ func can_interact() -> bool:
 	return not _opened()
 
 
+func _guarded() -> bool:
+	if guard_group == "":
+		return false
+	for e in get_tree().get_nodes_in_group(guard_group):
+		if e is Enemy and (e as Enemy).hp > 0.0:
+			return true
+	return false
+
+
+func get_prompt() -> String:
+	return "番人を たおすと 開く" if _guarded() else prompt
+
+
 func interact(_player: Player) -> void:
+	if _guarded():
+		Game.sfx("clang", -8.0)
+		return
 	Game.collected.append(chest_id)
 	var id := content.get_slice(":", 1)
 	if content.begins_with("slot:"):
