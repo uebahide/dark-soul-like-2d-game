@@ -1,11 +1,11 @@
 """主人公の声（男性・女性）を、人が演じた録音から作る。
 使い方：python3 tools/art/hero_voice.py 録音のフォルダ
 出る物：assets/audio/hero_male_場面番号.wav・hero_female_場面番号.wav（32000Hz・モノラル）
-録音（どれも CC BY-SA 4.0。くわしくは assets/audio/CREDITS.txt）は、下の3ページからダウンロードして1つのフォルダに入れる：
-  https://opengameart.org/content/effort-sounds-male-audio-pack
-  https://opengameart.org/content/damage-sounds-male-audio-pack
-  https://opengameart.org/content/death-sounds-male-audio-pack
-  https://opengameart.org/content/female-gruntwork-1
+録音（くわしくは assets/audio/CREDITS.txt）は、下の3ページからダウンロードして1つのフォルダに入れる（zip は開いて、中の wav を入れる）：
+  https://opengameart.org/content/male-gruntyelling-sounds （CC0。名前が 3yell・3grunt で始まる人の声）
+  https://opengameart.org/content/female-warrior-grunts （CC BY 3.0）
+  https://opengameart.org/content/female-warrior-cheer （CC0 も選べる）
+ユーザーが聞きくらべて選んだ2人（2026-12-30）。3yell14 の叫び声は「よくない」ので使わない。
 """
 import os
 import subprocess
@@ -16,36 +16,30 @@ import numpy as np
 
 SR = 32000
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'audio')
-F = 'FEMALE_Gruntwork_1.mp3'
+S = 'Grunts%20HD%20Deep.mp3'
+W = 'weirdwarriornosieslol.mp3'
 
-
-def e(n): return f'{n:02d}._effort_grunt_male.wav'
-def d(n): return f'{n:02d}._damage_grunt_male.wav'
-def k(n): return f'{n:02d}._death_groan_male.wav'
-
-
-# 場面：(録音, はじめの秒, 終わりの秒)
+# 場面：(録音, はじめの秒, 終わりの秒, 高さ)。高さ .95 が、選んでもらった見本と同じ
 MALE = {
-    'attack1': (e(23), .10, .56), 'attack2': (e(38), .05, .46), 'attack3': (e(21), .10, .31),
-    'heavy1': (e(18), .06, .83), 'heavy2': (e(15), .12, 1.12),
-    'jump1': (e(30), .04, .40), 'jump2': (e(6), .07, .31),
-    'dodge1': (e(22), .07, .24), 'dodge2': (e(3), .09, .26),
-    'cast1': (e(16), .10, .62), 'cast2': (e(34), .10, 1.0),
-    'hurt1': (d(10), .12, .60), 'hurt2': (d(17), .13, .58), 'hurt3': (d(6), .09, .50),
-    'death1': (k(7), .04, .95),
+    'attack1': ('3grunt4.wav', .26, .50, .95), 'attack2': ('3yell3.wav', .25, .58, .95), 'attack3': ('3grunt1.wav', .52, .88, .95),
+    'heavy1': ('3yell5.wav', .55, 1.24, .95), 'heavy2': ('3yell8.wav', .18, .97, .95),
+    'jump1': ('3grunt3.wav', .08, .46, .97), 'jump2': ('3grunt4.wav', .26, .50, 1.02),
+    'dodge1': ('3yell3.wav', .25, .47, .90), 'dodge2': ('3grunt5.wav', .18, .38, .92),
+    'cast1': ('3grunt2.wav', .45, .92, .95), 'cast2': ('3yell7.wav', .12, .94, .95),
+    'hurt1': ('3grunt5.wav', .14, .53, .95), 'hurt2': ('3yell4.wav', .22, .65, .95), 'hurt3': ('3yell11.wav', .60, 1.20, .95),
+    'death1': ('3yell12.wav', .09, .92, .93),
 }
 FEMALE = {
-    'attack1': (F, 29.46, 29.70), 'attack2': (F, 30.93, 31.16), 'attack3': (F, 31.56, 31.81),
-    'heavy1': (F, 22.74, 23.30), 'heavy2': (F, 24.30, 25.00),
-    'jump1': (F, 35.93, 36.14), 'jump2': (F, 36.65, 36.91),
-    'dodge1': (F, 35.36, 35.53), 'dodge2': (F, 34.78, 35.00),
-    'cast1': (F, 13.32, 13.86), 'cast2': (F, 9.55, 10.20),
-    'hurt1': (F, .21, .60), 'hurt2': (F, 2.33, 2.60), 'hurt3': (F, 4.35, 4.76),
-    'death1': (F, 25.90, 27.0),
+    'attack1': (S, 1.04, 1.22, .95), 'attack2': (S, 2.65, 2.84, .95), 'attack3': (S, 1.74, 2.04, .95),
+    'heavy1': (S, 3.46, 4.25, .95), 'heavy2': (W, 3.24, 3.80, .95),
+    'jump1': (S, .29, .46, .97), 'jump2': (W, 5.29, 5.43, .95),
+    'dodge1': (S, 4.50, 4.72, 1.0), 'dodge2': (S, .29, .46, .90),
+    'cast1': (W, 1.71, 2.01, .95), 'cast2': (W, 1.98, 2.55, .95),
+    'hurt1': (S, 4.50, 4.79, .94), 'hurt2': (W, 5.98, 6.20, .95), 'hurt3': (W, 6.24, 6.52, .95),
+    'death1': (W, .37, 1.36, .94),
 }
 # 声の大きさ（いちばん大きい50ミリ秒の平均）。小さな動きは小さく
 LEVEL = {'attack': .20, 'heavy': .25, 'jump': .13, 'dodge': .12, 'cast': .17, 'hurt': .22, 'death': .24}
-PITCH = {'male': .95, 'female': .97}  # 少しだけ低く、落ち着いた声に
 
 
 def load(path):
@@ -86,12 +80,11 @@ def room(x):
 
 
 def make(who, scene, src, folder, cache):
-    name, a, b = src
+    name, a, b, p = src
     if name not in cache:
         cache[name] = load(os.path.join(folder, name))
     x = band(cache[name][int(a * SR):int(b * SR)])
-    p = PITCH[who]
-    x = bend(x, p, p * (.80 if (who, scene) == ('female', 'death1') else 1))
+    x = bend(x, p, p * (.84 if scene == 'death1' else 1))  # 倒れる声は、だんだん低く
     n_in, n_out = int(.004 * SR), int(min(.08, len(x) / SR * .25) * SR)
     x[:n_in] *= np.linspace(0, 1, n_in)
     x[-n_out:] *= np.cos(np.linspace(0, np.pi / 2, n_out)) ** 2

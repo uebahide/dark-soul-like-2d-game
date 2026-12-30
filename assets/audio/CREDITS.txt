@@ -64,15 +64,14 @@ OTHER DEALINGS IN THE SOFTWARE.
 ----------------------------------------
 主人公の声（hero_male_*.wav・hero_female_*.wav）
 
-人が演じた録音を、切り出し・高さ・音量・ひびきを変えて使っています（tools/art/hero_voice.py）。
-変えたあとの声のファイルも、同じ CC BY-SA 4.0 です。商用でも使えますが、下の作者名とライセンスを必ずのせてください。
+人が演じた録音を、切り出し・高さ・音量・ひびきを変えて使っています（tools/art/hero_voice.py）。商用でも使えます。
+女性の声は、下の作者名とライセンスを必ずのせてください。
 
-男性："effort sounds male audio pack" / "damage sounds male audio pack" / "death sounds male audio pack" by VoiceBosch
-  https://opengameart.org/content/effort-sounds-male-audio-pack
-  https://opengameart.org/content/damage-sounds-male-audio-pack
-  https://opengameart.org/content/death-sounds-male-audio-pack
-女性："female gruntwork 1" by PlumpDev
-  https://opengameart.org/content/female-gruntwork-1
+女性："Female Warrior Grunts" by SkyRae  -  CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+  https://opengameart.org/content/female-warrior-grunts
+女性："Female Warrior Cheer" by SkyRae  -  CC0（作者が選べるようにしている中から CC0 を選択）
+  https://opengameart.org/content/female-warrior-cheer
+男性："male grunt/yelling sounds" by HaelDB  -  CC0
+  https://opengameart.org/content/male-gruntyelling-sounds
 
-Licence: CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
 Changes: trimmed, re-pitched, filtered, levelled, light room sound added.
