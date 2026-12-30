@@ -70,12 +70,12 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	var target := player.global_position + Vector2(78.0 * _side + sin(_t * 9.0) * 14.0, -98.0 + sin(_t * 6.0) * 9.0)
 	velocity = velocity.move_toward((target - global_position).limit_length(1.0) * move_speed * (1.5 if _t < 0.6 else 1.0), 420.0 * delta)
 	_play("walk")
-	if _cooldown > 0.0 or to.y < 40.0 or to.y > 150.0:
+	if _cooldown > 0.0 or to.y < 40.0 * _size or to.y > 150.0 * _size:
 		return
-	if _spit_wait == 0.0 and absf(to.x) < 130.0 and get_tree().get_nodes_in_group("swamp_brood").size() < 4:
+	if _spit_wait == 0.0 and absf(to.x) < 130.0 * _size and get_tree().get_nodes_in_group("swamp_brood").size() < 4:
 		_spit_wait = spit_every * randf_range(0.9, 1.3)
 		_set_mode("spit")
-	elif absf(to.x) < 120.0 and Engine.get_physics_frames() - _turn > 50:
+	elif absf(to.x) < 120.0 * _size and Engine.get_physics_frames() - _turn > 50:
 		_turn = Engine.get_physics_frames()
 		_set_mode("aim")
 		EnemyVoice.play(self, "attack", true)
@@ -104,7 +104,7 @@ func _do_mode(delta: float) -> void:
 			velocity = _dir * stab_speed
 			if not _hit and _player_alive():
 				var to := player.global_position + Vector2(0, -16) - global_position
-				if absf(to.x) < 21.0 * _size and to.y > -24.0 and to.y < 66.0 * _size:
+				if absf(to.x) < 21.0 * _size and to.y > -24.0 * _size and to.y < 66.0 * _size:
 					_hit = player.take_hit(stab_damage * power * (1.4 if elite else 1.0), global_position.x, 130.0, false)
 			var gap := _floor_gap()
 			if gap <= STUCK_H + 7.0:
@@ -127,7 +127,7 @@ func _do_mode(delta: float) -> void:
 				_did = true
 				Game.sfx("swing", -12.0)
 				for i in 2:
-					SwampBrood.make(get_parent(), global_position + Vector2(facing * 8.0, 34.0), Vector2(facing * (40.0 + i * 70.0), -60.0), "larva", larva_damage * power)
+					SwampBrood.make(get_parent(), global_position + Vector2(facing * 8.0, 34.0) * _size, Vector2(facing * (40.0 + i * 70.0), -60.0), "larva", larva_damage * power)
 			if _t >= 0.6:
 				_calm(attack_cooldown * 0.6)
 

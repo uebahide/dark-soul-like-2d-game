@@ -55,8 +55,9 @@ static func burst(parent: Node, floor_pos: Vector2, damage: float, warn := 0.6) 
 	return a
 
 
-static func severed(parent: Node, pos: Vector2, shape: Array[Vector2]) -> void:
+static func severed(parent: Node, pos: Vector2, shape: Array[Vector2], size := 1.0) -> void:
 	var a := OctoArm.new()
+	a.scale = Vector2.ONE * size
 	a._severed = true
 	a._t = 0.0
 	a.z_index = 2

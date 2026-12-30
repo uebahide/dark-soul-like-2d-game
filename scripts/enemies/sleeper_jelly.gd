@@ -59,13 +59,13 @@ func _ai(delta: float) -> void:
 func _chase_flying(delta: float, to: Vector2) -> void:
 	# 頭の上を、ゆっくり右へ左へ ただよう。かさを しぼるたびに 少し進む
 	var gap := 0.0 if _cooldown < 0.6 else 46.0 * _side
-	if absf(to.x + gap) < 8.0 and gap != 0.0:
+	if absf(to.x + gap) < 8.0 * _size and gap != 0.0:
 		_side = -_side
 	var target := player.global_position + Vector2(gap, -hover + sin(_t * 2.0) * 5.0)
 	var pulse := 0.6 + 0.8 * maxf(0.0, sin(_t * 6.2))
 	velocity = velocity.move_toward((target - global_position).limit_length(1.0) * move_speed * pulse, 160.0 * delta)
 	_play("walk")
-	if _link_wait == 0.0 and to.length() < 190.0:
+	if _link_wait == 0.0 and to.length() < 190.0 * _size:
 		var mate := _mate()
 		if mate != null:
 			_link_wait = link_every * randf_range(0.9, 1.3)
@@ -74,10 +74,10 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 			mate._set_mode("link")
 			Zap.make(get_parent(), global_position, mate.global_position, link_damage * power, {"a_node": self, "b_node": mate, "warn": charge_time + 0.1, "life": 0.4, "width": 6.0})
 			return
-	if _cooldown == 0.0 and absf(to.x) < 14.0 and to.y > 50.0 and to.y < 170.0:
+	if _cooldown == 0.0 and absf(to.x) < 14.0 * _size and to.y > 50.0 * _size and to.y < 170.0 * _size:
 		_set_mode("charge")
 		Game.sfx("magic", -16.0)
-		Zap.make(get_parent(), global_position + Vector2(0, 14), _ground(), zap_damage * power * (1.4 if elite else 1.0), {"warn": charge_time, "width": 10.0 * _size})
+		Zap.make(get_parent(), global_position + Vector2(0, 14) * _size, _ground(), zap_damage * power * (1.4 if elite else 1.0), {"warn": charge_time, "width": 10.0 * _size})
 
 
 func _ground() -> Vector2:

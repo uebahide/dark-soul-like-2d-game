@@ -52,6 +52,7 @@ enum State { IDLE, CHASE, ATTACK, RECOVER, HURT, DEAD, SPECIAL }
 @export var death_cloud := Color(0, 0, 0, 0)   ## 色を入れると、倒れたときに その色の雲（毒・胞子・電気）を残す
 @export var aura := 0.0                 ## 0より大きいと、近づいた相手に 体のまわりで はじける攻撃をする（くらげ・鬼火）。数字はダメージ
 @export var spike_attack := false       ## true なら、遠くからの攻撃が「足もとから とげを出す」になる（古木・ゴーレム）
+@export var look := 1.0                 ## 見た目の大きさ（tools/enemy_look.json の数字が入る）。絵は もう この大きさで描いてある。当たる場所や間合いも いっしょに変わる
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
 ## いま主人公をつかんでいる敵（同時に1体だけ。這いずる屍・つかむ手）
@@ -105,6 +106,8 @@ func _ready() -> void:
 	_cooldown = randf_range(0.0, 0.4)
 	sprite.play("idle")
 	sprite.frame = randi() % 3
+	_size = look
+	sprite.scale = Vector2.ONE / look        # visuals が look 倍になるので、絵は もとの細かさのまま出る
 	_set_facing(facing)
 	modulate = tint
 	if elite:
@@ -116,7 +119,7 @@ func _ready() -> void:
 		attack_cooldown *= 0.75
 		sight_range *= 1.3
 		display_name = "古強者の" + display_name
-		_size = 1.3
+		_size = look * 1.3
 		modulate = tint * Color(1.25, 0.8, 0.8)
 		_set_facing(facing)
 	if ghost:
@@ -633,7 +636,7 @@ func _bar_height() -> float:
 	var shape := $Shape.shape as RectangleShape2D
 	if shape == null:
 		return 40.0
-	return (shape.size.y * 0.5 if flying else shape.size.y) + 14.0
+	return (shape.size.y * 0.5 if flying else shape.size.y) / look + 14.0
 
 
 func _draw_bar() -> void:
@@ -644,7 +647,7 @@ func _draw_bar() -> void:
 		_bar.draw_set_transform(Vector2.ZERO)
 	if _bar_time <= 0.0 or state == State.DEAD or _down or self is Boss:
 		return
-	var w := 26.0 * _size
+	var w := 26.0 * _size / look
 	var y := -_bar_height() * _size
 	_bar.draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color(0.05, 0.04, 0.08))
 	_bar.draw_rect(Rect2(-w / 2, y, w * hp / max_hp, 3), Color(1.0, 0.35, 0.3))

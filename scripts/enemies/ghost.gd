@@ -78,7 +78,7 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	_play("walk")
 	sprite.modulate.a = move_toward(sprite.modulate.a, 0.6, 1.5 * delta)
 	velocity = velocity.move_toward(goal.limit_length(20.0) / 20.0 * move_speed, 300.0 * delta)
-	if _cooldown == 0.0 and absf(goal.x) < 74.0 and absf(goal.y) < 40.0:
+	if _cooldown == 0.0 and absf(goal.x) < 74.0 * _size and absf(goal.y) < 40.0:
 		_start_attack(attacks[0])
 		_swoop_dir = goal.normalized()
 

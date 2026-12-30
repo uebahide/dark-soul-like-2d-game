@@ -80,7 +80,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 92.0:
+	if dist > 92.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.55), 300.0 * delta)
 		_play("walk")
 	else:
@@ -90,13 +90,13 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose(dist))
-	elif dist < 128.0:
+	elif dist < 128.0 * _size:
 		_begin(_find_attack("cut"))
 
 
 func _choose(dist: float) -> String:
 	var s: Array = ["guard", "stab", "toll"] if phase == 1 else ["guard", "stab", "toll", "geyser", "swirl", "swirl"]
-	if dist > 150.0:
+	if dist > 150.0 * _size:
 		s.erase("guard")
 	while s.has(_last_special):
 		s.erase(_last_special)
@@ -113,7 +113,7 @@ func _begin(a: AttackData) -> void:
 func _end_attack() -> void:
 	if _attack != null and _attack.anim == "cut" and _player_alive() and randf() < (0.4 if phase == 1 else 0.75):
 		var to := player.global_position.x - global_position.x
-		if absf(to) < 140.0:
+		if absf(to) < 140.0 * _size:
 			_set_facing(1 if to >= 0.0 else -1)
 			_begin(_find_attack("up"))
 			return
@@ -148,8 +148,8 @@ func _start_move(m: String) -> void:
 		"swirl":
 			sprite.play("swirl_2")
 			EnemyVoice.play(self, "attack", true)
-			BossHazard.make(self, global_position + Vector2(0, -24), "vortex", 0.0, SEA, {"radius": BURST_R, "warn": 0.0, "life": PULL}).top_level = false
-			BossHazard.make(self, global_position + Vector2(0, -20), "burst", burst_damage * power, SEA, {"radius": BURST_R, "warn": PULL, "life": 0.3}).top_level = false
+			BossHazard.make(self, global_position + Vector2(0, -24) * _size, "vortex", 0.0, SEA, {"radius": BURST_R, "warn": 0.0, "life": PULL}).top_level = false
+			BossHazard.make(self, global_position + Vector2(0, -20) * _size, "burst", burst_damage * power, SEA, {"radius": BURST_R, "warn": PULL, "life": 0.3}).top_level = false
 		"open":
 			_special = special_every * (1.0 if phase == 1 else 0.7) * randf_range(0.85, 1.15) + open_time
 			sprite.play("stagger")
@@ -162,7 +162,7 @@ func _do_move(delta: float) -> void:
 		"guard":
 			if _player_alive() and _t < guard_time - 0.3:
 				var to := player.global_position.x - global_position.x
-				if absf(to) > 10.0:
+				if absf(to) > 10.0 * _size:
 					_set_facing(1 if to >= 0.0 else -1)
 			if _t >= guard_time:
 				_start_move("open")
@@ -171,7 +171,7 @@ func _do_move(delta: float) -> void:
 		"toll":
 			if _count < 3 and _t >= 0.55 + _count * 0.6:
 				_count += 1
-				SoundRing.make(get_parent(), global_position + Vector2(-facing * 6.0, -112.0), bell_damage * power, 320.0, 190.0)
+				SoundRing.make(get_parent(), global_position + Vector2(-facing * 6.0, -112.0) * _size, bell_damage * power, 320.0, 190.0)
 				Game.sfx("bell", -2.0)
 			if _t >= 0.55 + 3 * 0.6 + 0.2:
 				_start_move("open")
@@ -185,7 +185,7 @@ func _do_move(delta: float) -> void:
 		"swirl":
 			if _player_alive() and _t < PULL:
 				var to := player.global_position.x - global_position.x
-				if absf(to) > 24.0 and absf(to) < 300.0:
+				if absf(to) > 24.0 * _size and absf(to) < 300.0 * _size:
 					player.move_and_collide(Vector2(-signf(to) * 74.0 * delta, 0.0))
 			if _t >= PULL and not _move_flag:
 				_move_flag = true
@@ -206,7 +206,7 @@ func _riposte(delta: float) -> void:
 		Game.sfx("swing_heavy", 2.0)
 	if on and not _hit and _player_alive():
 		var to := player.global_position - global_position
-		if to.x * facing > -10.0 and to.x * facing < 168.0 and to.y > -76.0 and to.y < 20.0:
+		if to.x * facing > -10.0 * _size and to.x * facing < 168.0 * _size and to.y > -76.0 * _size and to.y < 20.0 * _size:
 			_hit = player.take_hit(riposte_damage * power, global_position.x, 260.0, true)
 	if _t >= RIP + 0.6:
 		_rest()
@@ -221,9 +221,9 @@ func _stab() -> void:
 			player.shake(6.0)
 		for dir: int in [-1, 1]:
 			var goal := arena_right if dir > 0 else arena_left
-			if absf(goal - global_position.x) > 480.0:
+			if absf(goal - global_position.x) > 480.0 * _size:
 				goal = global_position.x + dir * 480.0
-			TideWave.make(get_parent(), global_position + Vector2(facing * 34.0 + dir * 26.0, 0), dir, goal, wave_damage * power, 190.0 if _count == 1 else 235.0)
+			TideWave.make(get_parent(), global_position + Vector2(facing * 34.0 + dir * 26.0, 0) * _size, dir, goal, wave_damage * power, 190.0 if _count == 1 else 235.0)
 	if _t >= STAB + 0.7:
 		if phase >= 2 and _count < 2:
 			_t = 0.0

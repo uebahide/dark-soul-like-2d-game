@@ -78,7 +78,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 74.0:
+	if dist > 74.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.8), 300.0 * delta)
 		_play("walk")
 	else:
@@ -88,7 +88,7 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose())
-	elif dist < 100.0:
+	elif dist < 100.0 * _size:
 		_begin(_find_attack("sweep"))
 
 
@@ -149,7 +149,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > 20.0:
 		return false
@@ -167,7 +167,7 @@ func _slam() -> void:
 		for dir in [-1, 1]:
 			var s := shockwave.instantiate()
 			get_parent().add_child(s)
-			s.global_position = global_position + Vector2(facing * 84.0 + dir * 24.0, 0.0)
+			s.global_position = global_position + Vector2(facing * 84.0 + dir * 24.0, 0.0) * _size
 			s.launch(Vector2(dir, 0), wave_damage * power)
 	if _t >= SLAM + 0.55:
 		if phase >= 2 and _count < 2:
@@ -186,9 +186,9 @@ func _tears() -> void:
 		_move_flag = true
 		Game.sfx("bonfire", -3.0)
 		var goal := arena_right if facing > 0 else arena_left
-		if absf(goal - global_position.x) > 300.0:
+		if absf(goal - global_position.x) > 300.0 * _size:
 			goal = global_position.x + facing * 300.0
-		var eye := global_position + Vector2(facing * EYE.x, EYE.y)
+		var eye := global_position + Vector2(facing * EYE.x, EYE.y) * _size
 		TearBeam.make(get_parent(), eye, global_position.y, global_position.x + facing * 40.0, goal, tear_damage * power, phase >= 2)
 	if _t >= CRY + (1.1 if phase == 1 else 2.1):
 		_start_move("open")

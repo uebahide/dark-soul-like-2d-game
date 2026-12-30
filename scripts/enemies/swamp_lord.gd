@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 		_sink_wait -= delta
 	super._physics_process(delta)
 	_sync_look()
-	_part.position = Vector2(facing * 140.0, -30.0)
+	_part.position = Vector2(facing * 140.0, -30.0) * _size
 	_part.on = is_open() or state == State.HURT or (_move == "lash" and _t > LASH)
 
 
@@ -95,7 +95,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 105.0:
+	if dist > 105.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.4), 300.0 * delta)
 		_play("walk")
 	else:
@@ -105,7 +105,7 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose(dist))
-	elif dist < 122.0:
+	elif dist < 122.0 * _size:
 		_begin(_find_attack("claw"))
 
 
@@ -114,7 +114,7 @@ func _choose(dist: float) -> String:
 		_last_special = "sink"
 		return "sink"
 	var s: Array = ["hop", "rain", "croak", "inhale", "lash", "lash"]
-	if dist > 200.0:
+	if dist > 200.0 * _size:
 		s = ["hop", "rain", "inhale"]
 	while s.has(_last_special) and s.size() > 1:
 		s.erase(_last_special)
@@ -180,7 +180,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool, push := 220.0) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > 20.0:
 		return false
@@ -221,7 +221,7 @@ func _hop() -> void:
 		1:
 			if _t > CROUCH + 0.2 and is_on_floor():
 				_count = 2
-				_land(hop_damage, 88.0)
+				_land(hop_damage, 88.0 * _size)
 		2:
 			velocity.x = 0.0
 			if _t >= 0.75:
@@ -238,12 +238,12 @@ func _land(damage: float, wide: float) -> void:
 		return
 	player.shake(9.0)
 	var to := player.global_position - global_position
-	if absf(to.x) < wide and to.y > -60.0:
+	if absf(to.x) < wide and to.y > -60.0 * _size:
 		player.take_hit(damage * power, global_position.x, 240.0, false)
 	for dir in [-1, 1]:
 		var s := shockwave.instantiate()
 		get_parent().add_child(s)
-		s.global_position = global_position + Vector2(dir * 90.0, 0.0)
+		s.global_position = global_position + Vector2(dir * 90.0, 0.0) * _size
 		s.modulate = POISON         # 毒のしぶき
 		s.launch(Vector2(dir, 0), wave_damage * power)
 
@@ -252,7 +252,7 @@ func _rain() -> void:
 	if not _move_flag and _t >= SPIT:
 		_move_flag = true
 		Game.sfx("magic", -3.0)
-		var from := global_position + Vector2(facing * 74.0, -104.0)
+		var from := global_position + Vector2(facing * 74.0, -104.0) * _size
 		var n := 4 if phase == 1 else 6
 		var px := player.global_position.x if _player_alive() else global_position.x + facing * 120.0
 		for i in n:
@@ -273,7 +273,7 @@ func _rain() -> void:
 func _children(n: int) -> void:
 	for i in n:
 		if get_tree().get_nodes_in_group("swamp_brood").size() < 5:
-			SwampBrood.make(get_parent(), global_position + Vector2(-facing * (i * 60.0), -118.0), Vector2(randf_range(-90.0, 90.0), -170.0), "toad", child_damage * power)
+			SwampBrood.make(get_parent(), global_position + Vector2(-facing * (i * 60.0), -118.0) * _size, Vector2(randf_range(-90.0, 90.0), -170.0), "toad", child_damage * power)
 
 
 func _inhale(delta: float) -> void:
@@ -286,9 +286,9 @@ func _inhale(delta: float) -> void:
 	if _t > BREATH and _player_alive():
 		var to := player.global_position - global_position
 		var gap := to.x * facing
-		if gap > 60.0 and gap < 280.0:
+		if gap > 60.0 * _size and gap < 280.0 * _size:
 			player.move_and_collide(Vector2(-facing * pull_speed * (1.0 if phase == 1 else 1.12) * delta, 0))
-		if gap > -10.0 and gap < 88.0 and absf(to.y) < 70.0:
+		if gap > -10.0 * _size and gap < 88.0 * _size and absf(to.y) < 70.0 * _size:
 			_strike(-20.0, 100.0, 70.0, swallow_damage, true, 260.0)
 			_move_flag = true
 			_t = 0.0
@@ -303,6 +303,7 @@ func _inhale(delta: float) -> void:
 func _draw() -> void:
 	if _move != "inhale" or _move_flag:
 		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _size)
 	var a := minf(1.0, _t / BREATH)
 	for i in 14:
 		var u := fmod(_t * 1.3 + i * 0.381, 1.0)
@@ -324,7 +325,7 @@ func _croak() -> void:
 
 
 func _ring() -> void:
-	SoundRing.make(get_parent(), global_position + Vector2(facing * 70.0, -40.0), croak_damage * power, 280.0, 215.0).modulate = Color(0.7, 1.15, 0.6)
+	SoundRing.make(get_parent(), global_position + Vector2(facing * 70.0, -40.0) * _size, croak_damage * power, 280.0, 215.0).modulate = Color(0.7, 1.15, 0.6)
 	EnemyVoice.play(self, "attack", true)
 
 
@@ -338,8 +339,8 @@ func _sink(delta: float) -> void:
 				collision_layer = 0
 		1:      # 背中の木だけを見せて 近づく
 			var to := player.global_position.x - global_position.x if _player_alive() else 0.0
-			velocity.x = move_toward(velocity.x, signf(to) * (190.0 if absf(to) > 12.0 else 0.0), 900.0 * delta)
-			if (absf(to) < 14.0 and _t > 0.7) or _t > 2.4:
+			velocity.x = move_toward(velocity.x, signf(to) * (190.0 if absf(to) > 12.0 * _size else 0.0), 900.0 * delta)
+			if (absf(to) < 14.0 * _size and _t > 0.7) or _t > 2.4:
 				_count = 2
 				_t = 0.0
 				velocity.x = 0.0
@@ -357,7 +358,7 @@ func _sink(delta: float) -> void:
 				Game.sfx("slam", 1.0)
 				EnemyVoice.play(self, "attack", true)
 		3:
-			if not _hit and _t < 0.25 and _player_alive() and absf(player.global_position.x - global_position.x) < 78.0:
+			if not _hit and _t < 0.25 and _player_alive() and absf(player.global_position.x - global_position.x) < 78.0 * _size:
 				_hit = player.take_hit(rise_damage * power, global_position.x, 260.0, true)
 			if _t > 0.2 and is_on_floor():
 				_count = 4

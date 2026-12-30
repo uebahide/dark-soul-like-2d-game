@@ -95,7 +95,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 78.0 and _behind == 0.0:
+	if dist > 78.0 * _size and _behind == 0.0:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.5), 400.0 * delta)
 		_play("walk")
 	else:
@@ -126,7 +126,7 @@ func _choose(dist: float) -> String:
 	for a in attacks:
 		if dist <= a.use_range:
 			list.append(a.anim)
-	if phase >= 2 and dist > 110.0:
+	if phase >= 2 and dist > 110.0 * _size:
 		list.append("leap")
 	if list.size() > 1:
 		list.erase(_last)
@@ -219,7 +219,7 @@ func _bellows(delta: float) -> void:
 			var to := player.global_position.x - global_position.x
 			if _t < INHALE - 0.35:
 				_set_facing(1 if to >= 0.0 else -1)
-			if absf(to) > 50.0 and absf(to) < 300.0:
+			if absf(to) > 50.0 * _size and absf(to) < 300.0 * _size:
 				player.move_and_collide(Vector2(-signf(to) * 58.0 * delta, 0.0))
 		return
 	if _t - delta < INHALE:
@@ -229,8 +229,8 @@ func _bellows(delta: float) -> void:
 		if _player_alive():
 			player.shake(2.0)
 			var to := player.global_position - global_position
-			var far := REACH * clampf((_t - INHALE) / 0.2, 0.2, 1.0)
-			if not _hit and to.x * facing > 4.0 and to.x * facing < far and to.y > -100.0 and to.y < 16.0:
+			var far := REACH * _size * clampf((_t - INHALE) / 0.2, 0.2, 1.0)
+			if not _hit and to.x * facing > 4.0 * _size and to.x * facing < far and to.y > -100.0 * _size and to.y < 16.0 * _size:
 				_hit = player.take_hit(blast_damage * power, global_position.x, 240.0, true)
 		return
 	for i in 3:
@@ -270,7 +270,7 @@ func _leap() -> void:
 		var x := global_position.x + facing * 120.0
 		if _player_alive():
 			x = player.global_position.x
-		x = clampf(x - facing * 30.0, arena_left + 30.0, arena_right - 30.0)
+		x = clampf(x - facing * 30.0 * _size, arena_left + 30.0, arena_right - 30.0)
 		velocity = Vector2((x - global_position.x) / AIR, -gravity * AIR * 0.5)
 		return
 	if _t > JUMP_AT + 0.2 and is_on_floor() and _count == 0:
@@ -282,7 +282,7 @@ func _leap() -> void:
 		_quake()
 		if _player_alive():
 			var to := player.global_position - global_position
-			if absf(to.x + facing * -26.0) < 72.0 and absf(to.y) < 46.0:
+			if absf(to.x + facing * -26.0 * _size) < 72.0 * _size and absf(to.y) < 46.0 * _size:
 				player.take_hit(leap_damage * power, global_position.x, 250.0, true)
 		_t = 10.0
 	if _count == 1 and _t > 10.8:
@@ -352,6 +352,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 # ---------- 炎と、とんだ鉄 ----------
 func _draw() -> void:
 	if _move == "bellows":
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _size)
 		var a := Vector2(facing * 26.0, -78.0)
 		if _t < INHALE:
 			# すいこむ風
@@ -370,12 +371,13 @@ func _draw() -> void:
 					var at := a + Vector2(facing * REACH * 0.92 * u * [1.05, 0.98, 0.85][layer], 34.0 * u + sin(i * 5.1 + _t * 13.0) * w * 0.8)
 					at.y = minf(at.y, -4.0)
 					draw_circle(at, w * 0.62 * out, [Color(0.78, 0.17, 0.05, 0.5), Color(1.0, 0.48, 0.12, 0.6), Color(1.0, 0.9, 0.5, 0.75)][layer])
+	draw_set_transform(Vector2.ZERO)
 	if _move == "leap" and _t >= JUMP_AT and _count == 0:
 		# 落ちてくる場所の影
 		var hit := get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -4), global_position + Vector2(0, 260), 1))
 		if not hit.is_empty():
 			draw_set_transform(hit.position - global_position, 0.0, Vector2(1.0, 0.18))
-			draw_circle(Vector2.ZERO, 62.0, Color(0.6, 0.08, 0.03, 0.45))
+			draw_circle(Vector2.ZERO, 62.0 * _size, Color(0.6, 0.08, 0.03, 0.45))
 			draw_set_transform(Vector2.ZERO)
 	if _shard_t < 1.6:
 		for i in _shards.size():

@@ -68,7 +68,7 @@ func _state_chase(delta: float) -> void:
 	var dist := absf(to.x)
 	var dir := 1 if to.x >= 0.0 else -1
 	var ready_ := _cooldown == 0.0 and is_on_floor() and absf(to.y) < sight_height
-	if dir != facing and dist > 6.0:
+	if dir != facing and dist > 6.0 * _size:
 		# ふりむくのは おそい
 		_behind += delta
 		if ready_ and dist < 78.0 * _size:
@@ -84,11 +84,11 @@ func _state_chase(delta: float) -> void:
 		if ready_ and dist < attacks[0].use_range:
 			_start_attack(attacks[0])
 			return
-		if ready_ and _rush_wait == 0.0 and dist < 230.0:
+		if ready_ and _rush_wait == 0.0 and dist < 230.0 * _size:
 			_set_mode("scrape")
 			EnemyVoice.play(self, "alert", true)
 			return
-	if dir == facing and dist > 58.0 and _can_walk(float(facing)):
+	if dir == facing and dist > 58.0 * _size and _can_walk(float(facing)):
 		velocity.x = move_toward(velocity.x, facing * move_speed, 400.0 * delta)
 		_play("walk")
 	else:
@@ -111,13 +111,13 @@ func _do_mode(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, facing * rush_speed, 1300.0 * delta)
 			if not _hit and _player_alive():
 				var x := to.x * facing
-				if x > -40.0 * _size and x < 84.0 * _size and to.y > -46.0 * _size and to.y < 20.0:
+				if x > -40.0 * _size and x < 84.0 * _size and to.y > -46.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(rush_damage * mul, global_position.x, 230.0, true)
 			if wall_check.is_colliding() or is_on_wall():
 				Game.sfx("slam", -3.0)
 				velocity = Vector2(-facing * 70.0, -120.0)
 				_set_mode("flip")
-				if _player_alive() and absf(to.x) < 200.0:
+				if _player_alive() and absf(to.x) < 200.0 * _size:
 					player.shake(4.0)
 			elif not _can_walk(float(facing)) or _t > 1.15:
 				velocity.x *= 0.4
@@ -127,7 +127,7 @@ func _do_mode(delta: float) -> void:
 				if _t - delta < BACK_AT:
 					Game.sfx("swing", -5.0)
 				var x := -to.x * facing
-				if x > 0.0 and x < 104.0 * _size and to.y > -70.0 * _size and to.y < 20.0:
+				if x > 0.0 and x < 104.0 * _size and to.y > -70.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(back_damage * mul, global_position.x, 150.0, false)
 			if _t >= 0.95:
 				_calm(attack_cooldown)

@@ -90,7 +90,7 @@ func _state_chase(delta: float) -> void:
 	var to := player.global_position - global_position
 	var dist := absf(to.x)
 	var dir := signf(to.x)
-	if dist > 58.0 and _step_ok(dir):
+	if dist > 58.0 * _size and _step_ok(dir):
 		velocity.x = move_toward(velocity.x, dir * move_speed, 400.0 * delta)
 		_play("walk")
 	else:
@@ -98,12 +98,12 @@ func _state_chase(delta: float) -> void:
 		_play("idle")
 	if _cooldown > 0.0 or absf(to.y) > sight_height:
 		return
-	if _spin_wait == 0.0 and dist < 112.0:
+	if _spin_wait == 0.0 and dist < 112.0 * _size:
 		_spin_wait = spin_every
 		_start_attack(_find("spin"))
-	elif to.x * facing >= 0.0 and dist < 88.0:
+	elif to.x * facing >= 0.0 and dist < 88.0 * _size:
 		_start_attack(_find("cleave"))
-	elif to.x * facing < 0.0 and dist < 104.0:
+	elif to.x * facing < 0.0 and dist < 104.0 * _size:
 		_start_attack(_find("back"))
 
 
@@ -113,7 +113,7 @@ func _step_ok(dir: float) -> bool:
 		return false
 	if int(dir) == facing:
 		return true
-	var from := global_position + Vector2(dir * 30.0, -8.0)
+	var from := global_position + Vector2(dir * 30.0, -8.0) * _size
 	return not get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 26), 1)).is_empty()
 
 
@@ -171,7 +171,7 @@ func _split() -> void:
 	Game.sfx("clang", 2.0)
 	Game.sfx("enemy_death", -8.0)
 	EnemyVoice.play(self, "alert", true)
-	if _player_alive() and absf(player.global_position.x - global_position.x) < 220.0:
+	if _player_alive() and absf(player.global_position.x - global_position.x) < 220.0 * _size:
 		player.shake(4.0)
 
 

@@ -89,7 +89,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 74.0 and _behind == 0.0:
+	if dist > 74.0 * _size and _behind == 0.0:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.4), 400.0 * delta)
 		_play("walk")
 	else:
@@ -116,9 +116,9 @@ func _choose(dist: float) -> String:
 	for a in attacks:
 		if dist <= a.use_range:
 			list.append(a.anim)
-	if phase >= 2 and dist < 120.0:
+	if phase >= 2 and dist < 120.0 * _size:
 		list.append("eels")
-	if dist > 95.0 and dist < throw_range + 20.0 and _throw_cool <= 0.0:
+	if dist > 95.0 * _size and dist < throw_range + 20.0 and _throw_cool <= 0.0:
 		list.append("throw")
 	if list.size() > 1:
 		list.erase(_last)
@@ -190,7 +190,7 @@ func _do_move(delta: float) -> void:
 					Game.sfx("swing", -3.0)
 				if _t >= EEL_AT[i] and _t < EEL_AT[i] + 0.1 and not _hits[i] and _player_alive():
 					var to := player.global_position - global_position
-					if to.x * facing > -10.0 and to.x * facing < 128.0 and absf(to.y) < 70.0:
+					if to.x * facing > -10.0 * _size and to.x * facing < 128.0 * _size and absf(to.y) < 70.0 * _size:
 						_hits[i] = true
 						player.take_hit(eel_damage * power, global_position.x, 90.0)
 			if _t >= 1.1:
@@ -210,7 +210,7 @@ func _throw(delta: float) -> void:
 				_end_move()
 			return
 		_anchor_on = true
-		_anchor = Vector2(46.0, -58.0)
+		_anchor = Vector2(46.0, -58.0) * _size
 		Game.sfx("swing_heavy", 0.0)
 	if not _back:
 		_anchor.x += 540.0 * delta
@@ -226,14 +226,14 @@ func _throw(delta: float) -> void:
 		_anchor.y = -14.0
 		_anchor.x -= 330.0 * delta
 		sprite.frame = 6
-		if _anchor.x <= 40.0:
+		if _anchor.x <= 40.0 * _size:
 			_anchor_on = false
 			_t = THROW_AT
 			return
 	var i := 1 if _back else 0
 	if not _hits[i] and _player_alive():
 		var to := player.global_position - (global_position + Vector2(_anchor.x * facing, 0.0))
-		if absf(to.x) < 25.0 and to.y > (-26.0 if _back else -90.0) and to.y < 16.0:
+		if absf(to.x) < 25.0 * _size and to.y > (-26.0 if _back else -90.0 * _size) and to.y < 16.0 * _size:
 			# 投げるときは前から、もどるときは後ろから当たる
 			_hits[i] = player.take_hit(throw_damage * power * (0.8 if _back else 1.0), global_position.x + _anchor.x * facing * (2.0 if _back else 0.0), 190.0)
 
@@ -265,7 +265,7 @@ func _submerge(delta: float) -> void:
 	var u := _t - (SINK + FOLLOW + BUBBLE)
 	if u < 0.24 and not _hits[0] and _player_alive():
 		var to := player.global_position - global_position
-		if absf(to.x) < 30.0 and to.y < 16.0 and to.y > -115.0:
+		if absf(to.x) < 30.0 * _size and to.y < 16.0 * _size and to.y > -115.0 * _size:
 			_hits[0] = player.take_hit(rise_damage * power, global_position.x, 230.0, true)
 	if u >= 0.62:
 		_dives -= 1
@@ -328,7 +328,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 # ---------- いかりと波紋 ----------
 func _draw() -> void:
 	if _anchor_on:
-		var hand := Vector2(44.0 * facing, -72.0)
+		var hand := Vector2(44.0 * facing, -72.0) * _size
 		var at := Vector2(_anchor.x * facing, _anchor.y)
 		var n := int(hand.distance_to(at) / 5.0)
 		for i in n:

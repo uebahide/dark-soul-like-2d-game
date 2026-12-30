@@ -60,14 +60,14 @@ func _state_chase(delta: float) -> void:
 			# ふりむかずに、近いほうの頭で かみつく
 			_start_attack(attacks[0] if dir == facing else attacks[1])
 			return
-		if _wheel_wait == 0.0 and dist < 210.0:
+		if _wheel_wait == 0.0 and dist < 210.0 * _size:
 			_set_facing(dir)
 			_set_mode("curl")
 			EnemyVoice.play(self, "alert", true)
 			return
-	if dist > 60.0:
+	if dist > 60.0 * _size:
 		_set_facing(dir)
-	if dist > 60.0 and _can_walk(float(dir)):
+	if dist > 60.0 * _size and _can_walk(float(dir)):
 		velocity.x = move_toward(velocity.x, dir * move_speed, 500.0 * delta)
 		_play("walk")
 	else:
@@ -88,7 +88,7 @@ func _do_mode(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, facing * wheel_speed, 900.0 * delta)
 			if not _hit and _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x) < 34.0 * _size and to.y > -40.0 * _size and to.y < 20.0:
+				if absf(to.x) < 34.0 * _size and to.y > -40.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(wheel_damage * power * (1.4 if elite else 1.0), global_position.x, 210.0, true)
 			if wall_check.is_colliding() or not _can_walk(float(facing)):
 				Game.sfx("slam", -5.0)

@@ -3343,7 +3343,7 @@ func crucible_guard() -> void:
 		e._wait = 99.0
 		e.global_position.x = x0
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 	for i in 2:
@@ -4040,7 +4040,7 @@ func first_king() -> void:
 		p.global_position.x = x0 - gap
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
-	for k: Array in [["swipe", 110.0], ["stomp", 70.0], ["2", 0.0], ["slash_2", 90.0], ["thrust_2", 170.0], ["3", 0.0], ["slash_2", 90.0]]:
+	for k: Array in [["swipe", 110.0], ["stomp", 70.0], ["2", 0.0], ["slash_2", 90.0], ["thrust_2", 138.0], ["3", 0.0], ["slash_2", 90.0]]:
 		var n: String = k[0]
 		if n in ["2", "3"]:
 			calm.call(110.0)
@@ -5262,7 +5262,7 @@ func door_knight() -> void:
 		e.global_position.x = x0
 		e.velocity = Vector2.ZERO
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 	calm.call(60.0)
@@ -5646,7 +5646,7 @@ func twin_serpent() -> void:
 		e.global_position.x = x0
 		e.velocity = Vector2.ZERO
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 	calm.call(80.0)
@@ -5657,7 +5657,7 @@ func twin_serpent() -> void:
 		p._invincible = 0.0
 		e._cooldown = 0.0
 		if side < 0.0:
-			p.global_position.x = x0 + 55.0      # 近くで うしろへ回られた（ふりむかない）
+			p.global_position.x = x0 + 55.0 * e.look      # 近くで うしろへ回られた（ふりむかない）
 		await wait(0.33)
 		var n := "前" if side > 0.0 else "うしろ"
 		ok[n + "の合図"] = e._tell() > 0.0 and not e._tell_red()
@@ -5904,7 +5904,7 @@ func whale_golem() -> void:
 		e.global_position.x = x0
 		e.velocity = Vector2.ZERO
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 	calm.call(150.0)
@@ -6092,12 +6092,12 @@ func abyss_angler() -> void:
 	p._invincible = 9999.0
 	await wait(0.7)
 	# いのり
-	calm.call(220.0)
+	calm.call(180.0)
 	p._invincible = 0.0
 	e._start_move("lure")
 	await wait(1.3)
 	await shot("aa_2_lure")
-	ok["体が引きよせられる"] = x0 - p.global_position.x < 190.0
+	ok["体が引きよせられる"] = x0 - p.global_position.x < 160.0
 	await wait(0.6)
 	ok["のみこみの合図は赤"] = e._tell() > 0.0 and e._tell_red()
 	await wait(0.35)
@@ -6352,7 +6352,7 @@ func brood_toad() -> void:
 		e.global_position.x = x0
 		e.velocity = Vector2.ZERO
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -6441,12 +6441,12 @@ func arm_serpent() -> void:
 	ok["ふりの手を斬ると よく効く"] = 5000.0 - e.hp >= 89.0 and e.state == Enemy.State.HURT
 	await wait(0.9)
 	e._set_mode("bait")
-	p.global_position.x = e.global_position.x - 40.0
+	p.global_position.x = e.global_position.x - 40.0 * e.look
 	p._invincible = 0.0
 	p.hp = 100.0
 	await wait(0.3)
 	ok["近づくと 赤い合図"] = e._mode == "warn" and e._tell() > 0.0 and e._tell_red()
-	p.global_position.x = e.global_position.x - 10.0
+	p.global_position.x = e.global_position.x - 10.0 * e.look
 	await wait(0.35)
 	await shot("as_1_erupt")
 	await wait(0.2)
@@ -6461,7 +6461,7 @@ func arm_serpent() -> void:
 	e._dive_wait = 99.0
 	e.move_speed = 0.0
 	e._set_facing(-1)
-	p.global_position.x = e.global_position.x - 110.0
+	p.global_position.x = e.global_position.x - 110.0 * e.look
 	p.velocity = Vector2.ZERO
 	p._invincible = 0.0
 	p.hp = 100.0
@@ -6476,7 +6476,7 @@ func arm_serpent() -> void:
 	ok["つかみかかりが当たる"] = p.hp < 100.0
 	print("FIEND snake つかみ=", 100.0 - p.hp)
 	e._calm(99.0)
-	p.global_position.x = e.global_position.x - 170.0
+	p.global_position.x = e.global_position.x - 170.0 * e.look
 	p._invincible = 0.0
 	p.hp = 100.0
 	e._set_mode("dive")
@@ -6510,7 +6510,7 @@ func spore_soldier() -> void:
 	e.move_speed = 0.0
 	await wait(0.4)
 	await shot("sp_0_idle")
-	p.global_position.x = e.global_position.x - 55.0
+	p.global_position.x = e.global_position.x - 55.0 * e.look
 	p._invincible = 0.0
 	p.hp = 100.0
 	e._cooldown = 0.0
@@ -6521,7 +6521,7 @@ func spore_soldier() -> void:
 	ok["こん棒が当たる"] = p.hp < 100.0
 	print("FIEND shroom こん棒=", 100.0 - p.hp)
 	await wait(0.7)
-	p.global_position.x = e.global_position.x - 60.0
+	p.global_position.x = e.global_position.x - 60.0 * e.look
 	p.velocity = Vector2.ZERO
 	p._invincible = 0.0
 	p.hp = 100.0
@@ -6536,7 +6536,7 @@ func spore_soldier() -> void:
 	ok["胞子の雲で けずられる"] = p.hp < 100.0
 	print("FIEND shroom 雲（2.4秒 立ちっぱなし）=", 100.0 - p.hp)
 	await wait(2.0)
-	p.global_position.x = e.global_position.x - 120.0
+	p.global_position.x = e.global_position.x - 120.0 * e.look
 	p._invincible = 0.0
 	p.hp = 100.0
 	e.hp = 1.0
@@ -6672,7 +6672,7 @@ func swamp_lord() -> void:
 	print("FIEND claw=", 100.0 - p.hp)
 	p._invincible = 9999.0
 	await wait(0.7)
-	calm.call(190.0)
+	calm.call(138.0)
 	p._invincible = 0.0
 	e._start_move("lash")
 	await wait(0.3)
@@ -6789,7 +6789,7 @@ func coffin_beetle() -> void:
 		e.global_position.x = x0
 		e.velocity = Vector2.ZERO
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -6847,7 +6847,7 @@ func coffin_beetle() -> void:
 	cs.shape.size = Vector2(20, 120)
 	wall.add_child(cs)
 	get_tree().current_scene.add_child(wall)
-	wall.global_position = Vector2(x0 - 170.0, e.global_position.y - 50.0)
+	wall.global_position = Vector2(x0 - 170.0 * e.look, e.global_position.y - 50.0)
 	e._set_mode("scrape")
 	await wait(1.6)
 	ok["かべに当たると ひっくり返る"] = e._mode == "flip"
@@ -6873,7 +6873,7 @@ func bramble_warden() -> void:
 		e._close_wait = 99.0
 		e.global_position.x = x0
 		e._set_facing(-1)
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -6947,9 +6947,10 @@ func weeping_moth() -> void:
 	ok["りんぷんが当たる"] = p.hp < 100.0
 	print("FIEND moth りんぷん=", 100.0 - p.hp)
 	ok["つかれて おりてくる"] = e._mode == "rest" and p.global_position.y - e.global_position.y < 72.0
-	p.global_position.x = e.global_position.x - 26.0
+	p.global_position.x = e.global_position.x - 24.0
 	p._set_facing(1)
 	var h := e.hp
+	await wait(0.25)
 	await tap("attack", 0.05)
 	await wait(0.35)
 	ok["おりた蛾に 剣がとどく"] = e.hp < h
@@ -7149,7 +7150,7 @@ func lullaby_flower() -> void:
 	var calm := func(gap: float) -> void:
 		e._calm(99.0)
 		e._wide_wait = 99.0
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -7233,7 +7234,7 @@ func doll_witch() -> void:
 		e._curse_wait = 99.0
 		e._gone_wait = 99.0
 		e.global_position.x = x0
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -7461,7 +7462,7 @@ func ring_guard() -> void:
 		e._calm(99.0)
 		e._spin_wait = 99.0
 		e.global_position.x = x0
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -7538,7 +7539,7 @@ func cocoon_tree() -> void:
 		e._calm(99.0)
 		e._shake_wait = 99.0
 		e.global_position.x = x0
-		p.global_position.x = x0 - gap
+		p.global_position.x = x0 - gap * e.look
 		p.velocity = Vector2.ZERO
 		p.hp = 100.0
 		p._invincible = 0.0
@@ -7546,7 +7547,7 @@ func cocoon_tree() -> void:
 	await wait(0.5)
 	await shot("ct_0_sleep")
 	ok["木のふりをして待つ"] = e._asleep
-	p.global_position.x = x0 - 80.0
+	p.global_position.x = x0 - 80.0 * e.look
 	await wait(0.35)
 	await shot("ct_1_wake")
 	ok["近づくと 目をさます"] = not e._asleep
@@ -7593,7 +7594,7 @@ func cocoon_tree() -> void:
 	e.hp = 1.0
 	e.take_hit(50.0, p.global_position.x)
 	await wait(0.8)
-	p.global_position.x = x0 - 100.0
+	p.global_position.x = x0 - 100.0 * e.look
 	await wait(0.5)
 	await shot("ct_6_death")
 	ok["たおれる"] = e.state == Enemy.State.DEAD

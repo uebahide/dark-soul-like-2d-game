@@ -10,7 +10,7 @@
 script = ExtResource("3_ndrxl")
 anim = "kick"
 damage = 18.0
-use_range = 96.0
+use_range = 80.64
 total = 0.86
 hit_from = 0.3
 hit_to = 0.46
@@ -21,7 +21,7 @@ knockback = 220.0
 sfx = "swing_heavy"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ndrxl"]
-size = Vector2(54, 78)
+size = Vector2(45, 66)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_j03iu"]
 resource_local_to_scene = true
@@ -33,7 +33,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossW3Witch" type="CharacterBody2D" unique_id=1572339770]
+[node name="BossW3Witch" type="CharacterBody2D" unique_id=75649050]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -56,33 +56,34 @@ attack_cooldown = 0.8
 attacks = Array[ExtResource("3_ndrxl")]([SubResource("Resource_oyxtu")])
 combo_chance = 0.3
 power = 1.5
+look = 0.84
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1055830816]
-position = Vector2(0, -39)
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1597949602]
+position = Vector2(0, -33)
 shape = SubResource("RectangleShape2D_ndrxl")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=762140983]
+[node name="Visuals" type="Node2D" parent="." unique_id=251081484]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1532390756]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=317123921]
 material = SubResource("ShaderMaterial_j03iu")
 sprite_frames = ExtResource("5_4oaep")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(13, -86)
+offset = Vector2(11, -72)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=899859610]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1319682569]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=605077671]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2038441186]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_qmtjn")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=387105054]
-position = Vector2(35, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1277284481]
+position = Vector2(30.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=587224991]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=601822213]
 position = Vector2(0, -10)
-target_position = Vector2(35, 0)
+target_position = Vector2(30.5, 0)

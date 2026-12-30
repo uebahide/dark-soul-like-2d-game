@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 		_run_wait -= delta
 	super._physics_process(delta)
 	_sync_look()
-	_part.position = Vector2(facing * 44.0, -30.0)
+	_part.position = Vector2(facing * 44.0, -30.0) * _size
 	_part.on = is_open()
 
 
@@ -89,7 +89,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 80.0:
+	if dist > 80.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.35), 300.0 * delta)
 		_play("walk")
 	else:
@@ -99,7 +99,7 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose(dist))
-	elif dist < 96.0:
+	elif dist < 96.0 * _size:
 		_begin(_find_attack("kick"))
 
 
@@ -108,7 +108,7 @@ func _choose(dist: float) -> String:
 		_last_special = "run"
 		return "run"
 	var s: Array = ["oven", "drop", "curse", "dolls"]
-	if dist > 180.0:
+	if dist > 180.0 * _size:
 		s = ["drop", "curse", "dolls"]
 	if get_tree().get_nodes_in_group("oven_dolls").size() >= 3:
 		s.erase("dolls")
@@ -174,7 +174,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool, push := 220.0) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > 20.0:
 		return false
@@ -199,7 +199,7 @@ func _oven() -> void:
 	if _t >= OVEN + BLOW + 0.15:
 		if phase >= 2:
 			for i in 3:
-				FirePatch.make(get_parent(), global_position + Vector2(facing * (90.0 + i * 50.0), 0), doll_damage * 0.7 * power, {"width": 15.0, "life": 1.6, "warn": 0.1})
+				FirePatch.make(get_parent(), global_position + Vector2(facing * (90.0 + i * 50.0), 0) * _size, doll_damage * 0.7 * power, {"width": 15.0, "life": 1.6, "warn": 0.1})
 		_start_move("open")
 
 
@@ -208,6 +208,7 @@ func _draw() -> void:
 		return
 	var a := clampf((OVEN + BLOW + 0.12 - _t) / 0.2, 0.0, 1.0)
 	var far := _reach()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _size)
 	for layer in 3:
 		var c: Color = [Color(0.8, 0.2, 0.06, 0.75), Color(1.0, 0.55, 0.14, 0.85), Color(1.0, 0.94, 0.62, 0.95)][layer]
 		c.a *= a
@@ -225,7 +226,7 @@ func _dolls() -> void:
 		_move_flag = true
 		Game.sfx("bonfire", -4.0)
 		for i in (2 if phase == 1 else 3):
-			OvenDoll.make(get_parent(), global_position + Vector2(facing * 52.0, -46.0), Vector2(facing * (70.0 + i * 70.0), -150.0 - i * 40.0), doll_damage * power)
+			OvenDoll.make(get_parent(), global_position + Vector2(facing * 52.0, -46.0) * _size, Vector2(facing * (70.0 + i * 70.0), -150.0 - i * 40.0), doll_damage * power)
 	if _t >= DOLLS + 0.7:
 		_end_move()
 		_rest()
@@ -310,12 +311,12 @@ func _slam() -> void:
 		return
 	player.shake(10.0)
 	var to := player.global_position - global_position
-	if absf(to.x) < 52.0 and to.y > -80.0:
+	if absf(to.x) < 52.0 * _size and to.y > -80.0 * _size:
 		player.take_hit(drop_damage * power, global_position.x, 250.0, true)
 	for dir in [-1, 1]:
 		var s := shockwave.instantiate()
 		get_parent().add_child(s)
-		s.global_position = global_position + Vector2(dir * 58.0, 0.0)
+		s.global_position = global_position + Vector2(dir * 58.0, 0.0) * _size
 		s.launch(Vector2(dir, 0), wave_damage * power)
 
 
@@ -336,7 +337,7 @@ func _run(delta: float) -> void:
 	_trail -= delta
 	if _trail <= 0.0:
 		_trail = 0.17
-		FirePatch.make(get_parent(), global_position + Vector2(-facing * 38.0, 0), doll_damage * 0.7 * power, {"width": 14.0, "life": 1.3, "warn": 0.2})
+		FirePatch.make(get_parent(), global_position + Vector2(-facing * 38.0, 0) * _size, doll_damage * 0.7 * power, {"width": 14.0, "life": 1.3, "warn": 0.2})
 	if not _hit:
 		_hit = _strike(-6.0, 50.0, 80.0, run_damage, true)
 	var goal := arena_right - 60.0 if facing > 0 else arena_left + 60.0

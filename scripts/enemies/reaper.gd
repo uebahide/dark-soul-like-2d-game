@@ -94,10 +94,10 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	var target := player.global_position + Vector2(_side * 74.0, -36.0 + sin(_t * 2.0) * 7.0)
 	velocity = velocity.move_toward((target - global_position).limit_length(30.0) / 30.0 * move_speed * (1.4 if _fed else 1.0), 260.0 * delta)
 	_play("idle")
-	if _cooldown > 0.0 or absf(to.y) > 110.0:
+	if _cooldown > 0.0 or absf(to.y) > 110.0 * _size:
 		return
 	var dist := absf(to.x)
-	if _snatch_cool == 0.0 and dist > 30.0 and dist < 95.0:
+	if _snatch_cool == 0.0 and dist > 30.0 * _size and dist < 95.0 * _size:
 		_snatch_cool = 9.0
 		_set_mode("snatch", "snatch")
 		EnemyVoice.play(self, "attack", true)
@@ -105,7 +105,7 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 		_blink_cool = 4.0 if _fed else 5.5
 		_set_mode("blink", "idle")
 		Game.sfx("bonfire", -14.0)
-	elif dist < 80.0:
+	elif dist < 80.0 * _size:
 		_begin_reap()
 
 
@@ -152,7 +152,7 @@ func _do_mode(delta: float) -> void:
 				velocity.x = facing * 60.0
 				if not _done and _player_alive():
 					var to := player.global_position + Vector2(0, -16) - global_position
-					if to.x * facing > 0.0 and to.x * facing < 88.0 * _size and absf(to.y) < 34.0:
+					if to.x * facing > 0.0 and to.x * facing < 88.0 * _size and absf(to.y) < 34.0 * _size:
 						if player.take_hit(snatch_damage * power * (1.4 if elite else 1.0), global_position.x, 60.0, true):
 							_done = true
 							_take_souls()

@@ -52,7 +52,7 @@ func start_fight() -> void:
 	super.start_fight()
 	_home = global_position.x
 	for s in [-1, 1]:
-		var x := clampf(_home + s * 134.0, arena_left + 26.0, arena_right - 26.0)
+		var x := clampf(_home + s * 134.0 * _size, arena_left + 26.0, arena_right - 26.0)
 		_knots.append(HeartKnot.make(self, get_parent(), Vector2(x, global_position.y), knot_hits))
 
 
@@ -115,7 +115,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if _torn and dist > 84.0:
+	if _torn and dist > 84.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * _tempo(), 340.0 * delta)
 		_play("walk")
 	else:
@@ -127,13 +127,13 @@ func _boss_move(delta: float) -> void:
 		_start_move("beat")
 	elif _special <= 0.0:
 		_start_move(_choose(dist))
-	elif not _torn and dist < 120.0:
+	elif not _torn and dist < 120.0 * _size:
 		_begin(_find_attack("swipe"))
 
 
 func _choose(dist: float) -> String:
 	var s: Array = ["roots", "rain"] if not _torn else ["dash", "clamp", "spray", "beat"]
-	if _torn and dist > 170.0:
+	if _torn and dist > 170.0 * _size:
 		s.erase("clamp")
 	s.erase(_last_special)
 	_last_special = s.pick_random()
@@ -210,7 +210,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool, push := 200.0) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > 20.0:
 		return false
@@ -243,7 +243,7 @@ func _beat() -> void:
 		for dir in [-1, 1]:
 			var s := shockwave.instantiate()
 			get_parent().add_child(s)
-			s.global_position = global_position + Vector2(dir * 40.0, 0.0)
+			s.global_position = global_position + Vector2(dir * 40.0, 0.0) * _size
 			s.launch(Vector2(dir, 0), wave_damage * power)
 	if _t >= BEAT + (0.95 if twice else 0.6):
 		_beat_wait = beat_every * randf_range(0.9, 1.1)
@@ -373,7 +373,7 @@ func _leave_husk() -> void:
 	h.modulate = Color(0.84, 0.82, 0.88)
 	h.z_index = -1
 	get_parent().add_child(h)
-	h.global_position = global_position + Vector2(0, -79)
+	h.global_position = global_position + Vector2(0, -79) * _size
 	h.add_to_group("heart_husk")
 
 

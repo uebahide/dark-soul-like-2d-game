@@ -95,7 +95,7 @@ func _do_mode(delta: float) -> void:
 		"hide":
 			if _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x) < wake_range and absf(to.y) < 60.0:
+				if absf(to.x) < wake_range and absf(to.y) < 60.0 * _size:
 					EnemyVoice.play(self, "alert", true)
 					_come_out()
 		"rise":
@@ -147,7 +147,7 @@ func _erupt() -> void:
 	_eye_hits = 0.0
 	if _player_alive():
 		var to := player.global_position - global_position
-		if absf(to.x) < 20.0 * _size and absf(to.y) < 50.0:
+		if absf(to.x) < 20.0 * _size and absf(to.y) < 50.0 * _size:
 			player.take_hit(erupt_damage * power * (1.4 if elite else 1.0), global_position.x, 150.0, false)
 	_come_out()
 
@@ -199,7 +199,7 @@ func _state_chase(_delta: float) -> void:
 	var a := _pick_attack(absf(to.x))
 	if a != null:
 		_start_attack(a)
-	elif _t > 1.6 and absf(to.x) > 84.0:
+	elif _t > 1.6 and absf(to.x) > 84.0 * _size:
 		# とどかない所にいる：土の中から追いかける
 		_palm(false)
 		_set_mode("burrow")
@@ -214,7 +214,7 @@ func _state_attack(delta: float) -> void:
 	if slam and _t >= _attack.hit_from and _t - delta < _attack.hit_from:
 		_palm(true)
 		Game.sfx("land", 0.0)
-		if player != null and is_instance_valid(player) and absf(player.global_position.x - global_position.x) < 160.0:
+		if player != null and is_instance_valid(player) and absf(player.global_position.x - global_position.x) < 160.0 * _size:
 			player.shake(3.0)
 	if slam and state == State.RECOVER:
 		_palm(true)

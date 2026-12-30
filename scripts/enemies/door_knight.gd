@@ -64,7 +64,7 @@ func _state_chase(delta: float) -> void:
 	var to := player.global_position - global_position
 	var dist := absf(to.x)
 	# ふりむくのが おそい → うしろへ回れる
-	if to.x * facing < -4.0:
+	if to.x * facing < -4.0 * _size:
 		_turn += delta
 		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 		_play("idle")
@@ -73,14 +73,14 @@ func _state_chase(delta: float) -> void:
 		_set_facing(-facing)
 	_turn = 0.0
 	if _cooldown == 0.0 and is_on_floor() and absf(to.y) < sight_height:
-		if _rush_wait == 0.0 and dist > 85.0 and dist < 200.0:
+		if _rush_wait == 0.0 and dist > 85.0 * _size and dist < 200.0 * _size:
 			_set_mode("ready")
 			return
 		var a := _pick_attack(dist)
 		if a != null:
 			_start_attack(a)
 			return
-	if dist > 50.0 and _can_walk(float(facing)):
+	if dist > 50.0 * _size and _can_walk(float(facing)):
 		velocity.x = move_toward(velocity.x, facing * move_speed, 500.0 * delta)
 		_play("walk")
 	else:
@@ -132,7 +132,7 @@ func _in_front(reach: float) -> bool:
 	if not _player_alive():
 		return false
 	var to := player.global_position - global_position
-	return to.x * facing > -8.0 and to.x * facing < reach * _size and absf(to.y) < 44.0
+	return to.x * facing > -8.0 * _size and to.x * facing < reach * _size and absf(to.y) < 44.0 * _size
 
 
 ## 扉で守っているか

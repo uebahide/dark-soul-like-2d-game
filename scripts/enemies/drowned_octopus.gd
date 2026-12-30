@@ -49,6 +49,7 @@ func _ready() -> void:
 	super._ready()
 	for i in 2:
 		var a := OctoArm.new()
+		a.scale = Vector2.ONE * _size
 		add_child(a)
 		arms.append(a)
 	move_child(arms[1], 0)          # 1本は体のうしろ
@@ -126,9 +127,9 @@ func _boss_move(delta: float) -> void:
 		return
 	var to := player.global_position.x - global_position.x
 	var dist := absf(to)
-	if dist > 20.0:
+	if dist > 20.0 * _size:
 		_set_facing(1 if to >= 0.0 else -1)
-	if dist > 84.0:
+	if dist > 84.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.35), 300.0 * delta)
 		_play("walk")
 	else:
@@ -155,13 +156,13 @@ func _choose(dist: float) -> String:
 		_special = special_every * (1.0 if phase == 1 else 0.8) * randf_range(0.85, 1.15)
 		return _last_special
 	var list: Array[String] = []
-	if dist < REACH - 20.0 and _free_arm() >= 0:
+	if dist < (REACH - 20.0) * _size and _free_arm() >= 0:
 		list.append("slam")
-	if dist < 92.0:
+	if dist < 92.0 * _size:
 		list.append("bite")
 	if list.size() > 1 and randf() < 0.7:
 		list.erase(_last)
-	if list.is_empty() and dist < REACH:
+	if list.is_empty() and dist < REACH * _size:
 		list.append("under")
 	return list.pick_random() if not list.is_empty() else ""
 
@@ -246,12 +247,12 @@ func _slam() -> void:
 	if not _move_flag and _t >= RAISE + 0.09:
 		_move_flag = true
 		Game.sfx("slam", 1.0)
-		_part.position = Vector2(d * (REACH + 40.0) * 0.5, -13.0)
+		_part.position = Vector2(d * (REACH + 40.0) * 0.5, -13.0) * _size
 		_part.on = true
 		if _player_alive():
 			player.shake(6.0)
 			var to := player.global_position - global_position
-			if to.x * d > 16.0 and to.x * d < REACH + 8.0 and to.y > -24.0 and to.y < 30.0:
+			if to.x * d > 16.0 * _size and to.x * d < (REACH + 8.0) * _size and to.y > -24.0 * _size and to.y < 30.0 * _size:
 				player.take_hit(slam_damage * power, global_position.x, 200.0, true)
 	if phase >= 2 and _slams == 0 and _t >= RAISE + 0.35 and _other_arm() >= 0:
 		_part.on = false
@@ -274,7 +275,7 @@ func _arm_hit(damage: float) -> void:
 	if _arm_dmg[_arm] < arm_hp or _gone[_arm] > 0.0 or hp <= 0.0:
 		return
 	_gone[_arm] = arm_back
-	OctoArm.severed(get_parent(), global_position, arms[_arm].pts)
+	OctoArm.severed(get_parent(), global_position, arms[_arm].pts, _size)
 	arms[_arm].cut = 1.0
 	Game.sfx("slam", 0.0)
 	Game.hitstop(0.12)
@@ -298,7 +299,7 @@ func _ink() -> void:
 		var n := 4 if phase == 1 else 6
 		for i in n:
 			var v := Vector2(facing * (70.0 + 62.0 * i + randf_range(-12, 12)), -190.0 - randf_range(0, 40.0))
-			InkBlob.make(get_parent(), global_position + Vector2(facing * 34.0, -46.0), v, ink_damage * power)
+			InkBlob.make(get_parent(), global_position + Vector2(facing * 34.0, -46.0) * _size, v, ink_damage * power)
 	if _t >= SPEW_AT + 0.65:
 		_end_move()
 
@@ -328,14 +329,14 @@ func _throw() -> void:
 	else:
 		a.speed = 26.0
 		a.goal = [root, root + Vector2(d * 16.0, -50.0), root + Vector2(d * 60.0, -80.0), root + Vector2(d * 104.0, -56.0)]
-	_corpse.position = a.tip()
+	_corpse.position = a.tip() * _size
 	_corpse.rotation = _t * 2.0
 	if not _move_flag and _t >= THROW_AT + 0.05:
 		_move_flag = true
 		_corpse.visible = false
 		_count += 1
 		Game.sfx("swing_heavy", 0.0)
-		var from := global_position + root + Vector2(d * 60.0, -90.0)
+		var from := global_position + (root + Vector2(d * 60.0, -90.0)) * _size
 		var x := from.x + d * 120.0
 		if _player_alive():
 			x = player.global_position.x + player.velocity.x * 0.2
@@ -385,7 +386,7 @@ func _drop(delta: float) -> void:
 		if _player_alive():
 			player.shake(10.0)
 			var to := player.global_position - global_position
-			if absf(to.x) < 72.0 and to.y > -110.0 and to.y < 30.0:
+			if absf(to.x) < 72.0 * _size and to.y > -110.0 * _size and to.y < 30.0 * _size:
 				player.take_hit(drop_damage * power, global_position.x, 260.0, true)
 	if u >= FALL + LAND:
 		_end_move()
@@ -451,10 +452,10 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 func _draw() -> void:
 	if _move == "slam" and _t < RAISE:
 		var k := _t / RAISE
-		draw_rect(Rect2(minf(_dir * 20.0, _dir * REACH), -2.0, REACH - 20.0, 3.0), Color(1.0, 0.25, 0.2, 0.15 + 0.5 * k))
+		draw_rect(Rect2(minf(_dir * 20.0, _dir * REACH) * _size, -2.0, (REACH - 20.0) * _size, 3.0), Color(1.0, 0.25, 0.2, 0.15 + 0.5 * k))
 	elif _move == "drop" and _t > LEAP and not _move_flag:
 		var k := clampf((_t - LEAP) / HANG, 0.0, 1.0)
 		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1, 0.16))
-		draw_circle(Vector2.ZERO, 26.0 + 48.0 * k, Color(0.02, 0.0, 0.04, 0.3 + 0.5 * k))
-		draw_arc(Vector2.ZERO, 74.0, 0.0, TAU, 40, Color(1.0, 0.3, 0.25, 0.2 + 0.7 * k), 3.0)
+		draw_circle(Vector2.ZERO, (26.0 + 48.0 * k) * _size, Color(0.02, 0.0, 0.04, 0.3 + 0.5 * k))
+		draw_arc(Vector2.ZERO, 74.0 * _size, 0.0, TAU, 40, Color(1.0, 0.3, 0.25, 0.2 + 0.7 * k), 3.0)
 		draw_set_transform(Vector2.ZERO)

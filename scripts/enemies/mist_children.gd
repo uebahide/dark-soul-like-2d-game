@@ -87,9 +87,9 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	velocity = velocity.move_toward(gap.limit_length(1.0) * move_speed * (1.0 if gap.length() > 16.0 else 0.3), 180.0 * delta)
 	_set_facing(1 if to.x >= 0.0 else -1)
 	_play("idle")
-	if _cooldown > 0.0 or absf(to.y) > 110.0:
+	if _cooldown > 0.0 or absf(to.y) > 110.0 * _size:
 		return
-	if _ring_wait == 0.0 and absf(to.x) < 170.0:
+	if _ring_wait == 0.0 and absf(to.x) < 170.0 * _size:
 		_ring_wait = ring_every * randf_range(0.9, 1.3)
 		_start_ring()
 	elif absf(to.x) < 74.0 * _size:
@@ -130,7 +130,7 @@ func _spot(i: int, t: float) -> Vector2:
 
 func _place(i: int, pos: Vector2, face: float) -> void:
 	var f := _fakes[i]
-	f.scale = Vector2(face * _size, _size)
+	f.scale = Vector2(face * _size, _size) / look
 	f.global_position = pos + Vector2(sprite.position.x * face, sprite.position.y) * _size
 
 
@@ -202,7 +202,7 @@ func _do_mode(delta: float) -> void:
 				Game.sfx("clang", -10.0)
 			if _t >= CLAP_AT and _t < CLAP_AT + 0.14 and not _done and _player_alive():
 				var to := player.global_position + Vector2(0, -18) - global_position
-				if to.x * facing > -14.0 and to.x * facing < 84.0 * _size and absf(to.y) < 52.0 * _size:
+				if to.x * facing > -14.0 * _size and to.x * facing < 84.0 * _size and absf(to.y) < 52.0 * _size:
 					_done = player.take_hit(clap_damage * power * (1.4 if elite else 1.0), global_position.x, 170.0, true)
 			if _t >= CLAP_AT + 0.6:
 				_calm(randf_range(1.0, 1.6))

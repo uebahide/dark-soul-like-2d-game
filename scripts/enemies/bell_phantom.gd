@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 			_look.frame = 2
 		if _t >= ring_at and not _rang:
 			_rang = true
-			SoundRing.make(get_parent(), global_position + Vector2(facing * 20.0, -70.0), damage, 190.0)
+			SoundRing.make(get_parent(), global_position + Vector2(facing * 17.0, -60.0), damage, 190.0)
 		if _t >= ring_at + 0.5:
 			vanish()
 	_look.modulate = Color(0.6, 0.85, 1.25, 0.62 * minf(_t / 0.3, 1.0) * clampf(1.0 - _gone / 0.3, 0.0, 1.0))

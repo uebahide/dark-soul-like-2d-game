@@ -29,7 +29,7 @@ var _hit_frame := -1
 
 func _ready() -> void:
 	super._ready()
-	_part = EnemyPart.make(self, Vector2(64, 34) * _size)
+	_part = EnemyPart.make(self, Vector2(64, 34))
 
 
 func _physics_process(delta: float) -> void:
@@ -74,12 +74,12 @@ func _state_chase(delta: float) -> void:
 		if dist < attacks[0].use_range:
 			_start_attack(attacks[0])
 			return
-		if _special == 0.0 and dist < 240.0:
+		if _special == 0.0 and dist < 240.0 * _size:
 			_special = special_every * randf_range(0.85, 1.2)
-			_set_mode("cast" if dist < 195.0 and randf() < 0.65 else "ribs")
+			_set_mode("cast" if dist < 195.0 * _size and randf() < 0.65 else "ribs")
 			EnemyVoice.play(self, "attack")
 			return
-	if dist > 80.0 and _can_walk(float(dir)):
+	if dist > 80.0 * _size and _can_walk(float(dir)):
 		velocity.x = move_toward(velocity.x, dir * move_speed, 400.0 * delta)
 		_play("walk")
 	else:
@@ -97,7 +97,7 @@ func _do_mode(delta: float) -> void:
 			if _t >= CAST and _t < CAST + 0.17 and not _hit and _player_alive():
 				var to := player.global_position - global_position
 				var reach := lerpf(150.0, 212.0, (_t - CAST) / 0.17) * _size
-				if to.x * facing > 0.0 and to.x * facing < reach and to.y > -46.0 * _size and to.y < 20.0:
+				if to.x * facing > 0.0 and to.x * facing < reach and to.y > -46.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(cast_damage * power * (1.4 if elite else 1.0), global_position.x, 200.0, true)
 			if _t >= CAST + 0.3:
 				if _hit:
@@ -114,7 +114,7 @@ func _do_mode(delta: float) -> void:
 				Game.sfx("slam", -2.0)
 				if _player_alive():
 					player.shake(4.0)
-				var from := global_position + Vector2(facing * 58.0, 0)
+				var from := global_position + Vector2(facing * 58.0, 0) * _size
 				for i in 6:
 					var at := from + Vector2(facing * i * 34.0, 0)
 					# 段差や穴の先には 出さない

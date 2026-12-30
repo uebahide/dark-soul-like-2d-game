@@ -64,14 +64,14 @@ func _state_chase(delta: float) -> void:
 		return
 	var to := player.global_position - global_position
 	# 重いので、ふり向くのが少しおそい
-	if to.x * facing < -4.0:
+	if to.x * facing < -4.0 * _size:
 		_behind += delta
 		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 		_play("idle")
 		if _behind < 0.35:
 			return
 	_behind = 0.0
-	if _cooldown == 0.0 and _grab_cool == 0.0 and absf(to.x) < 120.0 and absf(to.x) > 30.0 and absf(to.y) < 40.0 and not is_instance_valid(holder):
+	if _cooldown == 0.0 and _grab_cool == 0.0 and absf(to.x) < 120.0 * _size and absf(to.x) > 30.0 * _size and absf(to.y) < 40.0 * _size and not is_instance_valid(holder):
 		_grab_cool = 5.5
 		_set_facing(1 if to.x >= 0.0 else -1)
 		_set_mode("open")
@@ -93,7 +93,7 @@ func _do_mode(delta: float) -> void:
 			velocity.x = facing * lunge_speed if _can_walk(float(facing)) else 0.0
 			if _player_alive():
 				var to := player.global_position - global_position
-				if to.x * facing > -8.0 and to.x * facing < 36.0 * _size and absf(to.y) < 44.0:
+				if to.x * facing > -8.0 * _size and to.x * facing < 36.0 * _size and absf(to.y) < 44.0 * _size:
 					if not is_instance_valid(holder) and player.take_hit(needle_damage * power * (1.4 if elite else 1.0), global_position.x, 0.0, true) and player.state == Player.State.HURT and _player_alive():
 						_swallow()
 						return

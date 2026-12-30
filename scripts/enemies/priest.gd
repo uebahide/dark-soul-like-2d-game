@@ -72,7 +72,7 @@ func _find_friends() -> void:
 func _state_chase(delta: float) -> void:
 	if _player_alive() and is_on_floor():
 		var to := player.global_position - global_position
-		if absf(to.x) < 46.0 and absf(to.y) < 40.0 and _cooldown < 0.9:
+		if absf(to.x) < 46.0 * _size and absf(to.y) < 40.0 * _size and _cooldown < 0.9:
 			_set_facing(1 if to.x >= 0.0 else -1)
 			_start_attack(attacks[0])
 			return
@@ -111,7 +111,7 @@ func _blink_spot() -> bool:
 			var x: float = player.global_position.x + side * far
 			if absf(x - home.x) > leash:
 				continue
-			var from := global_position + Vector2(0, -18)
+			var from := global_position + Vector2(0, -18) * _size
 			var at := Vector2(x, from.y)
 			if not space.intersect_ray(PhysicsRayQueryParameters2D.create(from, at + Vector2(side * 10.0, 0), 1)).is_empty():
 				continue
@@ -129,7 +129,7 @@ func _do_mode(delta: float) -> void:
 			_find_friends()
 			for f in _friends:
 				f.blessed = 0.2
-			var near := _player_alive() and global_position.distance_to(player.global_position) < 34.0 and _t > 0.8
+			var near := _player_alive() and global_position.distance_to(player.global_position) < 34.0 * _size and _t > 0.8
 			if _t >= pray_time or near or (_friends.is_empty() and _t > 0.5):
 				_pray_cool = pray_every
 				_calm(0.0)

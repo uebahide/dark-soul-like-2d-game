@@ -90,7 +90,7 @@ func _ai(delta: float) -> void:
 func _state_chase(delta: float) -> void:
 	if _player_alive() and is_on_floor() and _empty <= 0.0 and _wait == 0.0 and _cooldown == 0.0:
 		var to := player.global_position - global_position
-		if absf(to.x) < 96.0 * _size and absf(to.y) < 60.0:
+		if absf(to.x) < 96.0 * _size and absf(to.y) < 60.0 * _size:
 			_set_facing(1 if to.x >= 0.0 else -1)
 			_set_mode("pour")
 			EnemyVoice.play(self, "attack", true)
@@ -122,7 +122,7 @@ func _check_pour() -> void:
 	if not _player_alive():
 		return
 	var to := player.global_position - global_position
-	if to.x * facing > 30.0 * _size and to.x * facing < 78.0 * _size and absf(to.y) < 70.0:
+	if to.x * facing > 30.0 * _size and to.x * facing < 78.0 * _size and absf(to.y) < 70.0 * _size:
 		player.take_hit(fire_damage * 2.0 * power, global_position.x, 120.0, true)
 
 
@@ -131,7 +131,7 @@ func _state_attack(delta: float) -> void:
 	super._state_attack(delta)
 	if a.anim == "anvil" and _t >= a.hit_from and _t - delta < a.hit_from:
 		Game.sfx("slam", -2.0)
-		if _player_alive() and absf(player.global_position.x - global_position.x) < 180.0:
+		if _player_alive() and absf(player.global_position.x - global_position.x) < 180.0 * _size:
 			player.shake(3.0)
 
 

@@ -25,6 +25,10 @@ func attack(d: Dictionary) -> AttackData:
 
 
 func make_enemy(file: String, frames: String, script: String, sprite_offset: Vector2, body: Vector2, props: Dictionary, attacks: Array) -> void:
+	# 見た目の大きさ：tools/enemy_look.json。絵・体・間合いが いっしょに小さくなる（props と attacks の数字は もとの大きさのまま書く）
+	var look: float = JSON.parse_string(FileAccess.get_file_as_string("res://tools/enemy_look.json")).get(frames, 1.0)
+	sprite_offset = (sprite_offset * look).round()
+	body = (body * look).round()
 	var e := CharacterBody2D.new()
 	e.name = file.capitalize().replace(" ", "")
 	e.collision_layer = 4
@@ -67,8 +71,10 @@ func make_enemy(file: String, frames: String, script: String, sprite_offset: Vec
 		e.set("attack_cooldown", float(e.get("attack_cooldown")) * 0.8)
 		if not flying and float(props.get("keep_distance", 0.0)) == 0.0:
 			e.set("combo_chance", 0.3)
+	e.set("look", look)
 	var list: Array[AttackData] = []
 	for a in attacks:
+		a = a.merged({"use_range": float(a.get("use_range", 40.0)) * look, "min_range": float(a.get("min_range", 0.0)) * look}, true)
 		if strong:
 			a = a.merged({"damage": float(a["damage"]) * 1.25})
 		list.append(attack(a))

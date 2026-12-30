@@ -81,7 +81,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 74.0 and _behind == 0.0:
+	if dist > 74.0 * _size and _behind == 0.0:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.4), 400.0 * delta)
 		_play("walk")
 	else:
@@ -103,7 +103,7 @@ func _choose(dist: float) -> String:
 	if _special <= 0.0:
 		var s: Array = ["cannon", "throw"] if phase == 1 else ["call", "mist", "throw", "cannon"]
 		s.erase(_last_special)
-		if dist < 60.0 and s.size() > 1:
+		if dist < 60.0 * _size and s.size() > 1:
 			s.erase("throw")
 		_last_special = s.pick_random()
 		_special = special_every * (1.0 if phase == 1 else 0.75) * randf_range(0.85, 1.15)
@@ -112,7 +112,7 @@ func _choose(dist: float) -> String:
 	for a in attacks:
 		if dist <= a.use_range:
 			list.append(a.anim)
-	if dist > 120.0 and dist < REACH and randf() < 0.03:
+	if dist > 120.0 * _size and dist < REACH and randf() < 0.03:
 		list.append("throw")
 	if list.size() > 1:
 		list.erase(_last)
@@ -177,7 +177,7 @@ func _do_move(delta: float) -> void:
 
 
 func hook_x() -> float:
-	return global_position.x + _hook_dir * (40.0 + _hook)
+	return global_position.x + _hook_dir * (40.0 * _size + _hook)
 
 
 ## 錨なげ：行って、止まって、帰ってくる
@@ -226,7 +226,7 @@ func _cannon() -> void:
 		if _count > 0:
 			sprite.play("cannon")
 			sprite.frame = 3
-		var from := global_position + Vector2(facing * 62.0, -92.0)
+		var from := global_position + Vector2(facing * 62.0, -92.0) * _size
 		var x := from.x + facing * 120.0
 		if _player_alive():
 			x = player.global_position.x + [0.0, 48.0, -44.0, 84.0, -80.0][_count]
@@ -335,8 +335,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 func _draw() -> void:
 	if _move != "throw" or _t < THROW_AT or _t >= 100.0:
 		return
-	var tip := Vector2(_hook_dir * (40.0 + _hook), HAND_Y)
-	var hand := Vector2(_hook_dir * 34.0, -66.0)
+	var tip := Vector2(_hook_dir * (40.0 * _size + _hook), HAND_Y)
+	var hand := Vector2(_hook_dir * 34.0, -66.0) * _size
 	var end := tip - Vector2(_hook_dir * 34.0, 0)
 	var sag := 16.0 * (_chain / 0.38 if _chain > 0.0 else (0.5 if not _move_flag else 0.0))
 	var n := maxi(3, int(hand.distance_to(end) / 6.0))

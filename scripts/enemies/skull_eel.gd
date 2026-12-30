@@ -27,7 +27,7 @@ var _begun := false
 
 func _ready() -> void:
 	super._ready()
-	_part = EnemyPart.make(self, Vector2(104, 22) * _size)
+	_part = EnemyPart.make(self, Vector2(104, 22))
 	_part.on_hit = func(_d: float) -> void: _by_part = true
 
 
@@ -79,13 +79,13 @@ func _state_chase(delta: float) -> void:
 		return
 	var to := player.global_position - global_position
 	var dist := absf(to.x)
-	_away = _away + delta if dist > wake_range * 1.7 or absf(to.y) > 90.0 else 0.0
+	_away = _away + delta if dist > wake_range * 1.7 or absf(to.y) > 90.0 * _size else 0.0
 	if _away > 2.5:
 		_away = 0.0
 		_set_mode("hidden")
 		return
 	var side := 1 if to.x >= 0.0 else -1
-	if side != facing and dist > 6.0:
+	if side != facing and dist > 6.0 * _size:
 		_turn += delta
 		visuals.position.x = sin(_t * 40.0) * 0.8
 		if _turn >= turn_time:
@@ -116,7 +116,7 @@ func _do_mode() -> void:
 		"hidden":
 			if _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x) < wake_range and absf(to.y) < 60.0:
+				if absf(to.x) < wake_range and absf(to.y) < 60.0 * _size:
 					_wake()
 		"peek":
 			if _t >= 0.4:

@@ -45,7 +45,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Soldier" type="CharacterBody2D" unique_id=781108120]
+[node name="Soldier" type="CharacterBody2D" unique_id=617444927]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -61,32 +61,32 @@ attacks = Array[ExtResource("2_60p0t")]([SubResource("Resource_ew2f8"), SubResou
 combo_chance = 0.3
 bar_height = 68.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=999524885]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1947733858]
 position = Vector2(0, -19)
 shape = SubResource("RectangleShape2D_fmy7r")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=2061825357]
+[node name="Visuals" type="Node2D" parent="." unique_id=2057091659]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=453632733]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1922125864]
 material = SubResource("ShaderMaterial_hr1pk")
 sprite_frames = ExtResource("4_60p0t")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(12, -42)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1591375539]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1911976365]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=956539775]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=562623213]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_6err7")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=862673884]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=547981710]
 position = Vector2(14, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=201845443]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=434087568]
 position = Vector2(0, -10)
 target_position = Vector2(14, 0)

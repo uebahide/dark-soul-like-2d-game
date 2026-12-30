@@ -110,7 +110,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 72.0 and _behind == 0.0:
+	if dist > 72.0 * _size and _behind == 0.0:
 		var speed: float = move_speed * [1.0, 1.0, 1.9, 2.4][phase]
 		velocity.x = move_toward(velocity.x, facing * speed, 500.0 * delta)
 		_play("walk")
@@ -141,9 +141,9 @@ func _choose(dist: float) -> String:
 	for a in attacks:
 		if (phase == 1) == not a.anim.ends_with("_2") and dist <= a.use_range and dist >= a.min_range:
 			list.append(a.anim)
-	if phase == 1 and dist > 170.0:
+	if phase == 1 and dist > 170.0 * _size:
 		list.append("cast")
-	if phase == 3 and dist > 90.0:
+	if phase == 3 and dist > 90.0 * _size:
 		list.append("leap")
 	if list.size() > 1:
 		list.erase(_last)
@@ -241,7 +241,7 @@ func _do_move(delta: float) -> void:
 func _cast() -> void:
 	if _count < 2 and _t >= CAST_AT + _count * 0.62:
 		_count += 1
-		var from := global_position + Vector2(facing * 58.0, -88.0)
+		var from := global_position + Vector2(facing * 58.0, -88.0) * _size
 		var aim := Vector2(facing, 0.3)
 		if _player_alive():
 			aim = player.global_position + Vector2(0, -16) - from
@@ -265,7 +265,7 @@ func _run(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, facing * 340.0, 1500.0 * delta)
 	if _player_alive() and not _hit:
 		var to := player.global_position - global_position
-		if absf(to.x + facing * -8.0) < 46.0 and to.y > -110.0 and to.y < 14.0:
+		if absf(to.x + facing * -8.0 * _size) < 46.0 * _size and to.y > -110.0 * _size and to.y < 14.0 * _size:
 			_hit = player.take_hit(run_damage * power, global_position.x - facing * 10.0, 270.0, true)
 	var end := global_position.x <= arena_left + 6.0 if facing < 0 else global_position.x >= arena_right - 6.0
 	if end or is_on_wall() or _t > 3.4:
@@ -287,7 +287,7 @@ func _leap() -> void:
 		var x := global_position.x + facing * 110.0
 		if _player_alive():
 			x = player.global_position.x
-		x = clampf(x - facing * 34.0, arena_left + 24.0, arena_right - 24.0)
+		x = clampf(x - facing * 34.0 * _size, arena_left + 24.0, arena_right - 24.0)
 		velocity = Vector2((x - global_position.x) / AIR, -gravity * AIR * 0.5)
 		return
 	if _t > JUMP_AT + 0.2 and is_on_floor() and _count == 0:
@@ -299,7 +299,7 @@ func _leap() -> void:
 		_spawn_shockwaves()
 		if _player_alive():
 			var to := player.global_position - global_position
-			if absf(to.x - facing * 34.0) < 66.0 and absf(to.y) < 46.0:
+			if absf(to.x - facing * 34.0 * _size * _size) < 66.0 * _size and absf(to.y) < 46.0 * _size:
 				player.take_hit(leap_damage * power, global_position.x, 250.0, true)
 		_t = 10.0
 	if _count == 1 and _t > 10.55:
@@ -312,7 +312,7 @@ func _plant() -> void:
 		_count += 1
 		Game.sfx("slam", -1.0)
 		_shake(4.0)
-		var at := global_position + Vector2(facing * 34.0, 0)
+		var at := global_position + Vector2(facing * 34.0, 0) * _size
 		for dir: float in [-1.0, 1.0]:
 			var room := (arena_right - at.x if dir > 0.0 else at.x - arena_left) / 30.0
 			FrostSpikes.row(get_parent(), at + Vector2(dir * 16.0, 0), dir, clampi(int(room), 1, 12), spike_damage * power, {"warn": 0.3, "life": 0.28}, 30.0, 0.075)
@@ -368,7 +368,7 @@ func _dash() -> void:
 		velocity.x = (_dash_to - _dash_from) / DASH_TIME
 		if _player_alive() and not _hit:
 			var to := player.global_position - global_position
-			if absf(to.x - facing * 20.0) < 52.0 and to.y > -64.0 and to.y < 14.0:
+			if absf(to.x - facing * 20.0 * _size) < 52.0 * _size and to.y > -64.0 * _size and to.y < 14.0 * _size:
 				_hit = player.take_hit(dash_damage * power, global_position.x - facing * 20.0, 180.0, true)
 		return
 	velocity.x = 0.0
@@ -448,8 +448,8 @@ func _draw() -> void:
 	if _move == "leap" and _move_flag and _count == 0:
 		var hit := get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -4), global_position + Vector2(0, 260), 1))
 		if not hit.is_empty():
-			draw_set_transform(hit.position - global_position + Vector2(facing * 34.0, 0), 0.0, Vector2(1.0, 0.18))
-			draw_circle(Vector2.ZERO, 58.0, Color(0.6, 0.08, 0.1, 0.45))
+			draw_set_transform(hit.position - global_position + Vector2(facing * 34.0, 0) * _size, 0.0, Vector2(1.0, 0.18))
+			draw_circle(Vector2.ZERO, 58.0 * _size, Color(0.6, 0.08, 0.1, 0.45))
 			draw_set_transform(Vector2.ZERO)
 	if _shard_t > 0.0 and _shard_t < 1.8:
 		for i in _shards.size():

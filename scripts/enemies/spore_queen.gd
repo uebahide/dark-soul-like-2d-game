@@ -91,7 +91,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 74.0:
+	if dist > 74.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.4), 320.0 * delta)
 		_play("walk")
 	else:
@@ -101,15 +101,15 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose(dist))
-	elif phase == 1 and dist < 88.0:
+	elif phase == 1 and dist < 88.0 * _size:
 		_begin(_find_attack("fan"))
-	elif phase >= 2 and dist < 92.0:
+	elif phase >= 2 and dist < 92.0 * _size:
 		_start_move("claws")
 
 
 func _choose(dist: float) -> String:
 	var s: Array = ["orbs", "hands", "dance", "ring"] if phase == 1 else ["dive", "rain", "orbs", "ring"]
-	if phase == 1 and dist > 150.0:
+	if phase == 1 and dist > 150.0 * _size:
 		s.erase("hands")
 	s.erase(_last_special)
 	_last_special = s.pick_random()
@@ -193,7 +193,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool, push := 200.0) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > 20.0:
 		return false
@@ -263,7 +263,7 @@ func _dance() -> void:
 		BossHazard.make(get_parent(), global_position + Vector2(-_way * 34.0, -24.0), "cloud", cloud_damage * power, SporeOrb.PINK, {"radius": 24.0, "warn": 0.5, "life": 2.4})
 	if not _hit and _player_alive():
 		var to := player.global_position - global_position
-		if absf(to.x) < 52.0 and to.y > -60.0:
+		if absf(to.x) < 52.0 * _size and to.y > -60.0 * _size:
 			_hit = player.take_hit(dance_damage * power, global_position.x, 200.0, false)
 	var wall := global_position.x < arena_left + 46.0 if _way < 0.0 else global_position.x > arena_right - 46.0
 	if t > 1.7 or (t > 0.2 and wall):
@@ -356,12 +356,12 @@ func _dive(delta: float) -> void:
 				EnemyVoice.play(self, "attack", true)
 				if _player_alive():
 					player.shake(8.0)
-					if absf(player.global_position.x - global_position.x) < 42.0 and player.global_position.y > global_position.y - 100.0:
+					if absf(player.global_position.x - global_position.x) < 42.0 * _size and player.global_position.y > global_position.y - 100.0:
 						player.take_hit(rise_damage * power, global_position.x, 230.0, true)
 				for dir in [-1, 1]:
 					var s := shockwave.instantiate()
 					get_parent().add_child(s)
-					s.global_position = global_position + Vector2(dir * 52.0, 0.0)
+					s.global_position = global_position + Vector2(dir * 52.0, 0.0) * _size
 					s.launch(Vector2(dir, 0), wave_damage * power)
 		3:
 			if _t >= 0.55:

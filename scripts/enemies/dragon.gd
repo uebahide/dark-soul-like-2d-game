@@ -68,9 +68,9 @@ func _state_chase(delta: float) -> void:
 	if _player_alive() and is_on_floor():
 		var to := player.global_position - global_position
 		# 体が大きいので、ふりむくのが おそい
-		if to.x * facing < -8.0:
+		if to.x * facing < -8.0 * _size:
 			_behind += delta
-			if _buffet_wait == 0.0 and absf(to.x) < 70.0 * _size and absf(to.y) < 60.0 and _behind > 0.35:
+			if _buffet_wait == 0.0 and absf(to.x) < 70.0 * _size and absf(to.y) < 60.0 * _size and _behind > 0.35:
 				_buffet()
 				return
 			if _behind < 0.6:
@@ -78,11 +78,11 @@ func _state_chase(delta: float) -> void:
 				_play("idle")
 				return
 		_behind = 0.0
-		if absf(to.y) < 70.0:
+		if absf(to.y) < 70.0 * _size:
 			if _buffet_wait == 0.0 and absf(to.x) < 34.0 * _size and _cooldown == 0.0:
 				_buffet()
 				return
-			if _wait == 0.0 and _cooldown == 0.0 and absf(to.x) > 60.0 and absf(to.x) < 230.0:
+			if _wait == 0.0 and _cooldown == 0.0 and absf(to.x) > 60.0 * _size and absf(to.x) < 230.0 * _size:
 				_set_facing(1 if to.x >= 0.0 else -1)
 				_set_mode("breath")
 				EnemyVoice.play(self, "alert", true)
@@ -130,7 +130,7 @@ func _do_mode(delta: float) -> void:
 				Game.sfx("swing_heavy", 1.0)
 				if _player_alive():
 					var to := player.global_position - global_position
-					if absf(to.x) < 86.0 * _size and absf(to.y) < 70.0:
+					if absf(to.x) < 86.0 * _size and absf(to.y) < 70.0 * _size:
 						player.take_hit(buffet_damage * power, global_position.x, 330.0)
 			if _t >= 0.44 and _t < 0.66 and _player_alive():
 				# はなれながら ふりむく

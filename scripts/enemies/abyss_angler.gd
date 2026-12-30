@@ -83,7 +83,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 110.0:
+	if dist > 110.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.5), 300.0 * delta)
 		_play("walk")
 	else:
@@ -93,7 +93,7 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose(dist))
-	elif dist < 132.0:
+	elif dist < 132.0 * _size:
 		_begin(_find_attack("bite"))
 
 
@@ -103,7 +103,7 @@ func _choose(dist: float) -> String:
 		return "dark"
 	var s: Array = ["lure", "leap", "spit"]
 	s.erase(_last_special)
-	if dist > 230.0:
+	if dist > 230.0 * _size:
 		s.erase("lure")
 	_last_special = s.pick_random()
 	return _last_special
@@ -159,7 +159,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > 20.0:
 		return false
@@ -171,7 +171,7 @@ func _lure(delta: float) -> void:
 	if _t < LURE + PULL:
 		if _t > LURE and _player_alive():
 			var to := player.global_position.x - global_position.x
-			if to * facing > 62.0 and absf(to) < 270.0:
+			if to * facing > 62.0 and absf(to) < 270.0 * _size:
 				player.move_and_collide(Vector2(-facing * pull_speed * (1.0 if phase == 1 else 1.12) * delta, 0))
 		return
 	if not _move_flag:
@@ -188,6 +188,7 @@ func _lure(delta: float) -> void:
 func _draw() -> void:
 	if _move != "lure" or _t > LURE + PULL:
 		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _size)
 	var o := Vector2(facing * 104.0, -52.0)
 	var c := Color(0.55, 0.92, 1.0) if phase == 1 else Color(1.0, 0.45, 0.35)
 	for i in 4:
@@ -227,12 +228,12 @@ func _land() -> void:
 		return
 	player.shake(9.0)
 	var to := player.global_position - global_position
-	if absf(to.x) < 82.0 and to.y > -60.0:
+	if absf(to.x) < 82.0 * _size and to.y > -60.0 * _size:
 		player.take_hit(flop_damage * power, global_position.x, 240.0, false)
 	for dir in [-1, 1]:
 		var s := shockwave.instantiate()
 		get_parent().add_child(s)
-		s.global_position = global_position + Vector2(dir * 84.0, 0.0)
+		s.global_position = global_position + Vector2(dir * 84.0, 0.0) * _size
 		s.launch(Vector2(dir, 0), wave_damage * power)
 
 
@@ -243,7 +244,7 @@ func _spit() -> void:
 		var n := 3 if phase == 1 else 4
 		for i in n:
 			var v := Vector2.from_angle(lerpf(-1.25, 0.1, float(i) / (n - 1))) * 150.0
-			LostSoul.make(get_parent(), global_position + Vector2(facing * 74.0, -52.0), Vector2(v.x * facing, v.y), soul_damage * power, Color(0.5, 0.9, 1.0) if phase == 1 else Color(1.0, 0.45, 0.35))
+			LostSoul.make(get_parent(), global_position + Vector2(facing * 74.0, -52.0) * _size, Vector2(v.x * facing, v.y), soul_damage * power, Color(0.5, 0.9, 1.0) if phase == 1 else Color(1.0, 0.45, 0.35))
 	if _t >= SPIT + 0.7:
 		_end_move()
 		_special = special_every * 0.8
@@ -307,7 +308,7 @@ func _appear() -> void:
 		return
 	# 灯は口の前にあるので、体は そのうしろ
 	_set_facing(1 if _dark.real == 0 else -1)
-	global_position.x = clampf(at.x - facing * 70.0, arena_left, arena_right)
+	global_position.x = clampf(at.x - facing * 70.0 * _size, arena_left, arena_right)
 	_start_x = global_position.x
 	sprite.play("rush_2")
 	Game.sfx("swing_heavy", 1.0)

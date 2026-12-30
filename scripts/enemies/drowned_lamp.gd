@@ -67,7 +67,7 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	velocity = velocity.move_toward(gap.limit_length(1.0) * move_speed * (1.0 if gap.length() > 20.0 else 0.4), 180.0 * delta)
 	_set_facing(1 if to.x >= 0.0 else -1)
 	_play("walk")
-	if _cooldown == 0.0 and absf(to.x) > 40.0 and absf(to.x) < 170.0 and absf(to.y) < 110.0:
+	if _cooldown == 0.0 and absf(to.x) > 40.0 * _size and absf(to.x) < 170.0 * _size and absf(to.y) < 110.0 * _size:
 		_turn += 1
 		_set_mode("gather" if _turn % 2 == 0 else "spit")
 		EnemyVoice.play(self, "attack")
@@ -96,7 +96,7 @@ func _do_mode(delta: float) -> void:
 			if _t >= gather_time:
 				_set_mode("dash")
 				Game.sfx("swing_heavy", -5.0)
-				if absf(_dir.x) < 0.5:
+				if absf(_dir.x) < 0.5 * _size:
 					_dir = Vector2(facing * 0.5, signf(_dir.y) * 0.866)
 				visuals.rotation = asin(clampf(_dir.y, -1.0, 1.0)) * facing
 		"dash":

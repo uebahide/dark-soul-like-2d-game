@@ -82,7 +82,7 @@ func _state_chase(_delta: float) -> void:
 		_wide_wait = wide_every * randf_range(0.9, 1.3)
 		_set_mode("wide")
 		EnemyVoice.play(self, "attack", true)
-	elif dist <= attacks[0].use_range * _size:
+	elif dist <= attacks[0].use_range * _size / look:
 		_start_attack(attacks[0])
 	elif dist < sight_range:
 		_set_mode("spit")
@@ -102,7 +102,7 @@ func _do_mode(delta: float) -> void:
 			# すいこむ
 			if _t > 0.2 and _player_alive():
 				var to := player.global_position - global_position
-				if to.x * facing > 30.0 and to.x * facing < 150.0 and absf(to.y) < 60.0 and player.state != Player.State.ROLL:
+				if to.x * facing > 30.0 * _size and to.x * facing < 150.0 * _size and absf(to.y) < 60.0 * _size and player.state != Player.State.ROLL:
 					player.move_and_collide(Vector2(-facing * 58.0 * delta, 0))
 			if _t >= wide_time:
 				_set_mode("snap")
@@ -110,7 +110,7 @@ func _do_mode(delta: float) -> void:
 		"snap":
 			if not _done and _t < 0.16 and _player_alive() and not is_instance_valid(holder):
 				var to := player.global_position - global_position
-				if to.x * facing > -14.0 and to.x * facing < 86.0 * _size and absf(to.y) < 46.0 * _size:
+				if to.x * facing > -14.0 * _size and to.x * facing < 86.0 * _size and absf(to.y) < 46.0 * _size:
 					_done = player.take_hit(chew_damage * power * (1.4 if elite else 1.0), global_position.x, 0.0, true)
 					if _done and player.state == Player.State.HURT and _player_alive():
 						_swallow()
@@ -208,7 +208,7 @@ func _exit_tree() -> void:
 func take_hit(damage: float, from_x: float, poise_damage := 1.0, _knockback := 90.0) -> bool:
 	if state == State.DEAD:
 		return false
-	var shot: bool = Game.magic_hit or absf(from_x - global_position.x) > 100.0 * _size or (_player_alive() and player.state != Player.State.ATTACK and absf(player.global_position.x - global_position.x) > 90.0)
+	var shot: bool = Game.magic_hit or absf(from_x - global_position.x) > 100.0 * _size or (_player_alive() and player.state != Player.State.ATTACK and absf(player.global_position.x - global_position.x) > 90.0 * _size)
 	if shot:
 		damage *= shot_bonus
 	match _mode if state == State.SPECIAL else "":

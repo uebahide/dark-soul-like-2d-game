@@ -62,7 +62,7 @@ func _state_chase(delta: float) -> void:
 		var to := player.global_position - global_position
 		var dist := absf(to.x)
 		if absf(to.y) < sight_height:
-			if dist < 46.0 and _gone_wait == 0.0 and _cooldown > 0.15:
+			if dist < 46.0 * _size and _gone_wait == 0.0 and _cooldown > 0.15:
 				_vanish()
 				return
 			if _cooldown == 0.0:
@@ -72,7 +72,7 @@ func _state_chase(delta: float) -> void:
 					_set_mode("curse")
 					EnemyVoice.play(self, "attack", true)
 					return
-				if dist > 84.0 and dist < 210.0:
+				if dist > 84.0 * _size and dist < 210.0 * _size:
 					_set_facing(1 if to.x >= 0.0 else -1)
 					_set_mode("throw")
 					return
@@ -93,7 +93,7 @@ func _do_mode(delta: float) -> void:
 				_done = true
 				Game.sfx("swing_heavy", -8.0)
 				var far := clampf(absf(player.global_position.x - global_position.x) + 30.0, 90.0, 220.0) if _player_alive() else 150.0
-				WitchSickle.make(self, global_position + Vector2(facing * 30.0, -30.0), facing, far, sickle_damage * power * (1.4 if elite else 1.0))
+				WitchSickle.make(self, global_position + Vector2(facing * 30.0, -30.0) * _size, facing, far, sickle_damage * power * (1.4 if elite else 1.0))
 			if _t >= THROW_AT + 1.24:
 				_calm(attack_cooldown)
 		"curse":

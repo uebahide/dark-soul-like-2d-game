@@ -70,7 +70,7 @@ func _state_chase(delta: float) -> void:
 	var to := player.global_position - global_position
 	var dist := absf(to.x)
 	var side := 1 if to.x >= 0.0 else -1
-	if side != facing and dist > 4.0:
+	if side != facing and dist > 4.0 * _size:
 		# ゆっくり向きを変える
 		_turn += delta
 		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
@@ -80,7 +80,7 @@ func _state_chase(delta: float) -> void:
 			_set_facing(side)
 		return
 	_turn = 0.0
-	if dist > 44.0 and _can_walk(float(facing)):
+	if dist > 44.0 * _size and _can_walk(float(facing)):
 		velocity.x = move_toward(velocity.x, facing * move_speed * _speed, 500.0 * delta)
 		_play("walk")
 	else:
@@ -88,7 +88,7 @@ func _state_chase(delta: float) -> void:
 		_play("idle")
 	if _cooldown > 0.0 or absf(to.y) > sight_height:
 		return
-	if dist > 80.0 and dist < 200.0:
+	if dist > 80.0 * _size and dist < 200.0 * _size:
 		if _rush_wait == 0.0:
 			_rush_wait = randf_range(5.0, 7.5)
 			_set_mode("brace")
@@ -111,8 +111,8 @@ func _do_mode(delta: float) -> void:
 			if _player_alive():
 				var to := player.global_position - global_position
 				# 近づく前に、ときどき泣き声のように ふるえる
-				visuals.position.x = sin(_t * 50.0) * 0.6 if absf(to.x) < 130.0 and fmod(_t, 1.7) < 0.18 else 0.0
-				if absf(to.x) < wake_range and absf(to.y) < 48.0:
+				visuals.position.x = sin(_t * 50.0) * 0.6 if absf(to.x) < 130.0 * _size and fmod(_t, 1.7) < 0.18 else 0.0
+				if absf(to.x) < wake_range and absf(to.y) < 48.0 * _size:
 					_wake()
 		"rise":
 			if _t >= 0.6:
@@ -143,7 +143,7 @@ func _do_mode(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, facing * rush_speed, 1400.0 * delta)
 			if not _done and _player_alive():
 				var to := player.global_position - global_position
-				if to.x * facing > -10.0 and to.x * facing < 50.0 * _size and absf(to.y) < 44.0:
+				if to.x * facing > -10.0 * _size and to.x * facing < 50.0 * _size and absf(to.y) < 44.0 * _size:
 					if player.take_hit(rush_damage * power * (1.4 if elite else 1.0), global_position.x, 230.0, false):
 						_done = true
 						_t = maxf(_t, 0.75)

@@ -94,9 +94,26 @@ def save_small(im,path):
     if len(u)>256: im.save(path,optimize=True);return
     c=u.view('uint8').reshape(-1,4);q=Image.fromarray(inv.reshape(a.shape[:2]).astype('uint8'),'P');q.putpalette(c[:,:3].tobytes());q.save(path,optimize=True,transparency=bytes(c[:,3].tolist()))
 
+def shrink(im,k,sharp=.55):
+    """できた絵を k 倍に小さくする。まわりの線は描きなおす（tools/enemy_look.json の大きさ。画面の圧迫感をへらすため）"""
+    a=np.array(im.convert('RGBA')).astype('f');al=(a[...,3]>127).astype('f');h,w=al.shape;W=int(round(w*k/2))*2;H=int(round(h*k/2))*2
+    ink=al*(a[...,:3].max(-1)<=20);pad=np.pad(al,1);edge=(pad[:-2,1:-1]*pad[2:,1:-1]*pad[1:-1,:-2]*pad[1:-1,2:]<.5)*ink;b=al*(1-edge)   # いちばん外の線をはずす
+    box=(w/2-W/2/k,h/2-H/2/k,w/2+W/2/k,h/2+H/2/k);x0,y0=max(0,-box[0]),max(0,-box[1]);p=int(math.ceil(max(x0,y0)))+2
+    f=lambda c,r=Image.BOX: np.asarray(Image.fromarray(np.pad(c,p)).resize((W,H),r,box=tuple(v+p for v in box)),'f')
+    A=f(b);on=A>.42;c=np.stack([f(a[...,i]*b) for i in range(3)],-1)/np.maximum(A,.02)[...,None]
+    def bx(q): q=np.pad(q,1);return sum(np.roll(q,(i,j),(0,1)) for i in(-1,0,1) for j in(-1,0,1))[1:-1,1:-1]
+    bl=np.stack([bx(c[...,i]*on) for i in range(3)],-1)/np.maximum(bx(on.astype('f')),1)[...,None]
+    c=np.clip(c+(c-bl)*sharp,0,255);o=np.zeros((H,W,4),'uint8');o[on,:3]=c[on];o[on,3]=255
+    q=np.pad(on,1);ed=(q[:-2,1:-1]|q[2:,1:-1]|q[1:-1,:-2]|q[1:-1,2:])&~on;o[ed]=(16,12,18,255);return Image.fromarray(o,'RGBA')
+def look_of(root,name):
+    import json,os
+    p=os.path.join(root,'tools','enemy_look.json');return json.load(open(p)).get(name,1.) if os.path.exists(p) else 1.
+
 def sheet(root,name,anims,cols=8):
     """anims={名前:(fps,くり返し,[絵…])} を1枚にまとめ、tools/sprite_meta.json に書く"""
     import json,os
+    k=look_of(root,name)
+    if k!=1: anims={n:(f,l,[shrink(i,k) for i in fs]) for n,(f,l,fs) in anims.items()}
     al=[];an={}
     for n,(fps,loop,fs) in anims.items(): an[n]=dict(start=len(al),n=len(fs),fps=fps,loop=loop);al+=fs
     W,H=al[0].size;im=Image.new('RGBA',(W*cols,H*((len(al)+cols-1)//cols)))

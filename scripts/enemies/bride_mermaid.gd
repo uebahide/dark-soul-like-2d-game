@@ -57,7 +57,7 @@ func _ai(delta: float) -> void:
 func _state_chase(delta: float) -> void:
 	if _player_alive() and is_on_floor() and _cooldown == 0.0 and _song_wait == 0.0:
 		var to := player.global_position - global_position
-		if absf(to.x) > 60.0 and absf(to.x) < song_range - 20.0 and absf(to.y) < sight_height:
+		if absf(to.x) > 60.0 * _size and absf(to.x) < song_range - 20.0 and absf(to.y) < sight_height:
 			_set_facing(1 if to.x >= 0.0 else -1)
 			_set_mode("call")
 			return
@@ -78,8 +78,8 @@ func _do_mode(delta: float) -> void:
 			_song_wait = song_every * randf_range(0.85, 1.2)
 			if _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x) < song_range and absf(to.y) < 70.0 and _hears():
-					if absf(to.x) < 58.0:
+				if absf(to.x) < song_range and absf(to.y) < 70.0 * _size and _hears():
+					if absf(to.x) < 58.0 * _size:
 						# 目の前まで来た：顔を裂いて かみつく
 						_set_facing(1 if to.x >= 0.0 else -1)
 						_mode = ""
@@ -121,7 +121,7 @@ func _tell() -> float:
 func _draw() -> void:
 	if _mode != "sing" or state != State.SPECIAL:
 		return
-	var from := Vector2(facing * 10.0, -70.0)
+	var from := Vector2(facing * 10.0, -70.0) * _size
 	for i in 4:
 		var u := fmod(_t * 0.7 + i * 0.25, 1.0)
 		var r := song_range * (1.0 - u)          # 外から 口もとへ ちぢむ＝引きよせる

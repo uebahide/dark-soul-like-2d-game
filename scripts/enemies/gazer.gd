@@ -81,7 +81,7 @@ func _state_chase(delta: float) -> void:
 	_set_facing(1 if to.x >= 0.0 else -1)
 	if _watched():
 		# 近すぎるときだけ、目をそらさずに ゆっくり下がる
-		var back := Vector2(-signf(to.x) * 55.0, -14.0 if to.y < 40.0 else 0.0) if absf(to.x) < 85.0 else Vector2.ZERO
+		var back := Vector2(-signf(to.x) * 55.0, -14.0 if to.y < 40.0 * _size else 0.0) if absf(to.x) < 85.0 * _size else Vector2.ZERO
 		velocity = velocity.move_toward(back, 600.0 * delta)
 		if sprite.animation != "idle":
 			sprite.play("idle")
@@ -91,13 +91,13 @@ func _state_chase(delta: float) -> void:
 			Game.sfx("magic", -8.0)
 	else:
 		_stare = maxf(0.0, _stare - delta * 2.0)
-		if not _hinted and to.length() < 110.0:
+		if not _hinted and to.length() < 110.0 * _size:
 			_hinted = true
 			Game.banner.emit("うしろに 目がある", "見ている間は 近づいてこない", Color(1.0, 0.7, 0.7))
 		velocity = velocity.move_toward(to.normalized() * creep_speed, 500.0 * delta)
 		if sprite.animation != "walk":
 			sprite.play("walk")
-		if to.length() < attacks[0].use_range * _size and _cooldown == 0.0:
+		if to.length() < attacks[0].use_range * _size / look and _cooldown == 0.0:
 			_start_attack(attacks[0])
 
 

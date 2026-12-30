@@ -85,10 +85,11 @@ func _bar_height() -> float:
 func _draw() -> void:
 	if not _strings or state == State.DEAD:
 		return
-	for x: float in TOPS:
+	for top: float in TOPS:
+		var x := top * _size
 		var up := Vector2(x * facing * 0.8, -480.0)
-		draw_line(Vector2(x * facing, -164.0), up, Color(0.06, 0.05, 0.08, 0.7), 3.0)
-		draw_line(Vector2(x * facing, -164.0), up, THREAD, 1.2)
+		draw_line(Vector2(x * facing, -164.0 * _size), up, Color(0.06, 0.05, 0.08, 0.7), 3.0)
+		draw_line(Vector2(x * facing, -164.0 * _size), up, THREAD, 1.2)
 
 
 # ---------- 技えらび ----------
@@ -105,7 +106,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 78.0:
+	if dist > 78.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.6), 320.0 * delta)
 		_play("walk")
 	else:
@@ -115,17 +116,17 @@ func _boss_move(delta: float) -> void:
 		return
 	if _special <= 0.0:
 		_start_move(_choose(dist))
-	elif phase == 1 and dist < 94.0:
+	elif phase == 1 and dist < 94.0 * _size:
 		_begin(_find_attack("slash"))
-	elif phase >= 2 and dist < 128.0:
+	elif phase >= 2 and dist < 128.0 * _size:
 		_begin(_find_attack("btail"))
 
 
 func _choose(dist: float) -> String:
 	var s: Array = ["sway", "strings", "whirl", "limp"] if phase == 1 else ["stabs", "pounce", "sweep", "roots"]
-	if phase == 1 and dist > 120.0:
+	if phase == 1 and dist > 120.0 * _size:
 		s = ["sway", "strings", "whirl"]
-	elif phase >= 2 and dist > 150.0:
+	elif phase >= 2 and dist > 150.0 * _size:
 		s = ["pounce", "roots"]
 	s.erase(_last_special)
 	_last_special = s.pick_random()
@@ -221,7 +222,7 @@ func _do_move(delta: float) -> void:
 func _strike(near: float, far: float, high: float, damage: float, red: bool, push := 200.0, low := -20.0) -> bool:
 	if not _player_alive():
 		return false
-	var to := player.global_position - global_position
+	var to := (player.global_position - global_position) / _size
 	var x := to.x * facing
 	if x < near or x > far or to.y < -high or to.y > -low:
 		return false
@@ -267,8 +268,8 @@ func _sway() -> void:
 	global_position = Vector2(lerpf(l if _way > 0.0 else r, r if _way > 0.0 else l, (s + 1.0) * 0.5), _floor_y - 2.0 - 114.0 * pow(absf(s), 1.7) * (0.25 if last else 1.0))
 	sprite.frame = 0 if u < 0.55 else 1
 	if not _hit and _player_alive():
-		var to := player.global_position + Vector2(0, -16) - (global_position + Vector2(facing * 16.0, -42.0))
-		if absf(to.x) < 46.0 and absf(to.y) < 52.0:
+		var to := player.global_position + Vector2(0, -16) - (global_position + Vector2(facing * 16.0, -42.0) * _size)
+		if absf(to.x) < 46.0 * _size and absf(to.y) < 52.0 * _size:
 			_hit = player.take_hit(sway_damage * power, global_position.x - _way * 20.0, 220.0, true)
 
 
@@ -323,7 +324,7 @@ func _stabs(_delta: float) -> void:
 			if _player_alive() and _t < at - 0.2:
 				_set_facing(1 if player.global_position.x >= global_position.x else -1)
 				var gap := absf(player.global_position.x - global_position.x)
-				velocity.x = facing * (90.0 if gap > 110.0 else -70.0 if gap < 62.0 else 0.0)
+				velocity.x = facing * (90.0 if gap > 110.0 * _size else -70.0 if gap < 62.0 * _size else 0.0)
 		else:
 			if not _move_flag:
 				_move_flag = true
@@ -360,12 +361,12 @@ func _pounce() -> void:
 				Game.sfx("slam", 1.0)
 				if _player_alive():
 					player.shake(7.0)
-					if absf(player.global_position.x - global_position.x) < 62.0 and player.global_position.y > global_position.y - 46.0:
+					if absf(player.global_position.x - global_position.x) < 62.0 * _size and player.global_position.y > global_position.y - 46.0:
 						player.take_hit(pounce_damage * power, global_position.x, 230.0, false)
 				for dir in [-1, 1]:
 					var s := shockwave.instantiate()
 					get_parent().add_child(s)
-					s.global_position = global_position + Vector2(dir * 60.0, 0.0)
+					s.global_position = global_position + Vector2(dir * 60.0, 0.0) * _size
 					s.launch(Vector2(dir, 0), wave_damage * power)
 		2:
 			velocity.x = 0.0

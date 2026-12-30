@@ -89,7 +89,7 @@ func _boss_move(delta: float) -> void:
 	else:
 		_behind = 0.0
 	var speed := move_speed * (1.35 if phase >= 2 else 1.0)
-	if dist > 88.0 and _behind == 0.0:
+	if dist > 88.0 * _size and _behind == 0.0:
 		velocity.x = move_toward(velocity.x, facing * speed, 400.0 * delta)
 		_play("walk")
 	else:
@@ -114,13 +114,13 @@ func _choose(dist: float) -> String:
 	if _toll <= 0.0:
 		return "toll"
 	var list: Array[String] = []
-	if dist <= 118.0:
+	if dist <= 118.0 * _size:
 		list.append("slash")
-	if dist <= 98.0:
+	if dist <= 98.0 * _size:
 		list.append("sweep")
-	if dist >= 105.0:
+	if dist >= 105.0 * _size:
 		list.append("rush")
-	if dist >= 130.0:
+	if dist >= 130.0 * _size:
 		list.append("leap")
 	if list.size() > 1:
 		list.erase(_last)        # 同じ技を続けない
@@ -133,7 +133,7 @@ func _boss_attack(delta: float) -> void:
 		_combo_left = 0
 		if _player_alive():
 			var to := player.global_position.x - global_position.x
-			if absf(to) < 130.0:
+			if absf(to) < 130.0 * _size:
 				_set_facing(1 if to >= 0.0 else -1)
 				_begin(_find_attack("sweep" if _attack.anim == "slash" else "slash"))
 				return
@@ -197,10 +197,10 @@ func _do_rush(delta: float) -> void:
 			velocity.x = facing * rush_speed * (1.1 if phase >= 2 else 1.0)
 			if _player_alive():
 				var to := player.global_position - global_position
-				if not _rush_hit and to.x * facing > -20.0 and to.x * facing < 92.0 and to.y > -52.0 and to.y < 20.0:
+				if not _rush_hit and to.x * facing > -20.0 * _size and to.x * facing < 92.0 * _size and to.y > -52.0 * _size and to.y < 20.0 * _size:
 					_rush_hit = true
 					player.take_hit(move_damage * power, global_position.x, 260.0)
-				if to.x * facing < -95.0:
+				if to.x * facing < -95.0 * _size:
 					_stop_rush()
 			if _step_t > 1.5 or global_position.x <= arena_left + 6.0 or global_position.x >= arena_right - 6.0 or is_on_wall():
 				_stop_rush()
@@ -255,7 +255,7 @@ func _do_vanish() -> void:
 			_set_facing(1 if left else -1)
 	elif _t > 1.1 and _t < 1.9:
 		_eyes.visible = true
-		_eyes.position = Vector2(facing * 78.0 - 4.0, -60.0)
+		_eyes.position = Vector2(facing * 78.0, -60.0) * _size - Vector2(4, 0)
 		_eyes.modulate.a = clampf((_t - 1.1) * 4.0, 0.0, 1.0)
 	elif _t >= 1.9:
 		_appear()

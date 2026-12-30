@@ -61,7 +61,7 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	var target := player.global_position + Vector2(side * 74.0, -hover + sin(_t * 3.3) * 14.0)
 	velocity = velocity.move_toward((target - global_position).limit_length(1.0) * move_speed * (0.7 + 0.6 * absf(sin(_t * 5.0))), 220.0 * delta)
 	_play("walk")
-	if _cooldown > 0.0 or to.y < 40.0 or to.y > 170.0 or absf(to.x) > 150.0:
+	if _cooldown > 0.0 or to.y < 40.0 * _size or to.y > 170.0 * _size or absf(to.x) > 150.0 * _size:
 		return
 	_last = "stare" if _last == "shed" else "shed"
 	_dir = signf(to.x)
@@ -79,7 +79,7 @@ func _do_mode(delta: float) -> void:
 			velocity = velocity.move_toward(Vector2(_dir * 150.0, sin(_t * 9.0) * 26.0), 500.0 * delta)
 			if _t > 0.25 + _drops * 0.22 and _drops < 5:
 				_drops += 1
-				BossHazard.make(get_parent(), global_position + Vector2(0, 22), "cloud", dust_damage * power, DUST, {"radius": 17.0, "warn": 0.35, "life": 2.0, "drift": Vector2(0, 36.0)})
+				BossHazard.make(get_parent(), global_position + Vector2(0, 22) * _size, "cloud", dust_damage * power, DUST, {"radius": 17.0, "warn": 0.35, "life": 2.0, "drift": Vector2(0, 36.0)})
 			if _t >= 1.45 or is_on_wall():
 				_set_mode("rest")
 		"stare":
@@ -90,14 +90,14 @@ func _do_mode(delta: float) -> void:
 				Game.sfx("bell", -6.0)
 				if _player_alive():
 					var to := player.global_position + Vector2(0, -16) - global_position
-					var looking := to.x * player.facing < 0.0 or absf(to.x) < 6.0
+					var looking := to.x * player.facing < 0.0 or absf(to.x) < 6.0 * _size
 					var wall := get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, player.global_position + Vector2(0, -16), 1))
-					if looking and to.length() < 230.0 and wall.is_empty():
+					if looking and to.length() < 230.0 * _size and wall.is_empty():
 						player.take_hit(stare_damage * mul, global_position.x, 150.0, true)
 			if _t >= STARE + 0.35:
 				_set_mode("rest")
 		"rest":
-			var low := _floor_gap() < 58.0 * _size
+			var low := _floor_gap() < 40.0 * _size
 			velocity = velocity.move_toward(Vector2(0, 0.0 if low else 95.0) if _t < rest_time * 0.8 else Vector2(0, -60), 320.0 * delta)
 			if _t >= rest_time:
 				_calm(attack_cooldown * randf_range(0.8, 1.3))
@@ -113,7 +113,7 @@ func _floor_gap() -> float:
 func _draw() -> void:
 	if _ring <= 0.0:
 		return
-	var r := 230.0 * (1.0 - _ring) + 20.0
+	var r := 230.0 * _size * (1.0 - _ring) + 20.0
 	draw_arc(Vector2(0, -20), r, 0.0, TAU, 48, Color(1.0, 0.45, 0.3, 0.8 * _ring), 3.0)
 	draw_circle(Vector2(0, -20), r, Color(1.0, 0.4, 0.3, 0.12 * _ring))
 

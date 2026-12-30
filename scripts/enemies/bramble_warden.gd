@@ -58,11 +58,11 @@ func _state_chase(delta: float) -> void:
 		var to := player.global_position - global_position
 		if absf(to.y) < sight_height:
 			_set_facing(1 if to.x >= 0.0 else -1)
-			if absf(to.x) < 72.0 and _close_wait == 0.0:
+			if absf(to.x) < 72.0 * _size and _close_wait == 0.0:
 				_close_wait = close_every * randf_range(0.9, 1.3)
 				_set_mode("close")
 				return
-			if _root_wait == 0.0 and absf(to.x) > 60.0 and absf(to.x) < 220.0:
+			if _root_wait == 0.0 and absf(to.x) > 60.0 * _size and absf(to.x) < 220.0 * _size:
 				_root_wait = root_every * randf_range(0.9, 1.3)
 				_set_mode("root")
 				EnemyVoice.play(self, "attack", true)

@@ -27,7 +27,7 @@ var _part: EnemyPart        # のびた舌（ここも斬れる）
 
 func _ready() -> void:
 	super._ready()
-	_part = EnemyPart.make(self, Vector2(70, 26) * _size)
+	_part = EnemyPart.make(self, Vector2(70, 26))
 	_part.on_hit = func(_d: float) -> void: _release()
 
 
@@ -85,14 +85,14 @@ func _state_chase(delta: float) -> void:
 			_set_mode("hatch")
 			EnemyVoice.play(self, "alert", true)
 			return
-		if dist > 80.0 and dist < tongue_reach * _size and absf(to.y) < 26.0 and not is_instance_valid(holder):
+		if dist > 80.0 * _size and dist < tongue_reach * _size and absf(to.y) < 26.0 * _size and not is_instance_valid(holder):
 			_set_mode("tongue")
 			EnemyVoice.play(self, "attack")
 			return
-		if dist <= 80.0:
+		if dist <= 80.0 * _size:
 			_set_mode("crouch")
 			return
-	if dist > 60.0 and _can_walk(float(facing)):
+	if dist > 60.0 * _size and _can_walk(float(facing)):
 		velocity.x = move_toward(velocity.x, facing * move_speed, 500.0 * delta)
 		_play("walk")
 	else:
@@ -114,7 +114,7 @@ func _do_mode(delta: float) -> void:
 					Game.sfx("swing", -4.0)
 				var ahead := to.x * facing
 				var reach := tongue_reach * _size * clampf((_t - TONGUE_AT) / 0.1 + 0.4, 0.0, 1.0)
-				if _t < 0.46 and not _hit and _player_alive() and ahead > 10.0 and ahead < reach and absf(to.y) < 30.0:
+				if _t < 0.46 and not _hit and _player_alive() and ahead > 10.0 * _size and ahead < reach and absf(to.y) < 30.0 * _size:
 					_hit = player.take_hit(tongue_damage * mul, global_position.x, 0.0, true)
 					if _hit and player.state == Player.State.HURT and not is_instance_valid(holder):
 						_set_mode("reel")
@@ -125,17 +125,17 @@ func _do_mode(delta: float) -> void:
 			if _t >= 0.75:
 				_calm(attack_cooldown * randf_range(0.9, 1.3))
 		"reel":
-			if not _player_alive() or absf(to.y) > 44.0 or to.x * facing < -10.0:
+			if not _player_alive() or absf(to.y) > 44.0 * _size or to.x * facing < -10.0 * _size:
 				_calm(0.6)
 				return
 			_part.position = Vector2(facing * 62.0, -30.0) * _size
 			_part.on = true
 			var gap := to.x * facing
-			if gap > 44.0:
+			if gap > 44.0 * _size:
 				player.velocity.x = 0.0
 				player.move_and_collide(Vector2(-facing * 135.0 * delta, 0.0))
-			if (gap <= 46.0 and _t > 0.55) or _t > 1.5:
-				if gap < 70.0:
+			if (gap <= 46.0 * _size and _t > 0.55) or _t > 1.5:
+				if gap < 70.0 * _size:
 					if player._invincible < 2.0:      # つかまっている間は、当たったあとの無敵がない
 						player._invincible = 0.0
 					if player.take_hit(bite_damage * mul, global_position.x, 200.0, true):
@@ -147,7 +147,7 @@ func _do_mode(delta: float) -> void:
 				velocity = Vector2(clampf(to.x / 0.72, -170.0, 170.0), -285.0)
 				Game.sfx("swing_heavy", -7.0)
 		"leap":
-			if velocity.y > 0.0 and not _hit and _player_alive() and absf(to.x) < 40.0 * _size and to.y > -20.0 and to.y < 34.0:
+			if velocity.y > 0.0 and not _hit and _player_alive() and absf(to.x) < 40.0 * _size and to.y > -20.0 * _size and to.y < 34.0 * _size:
 				_hit = player.take_hit(slam_damage * mul, global_position.x, 170.0, false)
 			if _t > 0.15 and is_on_floor():
 				var was := _hit
@@ -157,7 +157,7 @@ func _do_mode(delta: float) -> void:
 				if _player_alive():
 					player.shake(3.0)
 		"land":
-			if _t < 0.1 and not _hit and _player_alive() and absf(to.x) < 56.0 * _size and absf(to.y) < 22.0:
+			if _t < 0.1 and not _hit and _player_alive() and absf(to.x) < 56.0 * _size and absf(to.y) < 22.0 * _size:
 				_hit = player.take_hit(slam_damage * mul, global_position.x, 170.0, false)
 			if _t >= 1.0:
 				_calm(attack_cooldown * randf_range(0.7, 1.1))

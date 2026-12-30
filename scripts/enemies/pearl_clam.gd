@@ -74,7 +74,7 @@ func _state_chase(delta: float) -> void:
 		return
 	if dist <= attacks[0].use_range:
 		_start_attack(attacks[0])
-	elif dist < 210.0 and (dist > 105.0 or randf() < 0.4):
+	elif dist < 210.0 * _size and (dist > 105.0 * _size or randf() < 0.4):
 		_set_mode("spit")
 		EnemyVoice.play(self, "attack", true)
 	else:
@@ -90,7 +90,7 @@ func _do_mode(delta: float) -> void:
 				_done = true
 				Game.sfx("magic", -8.0)
 				velocity.x = -facing * 50.0
-				FacePearl.make(self, global_position + Vector2(facing * 24.0, -30.0), Vector2(facing * 165.0, -90.0), pearl_damage * power * (1.4 if elite else 1.0))
+				FacePearl.make(self, global_position + Vector2(facing * 24.0, -30.0) * _size, Vector2(facing * 165.0, -90.0), pearl_damage * power * (1.4 if elite else 1.0))
 			if _t >= SPIT_AT + 0.25:
 				_set_mode("gape")
 		"gape":

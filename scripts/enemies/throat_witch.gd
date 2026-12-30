@@ -75,7 +75,7 @@ func _boss_move(delta: float) -> void:
 	else:
 		_behind = 0.0
 	# 少し はなれて立つのが好き
-	if dist > 130.0:
+	if dist > 130.0 * _size:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.3), 300.0 * delta)
 		_play("walk")
 	else:
@@ -101,9 +101,9 @@ func _choose(dist: float) -> String:
 		_last_special = s.pick_random()
 		_special = special_every * (1.0 if phase == 1 else 0.8) * randf_range(0.85, 1.15)
 		return _last_special
-	if dist < 104.0:
+	if dist < 104.0 * _size:
 		return "claw" if _last != "claw" or randf() < 0.6 else "jar"
-	return "jar" if dist < 260.0 and randf() < 0.04 else ""
+	return "jar" if dist < 260.0 * _size and randf() < 0.04 else ""
 
 
 func _begin(a: AttackData) -> void:
@@ -163,7 +163,7 @@ func _strings() -> void:
 				if x > arena_left - 10.0 and x < arena_right + 10.0:
 					HarpString.make(get_parent(), Vector2(x, y), Vector2(x + 16.0 * (1 if i % 2 else -1), y - 190.0), string_damage * power, 0.78 + 0.05 * absi(i))
 		else:
-			var from := global_position + Vector2(facing * 34.0, -78.0)
+			var from := global_position + Vector2(facing * 34.0, -78.0) * _size
 			for i in 5:
 				HarpString.make(get_parent(), from, Vector2(from.x + facing * (38.0 + i * 66.0), y), string_damage * power, 0.8 + 0.07 * i)
 	if _t >= PLUCK + 0.75:
@@ -181,7 +181,7 @@ func _jar() -> void:
 	if not _move_flag and _t >= THROW:
 		_move_flag = true
 		Game.sfx("swing", -2.0)
-		var from := global_position + Vector2(facing * 26.0, -104.0)
+		var from := global_position + Vector2(facing * 26.0, -104.0) * _size
 		var x := player.global_position.x if _player_alive() else from.x + facing * 100.0
 		for i in (1 if phase == 1 else 2):
 			var goal := clampf(x + facing * (46.0 - i * 100.0), arena_left + 10.0, arena_right - 10.0)
@@ -221,15 +221,15 @@ func _dive() -> void:
 
 func _wave() -> void:
 	var goal := arena_right if facing > 0 else arena_left
-	if absf(goal - global_position.x) > 520.0:
+	if absf(goal - global_position.x) > 520.0 * _size:
 		goal = global_position.x + facing * 520.0
-	TideWave.make(get_parent(), global_position + Vector2(facing * 46.0, 0), facing, goal, wave_damage * power)
+	TideWave.make(get_parent(), global_position + Vector2(facing * 46.0, 0) * _size, facing, goal, wave_damage * power)
 
 
 func _chorus() -> void:
 	if _count < 4 and _t >= 0.7 + _count * 0.62:
 		_count += 1
-		SoundRing.make(get_parent(), global_position + Vector2(facing * 4.0, -84.0), chorus_damage * power, 330.0, 165.0).modulate = Color(0.6, 1.1, 1.6)
+		SoundRing.make(get_parent(), global_position + Vector2(facing * 4.0, -84.0) * _size, chorus_damage * power, 330.0, 165.0).modulate = Color(0.6, 1.1, 1.6)
 	if _t >= 0.7 + 4 * 0.62 + 0.3:
 		_start_move("spent")
 

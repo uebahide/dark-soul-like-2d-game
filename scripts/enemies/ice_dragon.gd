@@ -85,7 +85,7 @@ func _state_chase(delta: float) -> void:
 		return
 	var to := player.global_position - global_position
 	var dist := absf(to.x)
-	if to.x * facing < -8.0:
+	if to.x * facing < -8.0 * _size:
 		_turn += delta
 		if _turn > 0.35:
 			_turn = 0.0
@@ -114,14 +114,14 @@ func _state_attack(delta: float) -> void:
 	super._state_attack(delta)
 	if a.anim == "claw" and _t >= a.hit_from and _t - delta < a.hit_from:
 		Game.sfx("slam", -2.0)
-		if _player_alive() and absf(player.global_position.x - global_position.x) < 240.0:
+		if _player_alive() and absf(player.global_position.x - global_position.x) < 240.0 * _size:
 			player.shake(3.0)
 		FrostSpikes.row(get_parent(), global_position + Vector2(facing * 122.0 * _size, 0), facing, 6, spike_damage * power * (1.4 if elite else 1.0), {"warn": 0.3})
 
 
 ## 泳いで行ける所か（壁とがけの前で止まる）
 func _swim_ok(dir: float) -> bool:
-	var from := global_position + Vector2(dir * 40.0, -10.0)
+	var from := global_position + Vector2(dir * 40.0, -10.0) * _size
 	var space := get_world_2d().direct_space_state
 	if not space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -10), from, 1)).is_empty():
 		return false
@@ -148,11 +148,11 @@ func _do_mode(delta: float) -> void:
 			var dir := float(facing)
 			if _player_alive():
 				var dx := player.global_position.x - global_position.x
-				dir = signf(dx) if absf(dx) > 6.0 else 0.0
+				dir = signf(dx) if absf(dx) > 6.0 * _size else 0.0
 				if dir != 0.0:
 					_set_facing(int(dir))
 			velocity.x = move_toward(velocity.x, dir * swim_speed if dir != 0.0 and _swim_ok(dir) else 0.0, 900.0 * delta)
-			var near := _player_alive() and absf(player.global_position.x - global_position.x) < 12.0
+			var near := _player_alive() and absf(player.global_position.x - global_position.x) < 12.0 * _size
 			if _t > 2.8 or _t > 0.7 and (near or not _swim_ok(dir)):
 				_set_mode("crack", "swim")
 				Game.sfx("clang", -4.0)
@@ -168,7 +168,7 @@ func _do_mode(delta: float) -> void:
 		"erupt":
 			if _done == 0 and _t < 0.2 and _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x) < REACH * _size and to.y > -130.0 and to.y < 14.0:
+				if absf(to.x) < REACH * _size and to.y > -130.0 * _size and to.y < 14.0 * _size:
 					if player.take_hit(erupt_damage * power * (1.4 if elite else 1.0), global_position.x, 220.0, true):
 						_done = 1
 			if _t >= 0.5:

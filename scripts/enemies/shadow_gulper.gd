@@ -70,7 +70,7 @@ func _chase_flying(delta: float, to: Vector2) -> void:
 	velocity = velocity.move_toward(gap.limit_length(1.0) * move_speed * (1.0 if gap.length() > 20.0 else 0.4), 200.0 * delta)
 	_set_facing(1 if to.x >= 0.0 else -1)
 	_play("walk")
-	if _cooldown == 0.0 and absf(to.x) > 50.0 and absf(to.x) < 150.0 and absf(to.y) < 90.0:
+	if _cooldown == 0.0 and absf(to.x) > 50.0 * _size and absf(to.x) < 150.0 * _size and absf(to.y) < 90.0 * _size:
 		_set_mode("show")
 		EnemyVoice.play(self, "attack", true)
 

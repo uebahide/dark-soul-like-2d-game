@@ -22,6 +22,7 @@ static func make(owner_: Enemy, size: Vector2, bonus_ := 1.0) -> EnemyPart:
 	r.size = size
 	p._shape.shape = r
 	p.add_child(p._shape)
+	p.scale = Vector2.ONE * owner_._size
 	owner_.add_child(p)
 	return p
 

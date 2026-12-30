@@ -66,7 +66,7 @@ func _ai(delta: float) -> void:
 func _state_chase(delta: float) -> void:
 	if _player_alive() and _cooldown == 0.0 and _dive_wait == 0.0 and is_on_floor() and not _too_far():
 		var to := player.global_position - global_position
-		if absf(to.x) < 200.0 and absf(to.y) < sight_height:
+		if absf(to.x) < 200.0 * _size and absf(to.y) < sight_height:
 			_set_mode("dive")
 			EnemyVoice.play(self, "alert", true)
 			return
@@ -79,7 +79,7 @@ func _do_mode(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 700.0 * delta)
 	match _mode:
 		"bait":
-			if _player_alive() and absf(to.x) < 46.0 and absf(to.y) < 40.0:
+			if _player_alive() and absf(to.x) < 46.0 * _size and absf(to.y) < 40.0 * _size:
 				_set_mode("warn")
 		"dive":
 			if _t >= 0.45:
@@ -87,12 +87,12 @@ func _do_mode(delta: float) -> void:
 		"under":
 			_dive_wait = dive_every * randf_range(0.9, 1.3)
 			var dir := signf(to.x)
-			var go := _player_alive() and absf(to.x) > 8.0
+			var go := _player_alive() and absf(to.x) > 8.0 * _size
 			if go and int(dir) != facing:
 				_set_facing(int(dir))
 			velocity.x = dir * under_speed if go and _can_walk(dir) else 0.0
 			visuals.position.x = sin(_t * 40.0) * 0.8
-			if (absf(to.x) < 14.0 and _t > 0.45) or _t > 1.6:
+			if (absf(to.x) < 14.0 * _size and _t > 0.45) or _t > 1.6:
 				_set_mode("warn")
 		"warn":
 			velocity.x = 0.0
@@ -103,7 +103,7 @@ func _do_mode(delta: float) -> void:
 				Game.sfx("slam", -5.0)
 				EnemyVoice.play(self, "attack", true)
 		"erupt":
-			if _t > 0.06 and _t < 0.32 and not _hit and _player_alive() and absf(to.x) < 27.0 * _size and to.y > -112.0 * _size and to.y < 20.0:
+			if _t > 0.06 and _t < 0.32 and not _hit and _player_alive() and absf(to.x) < 27.0 * _size and to.y > -112.0 * _size and to.y < 20.0 * _size:
 				_hit = player.take_hit(erupt_damage * power * (1.4 if elite else 1.0), global_position.x, 190.0, true)
 			if _t >= 0.6:
 				_set_mode("flop")

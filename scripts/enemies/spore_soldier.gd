@@ -26,7 +26,7 @@ func _physics_process(delta: float) -> void:
 func _state_chase(delta: float) -> void:
 	if _player_alive() and _cooldown == 0.0 and _puff_wait == 0.0 and not _too_far() and is_on_floor():
 		var to := player.global_position - global_position
-		if absf(to.x) < 130.0 and absf(to.y) < sight_height:
+		if absf(to.x) < 130.0 * _size and absf(to.y) < sight_height:
 			_puff_wait = puff_every * randf_range(0.9, 1.3)
 			_set_facing(1 if to.x >= 0.0 else -1)
 			_puffing = true

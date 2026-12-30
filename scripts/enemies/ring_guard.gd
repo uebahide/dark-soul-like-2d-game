@@ -83,7 +83,7 @@ func _state_chase(delta: float) -> void:
 			if shield_on and dist < 46.0 * _size and randf() < 0.6:
 				_start_attack(attacks[1])
 				return
-			if dist <= attacks[0].use_range * _size:
+			if dist <= attacks[0].use_range * _size / look:
 				_start_attack(attacks[0])
 				return
 			_cooldown = 0.05
@@ -123,7 +123,7 @@ func _do_mode(delta: float) -> void:
 					Game.sfx("swing_heavy", -9.0)
 				if _hits <= turn and _player_alive():
 					var to := player.global_position - global_position
-					if absf(to.x) < 74.0 * _size and to.y > -52.0 * _size and to.y < 24.0:
+					if absf(to.x) < 74.0 * _size and to.y > -52.0 * _size and to.y < 24.0 * _size:
 						if player.take_hit(spin_damage * power * (1.4 if elite else 1.0), global_position.x, 200.0, true):
 							_hits = turn + 1
 			else:

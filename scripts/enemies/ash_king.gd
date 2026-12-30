@@ -66,7 +66,7 @@ func _boss_move(delta: float) -> void:
 			_set_facing(-facing)
 	else:
 		_behind = 0.0
-	if dist > 84.0 and _behind == 0.0:
+	if dist > 84.0 * _size and _behind == 0.0:
 		velocity.x = move_toward(velocity.x, facing * move_speed * (1.0 if phase == 1 else 1.8), 500.0 * delta)
 		_play("walk")
 	else:
@@ -88,7 +88,7 @@ func _boss_move(delta: float) -> void:
 
 
 func _choose(dist: float) -> String:
-	if _sit <= 0.0 and dist < 190.0:
+	if _sit <= 0.0 and dist < 190.0 * _size:
 		return "sit"
 	var list: Array[String] = []
 	for a in attacks:
@@ -110,10 +110,10 @@ func _boss_attack(delta: float) -> void:
 	# 第2形態の突き：通ったあとに火が残る
 	if phase >= 2 and a.anim == "thrust" and _t > a.hit_from and _t < a.hit_to + 0.15 and absf(global_position.x - _fire_x) > 26.0:
 		_fire_x = global_position.x
-		BossHazard.make(get_parent(), global_position + Vector2(0, -9), "cloud", 7.0 * power, hazard_color, {"radius": 15.0, "warn": 0.35, "life": 2.4, "drift": Vector2.ZERO})
+		BossHazard.make(get_parent(), global_position + Vector2(0, -9) * _size, "cloud", 7.0 * power, hazard_color, {"radius": 15.0, "warn": 0.35, "life": 2.4, "drift": Vector2.ZERO})
 	if not _leaping and _combo > 0 and a.anim in ["slash", "sweep"] and _t >= a.hit_to + 0.12 and _player_alive():
 		var to := player.global_position.x - global_position.x
-		if absf(to) < 150.0:
+		if absf(to) < 150.0 * _size:
 			var left := _combo - 1
 			_set_facing(1 if to >= 0.0 else -1)
 			_begin(_find_attack("sweep" if a.anim == "slash" else "slash"))
@@ -152,7 +152,7 @@ func _do_move(delta: float) -> void:
 		if _player_alive():
 			player.shake(7.0)
 			var to := player.global_position - global_position
-			if absf(to.x) < 48.0 and absf(to.y) < 40.0:
+			if absf(to.x) < 48.0 * _size and absf(to.y) < 40.0 * _size:
 				player.take_hit(move_damage * power, global_position.x, 240.0, true)
 		if phase == 1:
 			_spawn_shockwaves()

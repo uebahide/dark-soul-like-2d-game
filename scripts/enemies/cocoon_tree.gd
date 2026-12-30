@@ -66,7 +66,7 @@ func _ai(delta: float) -> void:
 		_play("sleep")
 		if _player_alive():
 			var to := player.global_position - global_position
-			if absf(to.x) < wake_near * _size and absf(to.y) < 60.0:
+			if absf(to.x) < wake_near * _size and absf(to.y) < 60.0 * _size:
 				_set_facing(1 if to.x >= 0.0 else -1)
 				wake()
 		return
@@ -81,7 +81,7 @@ func _ai(delta: float) -> void:
 func _state_chase(delta: float) -> void:
 	if _player_alive() and is_on_floor() and not _too_far() and _cooldown == 0.0 and _shake_wait == 0.0:
 		var to := player.global_position - global_position
-		if absf(to.x) < 210.0 and absf(to.y) < sight_height:
+		if absf(to.x) < 210.0 * _size and absf(to.y) < sight_height:
 			_shake_wait = shake_every * randf_range(0.9, 1.3)
 			_set_mode("shake")
 			EnemyVoice.play(self, "attack", true)

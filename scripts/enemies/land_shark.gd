@@ -70,13 +70,13 @@ func _state_chase(delta: float) -> void:
 	var side := 1 if to.x >= 0.0 else -1
 	_play("swim")
 	# 近すぎるときは、とおりすぎてから ふり返る
-	if side != facing and (dist > 95.0 or not _can_walk(float(facing))):
+	if side != facing and (dist > 95.0 * _size or not _can_walk(float(facing))):
 		_set_facing(side)
 	if _can_walk(float(facing)):
-		velocity.x = move_toward(velocity.x, facing * swim_speed * (1.0 if side != facing or dist > 70.0 else 0.6), 400.0 * delta)
+		velocity.x = move_toward(velocity.x, facing * swim_speed * (1.0 if side != facing or dist > 70.0 * _size else 0.6), 400.0 * delta)
 	else:
 		velocity.x = 0.0
-	if _cooldown == 0.0 and side == facing and dist > 45.0 and dist < 125.0 and absf(to.y) < sight_height:
+	if _cooldown == 0.0 and side == facing and dist > 45.0 * _size and dist < 125.0 * _size and absf(to.y) < sight_height:
 		_set_mode("warn")
 		Game.sfx("land", -8.0)
 
@@ -100,7 +100,7 @@ func _do_mode(delta: float) -> void:
 				velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			if not _done and _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x + 2.0 * facing) < 46.0 * _size and to.y > -44.0 * _size and to.y < 40.0:
+				if absf(to.x + 2.0 * facing) < 46.0 * _size and to.y > -44.0 * _size and to.y < 40.0 * _size:
 					if player.take_hit(leap_damage * power * (1.4 if elite else 1.0), global_position.x, 210.0, false):
 						_done = true
 			if _t > 0.12 and is_on_floor():

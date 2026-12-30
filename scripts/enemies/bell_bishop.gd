@@ -187,7 +187,7 @@ func _do_move(delta: float) -> void:
 			_tuck_look()
 			if _count < 3 and _t >= RING_AT[_count]:
 				_count += 1
-				SoundRing.make(get_parent(), global_position + Vector2(0, -34), ring_damage * power)
+				SoundRing.make(get_parent(), global_position + Vector2(0, -34) * _size, ring_damage * power)
 				if _player_alive():
 					player.shake(2.5)
 			if _t >= RING_AT[2] + 0.45:
@@ -220,7 +220,7 @@ func _roll(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, facing * roll_speed, 1100.0 * delta)
 	if not _hit and _player_alive():
 		var to := player.global_position - global_position
-		if absf(to.x) < 34.0 and to.y > -76.0 and to.y < 16.0:
+		if absf(to.x) < 34.0 * _size and to.y > -76.0 * _size and to.y < 16.0 * _size:
 			_hit = player.take_hit(roll_damage * power, global_position.x - facing * 10.0, 250.0, true)
 	var end := (facing > 0 and global_position.x >= arena_right - 34.0) or (facing < 0 and global_position.x <= arena_left + 34.0) or is_on_wall()
 	if end or _t > ROLL_AT + 2.4:
@@ -303,7 +303,7 @@ func _choir() -> void:
 		sprite.frame = 2
 	if _t >= at and not _hit:
 		_hit = true
-		SoundRing.make(get_parent(), global_position + Vector2(facing * 20.0, -70.0), ring_damage * power, 190.0)
+		SoundRing.make(get_parent(), global_position + Vector2(facing * 20.0, -70.0) * _size, ring_damage * power, 190.0)
 	if _t >= 0.3 + CHOIR_AT + 1.3:
 		_end_move()
 
@@ -402,7 +402,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 func _draw() -> void:
 	if state != State.DEAD:
 		draw_set_transform(Vector2(-8 * facing if phase == 1 else 0, -1), 0.0, Vector2(1.0, 0.16))
-		draw_circle(Vector2.ZERO, 58.0 if phase == 1 else 34.0, Color(0, 0, 0, 0.45 * visuals.modulate.a))
+		draw_circle(Vector2.ZERO, (58.0 if phase == 1 else 34.0) * _size, Color(0, 0, 0, 0.45 * visuals.modulate.a))
 		draw_set_transform(Vector2.ZERO)
 	if _shard_t < 1.6:
 		for i in _shards.size():
