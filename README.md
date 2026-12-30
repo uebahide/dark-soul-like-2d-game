@@ -236,7 +236,11 @@
 - どのメニューも `scripts/ui/ui_skin.gd`（UiSkin）の関数で枠や背景を作っています。絵を1枚かえれば、全部の画面が変わります。
 - バーの位置は `scripts/ui/hud.gd` の `_build()`、長さは `bar_width()`（HP100 で `BAR_BASE` ドット、のび方はゆるやか）。HPバーの左の丸の数字は、今のレベルです。
 - 敵の頭の上のHPバーは `UiSkin.draw_enemy_bar()`。
-- 文字は 16 ドットの点の字です。くっきり出すために、フォントの取りこみ設定は「アンチエイリアスなし・サブピクセルなし・ヒンティングふつう」にしています（`assets/fonts/*.import`）。字の大きさは 16・32・48 だけを使ってください。
+- 文字は なめらかな明朝（Shippori Mincho）です。画面の引きのばしを `canvas_items` にしているので、ゲームの絵はドットのまま、字だけ画面の細かさで出ます（`project.godot`）。字の大きさは `scripts/ui/ui_skin.gd` の `FS`（ふつう 13）・`FS_S`（小さい 11）・`FS_L`（16）・`FS_XL`（24）を使ってください。大きさを書いていない字は 13 になります（`game.gd` の `_ready`）。書体を変えるときは `tools/build_project.gd` の `build_font` と `assets/fonts/game_font.tres` を直します。
+- 自分で描く画面（持ち物・かがり火へ移動 など）の字は `UiSkin.text`・`text_right`・`text_center`・`keycap`（キーの札）・`section`（見出し）で書きます。
+- 持ち物の画面（`scripts/ui/inventory_menu.gd`）：タブは 左右の矢印か Q・W。タブの行で「下」を押すと格子に入り、格子のいちばん上で「上」を押すとタブの行に戻ります。
+- 何かを手に入れたときの演出は `scripts/ui/get_show.gd`（時間を止める・主人公が手をかかげる・名前の札）。宝箱などから `Game.give_sub(id, true)` のように `true` を付けて呼ぶと出ます。長さは上の `HOLD_MIN`・`HOLD_MAX`。「近道が開いた」などの知らせ（`Game.banner`）も同じ札です。
+- 回復びんの光は `scripts/player/heal_glow.gd`（色と長さは上の定数）。
 - 新しい絵を足したら、`godot --headless --path . --import` を1回 回してください。
 
 ### ゲームの名前を変える
@@ -280,7 +284,7 @@
 
 ## 使っているもの
 
-- フォント：DotGothic16（SIL Open Font License 1.1。`assets/fonts/OFL.txt`）
+- フォント：Shippori Mincho（SIL Open Font License 1.1。`assets/fonts/ShipporiMincho-OFL.txt`）。足りない字と小さな点の字に DotGothic16（SIL Open Font License 1.1。`assets/fonts/OFL.txt`）
 - エンジン：Godot Engine 4.8（MIT License）
 
 

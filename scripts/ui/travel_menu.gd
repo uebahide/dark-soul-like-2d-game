@@ -280,15 +280,7 @@ func _txt_right(c: Control, right: Vector2, s: String, col: Color) -> void:
 
 ## 小さな字（10ドット。敵の名前用）。pos は字の左上。書いた幅を返す
 func _small(c: Control, pos: Vector2, s: String, col: Color) -> float:
-	if UiSkin.FS != 16 and UiSkin.FS != 10:      # 試し：なめらかな字のときは、小さな字も同じ書体で
-		var b := Vector2(roundf(pos.x), roundf(pos.y) + _font.get_ascent(10) - 1.0)
-		c.draw_string_outline(_font, b, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, Color(INK, col.a))
-		c.draw_string(_font, b, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
-		return _font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-	var base := Vector2(roundf(pos.x), roundf(pos.y) + 10.0)
-	c.draw_string(SMALL, base + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.9 * col.a))
-	c.draw_string(SMALL, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
-	return SMALL.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	return UiSkin.text(c, pos + Vector2(0, -2), s, col, 10)
 
 
 func _diamond(c: Control, at: Vector2, r: float, col: Color) -> void:
@@ -554,6 +546,13 @@ func _paint_mats() -> void:
 				if names != "":
 					nx += _small(c, Vector2(nx, y + 16), "・", Color(C_DIM, a))
 		if names != "" and show_names:
+			# 顔絵に重ならない所まで。入らない名前は はぶいて「…」
+			var room := RIGHT_X + RIGHT_W - faces * step - 4.0 - (nx - slide)
+			var list: Array = foes.map(func(f): return Game.foe_name(f))
+			while list.size() > 1 and UiSkin.width("・".join(list) + "…", 10) > room:
+				list.pop_back()
+			if list.size() < foes.size():
+				names = "・".join(list) + "…"
 			_small(c, Vector2(nx, y + 16), names, Color(0.7, 0.72, 0.8, a))
 	# 前の場所の素材（少しだけ落ちる）。行が多いステージでは場所が無いので出さない
 	var y := TOP + _mats.size() * pitch + 3.0
