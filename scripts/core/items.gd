@@ -218,14 +218,14 @@ const KIND_PART := {"cape": "cape", "ring": "trim", "bracelet": "trim", "necklac
 const DROPS := {
 	"skeleton": "bone", "hand": "bone",
 	"wolf": "fang", "bat": "fang", "crow": "fang", "crawler": "fang",
-	"orc": "hide", "fishman": "hide", "bloated": "hide",
+	"orc": "hide", "troll": "hide", "fishman": "hide", "bloated": "hide",
 	"spider": "silk",
 	"soldier": "iron", "archer": "iron", "spearman": "iron",
 	"heavy_knight": "steel", "paladin": "steel", "ice_knight": "steel", "forge_guard": "steel", "headless": "steel", "jailer": "steel", "assassin": "steel",
 	"priest": "magic", "gazer": "magic", "ooze": "magic",
 	"ghost": "spirit", "reaper": "spirit",
 	"ember_bat": "ember", "smith": "ember",
-	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
+	"dragon": "scale", "ice_dragon": "scale",      # ★5は、竜とボスと強敵だけ（ユーザーの希望 2026-12-30）
 	# 第2ワールド
 	"w2_crab": "crabshell", "w2_pirate": "doubloon", "w2_jelly": "jelly", "w2_eel": "coral", "w2_fishman": "seaweed", "w2_mermaid": "mermaid",
 	"w2_clam": "pearl", "w2_shark": "shell", "w2_deepfish": "deeplight", "w2_knight": "doubloon", "w2_serpent": "mermaid", "w2_golem": "coral", "w2_wisp": "deeplight",
@@ -242,12 +242,13 @@ const BOSS_DROPS := {
 
 ## 前の場所の素材：敵を1体倒すたびに、上の DROPS とは別に、下の確率で1つずつ落とす（強敵は2つ）。中身は game.gd の carry_pools
 ## stage＝同じワールドの前のステージの素材（1つ前のステージの物は NEAR_STAGE 倍 出やすい）／world＝1つ前のワールドの素材／older＝もっと前のワールドの素材。
+## ★5（竜のうろこ・海王の宝珠）は ふつうの敵からは出ない。第2ワールドから先の強敵だけが、前のワールドの★5を必ず1つ落とす。
 ## 装備を作るのに、前へ戻らなくてよいように（ユーザーの希望 2026-12-30）。
-## 選ばれやすさは CARRY_WEIGHT（装備づくりで たくさん要る物ほど大きい。書いていない物は 2）。
+## 選ばれやすさは CARRY_WEIGHT（レア度ごと。★1がいちばん出やすく、★4は なかなか出ない）。
 ## 数字を変えたら tools/gear_check.py で「何周ぶん足りないか」を見る。
 const NEAR_STAGE := 3.0
 const CARRY := {"stage": 0.7, "world": 0.8, "older": 0.8}
-const CARRY_WEIGHT := {
-	"iron": 9, "steel": 7, "bone": 4, "hide": 3.5, "magic": 3.5, "silk": 2.5, "spirit": 2.5, "fang": 2, "ember": 1.5, "scale": 1,
-	"crabshell": 5, "shell": 5, "coral": 4, "seaweed": 3, "seaking": 0.3,
-}
+const CARRY_WEIGHT := {1: 10.0, 2: 8.0, 3: 5.0, 4: 2.5}
+const CARRY_MORE := {"iron": 1.7, "steel": 1.7}      # どのワールドの装備にも たくさん要る物だけ、少し出やすく
+## ふつうの敵が素材を落とす確率に、レア度でかける数（もとの確率は敵の drop_chance、ふつう 0.6）。強敵とボスは必ず落とす
+const RARITY_DROP := {1: 1.35, 2: 1.15, 3: 0.9, 4: 0.65, 5: 0.5}

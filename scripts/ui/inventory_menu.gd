@@ -17,7 +17,7 @@ const MATERIAL_INFO := {
 	"bone": "骸骨や 墓の手が落とす", "fang": "狼・こうもり・カラスなどが落とす", "hide": "オーク・魚人などが落とす",
 	"silk": "蜘蛛が落とす", "iron": "兵士・弓兵・槍兵などが落とす", "steel": "重い騎士や聖騎士が落とす",
 	"magic": "司祭・目玉・どろどろが落とす", "spirit": "亡霊や死神が落とす", "ember": "火のこうもり・鍛冶屋が落とす",
-	"scale": "竜・トロール・ボスが落とす",
+	"scale": "竜・ボス・この先の強敵が落とす",
 }
 const COLS := 5
 const ROWS := 4
@@ -318,7 +318,7 @@ func _refresh() -> void:
 		_show_stars(int(Game.RARITY.get(id, 0)))
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
 		_desc.text = {"gold": "敵が落とす。錬成に使う", "souls": "敵を倒すと手に入る。レベルアップと、強い装備の錬成に使う"}.get(id, "レア度\n%s" % MATERIAL_INFO.get(id, "錬成所の「素材」タブで作る" if Game.REFINED.has(id) else _world_info(id)))
-		if Game.MATERIALS.has(id) and not Game.REFINED.has(id) and id != "heartwood":      # items.gd の CARRY
+		if Game.MATERIALS.has(id) and not Game.REFINED.has(id) and int(Game.RARITY.get(id, 0)) < 5:      # items.gd の CARRY
 			_trait.text = "この先の ステージやワールドでも出る"
 		return
 	var item: Dictionary = Game.EQUIPMENT[id]

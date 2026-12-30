@@ -703,9 +703,9 @@ func _finish_death(dir: float) -> void:
 		# 素材とお金。強敵は2つ、ボスは3つ、必ず落とす
 		var sure: bool = elite or self is Boss
 		var count := 0
-		if sure or randf() < drop_chance:
-			count = 3 if self is Boss else (2 if elite else 1)
 		var what: String = Game.BOSS_DROPS.get(str(get("boss_id")), "scale") if self is Boss else Game.DROPS.get(scene_file_path.get_file().get_basename(), "bone")
+		if sure or randf() < drop_chance * Game.RARITY_DROP[int(Game.RARITY.get(what, 1))]:      # めずらしい素材ほど落ちにくい
+			count = 3 if self is Boss else (2 if elite else 1)
 		count = Game.loot_count(count, self is Boss)      # 素材が増える指輪（game.gd）
 		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
 		if not self is Boss:

@@ -1305,7 +1305,7 @@ func carry_drops() -> void:
 			var ago := world - Game.world_of(levels[j]["path"])
 			if j == i - 1 or ago == 1:
 				for m in Game.stage_materials(levels[j]) + [Game.stage_boss_material(levels[j])]:
-					if m != "" and not pools["stage" if ago == 0 else "world"].has(m):
+					if m != "" and Game.RARITY[m] < 5 and not pools["stage" if ago == 0 else "world"].has(m):
 						ng.append([lv["name"], m])
 		var later := []
 		for j in range(i, levels.size()):
@@ -1315,13 +1315,24 @@ func carry_drops() -> void:
 			for key in pools:
 				if pools[key].has(m):
 					ng.append([lv["name"], "先の素材", m])
+		for key in ["stage", "world", "older"]:
+			for m in pools[key]:
+				if Game.RARITY[m] >= 5:
+					ng.append([lv["name"], "ふつうの敵から★5", m])
 		Game.level_path = lv["path"]
 		var n := 0
 		for k in 4000:
 			for m in Game.carry_loot(1):
 				n += 1
+				if Game.RARITY[m] >= 5:
+					ng.append([lv["name"], "★5", m])
+		var rare := 0
+		for m in Game.carry_loot(2):
+			rare += 1 if Game.RARITY[m] >= 5 else 0
+		if rare != (1 if world > 0 else 0):
+			ng.append([lv["name"], "強敵の★5", rare])
 		var want := 0.0
-		for key in pools:
+		for key in Game.CARRY:
 			want += 0.0 if pools[key].is_empty() else Game.CARRY[key]
 		if absf(n / 4000.0 - want) > 0.12:
 			ng.append([lv["name"], "1体あたり", n / 4000.0, want])
@@ -1380,4 +1391,81 @@ func carry_shots() -> void:
 		await shot("carry_" + path.get_file().get_basename())
 		menu.queue_free()
 		await get_tree().process_frame
+	get_tree().quit()
+
+
+## レア度ごとの落ちやすさ：同じ敵のもとの確率で、★1〜4 をそれぞれ倒して数える（めずらしいほど少ないはず）。前の場所の素材も数える
+func rarity_drops() -> void:
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	Game.dev_invincible = true
+	var ng := []
+	var rate := {}
+	for pair in [[1, "wolf"], [2, "orc"], [3, "gazer"], [4, "reaper"]]:
+		var got := 0
+		for i in 120:
+			var e := dummy(60.0, 10.0, pair[1])
+			e.souls = 1
+			e.elite = false
+			e.set("revives", 0)
+			e.take_hit(99999.0, player().global_position.x, 0.0, 0.0)
+			if i % 30 == 29:
+				await wait(0.6)
+				for l in get_tree().get_nodes_in_group("loot"):
+					got += l.amount if l.kind != "gold" else 0
+					l.remove_from_group("loot")
+					l.queue_free()
+		rate[pair[0]] = got / 120.0
+		if absf(rate[pair[0]] - 0.6 * Game.RARITY_DROP[pair[0]]) > 0.17:
+			ng.append(pair)
+	print("LOOT レア度ごとの確率 ", rate)
+	Game.level_path = "res://scenes/levels/w2_3_town.tscn"
+	var stars := {}
+	for i in 6000:
+		var c := Game.carry_loot(1)
+		for m in c:
+			stars[m] = int(stars.get(m, 0)) + 1
+	for a in stars:
+		for b in stars:
+			if a not in ["iron", "steel"] and b not in ["iron", "steel"] and Game.RARITY[a] == 1 and Game.RARITY[b] == 4 and stars[a] <= stars[b]:
+				ng.append([a, b])
+	print("LOOT 沈んだ町 ", stars)
+	print("LOOT NG=", ng)
+	get_tree().quit()
+
+
+## 錬成所の一覧で「作れる物」が見分けられるか： -- smith_marks <タブの番号>
+func smith_marks() -> void:
+	RenderingServer.render_loop_enabled = false
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	Game.gold = 2600
+	Game.souls = 900
+	Game.owned = ["bone_sword", "bone_helm"]
+	Game.equipped = {"weapon": "bone_sword"}
+	Game.subs = {"bow": 1, "bomb": 3, "knife": 1}
+	for m in {"bone": 30, "fang": 12, "iron": 30, "hide": 12, "silk": 5, "ingot": 3, "leather": 2, "steel": 6, "hardbone": 2}:
+		Game.materials[m] = {"bone": 30, "fang": 12, "iron": 30, "hide": 12, "silk": 5, "ingot": 3, "leather": 2, "steel": 6, "hardbone": 2}[m]
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	var ng := []
+	for t in menu.TABS.size():
+		menu._set_tab(t)
+		var any := false
+		for id in menu._lists[t]:
+			any = any or menu._can_make(id, menu.TABS[t][1])
+		if menu._tab_dots[t].visible != any:
+			ng.append(menu.TABS[t][0])
+		for i in menu.ROWS:
+			var k: int = menu._top + i
+			if (menu._marks[i].text in ["作", "改"]) != (k < menu._ids.size() and menu._can_make(menu._ids[k], menu.TABS[t][1])):
+				ng.append([menu.TABS[t][0], i])
+		print("LOOT ", menu.TABS[t][0], " ", menu._marks.map(func(m): return m.text))
+	menu._set_tab(int(OS.get_cmdline_user_args()[1]))
+	await shot("marks_" + OS.get_cmdline_user_args()[1])
+	print("LOOT NG=", ng)
 	get_tree().quit()

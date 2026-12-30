@@ -26,28 +26,32 @@ def raw(mats,n=1):
 def num(t,k,d):
     m=re.search(r'^%s = ([\d.]+)'%k,t,re.M); return float(m[1]) if m else d
 pw=json.load(open(R+'resources/power.json'))
+RA={a:int(b) for a,b in re.findall(r'"(\w+)": (\d)',tab('RARITY'))}; RD=eval(re.search(r'const RARITY_DROP := (.*)',it)[1])
 def lap(st):
     s=open(R+f'scenes/levels/{st}.tscn').read(); ids=dict((b,a) for a,b in re.findall(r'path="res://scenes/enemies/(\w+)\.tscn" id="([^"]+)"',s)); m=collections.Counter(); g=0; boss=None
     for i in re.findall(r'instance=ExtResource\("([^"]+)"\)',s):
         if i not in ids: continue
         e=ids[i]; t=open(R+f'scenes/enemies/{e}.tscn').read(); so=num(t,'souls',10)*pw['stages'][st]['souls']
         if e.startswith('boss'): b=re.search(r'boss_id = "(\w+)"',t); boss=(BD.get(b[1] if b else '','scale'),so*.4); continue
-        el='elite = true' in t; m[DR.get(e,'bone')]+=2 if el else num(t,'drop_chance',.6); g+=so*.4
+        el='elite = true' in t; m[DR.get(e,'bone')]+=2 if el else min(1,num(t,'drop_chance',.6)*RD[RA[DR.get(e,'bone')]]); g+=so*.4
     return m,g,boss
-num2=lambda n:{a:float(b) for a,b in re.findall(r'"(\w+)": ([\d.]+)',tab(n) if n!='CARRY' else re.search(r'const CARRY := (.*)',it)[1])}
-CR,CW=num2('CARRY'),num2('CARRY_WEIGHT')
-own=[]; kills=[]      # ステージごとの、そこの敵が落とす素材（ボスもふくむ）と、倒す数（強敵は2）
+num2=lambda n:{a:float(b) for a,b in re.findall(r'"(\w+)": ([\d.]+)',tab(n) if n not in('CARRY','CARRY_MORE') else re.search(r'const %s := (.*)'%n,it)[1])}
+CR,CW=num2('CARRY'),{x:float(re.search(r'const CARRY_WEIGHT := \{.*?%d: ([\d.]+)'%r,it)[1])*num2('CARRY_MORE').get(x,1) for x,r in RA.items() if r<5}
+elites=[]; own=[]; kills=[]      # ステージごとの、そこの敵が落とす素材（ボスもふくむ）と、倒す数（強敵は2）
 for st in ST:
     m,g,b=lap(st); own.append(set(m)|({b[0]} if b else set())); s=open(R+f'scenes/levels/{st}.tscn').read(); ids=dict((y,x) for x,y in re.findall(r'path="res://scenes/enemies/(\w+)\.tscn" id="([^"]+)"',s))
-    kills.append(sum(2 if 'elite = true' in open(R+f'scenes/enemies/{ids[i]}.tscn').read() else 1 for i in re.findall(r'instance=ExtResource\("([^"]+)"\)',s) if i in ids and not ids[i].startswith('boss')))
+    elites.append(len(re.findall(r'^elite = true',s,re.M)))
+    kills.append(elites[-1]+sum(2 if 'elite = true' in open(R+f'scenes/enemies/{ids[i]}.tscn').read() else 1 for i in re.findall(r'instance=ExtResource\("([^"]+)"\)',s) if i in ids and not ids[i].startswith('boss')))
 def carry(i):
     """前の場所の素材（items.gd の CARRY、game.gd の carry_pools と同じ決め方）"""
-    w=i//6; o=collections.Counter(); near=float(re.search(r'const NEAR_STAGE := ([\d.]+)',it)[1]); P={'stage':{},'world':{},'older':{}}
+    w=i//6; o=collections.Counter(); near=float(re.search(r'const NEAR_STAGE := ([\d.]+)',it)[1]); P={'stage':{},'world':{},'older':{}}; rare=set()
     for j in range(i):
         k='stage' if j//6==w else 'world' if j//6==w-1 else 'older'
-        for x in own[j]: P[k][x]=max(P[k].get(x,0),CW.get(x,2)*(near if k=='stage' and j==i-1 else 1))
+        if k!='stage': rare|={x for x in own[j] if RA[x]>=5}
+        for x in [x for x in own[j] if RA[x]<5]: P[k][x]=max(P[k].get(x,0),CW.get(x,2)*(near if k=='stage' and j==i-1 else 1))
     for k,v in P.items():
         for x in v: o[x]+=kills[i]*CR[k]*v[x]/sum(v.values())
+    for x in rare: o[x]+=elites[i]/len(rare)
     return o
 PLAN=[('bone_sword leather_armor',1),('iron_sword bone_armor bone_helm',1),('steel_sword iron_armor iron_helm',2),('magic_sword steel_armor steel_helm',2),('knight_sword',3),('ember_sword ember_armor',3),
 ('dragon_sword dragon_armor dragon_helm',3),('pirate_cutlass',3),('pearl_rapier crab_armor',4),('coral_sword deep_helm',4),('abyss_blade mermaid_mail',4),('anchor_blade',4),

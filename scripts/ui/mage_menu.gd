@@ -7,6 +7,7 @@ extends "res://scripts/ui/smith_menu.gd"
 const KNOWN := ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "hardbone", "leather", "ingot", "alloy", "crystal", "dragoncore"]
 const LIST_ROWS := 7
 
+var _ups: Array[Polygon2D] = []
 var _pips: Array = []          # 段階の目もり（1つの魔法に5つ）
 var _next: Label
 var _nums: Label
@@ -52,6 +53,12 @@ func _build() -> void:
 		var y := 30 + i * 25
 		_rows.append(_label(Vector2(104, y - 4), Vector2(140, 22)))
 		_row_icons.append(_icon(Vector2(122, y - 2), 0.85))
+		var up := Polygon2D.new()      # 緑の三角＝いま育てられる
+		up.polygon = PackedVector2Array([Vector2(0, 7), Vector2(4, 0), Vector2(8, 7)])
+		up.color = Color(0.62, 1.0, 0.55)
+		up.position = Vector2(235, y + 4)
+		add_child(up)
+		_ups.append(up)
 		var five := []
 		for k in 5:
 			five.append(_rect(Vector2(146 + k * 9, y + 19), Vector2(7, 2), C_DIM))
@@ -78,6 +85,7 @@ func _refresh() -> void:
 		var on := i < _ids.size()
 		_rows[i].text = ""
 		_row_icons[i].texture = null
+		_ups[i].visible = i < _ids.size() and Spells.can_grow(_ids[i])
 		if on:
 			_rows[i].text = "%s　　%s" % ["＞" if i == _index else "　", Game.SPELLS[_ids[i]]["name"]]
 			_rows[i].add_theme_color_override("font_color", C_GOLD if i == _index else C_TEXT)
