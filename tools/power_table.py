@@ -31,23 +31,29 @@ START = {"points": 0, "atk": 0.0, "def": 0.0, "hp": 0}     # ゲームを始め�
 GOALS = {
     "stage1_forest":    {"points": 18, "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
     "stage2_castle":    {"points": 24, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
-    "stage3_dungeon":   {"points": 34, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 3.4, "kill": 8.0},
-    "stage4_cathedral": {"points": 42, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 3.6, "kill": 8.0},
-    "stage5_forge":     {"points": 52, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 3.8, "kill": 7.5},
-    "stage6_tomb":      {"points": 64, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 4.0, "kill": 7.5},
-    "w2_1_beach":       {"points": 70, "atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 3.6, "kill": 8.0},
-    "w2_2_coral":       {"points": 76, "atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 3.8, "kill": 8.0},
-    "w2_3_town":        {"points": 84, "atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 4.0, "kill": 7.5},
-    "w2_4_temple":      {"points": 90, "atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 4.0, "kill": 7.5},
-    "w2_5_abyss":       {"points": 98, "atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.0},
-    "w2_6_seathrone":   {"points": 104,"atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.0},
-    "w3_1_swamp":       {"points": 112,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 3.8, "kill": 8.0},
-    "w3_2_roots":       {"points": 120,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.0, "kill": 7.5},
-    "w3_3_canopy":      {"points": 128,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.5},
-    "w3_4_hollow":      {"points": 138,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 4.2, "kill": 7.0},
-    "w3_5_mush":        {"points": 148,"atk": 1.50, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 4.4, "kill": 7.0},
-    "w3_6_crown":       {"points": 158,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 4.4, "kill": 6.5},
+    "stage3_dungeon":   {"points": 34, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 4.4, "kill": 6.0},
+    "stage4_cathedral": {"points": 42, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 4.6, "kill": 6.0},
+    "stage5_forge":     {"points": 52, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 4.8, "kill": 5.5},
+    "stage6_tomb":      {"points": 64, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 5.0, "kill": 5.5},
+    "w2_1_beach":       {"points": 70, "atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.6, "kill": 6.0},
+    "w2_2_coral":       {"points": 76, "atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.8, "kill": 6.0},
+    "w2_3_town":        {"points": 84, "atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 5.0, "kill": 5.5},
+    "w2_4_temple":      {"points": 90, "atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
+    "w2_5_abyss":       {"points": 98, "atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
+    "w2_6_seathrone":   {"points": 104,"atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
+    "w3_1_swamp":       {"points": 112,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.8, "kill": 6.0},
+    "w3_2_roots":       {"points": 120,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
+    "w3_3_canopy":      {"points": 128,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.5},
+    "w3_4_hollow":      {"points": 138,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 5.2, "kill": 5.0},
+    "w3_5_mush":        {"points": 148,"atk": 1.50, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
+    "w3_6_crown":       {"points": 158,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
 }
+
+# 道中の敵を、前のボスの目安と このボスの目安の どのあたりに合わせるか（0.5＝まん中、1.0＝このボスの目安）。
+# 2026-12-30 ユーザー「第二ステージをクリアしたレベルでは、第三ステージが簡単すぎる」→ 第3ステージから先は、
+# このボスの目安に近い強さ（0.8）にして、倒すまでの回数 hits を＋1、負けるまでの回数 kill を−2 した（下限 5）。
+LEAD = {"stage1_forest": 0.5, "stage2_castle": 0.5}
+LEAD_LATER = 0.8
 
 # とても強い中ボス（ボスの部屋ではない所にいる）：敵のファイル名 → 倒すまでの回数・負けるまでの回数
 ELITES = {
@@ -92,9 +98,9 @@ def goal_stats(g):
     return attack, hp
 
 
-def between(a, b):
-    """道中の敵は、前のボスの目安と このボスの目安の まん中の強さに合わせる（ステージの入口で強すぎないように）。"""
-    return {k: (a[k] + b[k]) / 2.0 for k in ("points", "atk", "def", "hp")}
+def between(a, b, lead=0.5):
+    """道中の敵は、前のボスの目安と このボスの目安の 間の強さに合わせる。lead 0.5＝まん中、1.0＝このボスの目安そのもの。"""
+    return {k: a[k] + (b[k] - a[k]) * lead for k in ("points", "atk", "def", "hp")}
 
 
 def level_of(g):
@@ -113,7 +119,7 @@ def main():
         ext = dict((m.group(2), m.group(1)) for m in re.finditer(r'path="res://scenes/enemies/([^"]+)\.tscn" id="([^"]+)"', text))
         here = [ext[m.group(1)] for m in re.finditer(r'instance=ExtResource\("([^"]+)"\)', text) if m.group(1) in ext]
         attack, hp = goal_stats(g)
-        way = between(before, g)
+        way = between(before, g, LEAD.get(key, LEAD_LATER))
         way_attack, way_hp = goal_stats(way)
         before = g
         normal = [n for n in here if foes[n]["boss"] == "" and n not in ELITES]
