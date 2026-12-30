@@ -9,6 +9,8 @@ const C_GOLD := Color(1.0, 0.84, 0.43)
 const C_DIM := Color(0.55, 0.54, 0.62)
 const ROWS := 9                # 一度に見える行の数
 
+static var want := ""        # はじめに合わせる かがり火（錬成所の「さがしに行く」が入れる）
+
 var _spots: Array = []         # ワールドごとの かがり火のならび（Game.travel_spots）
 var _worlds: Array[int] = []   # 飛べるかがり火があるワールドの番号
 var _w := 0                    # _worlds の中の位置
@@ -59,6 +61,13 @@ func _ready() -> void:
 		for i in list.size():
 			if list[i]["here"]:
 				_index = i
+	if want != "":
+		for w in _worlds.size():
+			for i in _spots[_worlds[w]].size():
+				if _spots[_worlds[w]][i]["id"] == want:
+					_w = w
+					_index = i
+		want = ""
 	_refresh()
 	get_tree().paused = true
 

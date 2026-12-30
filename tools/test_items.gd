@@ -183,6 +183,7 @@ func loot_rings() -> void:
 	if Game.loot_count(1) != 1 or Game.loot_count(3, true) != 3 or Game.can_craft("grave_ring"):
 		ng.append("なし")
 	Game.gold = 99999
+	Game.dev_all_worlds = true      # 第2・第3ワールドの素材を使う指輪も見えるように
 	Game.souls = 99999
 	for m in Game.MATERIALS:
 		Game.materials[m] = 99
@@ -194,7 +195,7 @@ func loot_rings() -> void:
 	await wait(0.2)
 	for i in CHAIN.size():
 		var id: String = CHAIN[i]
-		var seen: Array = menu._ids.filter(func(x): return x in CHAIN)
+		var seen: Array = menu._ids.filter(func(x): return x in CHAIN and not Game.craft_secret(x) and not Game._grown(x))
 		if seen != ([id] if i == 0 else [CHAIN[i - 1], id]):
 			ng.append("一覧 %s %s" % [id, seen])
 		menu._index = menu._ids.find(id)
@@ -205,6 +206,8 @@ func loot_rings() -> void:
 		e.action = "interact"
 		e.pressed = true
 		menu._input(e)
+		if menu._hammer != null:
+			menu._hammer_done(0)
 		if Game.owned != [id] or Game.equipped.get("accessory", "") != id or menu._ids[menu._index] != id:
 			ng.append("育てる %s %s" % [id, Game.owned])
 		var sum := 0
@@ -215,7 +218,7 @@ func loot_rings() -> void:
 		print("LOOT ", Game.EQUIPMENT[id]["name"], " 1体あたり ", sum / 20000.0, " 強敵 ", Game.loot_count(2), " ボス ", boss)
 		if absf(sum / 20000.0 - want) > 0.02 or boss != 3 + (1 if i < 2 else 2) or Game.loot_count(0) != 0:
 			ng.append("数 " + id)
-	if menu._ids.filter(func(x): return x in CHAIN) != ["greed_ring"]:
+	if menu._ids.filter(func(x): return x in CHAIN and not Game.craft_secret(x) and not Game._grown(x)) != ["greed_ring"]:
 		ng.append("最後の一覧")
 	menu.queue_free()
 	get_tree().paused = false
@@ -503,14 +506,22 @@ func smith_traits() -> void:
 	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
 	menu.set("last_tab", 0)
 	get_tree().current_scene.add_child(menu)
-	var font: Font = menu._bag.get_theme_font("font")
-	for i in menu._ids.size():
-		menu._index = i
-		menu._refresh()
-		for line in String(menu._bag.text).split("\n"):
-			var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, menu._bag.get_theme_font_size("font_size")).x
-			if w > 464.0:
-				print("はみ出し ", menu._ids[i], " ", w, " ", line)
+	Game.owned = Game.EQUIPMENT.keys()        # 全部の種類で、名前・説明・右の言葉が はみ出さないか
+	var font: Font = menu._font()
+	for t in 6:
+		menu._set_tab(t)
+		for i in menu._ids.size():
+			menu._index = i
+			for own in [true, false]:
+				Game.owned = Game.EQUIPMENT.keys() if own else []
+				menu._refresh()
+				var w: float = font.get_string_size(menu._name.text + menu._state.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+				if w > 456.0:
+					print("CHECK はみ出し ", menu._name.text, menu._state.text, w)
+				if menu._desc.get_line_count() > 2:
+					print("CHECK 3行 ", menu._ids[i], " ", menu._desc.text)
+	Game.owned = []
+	menu._set_tab(0)
 	menu._index = menu._ids.find("thorn_rapier")
 	menu._refresh()
 	await shot("smith_traits")
@@ -1458,13 +1469,9 @@ func smith_marks() -> void:
 		var any := false
 		for id in menu._lists[t]:
 			any = any or menu._can_make(id, menu.TABS[t][1])
-		if menu._tab_dots[t].visible != any:
+		if menu._tab_can[t] != any:
 			ng.append(menu.TABS[t][0])
-		for i in menu.ROWS:
-			var k: int = menu._top + i
-			if (menu._marks[i].text in ["作", "改"]) != (k < menu._ids.size() and menu._can_make(menu._ids[k], menu.TABS[t][1])):
-				ng.append([menu.TABS[t][0], i])
-		print("LOOT ", menu.TABS[t][0], " ", menu._marks.map(func(m): return m.text))
+		print("LOOT ", menu.TABS[t][0], " ", menu._ids.filter(func(x): return menu._can_make(x, menu.TABS[t][1])))
 	menu._set_tab(int(OS.get_cmdline_user_args()[1]))
 	await shot("marks_" + OS.get_cmdline_user_args()[1])
 	print("LOOT NG=", ng)
@@ -1512,4 +1519,205 @@ func gear_look() -> void:
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
 	await shot("gearmenu_%d" % n)
+	get_tree().quit()
+
+
+## 錬成の樹：割引・まとめて作る・目標・ハンマー・打ち直し・行く場所
+func forge_tree() -> void:
+	RenderingServer.render_loop_enabled = false
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	var ng := []
+	for id in Game.EQUIPMENT:
+		if not GearTree.TREE.has(id): ng.append("樹に無い " + id)
+	for id in GearTree.TREE:
+		if not Game.EQUIPMENT.has(id): ng.append("装備に無い " + id)
+	# 割引
+	var full := Game.craft_cost("iron_sword")
+	Game.owned = ["bone_sword"]
+	var low := Game.craft_cost("iron_sword")
+	if low["gold"] != ceili(full["gold"] * 0.7 - 0.001): ng.append(["割引", full, low])
+	# まとめて作る：もとの素材だけで、錬成素材のいる装備を作る。へった数を手で数えた数とくらべる
+	Game.owned = []
+	Game.gold = 999999
+	Game.souls = 999999
+	for id in ["steel_sword", "dragon_sword", "heartwood_sword", "steel_armor"]:
+		Game.materials = {}
+		if Game.can_craft(id): ng.append(["素材なしで作れる", id])
+		var plan := Game.craft_plan(Game.craft_cost(id))
+		Game.materials = plan["short"].duplicate()
+		var g := Game.gold
+		var one: String = plan["short"].keys()[0]
+		Game.materials[one] -= 1
+		if Game.can_craft(id): ng.append(["1つ足りないのに作れる", id])
+		Game.materials[one] += 1
+		if not Game.can_craft(id) or not Game.craft(id): ng.append(["作れない", id])
+		if Game.materials.values().any(func(v): return v != 0): ng.append(["あまり", id, Game.materials])
+		if g - Game.gold != plan["gold"]: ng.append(["お金", id])
+		print("LOOT ", id, " もとの素材 ", plan["short"], " 一緒に作る ", plan["make"], " お金 ", plan["gold"])
+	# 目標
+	Game.owned = []
+	Game.materials = {}
+	Game.set_goal("iron_sword")
+	var tag: GoalTag = get_tree().current_scene.find_children("*", "GoalTag", true, false)[0] if not get_tree().current_scene.find_children("*", "GoalTag", true, false).is_empty() else null
+	if tag == null: ng.append("目標の札がない")
+	elif tag._name == "" or tag._rows.is_empty() or tag._ready_to_make: ng.append(["目標の札", tag._name, tag._rows])
+	for m in Game.EQUIPMENT["iron_sword"]["mats"]:
+		Game.materials[m] = 99
+	Game.stats_changed.emit()
+	if tag != null and not tag._ready_to_make: ng.append("作れる！が出ない")
+	# セーブしても残る
+	Game.quality = {"bone_sword": 2}
+	Game.save_game()
+	Game.goal_item = ""
+	Game.quality = {}
+	Game.load_game()
+	if Game.goal_item != "iron_sword" or int(Game.quality.get("bone_sword", 0)) != 2: ng.append(["セーブ", Game.goal_item, Game.quality])
+	Game.go_dev_room()
+	await wait(1.0)
+	# 画面でハンマー：ぴったり3回で会心。Dで やめられる
+	Game.gold = 9999
+	Game.quality = {}
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set("last_tab", 0)
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	menu._index = menu._ids.find("iron_sword")
+	menu._refresh()
+	var push := func(action: String):
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = true
+		menu._input(e)
+	push.call("interact")
+	if menu._hammer == null: ng.append("ハンマーが始まらない")
+	push.call("roll")
+	if menu._hammer != null or Game.owned.has("iron_sword"): ng.append("やめられない")
+	push.call("interact")
+	while menu._hammer != null:
+		if menu._hammer._end < 0.0 and menu._hammer._t > 0.0 and absf(menu._hammer.radius() - ForgeHammer.RING) < 1.0:
+			push.call("interact")
+		await get_tree().process_frame
+	if not Game.owned.has("iron_sword") or int(Game.quality.get("iron_sword", 0)) != 2 or Game.goal_item != "": ng.append(["会心", Game.owned, Game.quality, Game.goal_item])
+	# 何も押さなくても作れて、出来ばえは ふつう。打ち直しても下がらない
+	menu._index = menu._ids.find("bone_sword")
+	Game.materials["bone"] = 99
+	menu._refresh()
+	push.call("interact")
+	var sec := 0.0
+	while menu._hammer != null:
+		sec += 1.0 / 60.0
+		await get_tree().process_frame
+	if not Game.owned.has("bone_sword") or int(Game.quality.get("bone_sword", 0)) != 0: ng.append(["ふつう", Game.quality])
+	var gold: int = Game.gold
+	menu._start_hammer("bone_sword")
+	menu._hammer_done(1)
+	menu._start_hammer("bone_sword")
+	menu._hammer_done(0)
+	if int(Game.quality["bone_sword"]) != 1 or gold - Game.gold != Game.reforge_cost("bone_sword") * 2: ng.append(["打ち直し", Game.quality, gold - Game.gold])
+	# 出来ばえで効果がふえる
+	Game.equipped = {"armor": "steel_armor"}
+	var d0 := Game.equip("def")
+	Game.quality["steel_armor"] = 2
+	if not is_equal_approx(Game.equip("def"), d0 * 1.05): ng.append("出来ばえの効果")
+	# どの物にも、矢印で行けるか
+	for t in 6:
+		menu._set_tab(t)
+		var seen := {0: true}
+		var todo := [0]
+		while not todo.is_empty():
+			var at: int = todo.pop_back()
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				menu._index = at
+				menu._move(d)
+				if not seen.has(menu._index):
+					seen[menu._index] = true
+					todo.append(menu._index)
+		for i in menu._ids.size():
+			if not seen.has(i): ng.append(["行けない", menu._ids[i]])
+	# 素材が出る所
+	Game.lit_bonfires = []
+	for b in Game.travel_levels()[0]["bonfires"]:
+		Game.lit_bonfires.append(b["id"])
+	Game.owned = []
+	Game.materials = {}
+	menu._set_tab(0)
+	menu._index = menu._ids.find("bone_sword")
+	menu._refresh()
+	print("LOOT 行く所 ", menu._state.text, menu._place, " 何も押さない時間 ", sec)
+	if menu._place.is_empty(): ng.append("行く所がない")
+	else:
+		await menu._go_look()
+		await wait(0.2)
+		var tm := get_tree().get_first_node_in_group("travel_menu")
+		if tm == null or tm._spots[tm._worlds[tm._w]][tm._index]["id"] != Game.travel_levels()[0]["bonfires"][0]["id"]: ng.append("移動の画面")
+	print("LOOT NG=", ng)
+	get_tree().quit()
+
+
+## 錬成所の写真。 kaji_look <タブ> <選ぶ物> [hammer]
+func kaji_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	for lv in Game.travel_levels().slice(0, 9):
+		for b in lv["bonfires"]:
+			Game.lit_bonfires.append(b["id"])
+	Game.gold = 2600
+	Game.souls = 900
+	Game.owned = ["bone_sword", "iron_sword", "steel_sword", "leather_armor", "bone_armor", "iron_armor", "bone_shield", "iron_shield", "bone_helm", "iron_helm", "hide_shoes", "fang_necklace", "finder_ring"]
+	Game.equipped = {"weapon": "steel_sword", "armor": "iron_armor", "shield": "iron_shield", "helmet": "iron_helm", "shoes": "hide_shoes"}
+	Game.quality = {"steel_sword": 2, "iron_armor": 1}
+	Game.subs = {"bow": 1, "bomb": 3, "knife": 1}
+	Game.materials = {"bone": 30, "fang": 12, "iron": 40, "hide": 12, "silk": 9, "ingot": 3, "leather": 2, "steel": 14, "hardbone": 2, "crystal": 6, "ember": 3}
+	Game.set_goal("magic_sword")
+	Game.set_goal("dragon_sword")
+	await wait(0.2)
+	RenderingServer.render_loop_enabled = true
+	await shot("smith_goal")
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set("last_tab", int(args[1]))
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	if args.size() > 2:
+		menu._index = maxi(0, menu._ids.find(args[2]))
+		menu._refresh()
+	if args.size() > 3:
+		menu._start_hammer(args[2])
+		var h: ForgeHammer = menu._hammer
+		var n := 0
+		while h._n < 3:
+			if h._t > 0.0 and absf(h.radius() - ForgeHammer.RING) < 1.2:
+				if n == 1:
+					await shot("hammer_1")
+				h.strike()
+				n += 1
+				await wait(0.05)
+				if n == 1:
+					await shot("hammer_2")
+			await get_tree().process_frame
+		await wait(1.0)
+		await shot("hammer_3")
+	else:
+		await wait(0.5)
+		await shot("smith_%s" % args[1])
+		menu.queue_free()
+		Game.owned.append("spirit_shield")      # いちばん長い説明が、持ち物の画面に入るか
+		Game.quality["spirit_shield"] = 2
+		var inv := CanvasLayer.new()
+		inv.set_script(load("res://scripts/ui/inventory_menu.gd"))
+		get_tree().current_scene.add_child(inv)
+		for k in 6:
+			if inv._ids.has("spirit_shield"):
+				break
+			inv.switch_tab(1)
+		inv._index = maxi(0, inv._ids.find("spirit_shield"))
+		inv._refresh()
+		await shot("smith_inv")
 	get_tree().quit()

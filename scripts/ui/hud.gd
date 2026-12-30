@@ -26,6 +26,7 @@ const REST_ITEMS := [
 
 var player: Player
 var boss: Boss
+var _goal_tag: GoalTag
 var _goal_box: Control
 var _goal_rows: Array[Label] = []
 var _goal_t := 0.0
@@ -172,6 +173,10 @@ func _build() -> void:
 	_toast.add_theme_color_override("font_color", C_GOLD)
 	_prompt_box = _plate(root, Vector2(90, 194), Vector2(300, 22), true)
 	_prompt = _prompt_box.get_child(0)
+
+	# 錬成の目標の残り素材（右上。goal_tag.gd）
+	_goal_tag = GoalTag.new()
+	root.add_child(_goal_tag)
 
 	# ボスの目安（右上。霧の門の近くにいる間だけ出る）
 	_goal_box = Control.new()
@@ -428,6 +433,7 @@ func _refresh_goal() -> void:
 			if absf(d.x) < 150.0 and absf(d.y) < 80.0:
 				near = true
 	_goal_box.visible = near and not _menu_open
+	_goal_tag.visible = not _goal_box.visible and not _menu_open
 	if not near:
 		return
 	var rows := [

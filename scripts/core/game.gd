@@ -347,8 +347,103 @@ func equip(key: String) -> float:
 	var total := float(extra_equip.get(key, 0.0))
 	for slot in equipped:
 		var item: Dictionary = EQUIPMENT.get(equipped[slot], {})
-		total += float(item.get(key, 0.0))
+		total += float(item.get(key, 0.0)) * (1.0 + QUALITY[clampi(int(quality.get(equipped[slot], 0)), 0, 2)][1])
 	return total
+
+
+# ---- 錬成の樹（gear_tree.gd）・出来ばえ・目標 ----
+## 出来ばえ：[名前, 効果がふえる割合]。錬成所のハンマー打ち（smith_menu.gd）が上手いほど良くなる
+const QUALITY := [["ふつう", 0.0], ["良い出来", 0.03], ["会心の出来", 0.05]]
+var quality: Dictionary = {}     # 装備 → 出来ばえ（0〜2）。無ければ 0
+var goal_item := ""              # 錬成の「目標」にした装備。足りない素材を画面の右上に出す（goal_tag.gd）
+
+
+## 装備のいまの値段。樹で前にある装備を持っていると安くなる。{"gold", "souls", "mats"}
+func craft_cost(id: String) -> Dictionary:
+	var item: Dictionary = EQUIPMENT[id]
+	var before := GearTree.parent(id)
+	var k := 1.0 - (GearTree.DISCOUNT if before != "" and not item.has("from") and owned.has(before) else 0.0)
+	var mats := {}
+	for m in item.get("mats", {}):
+		mats[m] = ceili(int(item["mats"][m]) * k - 0.001)
+	return {"gold": ceili(int(item.get("gold", 0)) * k - 0.001), "souls": ceili(int(item.get("souls", 0)) * k - 0.001), "mats": mats}
+
+
+## 値段をはらうための計画。足りない錬成素材は、もとの素材から一緒に作る。
+## {"ok" 作れるか, "gold"・"souls" ぜんぶの値段, "use" へる素材, "make" 一緒に作る錬成素材, "short" 足りない もとの素材}
+func craft_plan(cost: Dictionary) -> Dictionary:
+	var plan := {"ok": true, "gold": int(cost.get("gold", 0)), "souls": int(cost.get("souls", 0)), "use": {}, "make": {}, "short": {}}
+	for m in cost.get("mats", {}):
+		_plan_mat(plan, m, int(cost["mats"][m]))
+	plan["ok"] = plan["short"].is_empty() and gold >= plan["gold"] and souls >= plan["souls"]
+	return plan
+
+
+func _plan_mat(plan: Dictionary, m: String, need: int) -> void:
+	var from_bag := mini(need, material_count(m) - int(plan["use"].get(m, 0)))
+	if from_bag > 0:
+		plan["use"][m] = int(plan["use"].get(m, 0)) + from_bag
+	var rest := need - from_bag
+	if rest <= 0:
+		return
+	if not REFINED.has(m):
+		plan["short"][m] = int(plan["short"].get(m, 0)) + rest
+		return
+	plan["make"][m] = int(plan["make"].get(m, 0)) + rest
+	plan["gold"] += int(REFINED[m].get("gold", 0)) * rest
+	for r in REFINED[m]["mats"]:
+		_plan_mat(plan, r, int(REFINED[m]["mats"][r]) * rest)
+
+
+func _pay(plan: Dictionary) -> void:
+	gold -= plan["gold"]
+	souls -= plan["souls"]
+	for m in plan["use"]:
+		materials[m] = material_count(m) - int(plan["use"][m])
+
+
+## 素材が出るワールドの番号（0から）。錬成素材は、もとの素材のいちばん先のワールド
+func material_world(m: String) -> int:
+	if REFINED.has(m):
+		var w := 0
+		for r in REFINED[m]["mats"]:
+			w = maxi(w, material_world(r))
+		return w
+	return MATERIALS.keys().find(m) / 10
+
+
+## まだ見せない装備か（行けないワールドの素材を使う物と、前の指輪がない育つ指輪）。ネタバレ防止
+func craft_secret(id: String) -> bool:
+	if owned.has(id) or _grown(id):
+		return false
+	if not craft_visible(id):
+		return true
+	for m in EQUIPMENT[id].get("mats", {}):
+		if not world_unlocked(material_world(m)):
+			return true
+	return false
+
+
+## その素材が出るステージのうち、かがり火をともした所。{"name", "bonfire"}。無ければ {}
+func material_place(m: String) -> Dictionary:
+	for lv in travel_levels():
+		if not stage_materials(lv).has(m) and stage_boss_material(lv) != m:
+			continue
+		for b in lv["bonfires"]:
+			if lit_bonfires.has(b["id"]):
+				return {"name": lv["name"], "bonfire": b["id"]}
+	return {}
+
+
+func set_goal(id: String) -> void:
+	goal_item = "" if goal_item == id else id
+	stats_changed.emit()
+	save_game()
+
+
+## 打ち直すお金（出来ばえをもう一度ためす）
+func reforge_cost(id: String) -> int:
+	return maxi(50, int(EQUIPMENT[id].get("gold", 0)) / 5)
 
 
 ## 剣のとどく距離の倍率（装備している剣の reach。無ければ 1.0）
@@ -418,16 +513,12 @@ func _grown(id: String) -> bool:
 	return false
 
 
+## いま作れるか。足りない錬成素材は、もとの素材があれば一緒に作れる（craft_plan）
 func can_craft(id: String) -> bool:
 	var item: Dictionary = EQUIPMENT[id]
-	if item.has("from") and not owned.has(item["from"]):
+	if owned.has(id) or (item.has("from") and not owned.has(item["from"])):
 		return false
-	if owned.has(id) or gold < int(item.get("gold", 0)) or souls < int(item.get("souls", 0)):
-		return false
-	for m in item.get("mats", {}):
-		if material_count(m) < int(item["mats"][m]):
-			return false
-	return true
+	return craft_plan(craft_cost(id))["ok"]
 
 
 ## 錬成素材（REFINED）を作れるか
@@ -455,15 +546,15 @@ func refine(id: String) -> bool:
 	return true
 
 
-## 錬成する：お金・残り火・素材をはらって手に入れ、そのまま装備する
-func craft(id: String) -> bool:
+## 錬成する：お金・残り火・素材をはらって手に入れ、そのまま装備する。grade＝出来ばえ（0〜2）
+func craft(id: String, grade := 0) -> bool:
 	if not can_craft(id):
 		return false
 	var item: Dictionary = EQUIPMENT[id]
-	gold -= int(item.get("gold", 0))
-	souls -= int(item.get("souls", 0))
-	for m in item.get("mats", {}):
-		materials[m] = material_count(m) - int(item["mats"][m])
+	_pay(craft_plan(craft_cost(id)))
+	quality[id] = grade
+	if goal_item == id:
+		goal_item = ""
 	if item.has("from"):          # 前の装備は材料になって、なくなる
 		owned.erase(item["from"])
 	owned.append(id)
@@ -900,7 +991,7 @@ func new_game(slot := 0) -> void:
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
 	arrive_door = ""
-	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1
+	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1; quality = {}; goal_item = ""
 	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_levels = {}; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
@@ -1094,7 +1185,7 @@ func hitstop(seconds := 0.06) -> void:
 func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength, "defense": defense, "magic": magic,
-		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots,
+		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots, "quality": quality, "goal_item": goal_item,
 		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
@@ -1213,6 +1304,10 @@ func load_game(slot := 0) -> bool:
 	owned = data.get("owned", [])
 	equipped = data.get("equipped", {})
 	accessory_slots = clampi(int(data.get("accessory_slots", 1)), 1, 3)
+	quality = data.get("quality", {})
+	goal_item = str(data.get("goal_item", ""))
+	if not EQUIPMENT.has(goal_item) or owned.has(goal_item):
+		goal_item = ""
 	world_spots = data.get("world_spots", {})
 	subs = data.get("subs", {})
 	sub_equipped = str(data.get("sub_equipped", ""))

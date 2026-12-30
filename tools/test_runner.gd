@@ -1128,25 +1128,19 @@ func smith() -> void:
 		Game.materials[m] = 20
 	var hp0 := Game.max_hp()
 	var dmg0 := Game.damage_mult()
-	await tap("interact")          # 武器タブの先頭（骨の剣）を錬成
-	await wait(0.2)
+	var forge = get_tree().get_first_node_in_group("smith_menu")
+	await tap("interact")          # 武器タブの先頭（骨の剣）。ハンマー打ちが始まり、押さなくても作れる
+	print("hammer=", forge._hammer != null)
+	await wait(8.0)
 	await shot("s_menu_long")
 	for k in 3:                    # W：かぶとのタブへ
 		await press(KEY_W)
-	for k in 5:
-		await tap("ui_down")
+	forge._index = forge._ids.find("steel_helm")
+	forge._refresh()
 	await shot("s_menu_jump")
-	await tap("interact")          # 鋼のかぶと（鉄ののべ棒が無いので作れない）
-	print("steel_helm without ingot: ", Game.owned.has("steel_helm"))
-	for k in 4:                    # 素材タブへ
-		await press(KEY_W)
-	await tap("ui_down")
-	await tap("ui_down")
-	await tap("interact")          # 鉄ののべ棒を作る
-	print("ingot=", Game.material_count("ingot"), " iron=", Game.material_count("iron"))
-	for k in 4:                    # Q でかぶとのタブへ戻る（選んでいた行はそのまま）
-		await press(KEY_Q)
-	await tap("interact")
+	await tap("interact")          # 鋼のかぶと（鉄ののべ棒は、鉄から一緒に作られる）
+	await wait(8.0)
+	print("steel_helm: ", Game.owned.has("steel_helm"))
 	await wait(0.3)
 	await shot("s_menu2")
 	print("owned=", Game.owned, " equipped=", Game.equipped)
@@ -1970,13 +1964,17 @@ func forge() -> void:
 	for m in Game.MATERIALS:
 		Game.materials[m] = 0 if Game.REFINED.has(m) else 99
 	Game.dev_panel._all_tools()
-	await tap("ui_up")                 # 武器タブのいちばん下＝いちばん高い武器
+	Game.dev_all_worlds = true         # 第3ワールドの武器も作れるように
+	menu._index = menu._ids.find("heartwood_sword")      # いちばん高い武器
+	menu._refresh()
 	await wait(0.2)
 	var top_id: String = menu._ids[menu._index]
 	await shot("f_weapon_top")
 	await tap("interact")
 	print("top weapon=", top_id, " crafted without refined: ", Game.owned.has(top_id))
-	await tap("ui_left")               # 左キーで 素材タブへ
+	if menu._hammer != null:
+		menu._hammer_done(0)
+	await press(KEY_Q)                 # Q で 素材タブへ
 	print("tab after left: ", menu.TABS[menu._tab][0])
 	await tap("interact")              # かたい骨材を1つ
 	print("hardbone=", Game.material_count("hardbone"), " bone=", Game.material_count("bone"), " fang=", Game.material_count("fang"), " gold=", Game.gold)
