@@ -310,5 +310,65 @@ def cathedral_bg():
     al=b.out();gl=b2.out()*al;edge=np.clip(al-np.roll(al,-2,1),0,1);over(np.array((15,15,28),'f')*one+(fbm(VH,W,188,1.6)*2)[...,None]+edge[...,None]*np.array((66,70,110)),al)
     fl=.55+.45*np.sin(np.arange(W)[None,:]*.29)*np.sin(y1*.33);over(np.array((150,96,60),'f')*one*fl[...,None]+30,gl*.5)      # 窓の明かり
     bg_save(S[0],S[1],'cathedral_near')
+# ================= 溶鉱の鍛冶場 =================
+def forge_tiles():
+    c,_=stonewall('forge',rowset(33,512,14,26),22,54,311,((66,52,50),(98,74,64)),.34,bright=.78,cracks=1.2);save(c,'tiles/real/forge_wall')
+    c,_=stonewall('forge',rowset(35,512,18,32),26,64,341,((80,64,62),(118,92,80)),.34,bright=.96,cracks=1.4);save(c,'tiles/real/forge_rock')
+    cap('forge',371,(140,116,106))
+def forge_bg():
+    """火をふく火山と、煙突の町"""
+    c=grad([(0,(22,12,18)),(.3,(58,22,24)),(.5,(118,42,28)),(.64,(190,78,36)),(.74,(140,56,34)),(1,(40,18,20))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f')
+    dx=(xx-250+240)%480-240;d=np.hypot(dx/110.,(yy-92)/80.);c+=np.array((255,120,40),'f')*np.exp(-d*d)[...,None]*.6
+    c=clouds(c,221,-.1,.46,(255,132,64),(34,18,22),(250,110),.5,2.);c=clouds(c,237,.1,.60,(230,104,52),(48,24,26),(250,130),.2,3.2)
+    bg_save(c,None,'forge_sky')
+    W=960;y1=np.arange(VH)[:,None].astype('f');one=np.ones((VH,W,1),'f');yg,xg=np.mgrid[0:VH,0:W].astype('f');S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')]
+    def over(col,al): S[0]=S[0]*(1-al[...,None])+col*al[...,None];S[1]=S[1]+(1-S[1])*al
+    r=np.random.RandomState(6)
+    def volcano(cx,top,base,hw,cw,seed):
+        t=np.clip((yg-top)/(base-top),0,1);w=cw+(hw-cw)*t**1.55+fbm(VH,W,seed,1.8)*2.4*t;u=xg-cx;al=np.clip(w-np.abs(u)+.5,0,1)*(yg>=top+np.abs(np.sin(xg*.5))*2)
+        n=fbm(VH,W,seed+1,2.,sx=.5,sy=2.);L=.75-.35*np.clip(u/np.maximum(w,1),-1,1)+n*.16;over(np.array((70,36,38),'f')*L[...,None]*(1+.5*t)[...,None],al)
+        for k in range(5):        # 流れる溶岩
+            x=cx+r.uniform(-cw*.7,cw*.7);v=r.uniform(-1,1)*.75+(x-cx)/cw*.4;y=top+1;pts=[]
+            end=top+(base-top)*r.uniform(.45,1.)
+            while y<end: pts.append((x,y));x+=v*(.5+(y-top)/60.)+r.uniform(-1.1,1.1);y+=1
+            for x,y in pts:
+                xi=int(x)%W;yi=int(y)
+                if 0<=yi<VH:
+                    S[0][yi,xi]=(255,214,120);S[0][yi,(xi+1)%W]=(255,140,50)
+                    for q in(-3,-2,-1,2,3,4): S[0][yi,(xi+q)%W]+=np.array((70,22,6))/(abs(q)+.3)
+        for y in range(int(top)-46,int(top)+2):       # 火口の火柱
+            k=(top+2-y)/48.;q=np.exp(-((xg[0]-cx-np.sin(y*.3)*3*k)/(cw*(.35+.9*k)))**2)*(1-k)**1.2*.95;S[0][y]=S[0][y]*(1-q[:,None])+np.array((255,int(210-110*k),int(120-80*k)),'f')*q[:,None];S[1][y]=np.maximum(S[1][y],q)
+        for _ in range(26):
+            a=r.uniform(-1.1,1.1);h=r.uniform(14,64);x=int(cx+math.sin(a)*h*.9)%W;y=int(top-math.cos(a)*h)
+            if y>0: S[0][y,x]=(255,200,110);S[1][y,x]=1
+    for base,amp,seed,top,bot in[(196,30,202,(96,42,36),(170,72,44))]:
+        rg=ridge(W,base,amp,seed)[None];t=np.clip((y1-rg)/50,0,1)[...,None];over(np.array(top,'f')*(1-t)+np.array(bot,'f')*t,np.clip(y1-rg+.5,0,1)*np.ones((1,W),'f'))
+    volcano(250,84,236,170,15,241);volcano(742,120,236,120,10,251)
+    hill=ridge(W,228,14,213,3.);g=lambda x:float(hill[int(x)%W]);b=Big(W);win=[];b.poly([(x,hill[x]) for x in range(W)]+[(W,VH),(0,VH)])
+    town(b,win,30,200,g,205,1.);town(b,win,330,620,g,208,1.05);town(b,win,820,940,g,209,1.)
+    ch=[]
+    for x in(66,130,372,430,520,590,850,900):
+        h=r.uniform(24,48);b.poly([(x-1,g(x)+4),(x+1,g(x)-h),(x+6,g(x)-h),(x+8,g(x)+4)]);b.rect(x,g(x)-h-2,x+7,g(x)-h);ch.append((x+3.5,g(x)-h-3))
+    al=b.out();edge=np.clip(al-np.roll(al,2,0),0,1);over(np.array((40,20,24),'f')*one+(fbm(VH,W,277,1.8)*2.5)[...,None]+edge[...,None]*np.array((150,60,30)),al)
+    sm=fbm(VH,W,281,2.2)
+    for x,y in ch:
+        k=np.clip((y-yg)/90,0,1);q=np.exp(-((xg-x-k*46-sm*6*k)/(3+26*k))**2)*(yg<y)*(1-k)*.62*np.clip(1+sm*.4,0,1.6);over(np.array((58,34,36),'f')*one+(1-k[...,None])*np.array((90,36,14)),np.clip(q,0,.8))
+    for x,y in win:
+        x,y=int(x)%W,int(y)
+        if y<VH-1: S[0][y:y+2,x]=(255,190,90)
+    riv=np.exp(-((yg-246-np.sin(xg*2*math.pi/480)*4)/2.6)**2);over(np.array((255,150,52),'f')*one,riv*.95);over(np.array((255,90,30),'f')*one,np.exp(-((yg-246)/12.)**2)*.35)
+    bg_save(S[0],S[1],'forge_far')
+    S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')];b=Big(W);low=ridge(W,258,34,233,2.2);b.poly([(x,low[x]) for x in range(W)]+[(W,VH),(0,VH)])
+    for x,h,w in((60,120,20),(100,86,16),(420,96,18),(560,130,22),(604,80,16),(820,104,20)):
+        b.poly([(x-3,VH),(x,258-h),(x+w,258-h),(x+w+3,VH)]);b.rect(x-2,258-h-4,x+w+2,258-h+2)
+        for q in range(20,int(h),26): b.rect(x-2,258-h+q,x+w+2,258-h+q+2)
+    b.rect(60,200,190,VH);b.rect(560,192,700,VH)
+    for x0,x1,y0 in((120,190,200),(626,700,192)):
+        for x in range(x0,x1,18): b.poly([(x,y0),(x,y0-11),(x+18,y0)])
+    al=b.out();edge=np.clip(al-np.roll(al,-2,1),0,1)+np.clip(al-np.roll(al,2,0),0,1);over(np.array((22,12,16),'f')*one+(fbm(VH,W,288,1.6)*2)[...,None]+np.clip(edge,0,1)[...,None]*np.array((120,44,18)),al)
+    for x0,x1,y0 in((70,186,214),(570,694,208)):
+        for x in range(x0,x1,16):
+            if r.rand()<.8: S[0][y0:y0+9,x:x+6]=(255,150,56);S[0][y0:y0+9,x+3]=(60,24,18);q=np.exp(-((xg-x-3)**2+(yg-y0-4)**2)/110.)*.35;over(np.array((255,110,40),'f')*one,q*S[1])
+    bg_save(S[0],S[1],'forge_near')
 if __name__=='__main__':
     for n in sys.argv[1:] or ['castle_tiles','castle_bg']: globals()[n]()

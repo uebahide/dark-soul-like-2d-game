@@ -8,15 +8,35 @@ var _items: Array[Dictionary] = []
 var _labels: Array[Label] = []
 var _index := 0
 var _help: Panel
+var _foot: Label
+# セーブデータを選ぶ画面
+var _slots: Panel
+var _slot_rows: Array[Label] = []
+var _slot_foot: Label
+var _slot := 1                       # 選んでいるセーブデータ（1〜）
+var _asking := false                 # 「けす？」と聞いているところ
 
 
 func _ready() -> void:
 	Game.play_music("music_castle")
-	_items = [{"id": "new", "label": "はじめから"}]
-	if Game.has_save():
-		_items.insert(0, {"id": "continue", "label": "つづきから"})
-	_items.append({"id": "help", "label": "操作方法"})
 	_build()
+	_set_items()
+
+
+## 最初のメニューの中身。セーブデータがあるかどうかで変わる
+func _set_items() -> void:
+	var last := Game.last_slot()
+	if last > 0:
+		_items = [
+			{"id": "continue", "label": "つづきから（セーブ%d）" % last},
+			{"id": "slots", "label": "セーブデータをえらぶ"},
+		]
+		_slot = last
+	else:
+		_items = [{"id": "new", "label": "はじめから"}]
+		_slot = 1
+	_items.append({"id": "help", "label": "操作方法"})
+	_index = clampi(_index, 0, _items.size() - 1)
 	_refresh()
 
 
@@ -37,9 +57,9 @@ func _text(parent: Node, y: float, text: String, font_size: int, color: Color) -
 func _build() -> void:
 	_text(self, 52, GAME_TITLE, 48, Color(0.92, 0.9, 0.84))
 	_text(self, 108, SUBTITLE, 16, Color(0.93, 0.76, 0.42))
-	for i in _items.size():
+	for i in 3:
 		_labels.append(_text(self, 150 + i * 22, "", 16, Color.WHITE))
-	_text(self, 244, "↑↓：えらぶ　　E・A：決定", 16, Color(0.6, 0.6, 0.66))
+	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", 16, Color(0.6, 0.6, 0.66))
 
 	_help = Panel.new()
 	_help.position = Vector2(100, 40)
@@ -63,17 +83,128 @@ func _build() -> void:
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
 
+	# セーブデータを選ぶ画面（1つのデータに2行：名前と場所／レベル・時間・倒れた回数）
+	_slots = Panel.new()
+	_slots.position = Vector2(70, 30)
+	_slots.size = Vector2(340, 214)
+	_slots.add_theme_stylebox_override("panel", sb)
+	_slots.visible = false
+	add_child(_slots)
+	var head := Label.new()
+	head.position = Vector2(0, 6)
+	head.size = Vector2(340, 20)
+	head.text = "セーブデータ"
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_theme_color_override("font_color", Color(0.93, 0.76, 0.42))
+	_slots.add_child(head)
+	for i in Game.SAVE_SLOTS:
+		var row := Label.new()
+		row.position = Vector2(14, 32 + i * 46)
+		row.size = Vector2(312, 40)
+		row.add_theme_constant_override("line_spacing", -2)
+		_slots.add_child(row)
+		_slot_rows.append(row)
+	_slot_foot = Label.new()
+	_slot_foot.position = Vector2(0, 184)
+	_slot_foot.size = Vector2(340, 20)
+	_slot_foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_slot_foot.add_theme_color_override("font_color", Color(0.6, 0.6, 0.66))
+	_slots.add_child(_slot_foot)
+
 
 func _refresh() -> void:
-	for i in _items.size():
+	for i in _labels.size():
+		_labels[i].visible = i < _items.size() and not _slots.visible
+		if i >= _items.size():
+			continue
 		_labels[i].text = ("＞ " if i == _index else "") + _items[i]["label"]
 		_labels[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if i == _index else Color(0.8, 0.8, 0.84))
+	_foot.visible = not _slots.visible
+	if _slots.visible:
+		_refresh_slots()
+
+
+static func _time_text(seconds: float) -> String:
+	var minutes := int(seconds) / 60
+	return "%d時間%02d分" % [minutes / 60, minutes % 60] if minutes >= 60 else "%d分" % minutes
+
+
+func _refresh_slots() -> void:
+	for i in _slot_rows.size():
+		var slot := i + 1
+		var info := Game.save_info(slot)
+		var on := slot == _slot
+		var text := ("＞ " if on else "　 ") + "セーブ%d　" % slot
+		if info.is_empty():
+			text += "からっぽ\n　　 ここで はじめから"
+		else:
+			text += "%s\n　　 レベル%d　%s　倒れた%d回" % [info["place"], info["level"], _time_text(info["play_time"]), info["deaths"]]
+		_slot_rows[i].text = text
+		var color := Color(0.8, 0.8, 0.84) if not info.is_empty() else Color(0.55, 0.55, 0.6)
+		_slot_rows[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if on else color)
+	if _asking:
+		_slot_foot.text = "セーブ%dを けす？ もどせない\nE：けす　　D：やめる" % _slot
+		_slot_foot.position.y = 172
+		_slot_foot.add_theme_constant_override("line_spacing", -4)
+		_slot_foot.add_theme_color_override("font_color", Color(1.0, 0.5, 0.42))
+	else:
+		_slot_foot.text = "E・A：決定　S：けす　D：もどる"
+		_slot_foot.position.y = 184
+		_slot_foot.add_theme_color_override("font_color", Color(0.6, 0.6, 0.66))
+
+
+## セーブデータを選ぶ画面を開く・とじる
+func _show_slots(on: bool) -> void:
+	_slots.visible = on
+	_asking = false
+	if not on:
+		_set_items()
+	_refresh()
+
+
+## そのセーブデータで遊びはじめる（データがあれば つづきから、からっぽなら はじめから）
+func _start(slot: int) -> void:
+	if not Game.load_game(slot):
+		Game.new_game(slot)
+	Game.reload_level()
+
+
+func _slot_input(event: InputEvent) -> void:
+	var accept := event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or event.is_action_pressed("attack")
+	var back := event.is_action_pressed("roll") or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")
+	if _asking:
+		# 「けす」は E だけ（A の連打で まちがって消さないように）
+		if event.is_action_pressed("interact"):
+			Game.delete_save(_slot)
+			Game.sfx("ui", -4.0)
+			_asking = false
+		elif back or accept or event.is_action_pressed("heavy"):
+			_asking = false
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("menu_down"):
+		_slot = _slot % Game.SAVE_SLOTS + 1
+		Game.sfx("ui", -10.0)
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("menu_up"):
+		_slot = (_slot - 2 + Game.SAVE_SLOTS) % Game.SAVE_SLOTS + 1
+		Game.sfx("ui", -10.0)
+	elif accept:
+		_start(_slot)
+		return
+	elif event.is_action_pressed("heavy") and Game.has_save(_slot):
+		_asking = true
+		Game.sfx("ui", -10.0)
+	elif back:
+		_show_slots(false)
+		return
+	_refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _help.visible:
 		if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton):
 			_help.visible = false
+		return
+	if _slots.visible:
+		_slot_input(event)
 		return
 	if event.is_action_pressed("ui_down") or event.is_action_pressed("menu_down"):
 		_index = (_index + 1) % _items.size()
@@ -84,11 +215,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or event.is_action_pressed("attack"):
 		match _items[_index]["id"]:
 			"continue":
-				Game.load_game()
-				Game.reload_level()
+				_start(Game.last_slot())
 			"new":
-				Game.new_game()
-				Game.reload_level()
+				_start(1)
+			"slots":
+				_show_slots(true)
 			"help":
 				_help.visible = true
 		return

@@ -216,7 +216,7 @@ def atlas():     # 木の足場ととげ（タイルの絵の中）
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.2)
     s=Parts(16,16)
     for k in range(4): s.put((150,152,166),polys=[[(k*4+.3,16),(k*4+2,3+k%2*1.5),(k*4+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9)
-    for th in('castle','dungeon','cathedral'):
+    for th in('castle','dungeon','cathedral','forge'):
         t=E.R+'/tiles/%s_tiles.png'%th;A=Image.open(t).convert('RGBA');A.paste(out(b,None),(64,0));A.paste(out(s,None),(112,0));A.save(t)
 def cage():      # つるした おり。中に がいこつ
     p=Parts(26,48);R=(98,54,36)
@@ -286,6 +286,21 @@ def bell():
     p=Parts(W,H);f=lambda a:[(x*k,y*q) for x,y in a]
     p.put(IRON,[[(14*k,0,.9),(14*k,5*q,.9)]]);p.put(BRASS,polys=[f([(11,4),(17,4),(20,8),(21,17),(25,23),(3,23),(7,17),(8,8)])],blot=.5,blotc=(70,120,104),rad=2.2)
     p.put((120,86,42),polys=[f([(2.4,22),(25.6,22),(26,24.6),(2,24.6)])]);p.put(DARKIRON,[[(14*k,24.6*q,1.6),(14*k,26*q,1.5)]]);out(p,'bell')
-ALL=['bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def forge():      # 炉・るつぼ・金床・炎の吹き出し
+    p=Parts(26,18);p.put(DARKIRON,polys=[[(5,18),(7,13),(10,10),(10,7),(18,7),(18,10),(20,13),(22,18)]],blot=.3);p.put(IRON,polys=[[(0,3),(6,2),(25,2),(25,7),(8,7),(4,6)]],blot=.3);out(p,'anvil')
+    p=Parts(96,112);p.put((92,66,58),polys=[[(4,112),(6,40),(20,18),(76,18),(90,40),(92,112)]],grit=.12,rad=3);p.put((78,56,52),polys=[box(30,-2,66,22)],grit=.12)
+    for y in(34,96): p.put(DARKIRON,polys=[box(3,y,93,y+4)],blot=.5,blotc=(98,54,36))
+    p.put(DARKIRON,[ring(48,72,25,25,2.4,36)],blot=.5,blotc=(98,54,36));im=np.array(out(p,None)).astype('f');yy,xx=np.mgrid[0:112,0:96].astype('f');d=np.hypot(xx-48,yy-72);m=d<23;n=E.fbm(112,96,8,1.8);k=np.clip(1.15-d/26+n*.16+(yy-72)/60,0,1)[...,None]
+    im[...,:3]=np.where(m[...,None],np.array((70,14,8))*(1-k)+np.array((255,206,104))*k,im[...,:3])
+    for x in range(30,70,7): c=(np.abs(xx-x)<1.2)&m;im[c]=(34,24,26,255)
+    im[...,:3]=np.round(im[...,:3]/6)*6;Image.fromarray(im.clip(0,255).astype('uint8')).save(P+'furnace.png',optimize=True)
+    p=Parts(88,48);p.put(DARKIRON,[[(44,0,1.2),(44,8,1.2)],[(44,8,1),(20,18,1)],[(44,8,1),(68,18,1)]]);p.put((74,68,74),polys=[[(16,16),(72,16),(66,38),(54,46),(34,46),(22,38)]],blot=.6,blotc=(110,52,30),rad=3);p.put(IRON,polys=[box(13,14,75,19)],blot=.4,blotc=(98,54,36));b=out(p,None);fs=[]
+    for f in range(4):
+        q=b
+        for i,x in enumerate((24,36,48,60,68)): q=flame(q,x,15,7+2*math.sin(i*2),4,f,4,i*1.3)
+        fs.append(q)
+    strip(fs+[b],'crucible')
+    e=Image.new('RGBA',(16,48));strip([flame(e,8,47,44,5.4,f,4,3) for f in range(4)],'flame')
+ALL=['forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()

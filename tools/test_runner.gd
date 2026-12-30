@@ -461,8 +461,8 @@ func walk() -> void:
 ## 各ステージのボス戦：始まる・形態が変わる・倒すと技を覚える・出口で次へ進む
 func bosses() -> void:
 	var args := OS.get_cmdline_user_args()
-	var gates := [470, 64, 24, 74, 70, 30]
-	var floors := [38, 57, 119, 31, 20, 117]
+	var gates := [470, 64, 24, 74, 74, 30]
+	var floors := [38, 57, 119, 31, 22, 117]
 	for n in STAGE_FILES.size():
 		if args.size() > 1 and int(args[1]) != n + 1:
 			continue
@@ -909,6 +909,12 @@ func dev() -> void:
 	panel._end_pick()
 	var paths: Array = panel._enemy_paths()
 	print("enemy kinds: ", paths.size())
+	# 魔法のレベルのボタン：1 → 2 → … → 5 → 1
+	var levels := []
+	for i in 5:
+		panel._spell_levels()
+		levels.append(Game.spell_level("fire_ball"))
+	print("spell levels: ", levels, " OK=", levels == [2, 3, 4, 5, 1])
 	panel.close()
 	# 全部の敵を1体ずつ呼んでみる（エラーが出ないか）
 	Game.dev_invincible = true
@@ -2684,4 +2690,116 @@ func inv_acc() -> void:
 	await tap("interact")
 	await wait(0.1)
 	print("4th: ", Game.equipped)
+	get_tree().quit()
+
+
+## セーブデータを3つ：作る・読む・消す、タイトルの画面（写真つき）
+## 注意：このテストは user:// のセーブデータを全部消す
+func saves() -> void:
+	var ng := []
+	for slot in range(1, Game.SAVE_SLOTS + 1):
+		Game.delete_save(slot)
+	# 1) 何も無いとき：はじめから と 操作方法 だけ
+	Game.go_to_title()
+	await wait(0.5)
+	var title = get_tree().current_scene
+	var ids := []
+	for it in title._items:
+		ids.append(it["id"])
+	if ids != ["new", "help"]:
+		ng.append("からのときのメニュー %s" % [ids])
+	await shot("saves_empty")
+	# 2) 前の形のデータ（場所や時刻が入っていない）は セーブ1 として読める
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"vitality": 2, "endurance": 1, "strength": 0, "level_path": "res://scenes/levels/w2_1_beach.tscn", "play_time": 754.0, "deaths": 4}))
+	f.close()
+	var info := Game.save_info(1)
+	if info.get("place", "") != "第2ワールド" or info.get("level", 0) != 4 or Game.last_slot() != 1:
+		ng.append("前の形のデータ %s" % [info])
+	# 3) セーブ3 で始めて、かがり火まで進んだことにする
+	Game.new_game(3)
+	Game.reload_level()
+	await wait(1.0)
+	Game.vitality = 5
+	Game.deaths = 7
+	Game.play_time = 4000.0
+	Game.save_game()
+	info = Game.save_info(3)
+	if Game.save_slot != 3 or not Game.has_save(3) or Game.has_save(2) or info.get("place", "") != "枯れ森と墓地" or info.get("level", 0) != 6:
+		ng.append("セーブ3 %s" % [info])
+	if Game.last_slot() != 3 or Game.empty_slot() != 2:
+		ng.append("最後のデータ %d・あき %d" % [Game.last_slot(), Game.empty_slot()])
+	# 4) 読みこむと、そのデータに切りかわる。もう片方は変わらない
+	if not Game.load_game(1) or Game.vitality != 2 or Game.save_slot != 1 or Game.deaths != 4:
+		ng.append("セーブ1 を読む")
+	Game.save_game()                    # セーブ1 に書く（最後に遊んだのは 1 になる）
+	if not Game.load_game(3) or Game.vitality != 5 or Game.deaths != 7 or Game.save_slot != 3:
+		ng.append("セーブ3 を読む")
+	if Game.load_game(2) or Game.last_slot() != 1:
+		ng.append("からのセーブ2・最後のデータ %d" % Game.last_slot())
+	# 5) タイトル：つづきから（セーブ1）→ セーブデータをえらぶ
+	Game.go_to_title()
+	await wait(0.5)
+	title = get_tree().current_scene
+	if title._items[0]["label"] != "つづきから（セーブ1）" or title._items[1]["id"] != "slots":
+		ng.append("タイトルのメニュー %s" % [title._items])
+	await shot("saves_title")
+	await tap("menu_down")
+	await wait(0.1)
+	await tap("interact")
+	await wait(0.2)
+	if not title._slots.visible or title._slot != 1:
+		ng.append("えらぶ画面が開かない")
+	await shot("saves_list")
+	# 6) セーブ3 を消す：S → やめる（D）→ S → E
+	await tap("menu_up")
+	await wait(0.1)
+	await tap("heavy")
+	await wait(0.1)
+	await shot("saves_ask")
+	await tap("roll")
+	await wait(0.1)
+	if title._asking or not Game.has_save(3) or not title._slots.visible:
+		ng.append("やめる")
+	await tap("heavy")
+	await wait(0.1)
+	await tap("attack")                 # A では消えない
+	await wait(0.1)
+	if not Game.has_save(3):
+		ng.append("A で消えた")
+	await tap("heavy")
+	await wait(0.1)
+	await tap("interact")
+	await wait(0.1)
+	if Game.has_save(3) or not Game.has_save(1):
+		ng.append("けす")
+	await tap("heavy")                  # からっぽでは 何も聞かない
+	await wait(0.1)
+	if title._asking:
+		ng.append("からっぽで けすを聞いた")
+	await shot("saves_deleted")
+	# 7) からっぽの セーブ2 を選ぶと、そこで はじめから
+	await tap("menu_up")
+	await wait(0.1)
+	await tap("interact")
+	await wait(1.5)
+	var p := player()
+	if p == null or Game.save_slot != 2 or Game.level_path != Game.FIRST_LEVEL or Game.vitality != 0:
+		ng.append("セーブ2 で はじめから slot=%d" % Game.save_slot)
+	Game.save_game()
+	if not Game.has_save(2) or Game.save_info(1).get("level", 0) != 4:
+		ng.append("セーブ2 に書けない／セーブ1 が変わった")
+	# 8) タイトルにもどって D でとじる → つづきは セーブ2
+	Game.go_to_title()
+	await wait(0.5)
+	title = get_tree().current_scene
+	if title._items[0]["label"] != "つづきから（セーブ2）":
+		ng.append("つづきから %s" % title._items[0]["label"])
+	await tap("interact")
+	await wait(1.5)
+	if player() == null or Game.save_slot != 2:
+		ng.append("つづきから で始まらない")
+	for slot in range(1, Game.SAVE_SLOTS + 1):
+		Game.delete_save(slot)
+	print("saves NG=", ng)
 	get_tree().quit()

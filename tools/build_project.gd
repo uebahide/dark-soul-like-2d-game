@@ -152,6 +152,7 @@ func strip_frames(file: String, w: int, h: int, anims: Dictionary, out: String) 
 func build_prop_frames() -> void:
 	strip_frames("torch", 24, 40, {"burn": [0, 8, 13.0, true]}, "torch")
 	strip_frames("chandelier", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "chandelier")
+	strip_frames("crucible", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "crucible")
 	strip_frames("bonfire", 48, 48, {"unlit": [0, 1, 1.0, false], "lit": [1, 4, 9.0, true]}, "bonfire")
 	strip_frames("fog_gate", 24, 80, {"default": [0, 4, 7.0, true]}, "fog_gate")
 	strip_frames("soul", 16, 16, {"default": [0, 4, 8.0, true]}, "soul")
@@ -1011,6 +1012,11 @@ func pool(kind: String, x0: int, x1: int, top: float, rows: float) -> void:
 	body.size = size
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.color = {"water": Color(0.2, 0.5, 0.6, 0.45), "lava": Color(1.0, 0.42, 0.1, 0.95), "deep_water": Color(0.1, 0.32, 0.55, 0.5), "poison": Color(0.42, 0.16, 0.55, 0.72)}[kind]
+	if kind == "lava" and level_theme in REAL_THEMES:
+		var lm := ShaderMaterial.new()
+		lm.shader = load("res://assets/shaders/lava.gdshader")
+		lm.set_shader_parameter("size", size)
+		body.material = lm
 	a.add_child(body)
 	var top_line := ColorRect.new()
 	top_line.name = "Surface"
@@ -1018,6 +1024,7 @@ func pool(kind: String, x0: int, x1: int, top: float, rows: float) -> void:
 	top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_line.color = {"water": Color(0.6, 0.9, 0.95, 0.7), "lava": Color(1.0, 0.85, 0.4), "deep_water": Color(0.6, 0.9, 1.0, 0.8), "poison": Color(0.8, 1.0, 0.4, 0.8)}[kind]
 	a.add_child(top_line)
+	top_line.visible = not (kind == "lava" and level_theme in REAL_THEMES)
 	if kind == "lava":
 		var n := int(size.x / 48.0) + 1
 		for i in n:
@@ -1314,7 +1321,7 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 
 
 # ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
-const REAL_THEMES := ["castle", "dungeon", "cathedral"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
 
 
 func real_mat(mode: int) -> ShaderMaterial:
@@ -1334,18 +1341,22 @@ func real_mat(mode: int) -> ShaderMaterial:
 
 
 ## 窓からさす光の色（テーマごと）
-const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0)}
+const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24)}
 
 
 ## 流れおちる滝。(x, y0) は左上のマス、y1 は下の行、w は幅（マス）
-func waterfall(x: float, y0: float, y1: float, w: float, z := -18) -> void:
+func waterfall(x: float, y0: float, y1: float, w: float, z := -18, molten := false) -> void:
 	var s := sprite(props_group, "waterfall", Vector2((x + w / 2.0) * T, (y0 + y1) * T / 2.0), z, "Waterfall")
 	s.scale = Vector2(w * T / 64.0, (y1 - y0) * T / 128.0)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/waterfall.gdshader")
 	m.set_shader_parameter("tiles", s.scale)
+	if molten:          # 溶岩の滝
+		m.shader = load("res://assets/shaders/lava.gdshader")
+		m.set_shader_parameter("size", Vector2(w * T, (y1 - y0) * T))
+		m.set_shader_parameter("falling", true)
 	s.material = m
-	var l := light(props_group, Vector2((x + w / 2.0) * T, y1 * T - 8), Color(0.5, 0.85, 0.9), 0.5, 1.2, false)
+	var l := light(props_group, Vector2((x + w / 2.0) * T, y1 * T - 8), Color(1.0, 0.5, 0.18) if molten else Color(0.5, 0.85, 0.9), 1.0 if molten else 0.5, 1.8 if molten else 1.2, false)
 	l.name = "FallLight"
 
 
@@ -1432,7 +1443,7 @@ func _hit_box(node_name: String, script: String, tex: String) -> StaticBody2D:
 
 
 ## 落ちるシャンデリア。x=中心の列、top=天井の行、y=つるす行、fl=落ちる先の床の行。(cx, cy) は止め具の場所
-func chandelier(x: float, top: int, y: int, fl: int, cx: float, cy: int) -> void:
+func chandelier(x: float, top: int, y: int, fl: int, cx: float, cy: int, look := "chandelier") -> void:
 	var n := Node2D.new()
 	n.name = "Chandelier"
 	n.set_script(load("res://scripts/world/chandelier.gd"))
@@ -1450,7 +1461,7 @@ func chandelier(x: float, top: int, y: int, fl: int, cx: float, cy: int) -> void
 	var b := Node2D.new()
 	b.name = "Body"
 	n.add_child(b)
-	b.add_child(anim_sprite("chandelier", "lit"))
+	b.add_child(anim_sprite(look, "lit"))
 	light(b, Vector2(0, 8), Color(1.0, 0.72, 0.4), 0.95, 2.6)
 	n.z_index = -1
 	hazards_group.add_child(n, true)
@@ -1897,7 +1908,7 @@ func build_level_castle() -> void:
 	foes_at("soldier", [[80, 87], [84, 87]])
 	fliers("bat", [[76, 72]])
 	# 通路
-	foes_at("headless", [[112, 87]])
+	foes_at("assassin", [[112, 87]])
 	# 3 酒蔵
 	foes_at("crawler", [[56, 100], [66, 100], [74, 100]])
 	# 4 書庫：高い所の弓と、本だなのかげの待ちぶせ
@@ -2281,7 +2292,7 @@ func build_level_cathedral() -> void:
 	fliers("bat", [[105, 96], [105, 84]])
 	# 4 回廊：床のぬけた向こうから祈祷師。オルガンの前に聖騎士
 	foes_at("priest", [[70, 83], [40, 83]])
-	foes_at("headless", [[87, 83]])
+	foes_at("assassin", [[84, 83]])
 	foes_at("paladin", [[54, 83]], true)
 	fliers("gazer", [[78, 77]])
 	# 5 外の壁：せまい張り出しを 目玉とこうもりがじゃまする
@@ -2315,127 +2326,170 @@ func build_level_cathedral() -> void:
 
 # ================================================================ 第5ステージ：溶鉱の鍛冶場
 ## 降りて、溶岩の湖をわたり、また登る
+func furnace(x: float, fl: int) -> void:      # 大きな炉（奥の飾り）
+	sprite(props_group, "furnace", Vector2(x * T, fl * T - 56), -12, "Furnace")
+	light(props_group, Vector2(x * T, fl * T - 40), Color(1.0, 0.5, 0.2), 1.0, 2.0).name = "FurnaceLight"
+
+
 func build_level_forge() -> void:
-	begin_level("Stage5Forge", "forge", "forge", stage_title("forge"), "溶鉱の鍛冶場", "music_forge", Color(0.84, 0.7, 0.66))
-	level_bottom = 79
-	fill(0, 0, 125, level_bottom)
-	# 1階：入口（左 → 右）。光の水晶でひらく とびら
-	room(2, 12, 50, 20)
-	doorway(30, 12, 21)
-	# たて穴A（下へ）
-	room(42, 21, 50, 42)
-	# 2階：炉の通路（右 → 左）。溶岩の大穴
-	room(4, 36, 41, 42)
-	carve(18, 43, 27, 45)
-	# たて穴B（下へ）
-	room(4, 43, 12, 70)
-	# 3階：溶岩の湖（左 → 右）
-	room(13, 62, 110, 70)
-	carve(26, 71, 92, 73)
-	fill(38, 71, 40, 73)
-	fill(54, 71, 56, 73)
-	fill(72, 71, 75, 73)
-	# たて穴C（上へ）
-	room(102, 32, 110, 61)
-	# 4階：竜のねぐら（右 → 左）
-	room(61, 32, 101, 40)
-	doorway(64, 32, 41)
-	# たて穴D（上へ）→ 巨人の炉の前
-	room(52, 11, 60, 40)
-	room(61, 11, 69, 19)
-	boss_room_carve(70, 20)
+	# 作りの考え方：火山の見える山道から入り、下の溶岩の湖まで降りて、火竜のいる火口の上を通って登りかえす。
+	#  1 火山の山道 → 2 鍛冶の大広間（るつぼ・水晶のとびら）→ 3 炉の通路（溶岩の大穴）→ 4 溶岩の湖
+	#  → 5 歯車のたて穴 → 6 火竜の火口（外）→ 7 たて穴（レバーで広間への近道）→ ボス
+	begin_level("Stage5Forge", "forge", "forge", stage_title("forge"), "溶鉱の鍛冶場", "music_forge", Color(0.80, 0.68, 0.66))
+	level_bottom = 96
+	fill(0, 0, 129, level_bottom)
+	# 1 山道（外）
+	carve(2, 2, 24, 27)
+	# 2 大広間
+	room(25, 14, 50, 27)
+	doorway(38, 14, 28)
+	room(51, 24, 53, 27)
+	# たて穴A → 3 炉の通路
+	room(42, 28, 50, 55)
+	room(4, 46, 41, 55)
+	room(18, 56, 27, 58)
+	# たて穴B → 4 溶岩の湖
+	room(4, 56, 12, 83)
+	room(13, 68, 103, 83)
+	room(26, 84, 92, 87)
+	fill(38, 84, 40, 87)
+	fill(54, 84, 56, 87)
+	fill(72, 84, 75, 87)
+	# 5 歯車のたて穴
+	room(104, 40, 112, 83)
+	# 6 火竜の火口（外）
+	carve(66, 32, 103, 46)
+	room(63, 38, 65, 46)
+	# 7 たて穴 → ボスの前
+	room(54, 8, 62, 46)
+	room(63, 13, 73, 21)
+	boss_room_carve(74, 22)
 	finish_terrain()
-	zigzag(42, 50, 21, 43)
-	zigzag(4, 12, 43, 71)
-	zigzag(102, 110, 32, 71, 5)
-	zigzag(52, 60, 11, 41, 5)
-	plat(54, 56, 66)
-	pool("lava", 18, 27, 43.5, 2.5)
-	pool("lava", 26, 37, 71.5, 2.5)
-	pool("lava", 41, 53, 71.5, 2.5)
-	pool("lava", 57, 71, 71.5, 2.5)
-	pool("lava", 76, 92, 71.5, 2.5)
-	mover(27.5, 70, Vector2(128, 0), 5.0)
-	mover(42.5, 70, Vector2(144, 0), 5.2, 0.5)
-	mover(58.5, 70, Vector2(80, 0), 4.2)
-	mover(65.5, 70, Vector2(80, 0), 4.2, 0.5)
-	mover(77.5, 70, Vector2(96, 0), 4.4)
-	mover(85.5, 70, Vector2(96, 0), 4.4, 0.5)
+
+	# ---- 足場と仕かけ
+	zigzag(42, 50, 28, 56, 4)
+	zigzag(4, 12, 56, 84, 4)
+	zigzag(104, 112, 68, 84, 4)
+	wheel("gear_big", 108.5, 63.0, 62.0, 4, 12.0)
+	wheel("gear_big", 108.5, 51.0, 62.0, 4, -13.0)
+	for y in range(47, 69, 2):
+		stand_extra[Vector2i(105, y)] = true
+		stand_extra[Vector2i(112, y)] = true
+	for y in [22, 34, 40]:
+		plat(54, 58, y)
+	for y in [31, 37, 43]:
+		plat(58, 62, y)
+	plat(54, 62, 28)
+	plat(58, 62, 25)
+	switch_gate(52, 27, "short")
+	lever(56, 28, "short")
+	switch_gate(38, 27, "door1")
+	crystal(41.0, 27, "door1")
+	switch_gate(64, 45, "door2")
+	crystal(61.0, 45, "door2")
+	chandelier(32, 14, 18, 28, 27, 26, "crucible")
+	pool("lava", 18, 27, 56.5, 2.5)
+	for g in [[26, 37], [41, 53], [57, 71], [76, 92]]:
+		pool("lava", g[0], g[1], 84.5, 3.5)
+	plat(54, 56, 79)
+	mover(27.5, 83, Vector2(128, 0), 5.0)
+	mover(42.5, 83, Vector2(144, 0), 5.2, 0.5)
+	mover(58.5, 83, Vector2(80, 0), 4.2)
+	mover(65.5, 83, Vector2(80, 0), 4.2, 0.5)
+	mover(77.5, 83, Vector2(96, 0), 4.4)
+	mover(85.5, 83, Vector2(96, 0), 4.4, 0.5)
 	for x in range(26, 93):
-		stand_extra[Vector2i(x, 71)] = true
-	switch_gate(30, 19, "door1")
-	crystal(33.5, 19, "door1")
-	switch_gate(64, 39, "door2")
-	crystal(61.5, 39, "door2")
-	jet_at(36, 19, 0.0)
-	jet_at(39, 19, 1.2)
-	jet_at(34, 41, 0.0)
-	jet_at(31, 41, 1.0)
-	jet_at(14, 41, 0.4)
-	jet_at(96, 39, 0.0)
-	jet_at(92, 39, 1.3)
-	jet_at(74, 39, 0.6)
-	for x in range(8, 50, 10):
-		pillar(x, 12, 20)
-	for x in range(20, 108, 12):
-		pillar(x, 62, 70)
+		stand_extra[Vector2i(x, 84)] = true
+	jet_at(44, 26, 0.0)
+	jet_at(35, 54, 0.0)
+	jet_at(32, 54, 1.0)
+	jet_at(14, 54, 0.4)
+	jet_at(97, 45, 0.0)
+	jet_at(92, 45, 1.3)
 
-	for x in range(6, 48, 8):
-		torches([[x, 17]])
-	for x in range(8, 40, 8):
-		torches([[x, 39]])
-	for x in range(16, 108, 10):
-		torches([[x, 66]])
-	for x in range(66, 100, 8):
-		torches([[x, 37]])
-	torches([[46, 26], [46, 34], [8, 48], [8, 58], [8, 66], [106, 38], [106, 48], [106, 58], [56, 16], [56, 26], [56, 34], [65, 16]])
-	deco_at("anvil", [[12, 18], [24, 18], [46, 18], [36, 40], [10, 40], [16, 68], [100, 68], [88, 38], [68, 38], [66, 18]])
-	for x in [16, 34, 70, 86]:
-		put(props_group, "props/chain", x, 62)
-	for x in [78, 94]:
-		put(props_group, "props/chain", x, 32)
+	# ---- 溶岩の滝
+	waterfall(21, 46, 56.7, 3, -16, true)
+	for f in [[30, 3], [47, 2], [62, 4], [82, 3]]:
+		waterfall(f[0], 68, 84.8, f[1], -16, true)
 
-	bonfire_at(8, 18, "forge_1", true)
-	bonfire_at(16, 68, "forge_2")
-	bonfire_at(98, 38, "forge_3")
-	bonfire_at(66, 18, "forge_4")
-	boss_room(70, 20, "boss_giant", "forge_giant", "forge", next_path("forge"))
-	treasure("flask", 55, 64)
-	chest(55, 64, "spell:heal")
-	treasure("souls", 6, 40, 700)
-	treasure("souls", 96, 68, 700)
-	passage(22, 68, "forge_from_dungeon", "dungeon", "dungeon_under", "地下牢のかくし部屋へ戻る", Color(0.6, 1.0, 0.6))
+	# ---- 外が見える所
+	opening("wall_hole", 26, 15)
+	opening("window_big", 43, 15)
+	opening("wall_hole", 28, 46)
+	opening("window_tall", 8, 47)
+	opening("wall_hole", 40, 69)
+	opening("wall_hole", 68, 69)
+	opening("window_big", 95, 70)
+	opening("window_tall", 57, 9)
+	opening("window_big", 84, 7)
+	opening("window_big", 102, 7)
+	opening("wall_hole", 111, 9)
 
-	# 1階
-	foes_at("smith", [[14, 18], [20, 18], [38, 18]])
-	foes_at("ooze", [[45, 18]])
-	fliers("ember_bat", [[24, 14], [46, 28], [46, 36]])
-	# 2階
-	foes_at("smith", [[36, 40], [30, 40]])
-	foes_at("ooze", [[33, 40]])
-	foes_at("forge_guard", [[13, 40]])
-	foes_at("archer", [[9, 40]])
-	fliers("ember_bat", [[22, 38], [8, 52], [8, 62]])
-	# 3階：溶岩の湖
-	foes_at("smith", [[20, 68], [39, 68], [73, 68], [96, 68]])
-	foes_at("archer", [[55, 68], [74, 68]])
-	foes_at("ooze", [[98, 68]])
-	foes_at("orc", [[104, 68]])
-	fliers("ember_bat", [[32, 65], [46, 64], [62, 65], [68, 64], [82, 65], [88, 64], [106, 50], [106, 42]])
-	# 4階：火竜
-	foes_at("dragon", [[82, 38]])
-	foes_at("smith", [[94, 38]])
-	foes_at("forge_guard", [[70, 38]], true)
-	fliers("ember_bat", [[56, 30], [56, 20]])
+	# ---- 柱・飾り
+	for c in [[27, 14, 28], [48, 14, 28], [30, 46, 56], [16, 46, 56], [15, 68, 84], [39, 68, 84], [55, 68, 79], [73, 68, 84], [94, 68, 84], [65, 13, 22]]:
+		column(c[0], c[1], c[2])
+	for f in [[34, 28], [36, 56], [11, 56], [20, 84], [99, 84]]:
+		furnace(f[0], f[1])
+	furnace(80, 22)
+	furnace(98, 22)
+	furnace(116, 22)
+	deco_at("anvil", [[30, 26], [46, 26], [40, 54], [7, 54], [23, 82], [102, 82], [68, 20], [90, 20], [107, 20]])
+	deco_at("barrel", [[24, 26], [25, 26], [47, 26], [41, 54], [14, 82], [70, 20]])
+	deco_at("crate", [[49, 26], [9, 82], [92, 82], [100, 45]])
+	deco_at("rubble", [[8, 26], [17, 26], [29, 54], [74, 82], [72, 45], [86, 45], [101, 45], [120, 20]])
+	deco_at("skulls", [[13, 26], [76, 45], [90, 45], [39, 82], [96, 82]])
+	for c in [[30, 14], [46, 14], [34, 46], [24, 46], [22, 68], [58, 68], [78, 68], [90, 68], [101, 68], [68, 13], [78, 6], [94, 6], [110, 6]]:
+		put(props_group, "props/chain", c[0], c[1])
+	hang("stalactite", [[36, 68], [50, 68], [66, 68], [86, 68]])
+	hang("stalactite_s", [[27, 68], [45, 68], [71, 68], [93, 68], [38, 46]])
+	torches([[23, 24], [36, 24], [47, 24], [46, 34], [46, 42], [46, 50], [38, 52], [27, 52], [6, 52], [8, 62], [8, 72], [8, 80], [17, 80], [55, 76], [96, 80], [108, 80], [106, 58], [110, 45], [58, 44], [56, 36], [60, 26], [60, 18], [67, 18], [72, 18]])
 
-	hint(22.0, 14, "光の水晶は\nF（光の刃）で うつ")
-	hint(32.0, 37, "溶岩の大穴は\n二段ジャンプ ＋ 空中ダッシュ")
-	hint(20.0, 64, "動く床を わたって 湖をこえる")
+	# ---- かがり火・宝物・出口
+	bonfire_at(8, 26, "forge_1", true)
+	bonfire_at(16, 82, "forge_2")
+	bonfire_at(99, 45, "forge_3")
+	bonfire_at(67, 20, "forge_4")
+	boss_room(74, 22, "boss_giant", "forge_giant", "forge", next_path("forge"))
+	treasure("flask", 55, 77)
+	chest(55, 77, "spell:heal")
+	treasure("souls", 6, 54, 700)
+	treasure("souls", 101, 82, 700)
+	passage(4, 26, "back", "cathedral", "boss_exit", "大聖堂へ戻る", Color(0.6, 1.0, 0.6))
+	passage(24, 82, "forge_from_dungeon", "dungeon", "dungeon_under", "地下牢のかくし部屋へ戻る", Color(0.6, 1.0, 0.6))
+
+	# ---- 敵（場面ごとに役目をもたせる）
+	foes_at("smith", [[18, 26]])
+	fliers("ember_bat", [[15, 18]])
+	foes_at("smith", [[31, 26], [34, 26]])       # るつぼの下
+	foes_at("ooze", [[47, 26]])
+	fliers("ember_bat", [[46, 36]])
+	foes_at("smith", [[38, 54]])
+	foes_at("ooze", [[30, 54]])
+	foes_at("forge_guard", [[13, 54]])
+	foes_at("archer", [[8, 54]])
+	fliers("ember_bat", [[22, 50], [8, 68]])
+	foes_at("smith", [[39, 82], [73, 82]])
+	foes_at("archer", [[74, 82]])
+	foes_at("assassin", [[99, 82]])
+	fliers("ember_bat", [[32, 77], [48, 75], [64, 77], [82, 76]])
+	fliers("ember_bat", [[108, 58]])
+	foes_at("dragon", [[82, 45]])
+	foes_at("forge_guard", [[69, 45]], true)
+	fliers("ember_bat", [[58, 32]])
+
+	hint(27.6, 20.4, "止め具で\nるつぼが 落ちる")
+	hint(40.0, 20.4, "光の水晶は\nF（光の刃）で うつ")
+	hint(27.0, 49.6, "溶岩の大穴は\n二段ジャンプ ＋ 空中ダッシュ")
+	hint(19.0, 77.0, "動く床を わたって\n湖をこえる")
+	hint(54.6, 23.0, "レバーで 近道が開く")
+
+	# ---- 天気：外は、風にまう火の粉
+	weather("ash", [[0, 0, 24, 30], [66, 28, 103, 48]], Color(1.0, 0.82, 0.74), 50.0, 90)
+
 	print("forge:")
-	check_route(Vector2i(5, 20), {"shaft A": Vector2i(46, 42), "bonfire2": Vector2i(16, 70), "far shore": Vector2i(98, 70), "bonfire3": Vector2i(98, 40),
-		"bonfire4": Vector2i(66, 19), "gate": Vector2i(71, 19), "flask": Vector2i(55, 65), "dungeon door": Vector2i(22, 70)}, 6, 11)
-	passage(3, 18, "back", "cathedral", "boss_exit", "大聖堂へ戻る", Color(0.6, 1.0, 0.6))
-	end_level("stage5_forge", 5, 18)
+	check_route(Vector2i(8, 27), {"shaft A": Vector2i(46, 55), "bonfire2": Vector2i(16, 83), "far shore": Vector2i(98, 83), "bonfire3": Vector2i(99, 46), "lever": Vector2i(56, 27),
+		"bonfire4": Vector2i(67, 21), "gate": Vector2i(73, 21), "flask": Vector2i(55, 78), "dungeon door": Vector2i(24, 83)}, 6, 11)
+	end_level("stage5_forge", 6, 26)
 
 
 # ================================================================ 第6ステージ：凍った王墓

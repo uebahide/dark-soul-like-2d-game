@@ -491,8 +491,7 @@ func _input(event: InputEvent) -> void:
 				p.hp = minf(p.hp, Game.max_hp())
 				p.stamina = minf(p.stamina, Game.max_stamina())
 	elif event.is_action_pressed("roll") or event.is_action_pressed("pause") or event.is_action_pressed("inventory"):
-		get_tree().paused = false
-		queue_free()
+		_close()
 		return
 	_refresh()
 
@@ -512,3 +511,13 @@ func _world_info(id: String) -> String:
 	if who.begins_with("w3_"):
 		return "第3ワールド（毒の沼と大樹の森）の敵が落とす"
 	return ""
+
+
+## とじる。D でとじた その押しで、主人公が回避してしまわないように、少し待ってからゲームを動かす
+func _close() -> void:
+	visible = false
+	set_process_input(false)
+	for i in 2:
+		await get_tree().physics_frame
+	get_tree().paused = false
+	queue_free()
