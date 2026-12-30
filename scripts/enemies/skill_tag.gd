@@ -4,7 +4,8 @@ extends CanvasLayer
 ## 使い方：敵のスクリプトで call_out("技の名前", "よけ方", 色)
 
 const FONT := preload("res://assets/fonts/game_font.tres")
-const SIZE := 16
+const SIZE := UiSkin.FS
+const LINE := 16.0          # よけ方の1行の高さ
 const NAME_TIME := 1.9      # 名前が出ている秒数
 const HINT_TIME := 4.6      # よけ方が出ている秒数
 const HINT_Y := 66.0        # 左の帯の高さ（回復びんの下）
@@ -107,7 +108,7 @@ func _place(g: Dictionary) -> void:
 	at.y = clampf(at.y, 82.0 if at.x - half < 150.0 else 46.0, 196.0)
 	# よけ方の帯が出ている間は、その下へ
 	if _hint_t < HINT_TIME and at.x - half < _hint_width() + 34.0:
-		at.y = maxf(at.y, HINT_Y + _hint.size() * 18.0 + 30.0)
+		at.y = maxf(at.y, HINT_Y + _hint.size() * LINE + 30.0)
 	g.at = at.round()
 
 
@@ -132,23 +133,23 @@ func _paint() -> void:
 		var at: Vector2 = g.at
 		# 両はしが うすくなる黒い帯と、上下の細い線
 		for s: float in [-1.0, 1.0]:
-			_band(at + Vector2(0, -20), Vector2(s * half * 0.6, 20), Color(DARK, 0.84 * a), Color(DARK, 0.84 * a))
-			_band(at + Vector2(s * half * 0.6, -20), Vector2(s * half * 0.4, 20), Color(DARK, 0.84 * a), Color(DARK, 0.0))
-			for y: float in [-21.0, 0.0]:
+			_band(at + Vector2(0, -18), Vector2(s * half * 0.6, 18), Color(DARK, 0.84 * a), Color(DARK, 0.84 * a))
+			_band(at + Vector2(s * half * 0.6, -18), Vector2(s * half * 0.4, 18), Color(DARK, 0.84 * a), Color(DARK, 0.0))
+			for y: float in [-19.0, 0.0]:
 				_band(at + Vector2(0, y), Vector2(s * half, 1), Color(c, 0.9 * a), Color(c, 0.0))
 		_page.draw_colored_polygon(PackedVector2Array([at + Vector2(-4, 1), at + Vector2(4, 1), at + Vector2(0, 5)]), Color(c, a))
-		_text(at + Vector2(-roundf(w * 0.5), -4.0), g.text, Color(c.lightened(0.25), a))
+		_text(at + Vector2(-roundf(w * 0.5), -5.0), g.text, Color(c.lightened(0.25), a))
 	if _hint_t < HINT_TIME and not _hint.is_empty():
 		var inn := 1.0 - pow(1.0 - clampf(_hint_t / 0.22, 0.0, 1.0), 3.0)
 		var a := minf(inn, clampf((HINT_TIME - _hint_t) / 0.3, 0.0, 1.0))
 		var w := _hint_width()
-		var h: float = _hint.size() * 18.0 + 4.0
+		var h: float = _hint.size() * LINE + 4.0
 		var at := Vector2(roundf((inn - 1.0) * 60.0), HINT_Y)
 		_band(at, Vector2(w * 0.8, h), Color(DARK, 0.8 * a), Color(DARK, 0.8 * a))
 		_band(at + Vector2(w * 0.8, 0), Vector2(w * 0.2 + 34.0, h), Color(DARK, 0.8 * a), Color(DARK, 0.0))
 		_page.draw_rect(Rect2(at, Vector2(2, h)), Color(_hint_color, a))
 		for i in _hint.size():
-			_text(at + Vector2(9, 16 + i * 18), _hint[i], Color(0.88, 0.86, 0.82, a))
+			_text(at + Vector2(9, 14 + i * LINE), _hint[i], Color(0.88, 0.86, 0.82, a))
 
 
 func _band(at: Vector2, size: Vector2, from: Color, to: Color) -> void:
