@@ -725,6 +725,8 @@ func travel_world(i: int) -> void:
 # ---------- かがり火の移動 ----------
 ## ステージの一覧（resources/travel.json。tools/list_travel.py がステージのファイルから作る）
 var _travel_levels: Array = []
+var _foe_names: Dictionary = {}
+var _boss_names: Dictionary = {}
 
 func travel_levels() -> Array:
 	if _travel_levels.is_empty():
@@ -733,7 +735,21 @@ func travel_levels() -> Array:
 			var data = JSON.parse_string(f.get_as_text())
 			if typeof(data) == TYPE_DICTIONARY:
 				_travel_levels = data.get("levels", [])
+				_foe_names = data.get("names", {})
+				_boss_names = data.get("boss_names", {})
 	return _travel_levels
+
+
+## 敵の名前（foe は敵のファイル名。travel.json の names）。表に無ければ ""
+func foe_name(foe: String) -> String:
+	travel_levels()
+	return str(_foe_names.get(foe, ""))
+
+
+## ボスの名前（travel.json の boss_names）。表に無ければ ""
+func boss_name(boss_id: String) -> String:
+	travel_levels()
+	return str(_boss_names.get(boss_id, ""))
 
 
 ## 飛べるかがり火（一度ともした所だけ）。ワールドごとに分けて返す：

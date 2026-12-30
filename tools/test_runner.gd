@@ -2877,8 +2877,8 @@ func travel() -> void:
 	# ワールドを切りかえる
 	await tap("move_right")
 	await wait(0.15)
-	if menu._list().size() != 2 or menu._stage.text != "難破船の浜":
-		ng.append("第2ワールド %s" % menu._stage.text)
+	if menu._list().size() != 2 or menu.stage_name() != "難破船の浜":
+		ng.append("第2ワールド %s" % menu.stage_name())
 	await shot("travel_world2")
 	await tap("move_left")
 	await wait(0.15)
@@ -3612,4 +3612,77 @@ func bonfire_look() -> void:
 		await wait(0.1)
 		await still("bonfire_raise")
 	print("bonfire_look NG=", ng)
+	get_tree().quit()
+
+
+## 「かがり火へ移動」の画面の写真。森・地下牢（行が多い）・第2・第3ワールド、目標の素材の金色
+func travel_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	for lv in Game.travel_levels():
+		for b in lv["bonfires"]:
+			if not Game.lit_bonfires.has(b["id"]):
+				Game.lit_bonfires.append(b["id"])
+	Game.defeated_bosses.append("grave_wolf")
+	Game.defeated_bosses.append("first_king")
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2, "doubloon": 4}
+	for id in Game.EQUIPMENT:        # 足りない素材がある装備を「目標」にする
+		var short: Dictionary = Game.craft_plan(Game.craft_cost(id))["short"]
+		if short.has("iron") and short.has("silk"):
+			Game.goal_item = id
+			break
+	print("travel_look 目標 ", Game.goal_item)
+	Game.open_travel_menu()
+	await wait(0.5)
+	var menu = get_tree().get_first_node_in_group("travel_menu")
+	if menu == null:
+		ng.append("画面が開かない")
+		print("travel_look NG=", ng)
+		get_tree().quit()
+		return
+	await shot("tl_forest")
+	if menu.stage_name() != "枯れ森と墓地" or menu._mats.size() != 5:
+		ng.append("森 %s %d" % [menu.stage_name(), menu._mats.size()])
+	for i in 9:
+		await tap("menu_down")
+		await wait(0.05)
+	await wait(0.4)
+	await shot("tl_dungeon")
+	if menu.stage_name() != "地下牢と水路" or menu._mats.size() != 7:
+		ng.append("地下牢 %s %d" % [menu.stage_name(), menu._mats.size()])
+	for i in 14:
+		await tap("menu_down")
+		await wait(0.05)
+	await wait(0.4)
+	await shot("tl_tomb")
+	await tap("move_right")
+	await wait(0.5)
+	await shot("tl_beach")
+	for i in 12:
+		await tap("menu_down")
+		await wait(0.05)
+	await wait(0.4)
+	await shot("tl_town")
+	await tap("move_right")
+	await wait(0.5)
+	await shot("tl_swamp")
+	await tap("menu_up")
+	await wait(0.5)
+	await shot("tl_crown")
+	# 錬成所の「さがしに行く」：さがしている素材が金色になる
+	menu.queue_free()
+	get_tree().paused = false
+	await wait(0.2)
+	Game.goal_item = ""
+	var Travel: GDScript = load("res://scripts/ui/travel_menu.gd")
+	Travel.want = "castle_gate"
+	Travel.want_mat = "steel"
+	Game.open_travel_menu()
+	await wait(0.5)
+	menu = get_tree().get_first_node_in_group("travel_menu")
+	await shot("tl_seek")
+	if menu.stage_name() != "暗いお城" or menu._seek != "steel":
+		ng.append("さがす %s %s" % [menu.stage_name(), menu._seek])
+	print("travel_look NG=", ng)
 	get_tree().quit()

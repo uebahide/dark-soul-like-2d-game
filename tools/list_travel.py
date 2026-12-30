@@ -4,6 +4,7 @@
 ステージにかがり火や敵を足したり、ステージを組み立て直したりしたら、もう一度これを回す
 （tools/web/make_web.sh は、ブラウザ用に書き出す前に自動で回す）。
 中身：ステージごとの 名前・かがり火の id（入口が先頭、ボスの先が最後）・出てくる敵・ボス。
+　　　names は敵の名前（{敵のファイル名: 名前}）、boss_names はボスの名前（{boss_id: 名前}）。移動の画面が使う。
 """
 import json, os, re, sys
 
@@ -59,6 +60,22 @@ def read_level(name):
     return out
 
 
+def foe_names():
+    """敵とボスの名前（scenes/enemies/*.tscn の display_name）"""
+    names, bosses = {}, {}
+    folder = os.path.join(ROOT, "scenes", "enemies")
+    for n in sorted(os.listdir(folder)):
+        if not n.endswith(".tscn"):
+            continue
+        with open(os.path.join(folder, n), encoding="utf-8") as f:
+            m = re.search(r'^display_name = "([^"]+)"', f.read(), re.M)
+        if m and n.startswith("boss_"):
+            bosses[boss_id_of(n[:-5])] = m.group(1)
+        elif m:
+            names[n[:-5]] = m.group(1)
+    return names, bosses
+
+
 def main():
     levels = [read_level(n) for n in sorted(os.listdir(LEVELS)) if n.endswith(".tscn") and n not in SKIP]
     seen = {}
@@ -69,7 +86,8 @@ def main():
             seen[b["id"]] = lv["path"]
     out = os.path.join(ROOT, "resources", "travel.json")
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"levels": levels}, f, ensure_ascii=False, indent=1)
+        names, bosses = foe_names()
+        json.dump({"levels": levels, "names": names, "boss_names": bosses}, f, ensure_ascii=False, indent=1)
         f.write("\n")
     print("travel.json：ステージ %d、かがり火 %d" % (len(levels), len(seen)))
 

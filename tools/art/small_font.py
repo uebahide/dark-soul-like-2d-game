@@ -8,7 +8,8 @@ from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(R, 'tools/art/umplus_j10r.bdf')
 names = ''.join(re.findall(r'display_name = "([^"]*)"', ''.join(open(f, encoding='utf8').read() for f in glob.glob(R + '/scenes/enemies/*.tscn'))))
-extra = '古強者ーぁぃぅぇぉっゃゅょ' + ''.join(chr(c) for c in range(0x3041, 0x3094)) + ''.join(chr(c) for c in range(0x30A1, 0x30F7))
+extra = '古強者ーぁぃぅぇぉっゃゅょ・'      # 「・」は 移動の画面で 敵の名前をならべるのに使う
+extra = extra + ''.join(chr(c) for c in range(0x3041, 0x3094)) + ''.join(chr(c) for c in range(0x30A1, 0x30F7))
 want = sorted(set(names + extra) - {' '})
 
 glyphs, cur = {}, None
