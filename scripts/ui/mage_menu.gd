@@ -124,16 +124,16 @@ func _build() -> void:
 	# 右：次の段階
 	_name = _label(Vector2(254, 26), Vector2(222, 22), C_GOLD)
 	_desc = _label(Vector2(254, 44), Vector2(222, 22), C_DIM)
-	_next = _label(Vector2(254, 62), Vector2(222, 40))
+	_next = _label(Vector2(254, 63), Vector2(222, 40))
 	_next.clip_text = false
 	_next.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_next.add_theme_constant_override("line_spacing", -6)
+	_next.add_theme_constant_override("line_spacing", -5)
 	_nums = _label(Vector2(254, 99), Vector2(222, 20), Color(0.7, 0.8, 1.0))
 	for i in 6:
-		_cost_icons.append(_icon(Vector2(254, 122 + i * 16), 0.66))
+		_cost_icons.append(_icon(Vector2(254, 123 + i * 16), 0.66))
 		_cost_rows.append(_label(Vector2(272, 120 + i * 16), Vector2(204, 20)))
-	_state = _label(Vector2(254, 202), Vector2(222, 22), C_GOLD)
-	_bag = _label(Vector2(8, 227), Vector2(464, 44))
+	_state = _label(Vector2(254, 199), Vector2(222, 22), C_GOLD)
+	_bag = _label(Vector2(8, 223), Vector2(464, 44))
 	_bag.add_theme_constant_override("line_spacing", -3)
 
 

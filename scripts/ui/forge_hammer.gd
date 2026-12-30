@@ -153,7 +153,7 @@ func press(event: InputEvent) -> void:
 		canceled.emit()
 
 
-func _text(y: float, s: String, c: Color, font_size := 16) -> void:
+func _text(y: float, s: String, c: Color, font_size := UiSkin.FS) -> void:
 	var f := get_theme_font("font", "Label")
 	draw_string_outline(f, Vector2(0, y), s, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, 4, Color(0, 0, 0, 0.8))
 	draw_string(f, Vector2(0, y), s, HORIZONTAL_ALIGNMENT_CENTER, 480, font_size, c)
@@ -223,4 +223,4 @@ func _draw() -> void:
 		if i < _marks.size() and _marks[i] == 2:
 			draw_circle(c, 2.0, Color.WHITE)
 	if _word_t > 0.0:
-		_text(62 - (0.6 - _word_t) * 14.0, _word, [Color(0.8, 0.76, 0.7), C_OK, C_GOLD][_marks[-1]], 32)
+		_text(62 - (0.6 - _word_t) * 14.0, _word, [Color(0.8, 0.76, 0.7), C_OK, C_GOLD][_marks[-1]], UiSkin.FS_XL)
