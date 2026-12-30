@@ -48,6 +48,7 @@ const KIND_PART := Items.KIND_PART
 const DROPS := Items.DROPS
 const BOSS_DROPS := Items.BOSS_DROPS
 const CARRY := Items.CARRY
+const RARITY_DROP := Items.RARITY_DROP
 ## ---------- サブ武器（G キー）----------
 ## 宝箱から手に入る。1つだけ装備して G で使う。鍛冶屋で Lv3 まで改造できる。
 ## cool＝次に使えるまでの秒数、stamina＝使うスタミナ、power＝ダメージ倍率（攻撃力にかける）
@@ -578,7 +579,7 @@ func carry_pools(lv: Dictionary) -> Dictionary:
 				if ago > 0:
 					out["rare"][m] = 1.0      # ★5は強敵だけが落とす
 			elif m != "":
-				var weight: float = Items.CARRY_WEIGHT.get(m, 2.0) * (Items.NEAR_STAGE if ago == 0 and i == here - 1 else 1.0)
+				var weight: float = Items.CARRY_WEIGHT[int(RARITY.get(m, 1))] * Items.CARRY_MORE.get(m, 1.0) * (Items.NEAR_STAGE if ago == 0 and i == here - 1 else 1.0)
 				out[key][m] = maxf(out[key].get(m, 0.0), weight)
 	return out
 

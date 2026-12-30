@@ -26,17 +26,18 @@ def raw(mats,n=1):
 def num(t,k,d):
     m=re.search(r'^%s = ([\d.]+)'%k,t,re.M); return float(m[1]) if m else d
 pw=json.load(open(R+'resources/power.json'))
+RA={a:int(b) for a,b in re.findall(r'"(\w+)": (\d)',tab('RARITY'))}; RD=eval(re.search(r'const RARITY_DROP := (.*)',it)[1])
 def lap(st):
     s=open(R+f'scenes/levels/{st}.tscn').read(); ids=dict((b,a) for a,b in re.findall(r'path="res://scenes/enemies/(\w+)\.tscn" id="([^"]+)"',s)); m=collections.Counter(); g=0; boss=None
     for i in re.findall(r'instance=ExtResource\("([^"]+)"\)',s):
         if i not in ids: continue
         e=ids[i]; t=open(R+f'scenes/enemies/{e}.tscn').read(); so=num(t,'souls',10)*pw['stages'][st]['souls']
         if e.startswith('boss'): b=re.search(r'boss_id = "(\w+)"',t); boss=(BD.get(b[1] if b else '','scale'),so*.4); continue
-        el='elite = true' in t; m[DR.get(e,'bone')]+=2 if el else num(t,'drop_chance',.6); g+=so*.4
+        el='elite = true' in t; m[DR.get(e,'bone')]+=2 if el else min(1,num(t,'drop_chance',.6)*RD[RA[DR.get(e,'bone')]]); g+=so*.4
     return m,g,boss
-num2=lambda n:{a:float(b) for a,b in re.findall(r'"(\w+)": ([\d.]+)',tab(n) if n!='CARRY' else re.search(r'const CARRY := (.*)',it)[1])}
-CR,CW=num2('CARRY'),num2('CARRY_WEIGHT')
-RA={a:int(b) for a,b in re.findall(r'"(\w+)": (\d)',tab('RARITY'))}; elites=[]; own=[]; kills=[]      # ステージごとの、そこの敵が落とす素材（ボスもふくむ）と、倒す数（強敵は2）
+num2=lambda n:{a:float(b) for a,b in re.findall(r'"(\w+)": ([\d.]+)',tab(n) if n not in('CARRY','CARRY_MORE') else re.search(r'const %s := (.*)'%n,it)[1])}
+CR,CW=num2('CARRY'),{x:float(re.search(r'const CARRY_WEIGHT := \{.*?%d: ([\d.]+)'%r,it)[1])*num2('CARRY_MORE').get(x,1) for x,r in RA.items() if r<5}
+elites=[]; own=[]; kills=[]      # ステージごとの、そこの敵が落とす素材（ボスもふくむ）と、倒す数（強敵は2）
 for st in ST:
     m,g,b=lap(st); own.append(set(m)|({b[0]} if b else set())); s=open(R+f'scenes/levels/{st}.tscn').read(); ids=dict((y,x) for x,y in re.findall(r'path="res://scenes/enemies/(\w+)\.tscn" id="([^"]+)"',s))
     elites.append(len(re.findall(r'^elite = true',s,re.M)))

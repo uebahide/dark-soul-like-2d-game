@@ -1392,3 +1392,44 @@ func carry_shots() -> void:
 		menu.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+## レア度ごとの落ちやすさ：同じ敵のもとの確率で、★1〜4 をそれぞれ倒して数える（めずらしいほど少ないはず）。前の場所の素材も数える
+func rarity_drops() -> void:
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	Game.dev_invincible = true
+	var ng := []
+	var rate := {}
+	for pair in [[1, "wolf"], [2, "orc"], [3, "gazer"], [4, "reaper"]]:
+		var got := 0
+		for i in 120:
+			var e := dummy(60.0, 10.0, pair[1])
+			e.souls = 1
+			e.elite = false
+			e.set("revives", 0)
+			e.take_hit(99999.0, player().global_position.x, 0.0, 0.0)
+			if i % 30 == 29:
+				await wait(0.6)
+				for l in get_tree().get_nodes_in_group("loot"):
+					got += l.amount if l.kind != "gold" else 0
+					l.remove_from_group("loot")
+					l.queue_free()
+		rate[pair[0]] = got / 120.0
+		if absf(rate[pair[0]] - 0.6 * Game.RARITY_DROP[pair[0]]) > 0.17:
+			ng.append(pair)
+	print("LOOT レア度ごとの確率 ", rate)
+	Game.level_path = "res://scenes/levels/w2_3_town.tscn"
+	var stars := {}
+	for i in 6000:
+		var c := Game.carry_loot(1)
+		for m in c:
+			stars[m] = int(stars.get(m, 0)) + 1
+	for a in stars:
+		for b in stars:
+			if a not in ["iron", "steel"] and b not in ["iron", "steel"] and Game.RARITY[a] == 1 and Game.RARITY[b] == 4 and stars[a] <= stars[b]:
+				ng.append([a, b])
+	print("LOOT 沈んだ町 ", stars)
+	print("LOOT NG=", ng)
+	get_tree().quit()
