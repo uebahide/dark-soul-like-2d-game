@@ -52,7 +52,7 @@ void fragment() {
 		relief = 1.0;
 		a = vec4(c * s.r, 1.0);
 	}
-	if (mode == 2 && !wall && rim.g > 0.0 && a.r > a.b * 1.2) a.rgb = vec3(dot(a.rgb, vec3(0.4))) * rim;
+	if (mode == 2 && !wall && rim.g > 0.0 && a.a > 0.99 && a.r > a.b * 1.2) a.rgb = vec3(dot(a.rgb, vec3(0.4))) * rim;
 	COLOR = a;
 	NORMAL = n;
 }

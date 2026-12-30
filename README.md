@@ -228,7 +228,7 @@
 - `tools/build_project.gd` は、最初にシーンを自動で組み立てたときのスクリプトです。
   もう一度動かすと、エディタで直した内容が上書きされます。ふだんは使いません。
   （1つのステージだけ作り直すなら `-- level forest` のように名前をつけます。）
-- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`。
+- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`、大聖堂は `cathedral_play`・`cathedral_look 0〜3`。
   それより前のもの（`castle`・`tour`・`walk`・`stages`・`hazards` など）は、古いマップの位置のままなので今は使えません。
 
 ## 使っているもの

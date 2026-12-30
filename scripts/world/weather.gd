@@ -12,7 +12,7 @@ extends Node2D
 
 const KINDS := {   # 色, 重力, 落ちる速さ, 大きさ, 寿命
 	"leaves": [Color(0.95, 0.55, 0.25), 14.0, 30.0, 2.0, 7.0],
-	"rain": [Color(0.7, 0.8, 1.0, 0.5), 500.0, 420.0, 1.0, 1.2],
+	"rain": [Color(0.75, 0.84, 1.0, 0.75), 500.0, 420.0, 1.5, 1.2],
 	"snow": [Color(0.95, 0.97, 1.0, 0.9), 6.0, 40.0, 1.6, 8.0],
 	"ash": [Color(1.0, 0.55, 0.25, 0.9), -8.0, -18.0, 1.4, 6.0],
 	"fireflies": [Color(0.8, 1.0, 0.5, 0.9), 0.0, 6.0, 1.6, 6.0],
@@ -22,11 +22,23 @@ var _base := Color.WHITE
 var _k := 0.0
 var _flash := 0.0
 var _next := 6.0
+var _bolt: Sprite2D = null      # 稲妻の絵（遠景の空に重ねる）
 
 
 func _ready() -> void:
 	z_index = 12
 	_base = (get_parent().get("darkness") as Color)
+	var sky := get_parent().get_node_or_null("Background/Sky")
+	if thunder and sky != null:
+		_bolt = Sprite2D.new()
+		_bolt.texture = load("res://assets/background/bolt.png")
+		_bolt.centered = false
+		_bolt.visible = false
+		var um := CanvasItemMaterial.new()
+		um.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		um.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_bolt.material = um
+		sky.add_child(_bolt)
 	if not KINDS.has(kind):
 		return
 	var d: Array = KINDS[kind]
@@ -71,7 +83,12 @@ func _process(delta: float) -> void:
 		if _next <= 0.0:
 			_next = randf_range(5.0, 13.0)
 			_flash = 1.0
+			if _bolt != null:
+				_bolt.flip_h = randf() < 0.5
 		_flash = move_toward(_flash, 0.0, delta * 2.2)
+		if _bolt != null:       # ぱっ、ぱぱっと 2回光る
+			_bolt.visible = _flash > 0.05
+			_bolt.modulate.a = _flash if _flash > 0.8 or _flash < 0.65 else 0.25
 	var level := get_parent()
 	if level.get("canvas_modulate") != null:
 		level.canvas_modulate.color = _base.lerp(outside, _k) * (1.0 + _flash * _k * 0.9)
