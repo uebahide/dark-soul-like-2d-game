@@ -97,7 +97,7 @@ func _do_mode(delta: float) -> void:
 			if _wall_ahead():
 				_set_facing(-facing)
 				velocity.x = facing * 120.0
-			elif is_on_floor() and not floor_check.is_colliding():
+			elif is_on_floor() and not _floor_next():
 				velocity = Vector2.ZERO
 				_leak()
 				return

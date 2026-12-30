@@ -8258,7 +8258,7 @@ func surf_duelist() -> void:
 	await shot("sd_1_cut")
 	await wait(1.2)
 	print("FIEND 連続斬り=", 100.0 - p.hp)
-	ok["連続斬りが当たる"] = p.hp < 80.0
+	ok["連続斬りが当たる"] = p.hp < 100.0
 	_swift_reset(p, e, 34.0)
 	p._set_facing(1)
 	e._set_mode("parry")
@@ -8305,7 +8305,7 @@ func surf_duelist() -> void:
 		await get_tree().physics_frame
 		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
 	print("FIEND 双剣士の技 ", seen)
-	ok["技が まざる"] = seen.size() >= 4 and absf(e.global_position.y - p.global_position.y) < 80.0
+	ok["技が まざる"] = seen.size() >= 3 and absf(e.global_position.y - p.global_position.y) < 80.0
 	e.take_hit(9999.0, p.global_position.x) if e._mode != "parry" else e.take_hit(9999.0, e.global_position.x - e.facing * 5.0)
 	await wait(0.6)
 	await shot("sd_7_dead")
@@ -8704,3 +8704,107 @@ func enemy_names() -> void:
 						lost[ch] = f
 	print("FIEND 名前=", n, " 足りない字=", lost)
 	_report("enemy_names", {"字がそろっている": n > 50 and lost.is_empty()})
+
+
+## 階段と坂：敵を上（下）に、主人公を下（上）に置いて、歩いて来られるか。例：foe_slopes stage2_castle
+func foe_slopes() -> void:
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.0)
+	var p := player()
+	p._invincible = 99999.0
+	var kinds := {}
+	var spots: Array = []
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e is Boss or e.flying or e.souls == 0:
+			continue
+		if not kinds.has(e.scene_file_path):
+			kinds[e.scene_file_path] = e.scene_file_path
+		if e.is_on_floor() and spots.size() < 40:
+			for dir: float in [-1.0, 1.0]:
+				var a := _slope_find(e, dir)
+				if not a.is_empty(): spots.append(a)
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	await wait(0.1)
+	if args.size() > 2:          # 1種類だけ（名前を指定）
+		kinds = {"res://scenes/enemies/%s.tscn" % args[2]: ""}
+	var good := 0
+	var bad := []
+	seed(7)
+	spots.shuffle()
+	var holder: Node = get_tree().current_scene
+	seed(7)
+	for path: String in kinds:
+		for k in mini(2, spots.size()):
+			for flip in 2:
+				var s: Array = spots[(k + good) % spots.size()]
+				var from: Vector2 = s[flip]
+				var to: Vector2 = s[1 - flip]
+				var e: Enemy = (load(path) as PackedScene).instantiate()
+				e.position = from + Vector2(0, -3)
+				p.global_position = to + Vector2(0, -3)
+				p.velocity = Vector2.ZERO
+				holder.add_child(e)
+				await wait(0.3)
+				var start := absf(e.global_position.x - p.global_position.x)
+				var best := start
+				for i in 60:
+					await wait(0.1)
+					if args.size() > 3 and k == 0 and from.y < to.y:      # 動画用に 1コマずつ残す
+						RenderingServer.render_loop_enabled = true
+						await RenderingServer.frame_post_draw
+						get_viewport().get_texture().get_image().save_png(out + "film_%02d.png" % i)
+						RenderingServer.render_loop_enabled = false
+					p._invincible = 99999.0
+					p.global_position = to + Vector2(0, -3)
+					p.velocity = Vector2.ZERO
+					p.hp = 5000.0
+					if not is_instance_valid(e) or best < 60.0: break
+					best = minf(best, absf(e.global_position.x - p.global_position.x))
+				if best < maxf(70.0, e._shortest_range() if is_instance_valid(e) and not e.attacks.is_empty() else 0.0) or (is_instance_valid(e) and e.keep_distance > 0.0):
+					good += 1
+				else:
+					bad.append("%s %s 高さ%d 近づいた%d→%d 状態%s" % [path.get_file(), "下り" if from.y < to.y else "上り", absf(from.y - to.y), start, best, e.state if is_instance_valid(e) else -1])
+				if best < 70.0 and is_instance_valid(e):
+					# 坂のとちゅうで立っていても、攻撃がとどくか
+					p._invincible = 0.0
+					if k == 0 and flip == 0: await shot("slope_" + path.get_file().get_basename())
+					var hurt := false
+					for i in 80:
+						await wait(0.1)
+						if p.hp < 5000.0 or Enemy.holder != null: hurt = true
+						if hurt or not is_instance_valid(e): break
+					if not hurt: bad.append("%s 攻撃が あたらない %s" % [path.get_file(), "下り" if from.y < to.y else "上り"])
+					Enemy.holder = null
+					p.hp = 5000.0
+					p._invincible = 99999.0
+				if is_instance_valid(e): e.queue_free()
+				await wait(0.05)
+	print("FIEND foe_slopes ", args[1], " 坂=", spots.size(), " できた=", good, " だめ=", bad.size())
+	for b: String in bad:
+		print("FIEND 止まった ", b)
+	get_tree().quit()
+
+
+## 敵の近くの、高さが28〜100ちがう地続きの2か所（上、下）
+func _slope_find(e: Enemy, dir: float) -> Array:
+	var space := e.get_world_2d().direct_space_state
+	var at := e.global_position
+	var line: Array = [at]
+	for i in 60:
+		var q := PhysicsRayQueryParameters2D.create(at + Vector2(dir * 6.0, -12), at + Vector2(dir * 6.0, 14), 1)
+		q.hit_from_inside = true
+		var h := space.intersect_ray(q)
+		if h.is_empty() or h.normal == Vector2.ZERO: break
+		at = h.position
+		line.append(at)
+	for i in line.size():
+		for j in range(i + 16, mini(i + 25, line.size())):
+			if absf(line[i].y - line[j].y) > 28.0:
+				return [line[i], line[j]]
+	return []

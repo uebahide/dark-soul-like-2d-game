@@ -89,6 +89,7 @@ var _told := false          # いまの攻撃の合図の音を鳴らしたか
 var _bar_time := 0.0
 var _bar_lag := 1.0             # HPバーの「へった分」が追いかける位置（0〜1）
 var _bar: Node2D
+var _planted := 0.0        # 坂で 絵を下げている量
 var _swoop_dir := Vector2.ZERO
 var _hint_wait := 0.0
 var _dodge_seen := false
@@ -177,7 +178,24 @@ func _physics_process(delta: float) -> void:
 	_was = state
 	_ai(delta)
 	move_and_slide()
+	_plant_feet(delta)
 	_bar.queue_redraw()
+
+
+## 坂や階段では、体の当たり判定の角が先に地面に当たって 絵がうく。そのぶん絵だけ下げて、足を地面につける
+func _plant_feet(delta: float) -> void:
+	if flying or self is Boss:
+		return
+	var want := 0.0
+	if is_on_floor():
+		var hit := get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -4), global_position + Vector2(0, 16), 9))
+		if not hit.is_empty() and hit.position.y - global_position.y > 1.5:
+			want = hit.position.y - global_position.y
+	if want == _planted:
+		return
+	var before := _planted
+	_planted = move_toward(_planted, want, 60.0 * delta)
+	sprite.position.y += _planted - before
 
 
 ## 状態ごとの動き。ボスはここを上書きする
@@ -408,7 +426,12 @@ func _slip_past(dir: float) -> void:
 
 ## その向きの distance 先まで、かべがなく、床があるか
 func _ground_ahead(dir: float, distance := 24.0) -> bool:
-	# 8ドットずつ足もとをたしかめて進む（坂にそって上り下りできる。直角のかべと崖は だめ）
+	return _path_end(dir, distance) != Vector2.INF
+
+
+## 足もとの地面にそって distance 進んだ所。8ドットずつ たしかめて進む（坂や階段は上り下りできる）。
+## 直角のかべや がけで行けないときは Vector2.INF
+func _path_end(dir: float, distance: float, mask := 1) -> Vector2:
 	var space := get_world_2d().direct_space_state
 	var at := global_position
 	var left := distance
@@ -416,11 +439,13 @@ func _ground_ahead(dir: float, distance := 24.0) -> bool:
 		var step := minf(8.0, left)
 		left -= step
 		at.x += dir * step
-		var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(at + Vector2(0, -13), at + Vector2(0, 14), 1))
-		if hit.is_empty():
-			return false
+		var q := PhysicsRayQueryParameters2D.create(at + Vector2(0, -13), at + Vector2(0, 14), mask)
+		q.hit_from_inside = true
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit.normal == Vector2.ZERO:      # がけ／かべの中
+			return Vector2.INF
 		at.y = hit.position.y
-	return true
+	return at
 
 
 ## 横の位置 x の床（坂の上でも、とげや手が 地面から出るように）。見つからなければ 自分の足もとの高さ
@@ -710,7 +735,15 @@ func _sees_player() -> bool:
 	if not _player_alive():
 		return false
 	var to := player.global_position - global_position
-	return absf(to.x) < sight_range and absf(to.y) < sight_height
+	if absf(to.x) >= sight_range:
+		return false
+	if absf(to.y) < sight_height:
+		return true
+	# 階段や坂の上と下：地面が続いていれば、もっと高さがちがっても気づく
+	if flying or absf(to.y) > minf(150.0, sight_height * 2.4) or not player.is_on_floor() or not is_on_floor():
+		return false
+	var end := _path_end(signf(to.x), absf(to.x))
+	return end != Vector2.INF and absf(end.y - player.global_position.y) < 24.0
 
 
 func _too_far() -> bool:
@@ -725,9 +758,16 @@ func _can_walk(dir: float) -> bool:
 		return true
 	if absf((global_position.x + dir * 6.0) - home.x) > leash:
 		return false
+	if not is_on_floor():
+		return false
 	if int(signf(dir)) != facing:
-		return is_on_floor()   # 後ずさりは足元の確認ができないので、地面の上だけ
-	return is_on_floor() and floor_check.is_colliding() and not _wall_ahead()
+		return _path_end(dir, floor_check.position.x, 9) != Vector2.INF
+	return _floor_next() and not _wall_ahead()
+
+
+## 体の少し先に 床が続いているか。階段や坂の上り下りも 床が続いていると数える（がけは だめ）
+func _floor_next() -> bool:
+	return floor_check.is_colliding() or _path_end(float(facing), floor_check.position.x, 9) != Vector2.INF
 
 
 ## 目の前が かべか。坂（ななめの床）は かべと数えない
