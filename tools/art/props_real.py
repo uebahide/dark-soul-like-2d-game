@@ -325,6 +325,17 @@ def ice():      # 氷：つらら・結晶・氷の壁・凍った石棺
     for a,b in(((13,8),(13,28)),((13,14),(8,10)),((13,14),(18,10)),((13,21),(8,17)),((13,21),(18,17)),((9,28),(17,28))):
         for i in range(24): t=i/23;im[int(round(a[1]+(b[1]-a[1])*t)),int(round(a[0]+(b[0]-a[0])*t))]=(150,240,255,255)
     Image.fromarray(im).save(P+'skill_stone.png')
-ALL=['ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def bark(name,w,h,seed,tw,dep,col=(84,70,64),lit=(196,170,148),lean=.12,th=.93,leaf=None):      # 立ち木（枝は env_nature.py の tree）
+    import env_nature as N;K=4;r=np.random.RandomState(seed);b=E.Big(w*3,h,K);N.tree(b,w*1.5,h-1,h*th,tw,r,dep,lean);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255
+    H,W=a.shape;d=E.blur(a,3.);gx=np.roll(d,-2,1)-np.roll(d,2,1);gy=np.roll(d,-2,0)-np.roll(d,2,0);n=E.fbm(H,W,seed+1,1.5,sx=2.2,sy=.4);L=np.clip(.55+gx*2.2+gy*1.2+n*.13,.12,1.25)
+    c=np.array(col,'f')*(1-np.clip(L-.55,0,1))[...,None]*np.clip(L*1.5,0,1.2)[...,None]+np.array(lit,'f')*np.clip(L-.55,0,1)[...,None]
+    c=(c*a[...,None]).reshape(h,K,w,K,3).mean((1,3));al=a.reshape(h,K,w,K).mean((1,3));c=c/np.maximum(al,.01)[...,None];al=al>.38
+    Image.fromarray(np.dstack([np.round(c/6)*6,al*255]).clip(0,255).astype('uint8')).save(P+name+'.png',optimize=True)
+def graves():
+    bark('dead_tree',72,64,5,3.2,3);bark('big_tree',176,192,8,9,4);bark('big_tree2',176,192,21,8,4,lean=.2)
+    S=(132,132,130);k=dict(grit=.11,blot=.5,blotc=(78,92,62))
+    p=Parts(18,26);p.put(S,polys=[box(1,22,17,26)],**k);p.put(S,polys=[ [(3,23),(3,9),(5,5),(9,3),(13,5),(15,9),(15,23)]],**k);p.put((70,70,72),[[(9,8,.7),(9,15,.7)],[(6.4,10.4,.7),(11.6,10.4,.7)]]);p.put((82,82,84),[[(6,18,.5),(12,18,.5)]]);out(p,'gravestone')
+    p=Parts(18,30);p.put(S,polys=[box(3,26,15,30)],**k);p.put(S,polys=[[(7,27),(7.4,3),(10.6,3),(11,27)]],**k);p.put(S,polys=[[(2,9),(16,8.4),(16,12),(2,12.6)]],**k);out(p,'cross')
+ALL=['graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
