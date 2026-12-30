@@ -147,7 +147,7 @@ func _ready() -> void:
 		collision_mask = 0
 	if wits < 0.0:
 		wits = WITS.get(Game.level_path.get_file().get_basename(), 0.0)
-	Game.scale_foe(self)      # ステージごとの強さ（HPと残り火。game.gd の STAGE_POWER）
+	Game.scale_foe(self)      # ステージやボスごとの強さ（HPと残り火。resources/power.json）
 
 
 func _physics_process(delta: float) -> void:

@@ -88,17 +88,8 @@ const SPELLS := {
 }
 ## 敵の攻撃の重さ。敵から受けるダメージ全部にかける（1.0 でもとの強さ。大きいほどこわい）
 const ENEMY_DAMAGE := 1.25
-## ステージごとの敵の強さ：[HPの倍率, 攻撃の倍率]。先のステージほど強い。書いていないステージ（開発者の部屋など）は [1, 1]。
-## 敵1体ずつの数字（scenes/enemies）に、さらにかける。HPが増えたぶん、もらえる残り火も半分の割合で増える
-const STAGE_POWER := {
-	"stage1_forest": [1.0, 1.0], "stage2_castle": [1.2, 1.1], "stage3_dungeon": [1.4, 1.15],
-	"stage4_cathedral": [1.6, 1.2], "stage5_forge": [1.85, 1.3], "stage6_tomb": [2.1, 1.4],
-	"w2_1_beach": [1.3, 1.15], "w2_2_coral": [1.4, 1.2], "w2_3_town": [1.5, 1.25],
-	"w2_4_temple": [1.6, 1.3], "w2_5_abyss": [1.7, 1.35], "w2_6_seathrone": [1.8, 1.4],
-	"w3_1_swamp": [1.4, 1.2], "w3_2_roots": [1.5, 1.25], "w3_3_canopy": [1.6, 1.3],
-	"w3_4_hollow": [1.7, 1.35], "w3_5_mush": [1.85, 1.4], "w3_6_crown": [2.0, 1.5],
-}
-const BOSS_HP := 1.2       ## ボスのHPに、さらにかける倍率（全部のボス）
+## ステージごとの敵の強さと、ボスごとの強さは resources/power.json（tools/power_table.py が「目安の強さ」から作る）。
+## 表に無いステージ（開発者の部屋など）は、HP はそのまま、攻撃は ENEMY_DAMAGE 倍。
 const SPELL_MAX_LEVEL := 5 ## 魔法のレベルの上限（育てるのは錬成所の魔導士）
 const MAX_MP := 60.0
 const MP_REGEN := 2.0      ## 1秒あたりのMP回復
@@ -631,23 +622,71 @@ func set_spell_level(id: String, level: int) -> void:
 
 
 ## いまのステージの敵の強さ [HPの倍率, 攻撃の倍率]
-func stage_power() -> Array:
-	return STAGE_POWER.get(level_path.get_file().get_basename(), [1.0, 1.0])
+## 強さの表（resources/power.json）。{"stages": {ステージ: {hp, atk, souls, goal}}, "bosses": {ボスの id: {hp, atk, souls}}, "elites": {敵の名前: {hp, atk, souls}}}
+var _power := {}
+var _elite: Node = null     # いまのステージにいる、とても強い中ボス（近くにいる間は、受けるダメージがその倍率になる）
+
+func power() -> Dictionary:
+	if _power.is_empty():
+		var f := FileAccess.open("res://resources/power.json", FileAccess.READ)
+		var data = JSON.parse_string(f.get_as_text()) if f != null else null
+		_power = data if typeof(data) == TYPE_DICTIONARY else {"stages": {}, "bosses": {}, "elites": {}}
+	return _power
 
 
-## 敵が出てきたときに1回呼ぶ（enemy.gd の _ready）：ステージに合わせて HP と残り火を増やす
+## いまのステージの行（表に無いステージは {}）
+func stage_power() -> Dictionary:
+	return power()["stages"].get(level_path.get_file().get_basename(), {})
+
+
+## この先のボスの「目安の強さ」。{"level", "attack", "hp", "def", "magic", "flask"}。表に無いステージは {}
+func stage_goal() -> Dictionary:
+	return stage_power().get("goal", {})
+
+
+## 敵が出てきたときに1回呼ぶ（enemy.gd の _ready）：表に合わせて HP と残り火を決める。
+## ボスと中ボスは HP を表の数字そのものに、ほかの敵は もとの HP に ステージの倍率をかける
 func scale_foe(e: Node) -> void:
-	var rate: float = stage_power()[0] * (BOSS_HP if e is Boss else 1.0)
-	if rate == 1.0:
+	var row: Dictionary = stage_power()
+	if row.is_empty():
 		return
-	e.max_hp *= rate
+	var special: Dictionary = {}
+	if e is Boss:
+		special = power()["bosses"].get(str(e.boss_id), {})
+	else:
+		special = power().get("elites", {}).get(str(e.scene_file_path).get_file().get_basename(), {})
+		if not special.is_empty():
+			_elite = e
+	if special.is_empty():
+		e.max_hp *= float(row.get("hp", 1.0))
+		e.souls = int(round(e.souls * float(row.get("souls", 1.0))))
+	else:
+		e.max_hp = float(special["hp"])
+		e.souls = int(round(e.souls * float(special.get("souls", 1.0))))
 	e.hp = e.max_hp
-	e.souls = int(round(e.souls * (1.0 + (rate - 1.0) * 0.5)))
 
 
-## 敵から受けるダメージの倍率（全体の重さ × ステージごとの強さ）
+## 敵から受けるダメージの倍率。ボスと戦っている間はボスの倍率、中ボスの近くでは中ボスの倍率、ほかはステージの倍率
 func enemy_damage() -> float:
-	return ENEMY_DAMAGE * float(stage_power()[1])
+	var row: Dictionary = stage_power()
+	if row.is_empty():
+		return ENEMY_DAMAGE
+	var boss := get_tree().get_first_node_in_group("boss") as Boss
+	if boss != null and boss.active and boss.hp > 0.0 and power()["bosses"].has(str(boss.boss_id)):
+		return float(power()["bosses"][str(boss.boss_id)]["atk"])
+	if _elite != null and is_instance_valid(_elite) and _elite.hp > 0.0:
+		var p := get_tree().get_first_node_in_group("player") as Node2D
+		if p != null and p.global_position.distance_to(_elite.global_position) < 360.0:
+			return float(power()["elites"][str(_elite.scene_file_path).get_file().get_basename()]["atk"])
+	return float(row.get("atk", ENEMY_DAMAGE))
+
+
+## いま覚えている魔法の中で、いちばん高いレベル（1つも無ければ 0）
+func best_spell_level() -> int:
+	var best := 0
+	for id in known_spells():
+		best = maxi(best, spell_level(id))
+	return best
 
 
 func current_spell() -> String:

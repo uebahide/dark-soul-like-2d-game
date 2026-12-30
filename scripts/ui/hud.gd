@@ -20,6 +20,9 @@ const REST_ITEMS := [
 
 var player: Player
 var boss: Boss
+var _goal_box: Control
+var _goal_rows: Array[Label] = []
+var _goal_t := 0.0
 
 var _hp_bar: ColorRect
 var _hp_back: ColorRect
@@ -146,6 +149,21 @@ func _build() -> void:
 	# 「E：休む」などの案内（下の中央）
 	_prompt = _label(root, Vector2(90, 196), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 
+	# ボスの目安（右上。霧の門の近くにいる間だけ出る）
+	_goal_box = Control.new()
+	_goal_box.position = Vector2(292, 6)
+	_goal_box.visible = false
+	_goal_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_goal_box)
+	var goal_back := ColorRect.new()
+	goal_back.size = Vector2(182, 92)
+	goal_back.color = Color(0.03, 0.02, 0.06, 0.72)
+	goal_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal_box.add_child(goal_back)
+	_label(_goal_box, Vector2(0, 2), Vector2(182, 20), "ボスの目安（今／目安）", 16, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in 4:
+		_goal_rows.append(_label(_goal_box, Vector2(18, 20 + i * 17), Vector2(160, 20), ""))
+
 	# ボスのHP（下）
 	_boss_box = Control.new()
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -213,6 +231,10 @@ func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var real := delta / maxf(Engine.time_scale, 0.05)
+	_goal_t -= real
+	if _goal_t <= 0.0:
+		_goal_t = 0.25
+		_refresh_goal()
 	var max_hp := Game.max_hp()
 	var max_st := Game.max_stamina()
 	# バーの長さは最大値に合わせて伸びる
@@ -326,6 +348,34 @@ func show_death() -> void:
 	t.parallel().tween_property(_fade, "color:a", 0.6, 0.8)
 	t.tween_interval(1.0)
 	t.tween_property(_fade, "color:a", 1.0, 0.6)
+
+
+## 霧の門の近くにいる間、この先のボスの「目安の強さ」と、いまの自分の強さをならべて出す。足りない所は赤い字
+## （目安は resources/power.json の goal。作るのは tools/power_table.py）
+func _refresh_goal() -> void:
+	var goal := Game.stage_goal()
+	var near := false
+	var b := get_tree().get_first_node_in_group("boss") as Boss
+	if not goal.is_empty() and b != null and not b.active and b.hp > 0.0 and not Game.defeated_bosses.has(b.boss_id):
+		for g in get_tree().get_nodes_in_group("boss_gates"):
+			var d: Vector2 = (g as Node2D).global_position - player.global_position
+			if absf(d.x) < 150.0 and absf(d.y) < 80.0:
+				near = true
+	_goal_box.visible = near and not _menu_open
+	if not near:
+		return
+	var rows := [
+		["レベル", Game.player_level(), int(goal["level"])],
+		["攻撃力", Game.attack_power(), int(goal["attack"])],
+		["HP", roundi(Game.max_hp()), int(goal["hp"])],
+		["魔法Lv", Game.best_spell_level(), int(goal["magic"])],
+	]
+	for i in _goal_rows.size():
+		var r: Array = rows[i]
+		_goal_rows[i].text = "%s　%d／%d" % r
+		_goal_rows[i].add_theme_color_override("font_color", C_TEXT if r[1] >= r[2] else Color(0.98, 0.42, 0.36))
+	# 魔法をまだ持っていなくても行ける所（目安が Lv1）では、魔法の行は出さない
+	_goal_rows[3].visible = int(goal["magic"]) > 1
 
 
 func show_boss(b: Boss) -> void:

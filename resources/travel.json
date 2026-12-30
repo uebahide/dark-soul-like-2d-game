@@ -275,7 +275,8 @@
     "w2_crab",
     "w2_pirate",
     "w2_shark",
-    "w2_jelly"
+    "w2_jelly",
+    "w2_duelist"
    ],
    "boss": "ghost_captain"
   },
@@ -319,7 +320,8 @@
     "w2_jelly",
     "w2_fishman",
     "w2_clam",
-    "w2_eel"
+    "w2_eel",
+    "w2_duelist"
    ],
    "boss": "great_octopus"
   },
@@ -359,7 +361,9 @@
     "w2_jelly",
     "w2_mermaid",
     "w2_knight",
-    "w2_deepfish"
+    "w2_duelist",
+    "w2_deepfish",
+    "w2_den_boss"
    ],
    "boss": "mermaid_witch"
   },
@@ -408,7 +412,8 @@
     "w2_deepfish",
     "w2_mermaid",
     "w2_clam",
-    "w2_knight"
+    "w2_knight",
+    "w2_duelist"
    ],
    "boss": "sea_idol"
   },
@@ -453,7 +458,8 @@
     "w2_deepfish",
     "w2_serpent",
     "w2_wisp",
-    "w2_golem"
+    "w2_golem",
+    "w2_duelist"
    ],
    "boss": "lantern_fish"
   },
@@ -493,6 +499,7 @@
     "w2_wisp",
     "w2_deepfish",
     "w2_golem",
+    "w2_duelist",
     "w2_mermaid"
    ],
    "boss": "sea_king"
@@ -526,7 +533,8 @@
     "w3_toad",
     "w3_wasp",
     "w3_shroom",
-    "w3_snake"
+    "w3_snake",
+    "w3_hunter"
    ],
    "boss": "swamp_toad"
   },
@@ -570,7 +578,8 @@
     "w3_shroom",
     "w3_beetle",
     "w3_moth",
-    "w3_thorn"
+    "w3_thorn",
+    "w3_hunter"
    ],
    "boss": "root_worm"
   },
@@ -620,7 +629,8 @@
     "w3_witch",
     "w3_moth",
     "w3_wasp",
-    "w3_thorn"
+    "w3_thorn",
+    "w3_hunter"
    ],
    "boss": "forest_witch"
   },
@@ -664,7 +674,8 @@
     "w3_flower",
     "w3_mist",
     "w3_witch",
-    "w3_treant"
+    "w3_treant",
+    "w3_hunter"
    ],
    "boss": "hollow_knight"
   },
@@ -714,7 +725,8 @@
     "w3_guard",
     "w3_moth",
     "w3_mist",
-    "w3_beetle"
+    "w3_beetle",
+    "w3_hunter"
    ],
    "boss": "spore_queen"
   },
@@ -755,7 +767,8 @@
     "w3_wasp",
     "w3_treant",
     "w3_witch",
-    "w3_thorn"
+    "w3_thorn",
+    "w3_hunter"
    ],
    "boss": "heart_of_tree"
   }

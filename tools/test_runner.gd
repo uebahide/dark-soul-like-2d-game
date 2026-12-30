@@ -479,15 +479,17 @@ func bosses() -> void:
 		var seen_phase := 1
 		var time := 0.0
 		var took := 0.0
-		p.hp = 100.0
+		Game.vitality = 60               # レベル1のままだと、先のボスの一撃で負けてしまうので、HPを大きくして測る
+		var full := Game.max_hp()
+		p.hp = full
 		# 30秒ほど、なにもせず立って受ける（ボスの攻撃が当たるか）
 		while time < 14.0 and is_instance_valid(b):
 			await wait(0.5)
 			time += 0.5
 			if p.state == Player.State.DEAD:
 				break
-			took += 100.0 - p.hp
-			p.hp = 100.0
+			took += full - p.hp
+			p.hp = full
 		print("BOSS %d %s: damage taken in 14s = %.0f" % [n + 1, b.display_name, took])
 		p._invincible = 9999.0
 		# 削っていく
@@ -496,6 +498,8 @@ func bosses() -> void:
 			b.take_hit(b.max_hp * 0.06, p.global_position.x, 0.5, 0.0)
 			await wait(0.7)
 			time += 0.7
+			if not is_instance_valid(b):     # 倒れて消えた
+				break
 			seen_phase = maxi(seen_phase, b.phase)
 			if b.phase >= 2 and not shot_done and b.state != Enemy.State.SPECIAL:
 				shot_done = true
@@ -2919,4 +2923,86 @@ func travel() -> void:
 		ng.append("セーブ")
 	Game.delete_save(Game.save_slot)
 	print("travel NG=", ng)
+	get_tree().quit()
+
+
+## 目安の強さ：敵とボスの強さが表（resources/power.json）どおりか、霧の門の前の表示（写真つき）
+func power() -> void:
+	var ng := []
+	var table := Game.power()
+	if table["stages"].size() != 18 or table["bosses"].size() != 18:
+		ng.append("表の数 %d %d" % [table["stages"].size(), table["bosses"].size()])
+	for path in ["res://scenes/levels/stage1_forest.tscn", "res://scenes/levels/stage6_tomb.tscn", "res://scenes/levels/w2_3_town.tscn"]:
+		Game.new_game()
+		Game.seen_intro = ["forest", "tomb", "w2_town"]
+		Game.level_path = path
+		Game.reload_level()
+		await wait(1.5)
+		var key: String = path.get_file().get_basename()
+		var row: Dictionary = table["stages"][key]
+		var boss := get_tree().get_first_node_in_group("boss") as Boss
+		var want: Dictionary = table["bosses"][boss.boss_id]
+		if not is_equal_approx(boss.max_hp, float(want["hp"])) or boss.hp != boss.max_hp:
+			ng.append("%s ボスのHP %s（表 %s）" % [key, boss.max_hp, want["hp"]])
+		# ふつうの敵：もとの HP × ステージの倍率
+		var checked := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is Boss or not (e is Enemy) or e.scene_file_path == "":
+				continue
+			var name := str(e.scene_file_path).get_file().get_basename()
+			var base: float = (load(e.scene_file_path) as PackedScene).instantiate().max_hp
+			var hp: float = float(table["elites"][name]["hp"]) if table["elites"].has(name) else base * float(row["hp"])
+			# 表より大きいのは、モンスター担当の「強い個体」（HP を自分で増やす敵）なので数えない
+			if e.max_hp < hp - 0.6:
+				ng.append("%s %s HP %s（表 %s）" % [key, name, e.max_hp, hp])
+			elif absf(e.max_hp - hp) <= 0.6:
+				checked += 1
+		if checked < 10:
+			ng.append("%s 敵が少ない %d" % [key, checked])
+		# 受けるダメージ：ふつうはステージの倍率、ボスと戦っている間はボスの倍率
+		if not is_equal_approx(Game.enemy_damage(), float(row["atk"])):
+			ng.append("%s 攻撃の倍率 %s" % [key, Game.enemy_damage()])
+		var p := player()
+		var gate: Node2D = get_tree().get_first_node_in_group("boss_gates")
+		var hud: Hud = get_tree().current_scene.hud
+		await wait(0.5)
+		if hud._goal_box.visible:
+			ng.append("%s 門から遠いのに目安が出ている" % key)
+		# 霧の門の前：目安が出る。最初の主人公は足りないので赤い字
+		p.global_position = gate.global_position + Vector2(-30, 0)
+		p.velocity = Vector2.ZERO
+		await wait(0.6)
+		var goal: Dictionary = row["goal"]
+		if not hud._goal_box.visible or hud._goal_rows[0].text != "レベル　1／%d" % goal["level"]:
+			ng.append("%s 目安の表示 %s" % [key, hud._goal_rows[0].text])
+		await shot("power_" + key)
+		# 目安どおりに育てると、白い字になる
+		var points: int = int(goal["level"]) - 1
+		Game.strength = roundi(points * 0.4)
+		Game.vitality = roundi(points * 0.4)
+		Game.endurance = points - Game.strength - Game.vitality
+		await wait(0.4)
+		if hud._goal_rows[0].get_theme_color("font_color") != Hud.C_TEXT:
+			ng.append("%s 足りているのに赤い" % key)
+		if key == "stage6_tomb":
+			await shot("power_tomb_level")
+		boss.active = true
+		if not is_equal_approx(Game.enemy_damage(), float(want["atk"])):
+			ng.append("%s ボスの攻撃の倍率 %s" % [key, Game.enemy_damage()])
+		await wait(0.4)
+		if hud._goal_box.visible:
+			ng.append("%s 戦いの間も目安が出ている" % key)
+		boss.active = false
+		if key == "w2_3_town":
+			var elite: Node2D = null
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if str(e.scene_file_path).ends_with("w2_den_boss.tscn"):
+					elite = e
+			if elite == null:
+				ng.append("中ボスがいない")
+			else:
+				p.global_position = elite.global_position + Vector2(-60, 0)
+				if not is_equal_approx(Game.enemy_damage(), float(table["elites"]["w2_den_boss"]["atk"])):
+					ng.append("中ボスの攻撃の倍率 %s" % Game.enemy_damage())
+	print("power NG=", ng)
 	get_tree().quit()
