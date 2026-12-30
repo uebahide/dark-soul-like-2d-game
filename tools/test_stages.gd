@@ -400,3 +400,32 @@ func world_play() -> void:
 	var f: String = WORLD_FILES[int(OS.get_cmdline_user_args()[1])]
 	print("== ", f)
 	await _gate_play("res://scenes/levels/%s.tscn" % f, f, [], ["", "boss_exit"] if f.contains("_1_") else ["", "back", "boss_exit"])
+
+
+## かがり火のそばに10秒立っていて、敵におそわれないか（番号 0〜5：3ステージずつ）
+func bonfire_safe() -> void:
+	var files := ["stage1_forest", "stage2_castle", "stage3_dungeon", "stage4_cathedral", "stage5_forge", "stage6_tomb"] + Array(WORLD_FILES)
+	var k := int(OS.get_cmdline_user_args()[1])
+	for f in files.slice(k * 3, k * 3 + 3):
+		var path := "res://scenes/levels/%s.tscn" % f
+		var p := await open_stage(path, f)
+		var spots := []
+		for b in get_tree().get_nodes_in_group("bonfires"):
+			if not b.hidden_until_boss:
+				spots.append([b.bonfire_id, b.global_position])
+		for s in spots:
+			p = await open_stage(path, f)
+			Game.vitality = 60
+			p.hp = Game.max_hp()
+			await tele(s[1].x / 16.0, s[1].y / 16.0 - 0.1)
+			p._invincible = 0.0
+			await wait(10.0)
+			if not is_instance_valid(p):
+				print("SAFE NG ", f, " ", s[0], " たおれた")
+				continue
+			var near := []
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.global_position.distance_to(s[1]) < 150.0:
+					near.append(e.name)
+			print("SAFE ", "OK" if p.hp >= Game.max_hp() - 0.5 else "NG", " ", f, " ", s[0], " へった=", roundi(Game.max_hp() - p.hp), " そば=", near)
+	get_tree().quit()

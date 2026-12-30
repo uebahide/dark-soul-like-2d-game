@@ -461,8 +461,6 @@ func walk() -> void:
 ## 各ステージのボス戦：始まる・形態が変わる・倒すと技を覚える・出口で次へ進む
 func bosses() -> void:
 	var args := OS.get_cmdline_user_args()
-	var gates := [470, 64, 24, 74, 74, 30]
-	var floors := [38, 57, 119, 31, 22, 117]
 	for n in STAGE_FILES.size():
 		if args.size() > 1 and int(args[1]) != n + 1:
 			continue
@@ -471,7 +469,8 @@ func bosses() -> void:
 		var level := get_tree().current_scene as Level
 		var b := get_tree().get_first_node_in_group("boss") as Boss
 		var gate := get_tree().get_first_node_in_group("boss_gates")
-		await tele(gates[n] - 1, floors[n] - 0.2)
+		var gt: Vector2 = gate.global_position / 16.0      # 霧の門のマス
+		await tele(gt.x - 1.0, gt.y - 0.2)
 		await wait(0.5)
 		gate.interact(p)
 		await wait(2.0)
@@ -511,7 +510,7 @@ func bosses() -> void:
 		await shot("b%d_after" % (n + 1))
 		# 出口
 		var door := level.get_node("Checkpoints/ExitDoor")
-		await tele(gates[n] + 46.5, floors[n] - 0.2)
+		await tele(gt.x + 46.5, gt.y - 0.2)
 		print("  door can_interact=", door.can_interact(), " next=", door.next_level)
 		door.interact(player())
 		await wait(1.0)

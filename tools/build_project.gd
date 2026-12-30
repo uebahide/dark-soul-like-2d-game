@@ -935,12 +935,47 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 				if first == Vector2i.ZERO:
 					first = up1
 		print("LOW ", file, " ", low, " first=", first)
+	calm_bonfires(file)
 	var player := put(level_root, "player", start_x, fy(start_x) if start_y < 0 else floor_at(start_x, start_y), "Player")
 	player.z_index = 2
 	var hud := inst("res://scenes/ui/hud.tscn")
 	hud.name = "Hud"
 	level_root.add_child(hud)
 	save_scene(level_root, "res://scenes/levels/%s.tscn" % file)
+
+
+## かがり火のそばは安全な場所にする：10マスより近い敵は外へずらし（ずらせなければ消す）、
+## その先の敵も、かがり火に立っている主人公には気づかない距離（sight_range）にする
+func calm_bonfires(file: String) -> void:
+	for b in points_group.get_children():
+		if b.get("bonfire_id") == null or b.get("hidden_until_boss"):
+			continue
+		var at: Vector2 = b.position
+		for e in enemies_group.get_children():
+			if e.get("sight_range") == null or e.is_in_group("boss") or absf(e.position.y - at.y) > maxf(e.sight_height, 56.0) + 40.0:
+				continue
+			var dir := 1 if e.position.x >= at.x else -1
+			var x := int(e.position.x / T)
+			var row := roundi(e.position.y / T)
+			if absf(e.position.x - at.x) < 10 * T:
+				var ok := false
+				for i in 14:
+					x += dir
+					var ground: bool = solid.has(Vector2i(x, row)) or e.flying
+					if not ground or solid.has(Vector2i(x, row - 1)) or solid.has(Vector2i(x, row - 2)):
+						break
+					if absf(x * T + 8.0 - at.x) >= 10 * T:
+						ok = true
+						break
+				print("CALM ", file, " ", b.bonfire_id, " ", e.name, " ", "ずらす" if ok else "消す")
+				if not ok:
+					enemies_group.remove_child(e)
+					e.free()
+					continue
+				e.position.x = x * T + 8.0
+			var see: float = (absf(e.position.x - at.x) - 64.0) / (1.3 if e.elite else 1.0)
+			if see < e.sight_range:
+				e.sight_range = see
 
 
 ## 床の高さを左から順に決める。[[ここまでのx, 床の行], …]。行が 0 なら穴
