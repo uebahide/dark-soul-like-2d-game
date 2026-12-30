@@ -8808,3 +8808,173 @@ func _slope_find(e: Enemy, dir: float) -> Array:
 			if absf(line[i].y - line[j].y) > 28.0:
 				return [line[i], line[j]]
 	return []
+
+
+# ---------- 魔法を使う敵3種 ----------
+func _caster_room(who: String, gap: float, level := "") -> Array:
+	var a: Array = await _w3_spawn(who, gap)
+	if level != "":
+		Game.level_path = "res://scenes/levels/%s.tscn" % level      # 技の強さだけ そのステージにする
+	return a
+
+
+## 血糸の看護尼
+func blood_nurse() -> void:
+	var a: Array = await _caster_room("nurse", 150.0)
+	var p: Player = a[0]
+	var e: BloodNurse = a[1]
+	var ok := {}
+	var s: Enemy = load("res://scenes/enemies/soldier.tscn").instantiate()
+	s.position = p.global_position + Vector2(85, -2)
+	get_tree().current_scene.add_child(s)
+	await wait(0.2)
+	s.max_hp = 1000.0
+	s.hp = 400.0
+	s._cooldown = 99.0
+	s.set_physics_process(false)
+	e._heal_wait = 0.0
+	e._enter(Enemy.State.CHASE)
+	await wait(1.0)
+	ok["糸をつなぐ"] = get_tree().get_nodes_in_group("blood_threads").size() == 1
+	await shot("bn_0_heal")
+	await wait(1.0)
+	ok["仲間のHPがもどる"] = s.hp > 440.0
+	print("FIEND 回復=", s.hp - 400.0)
+	var t: BloodThread = get_tree().get_first_node_in_group("blood_threads")
+	ok["糸は斬れる当たり判定"] = t != null and t.collision_layer == 4
+	if t != null:
+		t.take_hit(20.0, p.global_position.x)
+	await wait(0.1)
+	ok["糸を斬ると止まる"] = e.state == Enemy.State.HURT and get_tree().get_nodes_in_group("blood_threads").is_empty() and e._heal_wait > 4.0
+	await shot("bn_1_cut")
+	s.queue_free()
+	await wait(0.2)
+	_swift_reset(p, e, 45.0)
+	e._thrust()
+	await wait(0.2)
+	ok["突きの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await wait(0.23)
+	await shot("bn_2_thrust")
+	ok["突きが当たる"] = p.hp < 100.0
+	await wait(1.6)
+	_swift_reset(p, e, 130.0)
+	e._throw()
+	await wait(0.75)
+	await shot("bn_3_throw")
+	await wait(0.7)
+	ok["針が当たる"] = p.hp < 100.0
+	_swift_reset(p, e, 60.0)
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.7)
+	await shot("bn_4_dead")
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("blood_nurse", ok)
+
+
+## 門を背おう召喚士
+func gate_summoner() -> void:
+	var a: Array = await _caster_room("summoner", 150.0, "stage4_cathedral")
+	var p: Player = a[0]
+	var e: GateSummoner = a[1]
+	var ok := {}
+	_swift_reset(p, e, 150.0)
+	p._invincible = 9999.0
+	e._ring()
+	await wait(0.6)
+	await shot("gs_0_ring")
+	e.take_hit(10.0, p.global_position.x)
+	ok["鳴らしている間に斬ると しまる"] = e.state == Enemy.State.HURT and e._call_wait > 3.0
+	await wait(1.5)
+	ok["とめたら 影は出ない"] = get_tree().get_nodes_in_group("gate_shades").is_empty()
+	_swift_reset(p, e, 150.0)
+	p._invincible = 9999.0
+	e._ring()
+	await wait(1.6)
+	await shot("gs_1_open")
+	var list := get_tree().get_nodes_in_group("gate_shades")
+	ok["影が2体"] = list.size() == 2
+	await wait(1.0)
+	await shot("gs_2_shades")
+	e._cooldown = 0.0
+	e._call_wait = 0.0
+	await wait(0.3)
+	ok["2体いる間は 呼ばない"] = e._mode != "ring"
+	_swift_reset(p, e, 40.0)
+	e._bash()
+	p.hp = 100.0
+	await wait(0.95)
+	ok["鈴でなぐる"] = p.hp < 100.0
+	for s in list:
+		if is_instance_valid(s): s.set_physics_process(false)
+	_swift_reset(p, e, 140.0)
+	e._set_mode("souls_", "ring")
+	e._hits = [[0.6, 1.0, 0.0, 0.0, 0.0, false]]
+	await wait(1.1)
+	await shot("gs_3_souls")
+	ok["魂がとぶ"] = not get_tree().get_nodes_in_group("magic_orbs").is_empty()
+	await wait(2.0)
+	ok["魂が当たる"] = p.hp < 100.0
+	e.hp = 5.0
+	p._invincible = 9999.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.3)
+	await shot("gs_4_dead")
+	ok["本人を倒すと 影も消える"] = list.all(func(s) -> bool: return not is_instance_valid(s) or s.state == Enemy.State.DEAD)
+	_report("gate_summoner", ok)
+
+
+## 三つ火の魔導師。rank ごとに 全部の魔法を1回ずつ
+func fire_mage() -> void:
+	var rank := int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 1
+	var a: Array = await _caster_room(["mage", "w2_mage", "w3_mage"][rank - 1], 140.0)
+	var p: Player = a[0]
+	var e: ThreeFireMage = a[1]
+	var ok := {}
+	for step: int in [0, 5]:
+		e._step = step
+		var book := {}
+		for s in e._book():
+			book[s] = true
+		for s: String in book:
+			_swift_reset(p, e, 140.0)
+			await wait(0.05)
+			e._cast(s)
+			await wait(0.55)
+			if step == 5:
+				await shot("fm%d_%s_a" % [rank, s])
+				ok[s + " の合図"] = e._tell() > 0.0 and e._tell_red() == bool(ThreeFireMage.SPELLS[s][3])
+			await wait(0.55 if s in ["ball", "fan", "spikes"] else 0.95)
+			if step == 5:
+				await shot("fm%d_%s_b" % [rank, s])
+			await wait(2.4)
+			ok["%s が当たる（%d）" % [s, step]] = p.hp < 100.0
+			print("FIEND ", rank, "-", step, " ", s, "=", 100.0 - p.hp)
+	_swift_reset(p, e, 140.0)
+	p._invincible = 9999.0
+	e._cast("ball")
+	await wait(0.3)
+	e._steady = 0.0
+	e.take_hit(20.0, p.global_position.x, 9.0)
+	for o in get_tree().get_nodes_in_group("magic_orbs"): o.free()
+	await wait(1.0)
+	ok["唱えている間に斬ると 魔法は出ない"] = get_tree().get_nodes_in_group("magic_orbs").is_empty()
+	_swift_reset(p, e, 30.0)
+	e._gone_wait = 0.0
+	e._cooldown = 1.0
+	await wait(0.4)
+	ok["近づくと消える"] = not e.visuals.visible
+	await wait(0.7)
+	ok["はなれた所に出る"] = e.visuals.visible and absf(e.global_position.x - p.global_position.x) > 55.0
+	_swift_reset(p, e, 45.0)
+	e._swing()
+	await wait(0.5)
+	await shot("fm%d_slash" % rank)
+	await wait(0.3)
+	ok["杖が当たる"] = p.hp < 100.0
+	e.hp = 5.0
+	e.take_hit(50.0, p.global_position.x)
+	await wait(0.7)
+	await shot("fm%d_dead" % rank)
+	ok["たおせる"] = e.state == Enemy.State.DEAD
+	_report("fire_mage", ok)

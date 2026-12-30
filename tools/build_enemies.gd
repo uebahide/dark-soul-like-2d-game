@@ -767,6 +767,20 @@ func build_unique_enemies() -> void:
 	# 木の葉の狩人（第3ワールド）：矢・空中からの矢・弓の刃・葉になって消える・分身
 	make_enemy("w3_hunter", "leaf_hunter", "res://scripts/enemies/leaf_hunter.gd", Vector2(6, -40), Vector2(14, 40),
 		{"display_name": "木の葉の狩人", "bar_height": 74.0, "max_hp": 150.0, "souls": 300, "power": 1.6, "move_speed": 96.0, "poise_max": 3.0, "hurt_time": 0.3, "attack_cooldown": 0.85, "sight_range": 260.0, "leash": 460.0}, [])
+	# ---------- 魔法を使う敵3種（ユーザーの希望）。1・2・3＝ワールド。rank が上がるほど 技が強くなる ----------
+	var off := Vector2(3, -46)
+	for w in 3:
+		var pre: String = ["", "w2_", "w3_"][w]
+		var strong_: float = [1.0, 1.4, 1.6][w]
+		# 血糸の看護尼：赤い糸で 仲間のHPをもどす。糸か本人を斬ると止まる
+		make_enemy(pre + "nurse", "blood_nurse", "res://scripts/enemies/blood_nurse.gd", off, Vector2(14, 42),
+			{"rank": w + 1, "display_name": "血糸の看護尼", "bar_height": 66.0, "max_hp": [52.0, 105.0, 118.0][w], "souls": [120, 240, 320][w], "power": strong_, "move_speed": 62.0, "poise_max": 2.0, "hurt_time": 0.35, "attack_cooldown": 1.1, "sight_range": 240.0, "leash": 420.0}, [])
+		# 門を背おう召喚士：鈴を鳴らして、そのステージの敵の影を呼ぶ
+		make_enemy(pre + "summoner", "gate_summoner", "res://scripts/enemies/gate_summoner.gd", off, Vector2(16, 42),
+			{"rank": w + 1, "display_name": "門を背おう召喚士", "bar_height": 74.0, "max_hp": [70.0, 135.0, 150.0][w], "souls": [150, 290, 380][w], "power": strong_, "move_speed": 40.0, "poise_max": 3.0, "hurt_time": 0.4, "attack_cooldown": 1.3, "sight_range": 240.0, "leash": 420.0}, [])
+		# 三つ火の魔導師：ワールドごとに 衣と名前と魔法がかわる
+		make_enemy(pre + "mage", ["three_fire_mage", "three_fire_sage", "three_fire_king"][w], "res://scripts/enemies/three_fire_mage.gd", off, Vector2(14, 42),
+			{"rank": w + 1, "display_name": ["三つ火の魔導師", "三つ火の賢者", "三つ火の大賢者"][w], "bar_height": [80.0, 80.0, 88.0][w], "max_hp": [55.0, 110.0, 125.0][w], "souls": [130, 260, 360][w], "power": strong_, "move_speed": 48.0, "poise_max": 2.0, "hurt_time": 0.4, "attack_cooldown": 1.25, "sight_range": 260.0, "leash": 440.0}, [])
 	# 海鳴りの剣聖（第2ワールド「沈んだ町」のわき道の中ボス。2個目のアクセサリーの番人）：居合・四連・受け流し・波の刃・落月・千本
 	make_enemy("w2_den_boss", "tide_saint", "res://scripts/enemies/tide_saint.gd", Vector2(16, -44), Vector2(16, 46),
 		{"display_name": "海鳴りの剣聖", "bar_height": 92.0, "max_hp": 1150.0, "souls": 5200, "power": 1.45, "move_speed": 52.0, "poise_max": 14.0, "hurt_time": 0.9, "steady_time": 2.5, "attack_cooldown": 0.6, "sight_range": 250.0, "sight_height": 150.0, "leash": 900.0, "wits": 0.9}, [])

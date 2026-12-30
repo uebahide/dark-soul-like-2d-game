@@ -1,7 +1,7 @@
 class_name FlyingBlade
 extends Node2D
 ## まっすぐ飛ぶ刃（すばやい敵の飛び道具）。盾で ふせげる。かべに当たると消える
-## kind：feather＝黒い羽のナイフ／arrow＝木の葉の矢／wave＝床を走る三日月の斬撃（とびこえる）
+## kind：feather＝黒い羽のナイフ／arrow＝木の葉の矢／needle＝赤い糸のついた針／wave＝床を走る三日月の斬撃（とびこえる）
 
 var kind := "feather"
 var velocity := Vector2.ZERO
@@ -64,6 +64,11 @@ func _draw() -> void:
 			draw_line(Vector2(-9, 0) + shake, Vector2(7, 0) + shake, Color(0.45, 0.32, 0.2, fade), 1.6)
 			draw_colored_polygon(PackedVector2Array([Vector2(11, 0) + shake, Vector2(5, -2.6) + shake, Vector2(5, 2.6) + shake]), Color(0.9, 0.95, 0.8, fade))
 			draw_colored_polygon(PackedVector2Array([Vector2(-11, -3) + shake, Vector2(-5, 0) + shake, Vector2(-11, 3) + shake]), Color(0.75, 0.5, 0.15, fade))
+		"needle":
+			for i in 7:
+				draw_line(Vector2(-10 - i * 5, sin(_t * 30.0 + i) * (0.4 + i * 0.35)), Vector2(-15 - i * 5, sin(_t * 30.0 + i + 1) * (0.75 + i * 0.35)), Color(1.0, 0.15, 0.25, (0.9 - i * 0.12) * fade), 1.0)
+			draw_line(Vector2(-10, 0) + shake, Vector2(5, 0) + shake, Color(0.8, 0.84, 0.95, fade), 2.0)
+			draw_line(Vector2(5, 0) + shake, Vector2(12, 0) + shake, Color(1, 1, 1, fade), 1.0)
 		"wave":
 			# 床を走る水の三日月（絵の下が床）
 			var s := signf(velocity.x)

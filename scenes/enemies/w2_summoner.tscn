@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/gate_summoner.gd" id="1_slelb"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_6neda"]
+[ext_resource type="SpriteFrames" path="res://resources/gate_summoner_frames.tres" id="3_xtr5v"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xnl04"]
+size = Vector2(16, 42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_m2i7k"]
+resource_local_to_scene = true
+shader = ExtResource("2_6neda")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v44lq"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W2Summoner" type="CharacterBody2D" unique_id=1230750712]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_slelb")
+rank = 2
+display_name = "門を背おう召喚士"
+max_hp = 175.5
+souls = 290
+move_speed = 40.0
+poise_max = 3.0
+hurt_time = 0.4
+sight_range = 240.0
+leash = 420.0
+attack_cooldown = 1.04
+combo_chance = 0.3
+bar_height = 74.0
+power = 1.4
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=207929694]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_xnl04")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1918663643]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1262122768]
+material = SubResource("ShaderMaterial_m2i7k")
+sprite_frames = ExtResource("3_xtr5v")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(3, -46)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=112745985]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1857078562]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_v44lq")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1815427261]
+position = Vector2(16, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=265910627]
+position = Vector2(0, -10)
+target_position = Vector2(16, 0)

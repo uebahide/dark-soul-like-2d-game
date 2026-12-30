@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/blood_nurse.gd" id="1_smcmi"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_mt2lf"]
+[ext_resource type="SpriteFrames" path="res://resources/blood_nurse_frames.tres" id="3_45fde"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bn1cc"]
+size = Vector2(14, 42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_avjy7"]
+resource_local_to_scene = true
+shader = ExtResource("2_mt2lf")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jlll8"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W3Nurse" type="CharacterBody2D" unique_id=2049228657]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_smcmi")
+rank = 3
+display_name = "血糸の看護尼"
+max_hp = 153.4
+souls = 320
+move_speed = 62.0
+poise_max = 2.0
+sight_range = 240.0
+leash = 420.0
+attack_cooldown = 0.8800000000000001
+combo_chance = 0.3
+bar_height = 66.0
+power = 1.6
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=696128044]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_bn1cc")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1218538704]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1034739183]
+material = SubResource("ShaderMaterial_avjy7")
+sprite_frames = ExtResource("3_45fde")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(3, -46)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1571794705]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=570122846]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_jlll8")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1452604603]
+position = Vector2(15, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2125868339]
+position = Vector2(0, -10)
+target_position = Vector2(15, 0)
