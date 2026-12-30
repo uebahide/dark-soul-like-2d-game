@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/tide_saint.gd" id="1_mw287"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_7b141"]
+[ext_resource type="SpriteFrames" path="res://resources/tide_saint_frames.tres" id="3_l1gow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wuqqs"]
+size = Vector2(16, 46)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_85xtm"]
+resource_local_to_scene = true
+shader = ExtResource("2_7b141")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_cvcgp"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W2DenBoss" type="CharacterBody2D" unique_id=1023189149]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_mw287")
+display_name = "海鳴りの剣聖"
+max_hp = 1495.0
+souls = 5200
+move_speed = 52.0
+poise_max = 14.0
+hurt_time = 0.9
+steady_time = 2.5
+sight_range = 250.0
+sight_height = 150.0
+leash = 900.0
+attack_cooldown = 0.48
+combo_chance = 0.3
+bar_height = 92.0
+power = 1.45
+wits = 0.9
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1931561308]
+position = Vector2(0, -23)
+shape = SubResource("RectangleShape2D_wuqqs")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=436546864]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=841013079]
+material = SubResource("ShaderMaterial_85xtm")
+sprite_frames = ExtResource("3_l1gow")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(16, -44)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=820525299]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=852791924]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_cvcgp")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1171071495]
+position = Vector2(16, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1847060882]
+position = Vector2(0, -10)
+target_position = Vector2(16, 0)

@@ -8379,3 +8379,142 @@ func leaf_hunter() -> void:
 	await shot("lh_7_dead")
 	ok["たおれる"] = e.state == Enemy.State.DEAD
 	_report("leaf_hunter", ok)
+
+
+## 海鳴りの剣聖（沈んだ町の中ボス）
+func tide_saint() -> void:
+	var a: Array = await _w3_spawn("w2_den_boss", 120.0)
+	var p: Player = a[0]
+	var e: TideSaint = a[1]
+	var ok := {}
+	await wait(0.3)
+	await shot("ts2_0_idle")
+	e._storm_wait = 99.0
+	_swift_reset(p, e, 100.0)
+	e._iai(1, 0.3)
+	await wait(0.25)
+	await shot("ts2_1_ready")
+	await wait(0.3)
+	await shot("ts2_2_line")
+	await wait(0.25)
+	await shot("ts2_3_cut")
+	ok["居合が当たる"] = p.hp < 100.0
+	ok["居合で 通りぬける"] = e.global_position.x < p.global_position.x
+	print("FIEND 居合=", 100.0 - p.hp)
+	await wait(0.4)
+	_swift_reset(p, e, 100.0)
+	e._iai(1, 0.1)
+	await wait(0.4)
+	p.global_position.y -= 70.0
+	p.velocity.y = -60.0
+	await wait(0.25)
+	ok["とべば 居合は当たらない"] = p.hp == 100.0
+	await wait(1.0)
+	_swift_reset(p, e, 50.0)
+	e._combo()
+	await wait(0.26)
+	await shot("ts2_4_combo")
+	await wait(0.92 + e._side_t)
+	ok["最後は赤"] = e._hits[3][5]
+	await wait(0.5)
+	print("FIEND 四連=", 100.0 - p.hp)
+	ok["四連が当たる"] = p.hp < 70.0
+	_swift_reset(p, e, 38.0)
+	p._set_facing(1)
+	e._set_mode("parry")
+	await wait(0.2)
+	await shot("ts2_5_parry")
+	var h := e.hp
+	await tap("attack", 0.05)
+	await wait(0.22)
+	ok["受け流す"] = e._mode == "riposte" and e.hp == h
+	await wait(0.3)
+	ok["突きかえしが当たる"] = p.hp < 100.0
+	print("FIEND 突きかえし=", 100.0 - p.hp)
+	_swift_reset(p, e, 120.0)
+	e._set_mode("wave")
+	await wait(0.6)
+	await shot("ts2_6_wave")
+	await wait(1.0)
+	ok["波の刃が当たる"] = p.hp < 100.0
+	print("FIEND 波の刃=", 100.0 - p.hp)
+	_swift_reset(p, e, 90.0)
+	e._n = 0
+	e._set_mode("leap")
+	e._n = 0
+	await wait(1.0)
+	await shot("ts2_7_leap")
+	await wait(0.75)
+	await shot("ts2_8_land")
+	ok["落月が当たる"] = p.hp < 100.0
+	print("FIEND 落月=", 100.0 - p.hp)
+	await wait(1.0)
+	_swift_reset(p, e, 90.0)
+	e.phase = 2
+	e._n = 0
+	e._set_mode("storm", "ready")
+	await wait(2.3)
+	ok["千本で 消える"] = not e.visuals.visible
+	await shot("ts2_9_storm")
+	await wait(3.1)
+	await shot("ts2_a_kneel")
+	ok["ひざをつく"] = e._mode == "kneel" and e._bonus > 1.5
+	print("FIEND 千本（立ちっぱなし）=", 100.0 - p.hp)
+	# 40秒：技がまざる・部屋から消えない
+	p._invincible = 9999.0
+	_swift_reset(p, e, 90.0)
+	p._invincible = 9999.0
+	e._cooldown = 0.2
+	e._storm_wait = 4.0
+	var seen := {}
+	for k in 2400:
+		await get_tree().physics_frame
+		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
+	print("FIEND 剣聖の技 ", seen)
+	ok["技が まざる"] = seen.size() >= 5 and absf(e.global_position.y - p.global_position.y) < 140.0
+	e._calm(9.0)
+	await wait(0.6)
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(0.9)
+	await shot("ts2_b_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("tide_saint", ok)
+
+
+## 沈んだ町の わき道の部屋で、剣聖と40秒（部屋の外へ出ない・床から落ちない）
+func den_fight() -> void:
+	Enemy.wits_on = true
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/w2_3_town.tscn"
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.5)
+	var e := get_tree().current_scene.find_children("*", "TideSaint", true, false)
+	if e.is_empty():
+		print("FIEND 部屋がまだ無い")
+		get_tree().quit()
+		return
+	var b: TideSaint = e[0]
+	var p := player()
+	p._invincible = 9999.0
+	p.global_position = b.global_position + Vector2(-120, 0)
+	await wait(0.5)
+	b.hp = b.max_hp * 0.5
+	var lo := 9e9
+	var hi := -9e9
+	var top := 9e9
+	var y0 := b.global_position.y
+	var seen := {}
+	for k in 2400:
+		await get_tree().physics_frame
+		p.hp = 100.0
+		lo = minf(lo, b.global_position.x - b.home.x)
+		hi = maxf(hi, b.global_position.x - b.home.x)
+		top = minf(top, b.global_position.y - y0)
+		if k % 500 == 100: p.velocity = Vector2(200.0, -200.0)
+		if k % 300 == 200: p._start_attack("use")
+		if b._mode != "": seen[b._mode] = seen.get(b._mode, 0) + 1
+		if k == 700: await shot("df_0")
+		if k == 1300: await shot("df_1")
+	print("FIEND 部屋で ", seen, " 横=", lo, "〜", hi, " 上=", top, " 下=", b.global_position.y - y0, " HP=", b.max_hp)
+	_report("den_fight", {"床にいる": absf(b.global_position.y - y0) < 130.0, "部屋の中": lo > -420.0 and hi < 220.0, "技が まざる": seen.size() >= 5})

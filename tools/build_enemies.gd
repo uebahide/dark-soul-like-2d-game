@@ -767,3 +767,6 @@ func build_unique_enemies() -> void:
 	# 木の葉の狩人（第3ワールド）：矢・空中からの矢・弓の刃・葉になって消える・分身
 	make_enemy("w3_hunter", "leaf_hunter", "res://scripts/enemies/leaf_hunter.gd", Vector2(6, -40), Vector2(14, 40),
 		{"display_name": "木の葉の狩人", "bar_height": 74.0, "max_hp": 150.0, "souls": 300, "power": 1.6, "move_speed": 96.0, "poise_max": 3.0, "hurt_time": 0.3, "attack_cooldown": 0.85, "sight_range": 260.0, "leash": 460.0}, [])
+	# 海鳴りの剣聖（第2ワールド「沈んだ町」のわき道の中ボス。2個目のアクセサリーの番人）：居合・四連・受け流し・波の刃・落月・千本
+	make_enemy("w2_den_boss", "tide_saint", "res://scripts/enemies/tide_saint.gd", Vector2(16, -44), Vector2(16, 46),
+		{"display_name": "海鳴りの剣聖", "bar_height": 92.0, "max_hp": 1150.0, "souls": 5200, "power": 1.45, "move_speed": 52.0, "poise_max": 14.0, "hurt_time": 0.9, "steady_time": 2.5, "attack_cooldown": 0.6, "sight_range": 250.0, "sight_height": 150.0, "leash": 900.0, "wits": 0.9}, [])
