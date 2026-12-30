@@ -24,7 +24,7 @@ S = 'Grunts%20HD%20Deep.mp3'
 # 場面：(録音, はじめの秒, 終わりの秒, 高さ)。高さ .95 が、選んでもらった見本と同じ
 MALE = {
     'attack1': ('(attack)_12.wav', .01, .36, .97), 'attack2': ('(attack)_19.wav', .0, .44, .97), 'attack3': ('(attack)_06.wav', .03, .38, .97),
-    'heavy1': ('(attack)_14.wav', .02, .70, .95), 'heavy2': ('(attack)_11.wav', .02, .58, .95),
+    'heavy1': ('(attack)_14.wav', .02, .70, .95), 'heavy2': ('(attack)_14.wav', .02, .70, .95),  # heavy1 と同じ声（(attack)_11 は、ユーザーが「いらない」）
     'jump1': ('(jumping)_05.wav', .04, .24, .97), 'jump2': ('(jumping)_03.wav', .03, .26, 1.0),
     'dodge1': ('(jumping)_06.wav', .02, .21, .97), 'dodge2': ('(jumping)_01.wav', .02, .19, .97),
     'cast1': ('Haa_01.wav', .03, .72, .97), 'cast2': ('(release)_14.wav', .02, .38, .92),
