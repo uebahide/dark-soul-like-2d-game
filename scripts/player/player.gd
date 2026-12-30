@@ -75,6 +75,7 @@ var _cast_done := false
 var _cast_kind := ""         # いまふっているのは "sub"（サブ武器）か "spell"（魔法）か
 var _cast_stage := 1         # いま出す魔法の段階（F を長押しして ためた数。1〜魔法のレベル）
 var dashing := false         # いまダッシュしているか
+var _jump2_t := 0.0          # 二段ジャンプの「空中をける」絵を出す残り時間
 var _land_t := 0.0           # 着地の絵を出す残り時間
 var _hook_to := Vector2.ZERO # フックショットで飛んでいく先
 var _hook_t := 0.0
@@ -333,6 +334,7 @@ func _state_free(delta: float) -> void:
 		velocity.y = minf(velocity.y, 55.0)
 
 	if is_on_floor():
+		_jump2_t = 0.0
 		_land_t = maxf(0.0, _land_t - delta)
 		sprite.speed_scale = 1.0
 		if tools.charging:
@@ -353,7 +355,11 @@ func _state_free(delta: float) -> void:
 				_step_t = 0.18 if dashing else 0.27
 				Game.sfx("step", -11.0 if dashing else -14.0, 0.15)
 	else:
-		_play("jump" if velocity.y < 0.0 else "fall")
+		_jump2_t = maxf(0.0, _jump2_t - delta)
+		if _jump2_t > 0.0 or (velocity.y < 0.0 and sprite.animation == "jump2"):
+			_play_or("jump2", "jump")            # 二段ジャンプ：けってから、ひざを かかえたまま のぼる
+		else:
+			_play("jump" if velocity.y < 0.0 else "fall")
 		sprite.speed_scale = 1.0
 
 	if not controllable:
@@ -411,8 +417,14 @@ func _state_free(delta: float) -> void:
 				_take_queued()
 				_air_jump = false
 				velocity.y = -jump_speed * 0.92
-				Game.sfx("jump", -8.0)
+				Game.sfx("air_jump", -5.0)
 				_flash_color(Color(0.8, 0.9, 1.0), 0.5)
+				# 空中をける絵と、足もとに広がる空気の輪（見た目だけ。当たり判定は無い）
+				_jump2_t = 0.3
+				sprite.stop()
+				var burst := AirBurst.new()
+				get_parent().add_child(burst)
+				burst.global_position = global_position + Vector2(0, -1)
 		"roll":
 			if is_on_floor() and stamina > 0.0:
 				_take_queued()

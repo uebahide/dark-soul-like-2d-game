@@ -181,7 +181,7 @@
 
 ### 敵とボスの強さを変える（目安の強さ）
 
-ボス1体ずつに「たどり着くころの目安」（レベル・武器・防具・魔法のレベル）を決めて、そこから敵とボスの HP と攻撃を計算しています。
+ボス1体ずつに「たどり着くころの目安」（ステータスを上げた回数 `points`・武器・防具・魔法のレベル）を決めて、そこから敵とボスの HP と攻撃を計算しています。
 目安は `tools/power_table.py` の `GOALS` の表です。直したら `python3 tools/power_table.py` を回すと、
 `resources/power.json` が作り直されます（`python3 tools/power_table.py show` で数字だけ見られます）。
 
@@ -190,11 +190,15 @@
 - 敵1体ずつの数字（`scenes/enemies` の `max_hp` や攻撃の `damage`）は、同じステージの中での強い・弱いの差になります。
 - 霧の門の前に立つと、右上に「ボスの目安（今／目安）」が出ます。足りない所は赤い字です。
 - 敵やステージを変えたときも、もう一度回してください（ブラウザ用の書き出しでは自動で回ります）。
+- レベルは「ステータスを2回上げるごとに1つ」上がります（`scripts/core/game.gd` と `tools/power_table.py` の `LEVEL_STEP`。両方を同じ数にします）。
+- 道中の敵は「前のボスの目安」と「このステージのボスの目安」のまん中の強さに合わせています（`between()`）。
 
 ### 主人公の強さや動きを変える
 - `scenes/player.tscn` を開き、`Player` を選ぶ → インスペクターで速さ・ジャンプ力・スタミナなどを変える
 - 攻撃の速さや威力は `scripts/player/player.gd` の上のほうにある `ATTACKS` を直す
 - レベルアップの増え方・必要な残り火は `scripts/core/game.gd` の `max_hp()` などを直す
+- ジャンプの絵は `tools/art/chars.py` の `jump`・`fall`・`jump2`（二段ジャンプ）。直したら `python3 tools/art/hero.py` → `godot --headless --path . --import` → `godot --headless --path . res://tools/builder.tscn -- assets`
+- 二段ジャンプの空気の輪は `scripts/player/air_burst.gd`（見た目だけで、当たり判定はなし）。音は `python3 tools/art/hero_sounds.py`
 - うすい足場（下からすり抜けられる足場・動く足場）の上で ↓ を少し長く押すと下へ降りる。押す長さは `scripts/player/player.gd` の `DROP_HOLD`（秒）。中身は `_update_drop()`
 
 ### ボスを変える
@@ -215,7 +219,9 @@
 ### 画面の見た目を変える（メニューの枠・HPバー・回復びん）
 - 絵は `assets/ui/` にあります。`python3 tools/art/ui_art.py` で作り直せます（小さな絵は、ファイルの中の「文字の地図」を書きかえると形が変わります）。
 - どのメニューも `scripts/ui/ui_skin.gd`（UiSkin）の関数で枠や背景を作っています。絵を1枚かえれば、全部の画面が変わります。
-- バーの位置や長さは `scripts/ui/hud.gd` の `_build()`。HPバーの左の丸の数字は、今のレベルです。
+- バーの位置は `scripts/ui/hud.gd` の `_build()`、長さは `bar_width()`（HP100 で `BAR_BASE` ドット、のび方はゆるやか）。HPバーの左の丸の数字は、今のレベルです。
+- 敵の頭の上のHPバーは `UiSkin.draw_enemy_bar()`。
+- 文字は 16 ドットの点の字です。くっきり出すために、フォントの取りこみ設定は「アンチエイリアスなし・サブピクセルなし・ヒンティングふつう」にしています（`assets/fonts/*.import`）。字の大きさは 16・32・48 だけを使ってください。
 - 新しい絵を足したら、`godot --headless --path . --import` を1回 回してください。
 
 ### ゲームの名前を変える

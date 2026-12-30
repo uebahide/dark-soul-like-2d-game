@@ -2717,7 +2717,7 @@ func saves() -> void:
 	f.store_string(JSON.stringify({"vitality": 2, "endurance": 1, "strength": 0, "level_path": "res://scenes/levels/w2_1_beach.tscn", "play_time": 754.0, "deaths": 4}))
 	f.close()
 	var info := Game.save_info(1)
-	if info.get("place", "") != "第2ワールド" or info.get("level", 0) != 4 or Game.last_slot() != 1:
+	if info.get("place", "") != "第2ワールド" or info.get("level", 0) != 2 or Game.last_slot() != 1:
 		ng.append("前の形のデータ %s" % [info])
 	# 3) セーブ3 で始めて、かがり火まで進んだことにする
 	Game.new_game(3)
@@ -2728,7 +2728,7 @@ func saves() -> void:
 	Game.play_time = 4000.0
 	Game.save_game()
 	info = Game.save_info(3)
-	if Game.save_slot != 3 or not Game.has_save(3) or Game.has_save(2) or info.get("place", "") != "枯れ森と墓地" or info.get("level", 0) != 6:
+	if Game.save_slot != 3 or not Game.has_save(3) or Game.has_save(2) or info.get("place", "") != "枯れ森と墓地" or info.get("level", 0) != 3:
 		ng.append("セーブ3 %s" % [info])
 	if Game.last_slot() != 3 or Game.empty_slot() != 2:
 		ng.append("最後のデータ %d・あき %d" % [Game.last_slot(), Game.empty_slot()])
@@ -2790,7 +2790,7 @@ func saves() -> void:
 	if p == null or Game.save_slot != 2 or Game.level_path != Game.FIRST_LEVEL or Game.vitality != 0:
 		ng.append("セーブ2 で はじめから slot=%d" % Game.save_slot)
 	Game.save_game()
-	if not Game.has_save(2) or Game.save_info(1).get("level", 0) != 4:
+	if not Game.has_save(2) or Game.save_info(1).get("level", 0) != 2:
 		ng.append("セーブ2 に書けない／セーブ1 が変わった")
 	# 8) タイトルにもどって D でとじる → つづきは セーブ2
 	Game.go_to_title()
@@ -2976,7 +2976,7 @@ func power() -> void:
 			ng.append("%s 目安の表示 %s" % [key, hud._goal_rows[0].text])
 		await shot("power_" + key)
 		# 目安どおりに育てると、白い字になる
-		var points: int = int(goal["level"]) - 1
+		var points: int = (int(goal["level"]) - 1) * Game.LEVEL_STEP   # レベルは2回上げて1つ
 		Game.strength = roundi(points * 0.4)
 		Game.vitality = roundi(points * 0.4)
 		Game.endurance = points - Game.strength - Game.vitality
@@ -3120,4 +3120,76 @@ func skin() -> void:
 	await wait(0.3)
 	await shot("skin_slots")
 	print("skin NG=", ng)
+	get_tree().quit()
+
+
+## ジャンプの絵・二段ジャンプの演出・敵のHPバーの写真をとる
+func still(n: String) -> void:
+	get_tree().paused = true         # 写真の間は時間を止める（写真をとる数コマで動きが進まないように）
+	await shot(n)
+	get_tree().paused = false
+
+
+func air() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 150.0     # 案内の文字が後ろに無い所で
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	Game.skills.append("double_jump")
+	Game.dev_invincible = true
+	var names := []
+	await tap("jump", 0.02)
+	await wait(0.05)
+	names.append(p.sprite.animation)
+	await still("air_1_takeoff")
+	await wait(0.16)
+	await still("air_2_rise")
+	await wait(0.12)
+	await still("air_3_top")
+	await wait(0.1)
+	await tap("jump", 0.02)          # てっぺんを過ぎた所で、二段ジャンプ
+	await wait(0.03)
+	names.append(p.sprite.animation)
+	var bursts := 0
+	for c in p.get_parent().get_children():
+		if c is AirBurst:
+			bursts += 1
+	await still("air_4_kick")
+	await wait(0.08)
+	await still("air_5_burst")
+	await wait(0.14)
+	names.append(p.sprite.animation)
+	await still("air_6_tuck")
+	await wait(0.3)
+	names.append(p.sprite.animation)
+	await still("air_7_fall")
+	await wait(0.22)
+	await still("air_8_reach")
+	print("anims ", names, " bursts ", bursts)
+	if names != [&"jump", &"jump2", &"jump2", &"fall"]:
+		ng.append("絵の順番 %s" % [names])
+	if bursts != 1:
+		ng.append("空気の輪 %d" % bursts)
+	await wait(1.2)
+	var left := 0
+	for c in p.get_parent().get_children():
+		if c is AirBurst:
+			left += 1
+	if left != 0:
+		ng.append("輪が消えない")
+	# 敵のHPバー
+	var e: Enemy = load("res://scenes/enemies/soldier.tscn").instantiate()
+	get_tree().current_scene.get_node("Enemies").add_child(e)
+	e.global_position = p.global_position + Vector2(46, -4)
+	await wait(0.5)
+	e.take_hit(e.max_hp * 0.45, p.global_position.x, 0.0, 0.0)
+	await wait(0.2)
+	print("bar ", e.hp / e.max_hp, " lag ", e._bar_lag)
+	if e._bar_lag <= e.hp / e.max_hp:
+		ng.append("へった分が出ない")
+	await still("air_9_bar")
+	print("air NG=", ng)
 	get_tree().quit()

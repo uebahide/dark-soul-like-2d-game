@@ -17,30 +17,36 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BOSS_HITS = 38.0     # 目安どおりなら、弱攻撃 何回ぶんで ボスを倒せるか
 BOSS_KILL = 4.5      # 目安どおりなら、ボスの攻撃 何発で負けるか（回復なし）
 BASE_DAMAGE = 20.0   # 主人公の弱攻撃のもとの値（player.gd の base_damage）
+LEVEL_STEP = 2       # ステータスを何回上げると、レベルが1上がるか（game.gd の LEVEL_STEP と同じ）
+STR_SHARE = 0.85     # 目安の主人公が、筋力に入れる割合
+VIT_SHARE = 0.15     # 　　　〃　　　　生命力に入れる割合
+START = {"points": 0, "atk": 0.0, "def": 0.0, "hp": 0}     # ゲームを始めたときの主人公
 
-# ステージ → 目安。level レベル／atk 武器の攻撃力アップ／def 受けるダメージを減らす割合（よろい＋盾など）／
+# ステージ → 目安。points ステータスを上げた回数（生命力＋持久力＋筋力）／atk 武器の攻撃力アップ／def 受けるダメージを減らす割合（よろい＋盾など）／
 # hp かぶとなどのHPアップ／magic 魔法のレベル／flask 回復びんの数／hits・kill ふつうの敵を倒す回数・負けるまでの回数
-# レベルは「そのステージまでの敵を1回ずつ倒して もらえる残り火の半分を、レベルアップに使った」くらい。
+# points は「そのステージまでの敵とボスを2回ずつ倒して もらえる残り火を、全部レベルアップに使った」くらい
+# （2026-12-30 ユーザー：第2ステージのボスは、前の数え方でレベル25・攻撃力70くらい）。
+# 画面に出るレベルは 1 + points ÷ LEVEL_STEP（game.gd の LEVEL_STEP と同じ数にする）。
 # 武器と防具は「そのステージまでに取れる素材で作れる物」。
 GOALS = {
-    "stage1_forest":    {"level": 7,  "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
-    "stage2_castle":    {"level": 11, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
-    "stage3_dungeon":   {"level": 16, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 3.4, "kill": 8.0},
-    "stage4_cathedral": {"level": 20, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 3.6, "kill": 8.0},
-    "stage5_forge":     {"level": 25, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 3.8, "kill": 7.5},
-    "stage6_tomb":      {"level": 30, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 4.0, "kill": 7.5},
-    "w2_1_beach":       {"level": 34, "atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 3.6, "kill": 8.0},
-    "w2_2_coral":       {"level": 37, "atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 3.8, "kill": 8.0},
-    "w2_3_town":        {"level": 40, "atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 4.0, "kill": 7.5},
-    "w2_4_temple":      {"level": 43, "atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 4.0, "kill": 7.5},
-    "w2_5_abyss":       {"level": 46, "atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.0},
-    "w2_6_seathrone":   {"level": 50, "atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.0},
-    "w3_1_swamp":       {"level": 54, "atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 3.8, "kill": 8.0},
-    "w3_2_roots":       {"level": 58, "atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.0, "kill": 7.5},
-    "w3_3_canopy":      {"level": 62, "atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.5},
-    "w3_4_hollow":      {"level": 66, "atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 4.2, "kill": 7.0},
-    "w3_5_mush":        {"level": 71, "atk": 1.50, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 4.4, "kill": 7.0},
-    "w3_6_crown":       {"level": 76, "atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 4.4, "kill": 6.5},
+    "stage1_forest":    {"points": 18, "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
+    "stage2_castle":    {"points": 24, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
+    "stage3_dungeon":   {"points": 34, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 3.4, "kill": 8.0},
+    "stage4_cathedral": {"points": 42, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 3.6, "kill": 8.0},
+    "stage5_forge":     {"points": 52, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 3.8, "kill": 7.5},
+    "stage6_tomb":      {"points": 64, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 4.0, "kill": 7.5},
+    "w2_1_beach":       {"points": 70, "atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 3.6, "kill": 8.0},
+    "w2_2_coral":       {"points": 76, "atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 3.8, "kill": 8.0},
+    "w2_3_town":        {"points": 84, "atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 4.0, "kill": 7.5},
+    "w2_4_temple":      {"points": 90, "atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 4.0, "kill": 7.5},
+    "w2_5_abyss":       {"points": 98, "atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.0},
+    "w2_6_seathrone":   {"points": 104,"atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.0},
+    "w3_1_swamp":       {"points": 112,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 3.8, "kill": 8.0},
+    "w3_2_roots":       {"points": 120,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.0, "kill": 7.5},
+    "w3_3_canopy":      {"points": 128,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 4.2, "kill": 7.5},
+    "w3_4_hollow":      {"points": 138,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 4.2, "kill": 7.0},
+    "w3_5_mush":        {"points": 148,"atk": 1.50, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 4.4, "kill": 7.0},
+    "w3_6_crown":       {"points": 158,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 4.4, "kill": 6.5},
 }
 
 # とても強い中ボス（ボスの部屋ではない所にいる）：敵のファイル名 → 倒すまでの回数・負けるまでの回数
@@ -79,12 +85,20 @@ def read_enemies():
 
 
 def goal_stats(g):
-    points = g["level"] - 1
-    strength = round(points * 0.4)
-    vitality = round(points * 0.4)
+    strength = round(g["points"] * STR_SHARE)
+    vitality = round(g["points"] * VIT_SHARE)
     attack = BASE_DAMAGE * (1.0 + 0.08 * strength) * (1.0 + g["atk"])
     hp = 100.0 + 15.0 * vitality + g["hp"]
     return attack, hp
+
+
+def between(a, b):
+    """道中の敵は、前のボスの目安と このボスの目安の まん中の強さに合わせる（ステージの入口で強すぎないように）。"""
+    return {k: (a[k] + b[k]) / 2.0 for k in ("points", "atk", "def", "hp")}
+
+
+def level_of(g):
+    return 1 + int(g["points"]) // LEVEL_STEP
 
 
 def main():
@@ -92,20 +106,24 @@ def main():
     stages = {}
     bosses = {}
     elites = {}
+    before = START
     for key, g in GOALS.items():
         with open(os.path.join(ROOT, "scenes", "levels", key + ".tscn"), encoding="utf-8") as f:
             text = f.read()
         ext = dict((m.group(2), m.group(1)) for m in re.finditer(r'path="res://scenes/enemies/([^"]+)\.tscn" id="([^"]+)"', text))
         here = [ext[m.group(1)] for m in re.finditer(r'instance=ExtResource\("([^"]+)"\)', text) if m.group(1) in ext]
         attack, hp = goal_stats(g)
+        way = between(before, g)
+        way_attack, way_hp = goal_stats(way)
+        before = g
         normal = [n for n in here if foes[n]["boss"] == "" and n not in ELITES]
         mid_hp = statistics.median([foes[n]["hp"] for n in normal])
         mid_hit = statistics.median([statistics.mean(foes[n]["hits"]) for n in normal if foes[n]["hits"]])
         stages[key] = {
-            "hp": round(g["hits"] * attack / mid_hp, 2),
-            "atk": round(hp / (g["kill"] * mid_hit * (1.0 - g["def"])), 2),
+            "hp": round(g["hits"] * way_attack / mid_hp, 2),
+            "atk": round(way_hp / (g["kill"] * mid_hit * (1.0 - way["def"])), 2),
             "souls": round(1.0 + (OLD_HP[key] - 1.0) * 0.5, 2),
-            "goal": {"level": g["level"], "attack": round(attack), "hp": round(hp), "def": g["def"], "magic": g["magic"], "flask": g["flask"]},
+            "goal": {"level": level_of(g), "attack": round(attack), "hp": round(hp), "def": g["def"], "magic": g["magic"], "flask": g["flask"]},
         }
         for n in set(here):
             b = foes[n]
@@ -126,7 +144,7 @@ def main():
             }
             if len(sys.argv) > 1:
                 print("%-16s Lv%2d 攻撃%3d HP%3d ｜ 敵 HP×%.2f 攻撃×%.2f（まん中 HP%3.0f・%2.0f）｜ ボス %-14s HP %5d（今 %4.0f）攻撃×%.2f → 1発 %2.0f〜%2.0f" % (
-                    key, g["level"], attack, hp, stages[key]["hp"], stages[key]["atk"], mid_hp, mid_hit, b["boss"], bosses[b["boss"]]["hp"],
+                    key, level_of(g), attack, hp, stages[key]["hp"], stages[key]["atk"], mid_hp, mid_hit, b["boss"], bosses[b["boss"]]["hp"],
                     b["hp"] * OLD_HP[key] * 1.2, bosses[b["boss"]]["atk"],
                     min(b["hits"]) * bosses[b["boss"]]["atk"] * (1 - g["def"]), max(b["hits"]) * bosses[b["boss"]]["atk"] * (1 - g["def"])))
     if len(sys.argv) > 1:
