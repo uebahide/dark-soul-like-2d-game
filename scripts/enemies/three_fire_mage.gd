@@ -1,9 +1,12 @@
 class_name ThreeFireMage
 extends SwiftFoe
 ## 三つ火の魔導師：帽子の下に 火・雷・氷の3つの光がある魔術師。杖の先の光の色で、つぎの魔法が分かる。
-## 近づくと消えて、はなれた所に出る。唱えている間に ひるませれば、魔法は出ない。追いつめられると 杖ではらう（slash。黄）
+## 近づくと消えて、はなれた所に出る（消えた所には 雷がおちる）。追いつめられると 杖ではらう（slash。黄）
+## ・三つ火の守り（_ward）：まわりを回る3つの火が、1つにつき1回 攻撃をふせぐ。守りがある間は ひるまない。
+##   3つとも消すと 大きくよろける（ここが すき）。しばらくすると また灯る。守りがない間に ひるませれば、魔法は出ない
+## ・魔法は つづけて唱える（_combo）。ひるんだあとは すぐ消えて、仕切り直す
 ## rank（ワールド）と ステージで、使う魔法が どんどん強くなる（下の _book）
-##   1：火の玉を1つ → 雷 → 火の玉2つ → 短い氷の柱　　2：氷の柱の列・追ってくる氷の矢・三方の火 → 数がふえて、雷も2つ
+##   1：火の玉2つと雷 → 氷の柱 → 火の玉3つ・雷2つ・三方の火　　2：氷の柱の列・追ってくる氷の矢・三方の火・雷の列 → 数がふえて、火の雨も
 ##   3：宙にうき、三つの魔法を同時に（三火）・火の雨・雷の列・左右の氷 → さらに ふえる
 ## 絵は tools/art/monsters/casters.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
@@ -23,9 +26,10 @@ const SPELLS := {
 
 @export_group("三つ火の魔導師")
 @export var rank := 1
-@export var spell_damage := 10.0
-@export var staff_damage := 9.0
-@export var cast_time := 0.75          ## 唱える長さ（これが すき）
+@export var spell_damage := 19.0
+@export var staff_damage := 17.0
+@export var cast_time := 0.62          ## 唱える長さ。2つめからは 0.7倍
+@export var ward_back := 9.0           ## 守りの火が また灯るまでの時間
 
 var _step := 0              # そのワールドの 何番目のステージか（0〜5）
 var _spell := ""
@@ -34,6 +38,11 @@ var _gone_wait := 0.5
 var _spot := Vector2.ZERO
 var _cues: Array = []       # これから出すもの：[時刻, 出す関数]
 var _light: Node2D
+var _combo := 0             # つづけて唱える 残りの数
+var _long := 0.62           # いま唱えている魔法の 唱える長さ
+var _ward := 3              # 残っている守りの火
+var _ward_t := 0.0
+var _fled := false          # ひるんだので、つぎは まず消える
 
 
 func _ready() -> void:
@@ -48,6 +57,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_gone_wait = maxf(0.0, _gone_wait - delta)
+	if _ward < 3 and state != State.DEAD:
+		_ward_t -= delta
+		if _ward_t <= 0.0:
+			_ward = 3
+			Game.sfx("magic", -10.0)
 	super._physics_process(delta)
 	_light.queue_redraw()
 
@@ -55,14 +69,18 @@ func _physics_process(delta: float) -> void:
 ## いまのステージで使える魔法
 func _book() -> Array:
 	match rank:
-		1: return [["ball"], ["ball"], ["ball", "bolt"], ["ball", "bolt"], ["ball", "bolt", "spikes"], ["ball", "bolt", "spikes"]][_step]
-		2: return ["spikes", "darts", "fan"] + (["bolts"] if _step >= 3 else [])
+		1: return ["ball", "bolt"] + (["spikes"] if _step >= 2 else []) + (["fan"] if _step >= 4 else [])
+		2: return ["spikes", "darts", "fan", "bolts"] + (["rain"] if _step >= 3 else [])
 	return ["three", "rain", "bolts", "darts", "cross"]
 
 
 func _state_chase(delta: float) -> void:
 	if not _player_alive() or _too_far():
 		_enter(State.IDLE)
+		return
+	if _fled and is_on_floor():
+		_fled = false
+		_vanish()
 		return
 	var d := _gap()
 	var level_ok := absf(player.global_position.y - global_position.y) < sight_height
@@ -74,14 +92,52 @@ func _state_chase(delta: float) -> void:
 			_swing()
 			return
 	if _cooldown == 0.0 and is_on_floor() and level_ok and d < 250.0:
-		var list := _book().filter(func(s: String) -> bool: return s != _last)
-		_cast(list.pick_random() if not list.is_empty() else _last)
+		_start()
 		return
 	_dance(delta, 105.0, 190.0, move_speed)
 
 
-func _cast(spell: String) -> void:
+## つづけて唱える数を決めて、1つめを唱える
+func _start() -> void:
+	_combo = [1 if _step < 3 else 2, 2, 2 if _step < 3 else 3][rank - 1]
+	_cast(_pick())
+
+
+func _pick() -> String:
+	return _book().filter(func(s: String) -> bool: return s != _last).pick_random()
+
+
+## 守りの火がある間は、火が1つ消えるだけで ほとんど効かない。3つめが消えると よろける
+func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90.0) -> bool:
+	if _ward <= 0 or state in [State.DEAD, State.HURT]:
+		return super.take_hit(damage, from_x, poise_damage, knockback)
+	var ok := super.take_hit(damage * 0.25, from_x, 0.0, 0.0)
+	if not ok or state == State.DEAD:
+		return ok
+	_ward -= 1
+	_ward_t = ward_back
+	Game.sfx("clang", -5.0)
+	_scatter(LIGHT[["ice", "thunder", "fire"][_ward]], 10)
+	if _ward > 0:
+		call_out("三つ火の守り", "火を3つとも消すと よろける", LIGHT["all"])
+		return ok
+	_poise = 0.0
+	_steady = 0.0
+	EnemyVoice.play(self, "hurt")
+	_on_stagger(1.0 if global_position.x >= from_x else -1.0, 90.0)
+	_t = -0.8
+	return ok
+
+
+func _on_stagger(dir: float, knockback: float) -> void:
+	_fled = true
+	_combo = 0
+	super._on_stagger(dir, knockback)
+
+
+func _cast(spell: String, quick := false) -> void:
 	_face()
+	_long = cast_time * (0.7 if quick else 1.0)
 	_spell = spell
 	_last = spell
 	_set_mode("raise")
@@ -89,7 +145,7 @@ func _cast(spell: String) -> void:
 	var s: Array = SPELLS[spell]
 	call_out(s[1], s[2], LIGHT[s[0]])
 	Game.sfx("magic", -9.0)
-	_hits = [[cast_time, 1.0, 0.0, 0.0, 0.0, s[3]]]
+	_hits = [[_long, 1.0, 0.0, 0.0, 0.0, s[3]]]
 	EnemyVoice.play(self, "attack")
 
 
@@ -100,8 +156,9 @@ func _swing() -> void:
 
 
 func _vanish() -> void:
-	_gone_wait = randf_range(3.2, 5.0) - rank * 0.4
+	_gone_wait = randf_range(3.0, 4.4) - rank * 0.4
 	_set_mode("gone")
+	ThunderFall.make(get_parent(), global_position, _dmg(), {"warn": 0.75, "width": 16.0})
 
 
 # ---------- 魔法 ----------
@@ -117,7 +174,7 @@ func _aim(from: Vector2) -> Vector2:
 	return (player.global_position + Vector2(0, -15) - from).normalized() if _player_alive() else Vector2(facing, 0)
 
 
-func _ball(spread := 0.0, speed := 195.0, r := 5.0) -> void:
+func _ball(spread := 0.0, speed := 225.0, r := 5.0) -> void:
 	var from := global_position + Vector2(facing * 23.0, -30.0) * _size
 	MagicOrb.make(get_parent(), from, _aim(from).rotated(spread) * speed, _dmg(), "fire", {"radius": r})
 
@@ -138,7 +195,9 @@ func _under(dx: float) -> Vector2:
 	return Vector2.INF if f.is_empty() else f.position
 
 
-func _fall(dx: float, warn := 0.6) -> void:
+func _fall(dx: float, warn := 0.0) -> void:
+	if warn == 0.0:
+		warn = [0.6, 0.54, 0.48][rank - 1]
 	var at := _under(dx)
 	if at != Vector2.INF:
 		ThunderFall.make(get_parent(), at, _dmg(1.1), {"warn": warn})
@@ -167,20 +226,22 @@ func _release() -> void:
 	var more := _step >= 3
 	match _spell:
 		"ball":
-			_cues = [[0.0, _ball]]
-			if more: _cues.append([0.34, _ball])
+			_cues = [[0.0, _ball], [0.3, _ball]]
+			if more: _cues.append([0.72, _ball.bind(0.0, 260.0)])
 		"fan":
 			for k in 3: _cues.append([0.0, _ball.bind((k - 1) * 0.3)])
 			if more: _cues.append([0.5, _ball.bind(0.0, 240.0)])
 		"rain":
 			var n := 8 if more else 5
 			for k in n: _cues.append([k * 0.2, _meteor.bind(randf_range(-55.0, 55.0) if k % 2 else 0.0)])
-		"bolt": _cues = [[0.0, _fall.bind(0.0)]]
+		"bolt":
+			_cues = [[0.0, _fall.bind(0.0)]]
+			if more: _cues.append([0.4, _fall.bind(0.0)])
 		"bolts":
-			var n := (5 if more else 3) if rank == 3 else 2
+			var n := (5 if more else 3) if rank == 3 else (4 if more else 3)
 			for k in n: _cues.append([k * 0.26, _fall.bind(0.0)])
 		"spikes":
-			var c := 3 if rank == 1 else (7 if more else 5)
+			var c := 5 if rank == 1 else (7 if more else 5)
 			_cues = [[0.0, func() -> void: _ice_row(facing, c, 24.0 + rank * 4.0)]]
 		"cross":
 			_cues = [[0.0, func() -> void: _ice_row(facing, 7, 34.0); _ice_row(-facing, 7, 34.0)]]
@@ -198,9 +259,9 @@ func _do_mode(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 	match _mode:
 		"raise":
-			if _t < cast_time - 0.2:
+			if _t < _long - 0.2:
 				_face()
-			if _t >= cast_time:
+			if _t >= _long:
 				_set_mode("cast")
 				_n = 0
 				_release()
@@ -211,7 +272,10 @@ func _do_mode(delta: float) -> void:
 			while _n < _cues.size() and _t >= float(_cues[_n][0]):
 				_n += 1
 				(_cues[_n - 1][1] as Callable).call()
-			if _t > end + 0.55:
+			if _combo > 0 and _t > end + 0.25 and _player_alive():
+				_combo -= 1
+				_cast(_pick(), true)
+			elif _t > end + 0.55:
 				_calm(attack_cooldown * randf_range(0.8, 1.25))
 		"slash":
 			var hot := _t > 0.41 and _t < 0.58
@@ -237,7 +301,7 @@ func _do_mode(delta: float) -> void:
 				_show_self(true)
 				_puff(_spot)
 				_face()
-				_cast(_book().pick_random())
+				_start()
 
 
 func _puff(at: Vector2) -> void:
@@ -246,6 +310,15 @@ func _puff(at: Vector2) -> void:
 
 
 func _draw_light() -> void:
+	if state != State.DEAD:        # 守りの火が 体のまわりを回る
+		for i in _ward:
+			var a := Time.get_ticks_msec() * 0.0032 + i * TAU / 3.0
+			var q := Vector2(cos(a) * 20.0, -26.0 + sin(a) * 6.0)
+			var w: Color = LIGHT[["fire", "thunder", "ice"][i]]
+			_light.draw_circle(q, 6.0, Color(w, 0.22))
+			_light.draw_circle(q, 3.2, w)
+			_light.draw_circle(q + Vector2(0, -2.5), 1.8, w)
+			_light.draw_circle(q, 1.5, w.lightened(0.7))
 	if state != State.SPECIAL or not (_mode in ["raise", "cast"]):
 		return
 	var top := Vector2(8, -79) if _mode == "raise" and _t > 0.12 else Vector2(12, -68) if _mode == "raise" else Vector2(25, -72)
@@ -253,7 +326,7 @@ func _draw_light() -> void:
 		top.y -= 8.0
 	var kind: String = SPELLS[_spell][0]
 	var c: Color = LIGHT[kind]
-	var k := clampf(_t / cast_time, 0.0, 1.0) if _mode == "raise" else clampf(1.0 - _t * 1.5, 0.0, 1.0)
+	var k := clampf(_t / _long, 0.0, 1.0) if _mode == "raise" else clampf(1.0 - _t * 1.5, 0.0, 1.0)
 	_light.draw_circle(top, 16.0 * k, Color(c, 0.16))
 	_light.draw_circle(top, 9.0 * k, Color(c, 0.35))
 	_light.draw_circle(top, 4.5 * k, c)

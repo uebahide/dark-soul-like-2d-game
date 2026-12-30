@@ -3,6 +3,8 @@ extends SwiftFoe
 ## 血糸の看護尼（癒やし手）：背中の糸車から 赤い糸を出し、傷ついた仲間につないで HPをもどす。
 ## ・手当て（heal）：糸を まん中で斬るか、本人をひるませると止まり、しばらく使えない。
 ## ・仲間がいる間は うしろに下がっている。ひとりになると、針の三段突き（thrust。黄）と 針投げ（throw。黄）で攻めてくる
+## ・狂い血：1.2秒 つながれた仲間は、赤くそまって 攻撃と足が ずっと強くなる
+## ・針が当たると、自分のHPも もどる。はなれていると 走りこんで（rush）突いてくる
 ## rank（ワールド）が上がると、いちどに つなぐ仲間がふえ（1→2→2人）、もどす量もふえる
 ## 絵は tools/art/monsters/casters.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
@@ -10,12 +12,12 @@ const RED := Color(1.0, 0.45, 0.5)
 
 @export_group("血糸の看護尼")
 @export var rank := 1
-@export var needle_damage := 9.0
-@export var heal_rate := 0.055         ## 1秒に もどすHP（最大HPの割合）
+@export var needle_damage := 15.0
+@export var heal_rate := 0.1         ## 1秒に もどすHP（最大HPの割合）
 @export var heal_time := 5.0           ## 手当ての長さ
 @export var heal_range := 210.0
 
-var _heal_wait := 1.0
+var _heal_wait := 0.3
 var _look_t := 0.0
 var _near_ally := false                # 近くに 生きている仲間がいるか
 
@@ -64,13 +66,18 @@ func _state_chase(delta: float) -> void:
 		if d < 56.0:
 			_thrust()
 			return
-		if d < 210.0 and (d > 95.0 or _near_ally):
+		if not _near_ally and d < 150.0 and randf() < 0.55:
+			_face()
+			_set_mode("rush", "walk")
+			sprite.speed_scale = 2.0
+			return
+		if d < 210.0:
 			_throw()
 			return
 	if _near_ally:
 		_dance(delta, 110.0, 175.0, move_speed)
 	else:
-		_dance(delta, 30.0, 50.0, move_speed * 1.25)
+		_dance(delta, 30.0, 50.0, move_speed * 1.4)
 
 
 func _heal(list: Array) -> void:
@@ -91,10 +98,32 @@ func _face_to(e: Enemy) -> void:
 func thread_cut(from_x: float) -> void:
 	_flash = 1.0
 	_spawn_spark()
-	_heal_wait = 6.0
+	_heal_wait = 4.5
 	_poise = 0.0
 	_on_stagger(1.0 if global_position.x >= from_x else -1.0, 40.0)
 	_t = -0.7
+
+
+## 針が当たると 血をすって、自分のHPをもどす
+func _strike(near: float, far: float, high: float, damage: float, red := false, push := 130.0) -> bool:
+	var ok := super._strike(near, far, high, damage, red, push)
+	if ok:
+		hp = minf(max_hp, hp + max_hp * 0.07)
+		_scatter(RED, 10)
+	return ok
+
+
+## 狂い血：1体につき1回だけ
+func _frenzy(e: Enemy) -> void:
+	if e.has_meta("frenzy"):
+		return
+	e.set_meta("frenzy", true)
+	e.power *= 1.35
+	e.move_speed *= 1.25
+	e.tint *= Color(1.5, 0.62, 0.62)
+	e.modulate = e.tint
+	_scatter(RED, 18, e.global_position)
+	call_out("狂い血", "赤くそまった敵は 攻撃が強い", RED)
 
 
 func _thrust() -> void:
@@ -124,6 +153,8 @@ func _do_mode(delta: float) -> void:
 				var b := n as BloodThread
 				if b.nurse != self or not b.good():
 					continue
+				if _t > 1.2:
+					_frenzy(b.ally)
 				if _t > 0.3:
 					b.ally.hp = minf(b.ally.max_hp, b.ally.hp + b.ally.max_hp * heal_rate * delta)
 					b.ally._bar_time = maxf(b.ally._bar_time, 1.0)
@@ -131,8 +162,13 @@ func _do_mode(delta: float) -> void:
 					live += 1
 			var close := _player_alive() and _gap() < 34.0 and absf(player.global_position.y - global_position.y) < 40.0 and _t > 1.2
 			if _t > heal_time or close or (live == 0 and _t > 0.4):
-				_heal_wait = 2.5 if not close else 4.0
+				_heal_wait = 1.5 if not close else 3.0
 				_calm(0.2)
+		"rush":
+			_echo(Color(1.0, 0.3, 0.35, 0.4), 0.06)
+			velocity.x = facing * 250.0 if _ground_ahead(facing, 20.0) else 0.0
+			if _gap() < 46.0 or _t > 0.6 or velocity.x == 0.0:
+				_thrust()
 		"thrust":
 			var last := float(_hits[2][0])
 			var hot := false
@@ -154,6 +190,8 @@ func _do_mode(delta: float) -> void:
 				if _t >= at and _t - delta < at and _player_alive():
 					_face()
 					var from := global_position + Vector2(facing * 18.0, -32.0) * _size
-					FlyingBlade.make(get_parent(), from, (player.global_position + Vector2(0, -16) - from).normalized() * 290.0, needle_damage * 0.9 * power * (1.4 if elite else 1.0), "needle")
+					var aim := (player.global_position + Vector2(0, -16) - from).normalized() * 300.0
+					for k in 3:            # 3本を 扇に投げる
+						FlyingBlade.make(get_parent(), from, aim.rotated((k - 1) * 0.17), needle_damage * 0.8 * power * (1.4 if elite else 1.0), "needle")
 			if _t > float(_hits[-1][0]) + 0.45:
 				_calm(attack_cooldown * randf_range(1.0, 1.5))

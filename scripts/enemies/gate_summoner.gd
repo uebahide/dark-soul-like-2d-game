@@ -1,7 +1,9 @@
 class_name GateSummoner
 extends SwiftFoe
-## 門を背おう召喚士：鈴を鳴らすと 背中の門が開き、そのステージの敵の 緑の影が出てくる（同時に2体まで）。
+## 門を背おう召喚士：鈴を鳴らすと 背中の門が開き、そのステージの敵の 緑の影が出てくる（同時に2体、第2ワールドからは3体まで）。
 ## ・呼ぶ（ring）：鈴を鳴らしている間に斬ると 門がしまって、しばらく呼べない（そのとき よく効く）
+## ・影がいる間は 緑の守りにつつまれ、剣も魔法も ほとんど効かない。先に影を倒すか、鈴を鳴らすときをねらう
+## ・第2ワールドからは、倒した影が 魂になって飛んでくる
 ## ・本人を倒すと、呼ばれた影も消える。影からは 何も落ちない
 ## ・影がいる間は うしろに下がり、門から 緑の魂を飛ばす（souls_。黄）。近くでは 鈴でなぐる（bash。黄）
 ## 絵は tools/art/monsters/casters.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
@@ -19,10 +21,10 @@ const POOL := {
 
 @export_group("門を背おう召喚士")
 @export var rank := 1
-@export var bash_damage := 11.0
-@export var soul_damage := 8.0
-@export var ring_time := 1.35          ## 鈴を鳴らしてから 門が開くまで
-@export var call_every := 7.0
+@export var bash_damage := 18.0
+@export var soul_damage := 14.0
+@export var ring_time := 1.15          ## 鈴を鳴らしてから 門が開くまで
+@export var call_every := 5.0
 @export var most := 2                  ## 同時に出せる影の数
 
 var _call_wait := 0.6
@@ -46,6 +48,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_call_wait = maxf(0.0, _call_wait - delta)
+	if rank >= 2 and state != State.DEAD:
+		for s in _shades:
+			if is_instance_valid(s) and s.state == State.DEAD and s.is_inside_tree():
+				_soul(s.global_position + Vector2(0, -20), -PI / 2.0, 0.35)
 	_shades = _shades.filter(func(s) -> bool: return is_instance_valid(s) and s.state != State.DEAD)
 	super._physics_process(delta)
 	_light.queue_redraw()
@@ -58,7 +64,7 @@ func _state_chase(delta: float) -> void:
 	var d := _gap()
 	var level_ok := absf(player.global_position.y - global_position.y) < sight_height
 	if is_on_floor() and level_ok:
-		if _call_wait == 0.0 and _shades.size() < most and d > 30.0:
+		if _call_wait == 0.0 and _shades.size() < _most() and d > 30.0:
 			_ring()
 			return
 		if _cooldown == 0.0 and d < 46.0:
@@ -69,6 +75,14 @@ func _state_chase(delta: float) -> void:
 			_hits = [[0.6, 1.0, 0.0, 0.0, 0.0, false]]
 			return
 	_dance(delta, 95.0, 170.0, move_speed)
+
+
+func _most() -> int:
+	return most if rank == 1 else most + 1
+
+
+func _soul(from: Vector2, angle: float, wait: float) -> void:
+	MagicOrb.make(get_parent(), from, Vector2.from_angle(angle) * (115.0 + rank * 10.0), soul_damage * power * (1.4 if elite else 1.0), "soul", {"turn": 2.8, "chase": 2.0, "wait": wait, "life": 3.6})
 
 
 func _ring() -> void:
@@ -90,6 +104,11 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	var ringing := _mode == "ring" and state == State.SPECIAL and not _done
 	if ringing:
 		poise_damage = maxf(poise_damage, poise_max + 3.0)      # 鳴らしている間は かならず ひるむ
+	elif not _shades.is_empty():
+		damage *= 0.3
+		poise_damage = 0.0
+		Game.sfx("clang", -8.0)
+		call_out("影の守り", "影を先に倒すか、鈴の時を ねらう", GREEN)
 	var ok := super.take_hit(damage, from_x, poise_damage, knockback)
 	if ok and ringing and state == State.HURT:
 		_call_wait = call_every * 0.7
@@ -128,20 +147,19 @@ func _do_mode(delta: float) -> void:
 				_done = true
 				sprite.play("open")
 				var from := global_position + Vector2(-facing * 11.0, -34.0) * _size
-				for i in rank + 1:
-					var a := -PI / 2.0 + facing * (0.5 + i * 0.45)
-					MagicOrb.make(get_parent(), from, Vector2.from_angle(a) * 105.0, soul_damage * power * (1.4 if elite else 1.0), "soul", {"turn": 2.6, "chase": 1.8, "wait": i * 0.18, "life": 3.6})
+				for i in rank + 2:
+					var a := -PI / 2.0 + facing * (0.3 + i * 0.4)
+					_soul(from, a, i * 0.18)
 			if _t > 1.35:
 				_calm(attack_cooldown * randf_range(1.1, 1.6))
 
 
-## 影を1体ずつ、前の床に出す。1つ目のワールドの はじめのほうは1体、そのあとは2体いっしょ
+## 影を1体ずつ、前の床に出す。いちどに2体、第3ワールドでは3体
 func _call() -> void:
-	var step := Enemy.WITS.keys().find(Game.level_path.get_file().get_basename())
-	var n := mini(most - _shades.size(), 1 if step >= 0 and step < 2 else 2)
+	var n := mini(_most() - _shades.size(), 3 if rank == 3 else 2)
 	for i in n:
 		var at := Vector2.INF
-		for far: float in ([38.0, -40.0, 20.0] if i == 0 else [74.0, -70.0, -20.0]):
+		for far: float in ([38.0, -40.0, 20.0] if i == 0 else [74.0, -70.0, -20.0] if i == 1 else [-62.0, 105.0, 50.0]):
 			var q := _path_end(signf(far * facing), absf(far))
 			if q != Vector2.INF:
 				at = q
@@ -152,8 +170,8 @@ func _call() -> void:
 		s.souls = 0
 		s.revives = 0
 		s.magic_only = false
-		s.max_hp *= 0.4
-		s.power *= 0.7
+		s.max_hp *= 0.65
+		s.power *= 0.95
 		s.leash = 420.0
 		s.tint = Color(0.45, 1.3, 1.02, 0.82)
 		s.facing = facing
@@ -183,6 +201,12 @@ func _dismiss() -> void:
 
 
 func _draw_light() -> void:
+	if state != State.DEAD and not _shades.is_empty() and _mode != "ring":      # 影の守り
+		var beat := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
+		_light.draw_set_transform(Vector2(0, -28), 0.0, Vector2(0.62, 1.0))
+		_light.draw_circle(Vector2.ZERO, 36.0, Color(GREEN, 0.1 * beat))
+		_light.draw_arc(Vector2.ZERO, 36.0, 0.0, TAU, 40, Color(GREEN, 0.6 * beat), 1.5)
+		_light.draw_set_transform(Vector2.ZERO)
 	if state != State.SPECIAL or not (_mode in ["ring", "souls_"]):
 		return
 	var door := Vector2(-11, -34)

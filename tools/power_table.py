@@ -123,7 +123,8 @@ def main():
         way_attack, way_hp = goal_stats(way)
         before = g
         normal = [n for n in here if foes[n]["boss"] == "" and n not in ELITES]
-        mid_hp = statistics.median([foes[n]["hp"] for n in normal])
+        # 魔法使い3種は、わざと ふつうの敵の1.8倍のHPにした手ごわい敵。そのまま数えると ほかの敵のHPが下がるので、1.8で割って数える
+        mid_hp = statistics.median([foes[n]["hp"] / (1.8 if re.search(r"(^|_)(nurse|summoner|mage)$", n) else 1.0) for n in normal])
         mid_hit = statistics.median([statistics.mean(foes[n]["hits"]) for n in normal if foes[n]["hits"]])
         stages[key] = {
             "hp": round(g["hits"] * way_attack / mid_hp, 2),

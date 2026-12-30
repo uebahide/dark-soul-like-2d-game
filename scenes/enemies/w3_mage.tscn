@@ -17,51 +17,51 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W3Mage" type="CharacterBody2D" unique_id=400822185]
+[node name="W3Mage" type="CharacterBody2D" unique_id=192013729]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_xtptr")
 rank = 3
 display_name = "三つ火の大賢者"
-max_hp = 162.5
-souls = 360
-move_speed = 48.0
-poise_max = 2.0
+max_hp = 299.0
+souls = 580
+move_speed = 52.0
+poise_max = 4.0
 hurt_time = 0.4
 sight_range = 260.0
 leash = 440.0
-attack_cooldown = 1.0
+attack_cooldown = 0.8
 combo_chance = 0.3
 bar_height = 88.0
-power = 1.6
+power = 1.08
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=216496058]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=367949853]
 position = Vector2(0, -21)
 shape = SubResource("RectangleShape2D_nae5y")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=637210639]
+[node name="Visuals" type="Node2D" parent="." unique_id=508427074]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=448866393]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1786016596]
 material = SubResource("ShaderMaterial_86ate")
 sprite_frames = ExtResource("3_1i4kq")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(3, -46)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1272690228]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1502454190]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1583276374]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=957056453]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_txoyi")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1778133286]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1044206161]
 position = Vector2(15, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1266071100]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=78478042]
 position = Vector2(0, -10)
 target_position = Vector2(15, 0)

@@ -8843,6 +8843,7 @@ func blood_nurse() -> void:
 	ok["糸をつなぐ"] = get_tree().get_nodes_in_group("blood_threads").size() == 1
 	await shot("bn_0_heal")
 	await wait(1.0)
+	ok["狂い血"] = s.has_meta("frenzy") and s.power > 1.3
 	ok["仲間のHPがもどる"] = s.hp > 440.0
 	print("FIEND 回復=", s.hp - 400.0)
 	var t: BloodThread = get_tree().get_first_node_in_group("blood_threads")
@@ -8905,6 +8906,9 @@ func gate_summoner() -> void:
 	e._call_wait = 0.0
 	await wait(0.3)
 	ok["2体いる間は 呼ばない"] = e._mode != "ring"
+	var was := e.hp
+	e.take_hit(10.0, p.global_position.x)
+	ok["影の守り"] = was - e.hp < 4.0 and e.state != Enemy.State.HURT
 	_swift_reset(p, e, 40.0)
 	e._bash()
 	p.hp = 100.0
@@ -8944,6 +8948,8 @@ func fire_mage() -> void:
 		for s: String in book:
 			_swift_reset(p, e, 140.0)
 			await wait(0.05)
+			p.hp = 400.0
+			e._combo = 0
 			e._cast(s)
 			await wait(0.55)
 			if step == 5:
@@ -8953,10 +8959,29 @@ func fire_mage() -> void:
 			if step == 5:
 				await shot("fm%d_%s_b" % [rank, s])
 			await wait(2.4)
-			ok["%s が当たる（%d）" % [s, step]] = p.hp < 100.0
-			print("FIEND ", rank, "-", step, " ", s, "=", 100.0 - p.hp)
+			ok["%s が当たる（%d）" % [s, step]] = p.hp < 400.0
+			print("FIEND ", rank, "-", step, " ", s, "=", 400.0 - p.hp)
 	_swift_reset(p, e, 140.0)
 	p._invincible = 9999.0
+	e._ward = 3
+	e._combo = 1
+	e._cast("ball")
+	await wait(0.2)
+	e.take_hit(4.0, p.global_position.x)
+	ok["守りの火で ひるまない"] = e._ward == 2 and e.state == Enemy.State.SPECIAL
+	await shot("fm%d_ward" % rank)
+	await wait(2.0)
+	ok["つづけて唱える"] = e._combo == 0 and e._last != "ball"
+	e.take_hit(4.0, p.global_position.x)
+	e.take_hit(4.0, p.global_position.x)
+	ok["守りを消すと よろける"] = e._ward == 0 and e.state == Enemy.State.HURT
+	await wait(1.6)
+	ok["そのあと消える"] = e._mode == "gone"
+	await wait(3.0)
+	_swift_reset(p, e, 140.0)
+	p._invincible = 9999.0
+	e._ward = 0
+	e._ward_t = 99.0
 	e._cast("ball")
 	await wait(0.3)
 	e._steady = 0.0
@@ -8965,6 +8990,7 @@ func fire_mage() -> void:
 	await wait(1.0)
 	ok["唱えている間に斬ると 魔法は出ない"] = get_tree().get_nodes_in_group("magic_orbs").is_empty()
 	_swift_reset(p, e, 30.0)
+	e._fled = false
 	e._gone_wait = 0.0
 	e._cooldown = 1.0
 	await wait(0.4)
