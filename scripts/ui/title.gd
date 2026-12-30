@@ -79,7 +79,7 @@ func _build() -> void:
 攻撃 A　　強攻撃 S
 回避 D　　走る シフト／C
 防御 W　　守った直後の一撃が強い
-回復 Q　　調べる E\n一時停止　Esc\n主人公の声の録音：VoiceBosch・PlumpDev\n（CC BY-SA 4.0、OpenGameArt。加工あり）"
+回復 Q　　調べる E\n一時停止　Esc\n主人公の声の録音：SkyRae（女性、CC BY 3.0）\n・HaelDB（男性、CC0）、OpenGameArt。加工あり"
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
 
