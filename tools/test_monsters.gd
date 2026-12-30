@@ -8561,9 +8561,11 @@ func reel() -> void:
 			if hot and not told and absf(gap) < 190.0 and randf() < 0.75:
 				p._set_facing(1 if gap > 0.0 else -1)
 				tap("roll", 0.05)
-			elif p.state == Player.State.FREE and not hot and absf(gap) < 46.0 and randf() < 0.1:
+			elif p.state == Player.State.FREE and not hot and absf(gap) < 52.0 and randf() < 0.1 and not (b as SwiftFoe)._mode == "parry":
 				p._set_facing(1 if gap > 0.0 else -1)
 				tap("attack", 0.05)
+			elif p.state == Player.State.FREE and not hot and absf(gap) > 48.0 and absf(gap) < 110.0:
+				p.global_position.x += signf(gap) * 1.4
 			told = hot
 			p.stamina = 100.0
 			p.hp = maxf(p.hp, 45.0)
