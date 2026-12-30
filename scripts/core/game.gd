@@ -9,7 +9,8 @@ signal skill_learned(id: String)
 signal equipment_changed            # 装備を変えたとき（主人公の見た目を変える）
 signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
 
-const SAVE_PATH := "user://save.json"
+const SAVE_PATH := "user://save.json"   # セーブ1。セーブ2・3 は save2.json・save3.json（save_path を見る）
+const SAVE_SLOTS := 3                   # セーブデータの数
 const FIRST_LEVEL := "res://scenes/levels/stage1_forest.tscn"
 
 ## 覚えられる技の一覧。ボスを倒す（または石碑を調べる）と1つずつ覚える。
@@ -154,6 +155,8 @@ var arrive_door := ""             # 別のステージから来たとき、ど�
 var collected: Array = []          # 取った宝物・開けた近道（それぞれの id）
 var deaths := 0
 var play_time := 0.0
+var save_slot := 1                      # いま遊んでいるセーブデータ（1〜SAVE_SLOTS）
+var place := ""                         # 最後にセーブした場所の名前（セーブを選ぶ画面に出す）
 
 # ---- 落とした残り火 ----
 var has_drop := false
@@ -659,7 +662,11 @@ func try_level_up(stat: String) -> bool:
 
 
 # ---------- 進行 ----------
-func new_game() -> void:
+## slot を渡すと、そのセーブデータで始める（0 なら今のまま）
+func new_game(slot := 0) -> void:
+	if slot > 0:
+		save_slot = clampi(slot, 1, SAVE_SLOTS)
+	place = ""
 	vitality = 0; endurance = 0; strength = 0
 	souls = 0; flasks_max = 3; flasks = 3
 	level_path = FIRST_LEVEL
@@ -811,25 +818,104 @@ func save_game() -> void:
 		"seen_intro": seen_intro, "skills": skills, "collected": collected, "deaths": deaths, "play_time": play_time,
 		"has_drop": has_drop, "drop_amount": drop_amount,
 		"drop_x": drop_pos.x, "drop_y": drop_pos.y, "drop_level": drop_level,
+		# セーブを選ぶ画面に出す分
+		"place": _place_now(), "level": player_level(), "saved_at": Time.get_unix_time_from_system(),
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(save_path(), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data))
 
 
-func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+## セーブデータのファイルの場所。slot が 0 なら、いま遊んでいるデータ
+func save_path(slot := 0) -> String:
+	if slot <= 0:
+		slot = save_slot
+	return SAVE_PATH if slot == 1 else "user://save%d.json" % slot
 
 
-func load_game() -> bool:
-	if not has_save():
-		return false
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+func has_save(slot := 0) -> bool:
+	return FileAccess.file_exists(save_path(slot))
+
+
+## どれか1つでもセーブデータがあるか
+func any_save() -> bool:
+	for slot in range(1, SAVE_SLOTS + 1):
+		if has_save(slot):
+			return true
+	return false
+
+
+## 最後に遊んだセーブデータの番号（1つも無ければ 0）
+func last_slot() -> int:
+	var best := 0
+	var best_time := -1.0
+	for slot in range(1, SAVE_SLOTS + 1):
+		var info := save_info(slot)
+		if not info.is_empty() and float(info["saved_at"]) > best_time:
+			best = slot
+			best_time = float(info["saved_at"])
+	return best
+
+
+## 最初の からっぽのセーブデータの番号（全部うまっていれば 0）
+func empty_slot() -> int:
+	for slot in range(1, SAVE_SLOTS + 1):
+		if not has_save(slot):
+			return slot
+	return 0
+
+
+func _read_save(slot: int) -> Dictionary:
+	if not has_save(slot):
+		return {}
+	var f := FileAccess.open(save_path(slot), FileAccess.READ)
 	if f == null:
-		return false
+		return {}
 	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
+	return data if typeof(data) == TYPE_DICTIONARY else {}
+
+
+## セーブを選ぶ画面に出す中身。からっぽなら {}
+func save_info(slot: int) -> Dictionary:
+	var data := _read_save(slot)
+	if data.is_empty():
+		return {}
+	var path := str(data.get("level_path", FIRST_LEVEL))
+	return {
+		"place": str(data.get("place", "")) if str(data.get("place", "")) != "" else "第%dワールド" % (world_of(path) + 1),
+		"level": int(data.get("level", 1 + int(data.get("vitality", 0)) + int(data.get("endurance", 0)) + int(data.get("strength", 0)))),
+		"play_time": float(data.get("play_time", 0.0)),
+		"deaths": int(data.get("deaths", 0)),
+		"saved_at": float(data.get("saved_at", 0.0)),
+	}
+
+
+## セーブデータを1つ消す（もどせない）
+func delete_save(slot: int) -> void:
+	if has_save(slot):
+		DirAccess.remove_absolute(save_path(slot))
+
+
+func _place_now() -> String:
+	if level_path == SMITH_ROOM:
+		place = "錬成所"
+	elif level_path == DEV_ROOM:
+		place = "開発者の部屋"
+	else:
+		var scene := get_tree().current_scene
+		if scene is Level and scene.scene_file_path == level_path and scene.stage_subtitle != "":
+			place = scene.stage_subtitle
+	return place
+
+
+## slot を渡すと、そのセーブデータに切りかえて読む（0 なら今のまま）
+func load_game(slot := 0) -> bool:
+	if slot > 0:
+		save_slot = clampi(slot, 1, SAVE_SLOTS)
+	var data := _read_save(save_slot)
+	if data.is_empty():
 		return false
+	place = str(data.get("place", ""))
 	vitality = int(data.get("vitality", 0))
 	endurance = int(data.get("endurance", 0))
 	strength = int(data.get("strength", 0))

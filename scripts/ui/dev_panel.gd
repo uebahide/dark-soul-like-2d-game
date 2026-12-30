@@ -270,6 +270,7 @@ func _build() -> void:
 	_button(right, "残り火 ＋1000", _souls)
 	_button(right, "お金と素材 ＋", _rich)
 	_button(right, "サブ武器と魔法 ぜんぶ", _all_tools)
+	_button(right, "魔法のレベル ＋1", _spell_levels)
 	_button(right, "全ワールド開放・地図", _worlds)
 	_button(right, "能力を最初にもどす", _reset_stats)
 	_button(right, "ボスを全員 復活", _revive_bosses)
@@ -467,6 +468,18 @@ func _all_tools() -> void:
 			Game.spells.append(id)
 	Game.mp = Game.MAX_MP
 	Game.loot.emit("サブ武器と魔法を ぜんぶ手に入れた")
+	Game.save_game()
+
+
+## 覚えた魔法のレベルを、全部いっしょに1つ上げる（5の次は1にもどる）。ふつうは錬成所の魔導士が育てる
+func _spell_levels() -> void:
+	var lv := 1
+	for id in Game.SPELLS:
+		lv = maxi(lv, int(Game.spell_levels.get(id, 1)))
+	lv = lv % Game.SPELL_MAX_LEVEL + 1
+	for id in Game.SPELLS:
+		Game.spell_levels[id] = lv
+	Game.loot.emit("魔法のレベル：ぜんぶ Lv%d（F を長押しで ためる）" % lv)
 	Game.save_game()
 
 
