@@ -296,8 +296,40 @@ func give_loot(mats: Dictionary, money: int) -> void:
 		loot.emit("　".join(parts))
 
 
+## 敵が落とす素材の数を、装備（drop_up）で増やす。count＝もとの数。
+## 端数は確率：1.5倍で1つなら、2体に1体が2つ落とす。ボスは増えすぎないように ＋1〜＋2 だけ
+func loot_count(count: int, is_boss := false) -> int:
+	var up := equip("drop_up")
+	if count <= 0 or up <= 0.0:
+		return count
+	if is_boss:
+		return count + (2 if up >= 1.0 else 1)
+	var n := count * (1.0 + up)
+	return int(n) + (1 if randf() < fmod(n, 1.0) else 0)
+
+
+## 錬成所の一覧に出すか。前の装備から育てる物（from）は、前の物を持つまで出さない。育ったあとの、前の物も出さない
+func craft_visible(id: String) -> bool:
+	if owned.has(id):
+		return true
+	var before: String = EQUIPMENT[id].get("from", "")
+	if before != "":
+		return owned.has(before)
+	return not _grown(id)
+
+
+## それを育てた先の装備を、もう持っているか
+func _grown(id: String) -> bool:
+	for e in EQUIPMENT:
+		if EQUIPMENT[e].get("from", "") == id and (owned.has(e) or _grown(e)):
+			return true
+	return false
+
+
 func can_craft(id: String) -> bool:
 	var item: Dictionary = EQUIPMENT[id]
+	if item.has("from") and not owned.has(item["from"]):
+		return false
 	if owned.has(id) or gold < int(item.get("gold", 0)) or souls < int(item.get("souls", 0)):
 		return false
 	for m in item.get("mats", {}):
@@ -340,6 +372,8 @@ func craft(id: String) -> bool:
 	souls -= int(item.get("souls", 0))
 	for m in item.get("mats", {}):
 		materials[m] = material_count(m) - int(item["mats"][m])
+	if item.has("from"):          # 前の装備は材料になって、なくなる
+		owned.erase(item["from"])
 	owned.append(id)
 	equipped[item["slot"]] = id
 	souls_changed.emit()

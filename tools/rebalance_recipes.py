@@ -28,6 +28,7 @@ marks = [gd.index('# ==== 第2ワールド', a), gd.index('# ==== 第3ワール�
 PAT = re.compile(r'^\t"(\w+)": \{"slot": "(\w+)".*?("gold": (\d+)(?:, "souls": (\d+))?, "mats": \{([^}]*)\})\},', re.M)
 items = []
 for m in PAT.finditer(gd, a, b):
+    if '"drop_up"' in m.group(0): continue      # 素材の指輪（前の指輪から育てる）は、値段を手で決めているので さわらない
     world = 1 + sum(m.start() > k for k in marks)
     mats = {k: int(v) for k, v in re.findall(r'"(\w+)": (\d+)', m.group(6))}
     items.append(dict(id=m.group(1), slot=m.group(2), world=world, span=m.span(3), gold=int(m.group(4)), souls=int(m.group(5) or 0), mats=mats))

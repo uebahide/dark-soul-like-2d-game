@@ -40,6 +40,17 @@ var _bag: Label
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_make_lists()
+	for t in TABS:
+		_pos.append(0)
+	_build()
+	_set_tab(clampi(last_tab, 0, TABS.size() - 1))
+	get_tree().paused = true
+
+
+## タブごとの一覧を作る（錬成すると中身が変わることがあるので、そのたびに作り直す）
+func _make_lists() -> void:
+	_lists.clear()
 	for t in TABS:
 		var kind: String = t[1]
 		var ids := []
@@ -52,7 +63,7 @@ func _ready() -> void:
 			ids = Game.REFINED.keys()
 		else:
 			for id in Game.EQUIPMENT:
-				if Game.EQUIPMENT[id]["slot"] == kind:
+				if Game.EQUIPMENT[id]["slot"] == kind and Game.craft_visible(id):
 					ids.append(id)
 			# 安い順（＝だいたい弱い順）にならべる。同じ値段なら items.gd に書いた順
 			var order: Array = Game.EQUIPMENT.keys()
@@ -61,10 +72,6 @@ func _ready() -> void:
 				var gb := int(Game.EQUIPMENT[b].get("gold", 0))
 				return ga < gb if ga != gb else order.find(a) < order.find(b))
 		_lists.append(ids)
-		_pos.append(0)
-	_build()
-	_set_tab(clampi(last_tab, 0, TABS.size() - 1))
-	get_tree().paused = true
 
 
 func _label(pos: Vector2, size: Vector2, color := C_TEXT) -> Label:
@@ -220,13 +227,16 @@ func _show_cost(cost: Dictionary) -> void:
 	var g := int(cost.get("gold", 0))
 	var s := int(cost.get("souls", 0))
 	var mats: Dictionary = cost.get("mats", {})
-	if s > 0 and mats.size() > 4:      # 行が足りないときは、お金と残り火を1行にまとめる
+	var before: String = cost.get("from", "")
+	if s > 0 and mats.size() + (0 if before == "" else 1) > 4:      # 行が足りないときは、お金と残り火を1行にまとめる
 		lines.append(["gold", "お金 %d・残り火 %d" % [g, s], Game.gold >= g and Game.souls >= s])
 	else:
 		if g > 0:
 			lines.append(["gold", "お金 %d（今 %d）" % [g, Game.gold], Game.gold >= g])
 		if s > 0:
 			lines.append(["souls", "残り火 %d（今 %d）" % [s, Game.souls], Game.souls >= s])
+	if before != "":
+		lines.append([before, "%s（育てる）" % Game.EQUIPMENT[before]["name"], Game.owned.has(before)])
 	for m in mats:
 		var need := int(mats[m])
 		var mat_name: String = ("錬・" if Game.REFINED.has(m) else "") + Game.MATERIALS[m]
@@ -334,6 +344,10 @@ func _input(event: InputEvent) -> void:
 			return
 		else:
 			done = Game.craft(id)
+			if done:              # 指輪を育てると、一覧の中身が変わる。選んでいる物はそのまま
+				_make_lists()
+				_ids = _lists[_tab]
+				_index = maxi(0, _ids.find(id))
 		if done:
 			Game.sfx("clang", -2.0, 0.0)
 			Game.sfx("skill", -6.0)

@@ -498,6 +498,7 @@ func _finish_death(dir: float) -> void:
 		if sure or randf() < drop_chance:
 			count = 3 if self is Boss else (2 if elite else 1)
 		var what: String = Game.BOSS_DROPS.get(str(get("boss_id")), "scale") if self is Boss else Game.DROPS.get(scene_file_path.get_file().get_basename(), "bone")
+		count = Game.loot_count(count, self is Boss)      # 素材が増える指輪（game.gd）
 		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
 	died.emit(self)
 

@@ -15,6 +15,8 @@ func items_check() -> void:
 			bad.append(id)
 		if it.has("form") and not ResourceLoader.exists("res://assets/sprites/hero/%s.png" % it["form"]):
 			bad.append(id + ":form " + it["form"])
+		if it.has("from") and not Game.EQUIPMENT.has(it["from"]):
+			bad.append(id + ":from")
 		for m in it["mats"]:
 			if not Game.MATERIALS.has(m):
 				bad.append(id + ":" + m)
@@ -22,6 +24,74 @@ func items_check() -> void:
 		if not Game.MATERIALS.has(id) or not Game.RARITY.has(id) or not ResourceLoader.exists("res://assets/icons/%s.png" % id):
 			bad.append(id)
 	print("ITEMS CHECK equipment=", Game.EQUIPMENT.size(), " refined=", Game.REFINED.size(), " bad=", bad)
+	get_tree().quit()
+
+
+## 素材の数が増える指輪：錬成所で1段階目から5段階目まで育て、落とす数を数える。写真は `-- loot_rings 5`（何段階目か）
+func loot_rings() -> void:
+	var args := OS.get_cmdline_user_args()
+	const CHAIN := ["finder_ring", "grave_ring", "pirate_ring", "treasure_ring", "greed_ring"]
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	var ng := []
+	if Game.loot_count(1) != 1 or Game.loot_count(3, true) != 3 or Game.can_craft("grave_ring"):
+		ng.append("なし")
+	Game.gold = 99999
+	Game.souls = 99999
+	for m in Game.MATERIALS:
+		Game.materials[m] = 99
+	var Menu: GDScript = load("res://scripts/ui/smith_menu.gd")
+	Menu.last_tab = 5
+	var menu := CanvasLayer.new()
+	menu.set_script(Menu)
+	get_tree().current_scene.add_child(menu)
+	await wait(0.2)
+	for i in CHAIN.size():
+		var id: String = CHAIN[i]
+		var seen: Array = menu._ids.filter(func(x): return x in CHAIN)
+		if seen != ([id] if i == 0 else [CHAIN[i - 1], id]):
+			ng.append("一覧 %s %s" % [id, seen])
+		menu._index = menu._ids.find(id)
+		menu._refresh()
+		if args.size() > 1 and args[1] == str(i + 1):
+			await shot("ring%d" % (i + 1))
+		var e := InputEventAction.new()
+		e.action = "interact"
+		e.pressed = true
+		menu._input(e)
+		if Game.owned != [id] or Game.equipped.get("accessory", "") != id or menu._ids[menu._index] != id:
+			ng.append("育てる %s %s" % [id, Game.owned])
+		var sum := 0
+		for k in 20000:
+			sum += Game.loot_count(1)
+		var want: float = [1.25, 1.5, 2.0, 2.5, 3.0][i]
+		var boss := Game.loot_count(3, true)
+		print("LOOT ", Game.EQUIPMENT[id]["name"], " 1体あたり ", sum / 20000.0, " 強敵 ", Game.loot_count(2), " ボス ", boss)
+		if absf(sum / 20000.0 - want) > 0.02 or boss != 3 + (1 if i < 2 else 2) or Game.loot_count(0) != 0:
+			ng.append("数 " + id)
+	if menu._ids.filter(func(x): return x in CHAIN) != ["greed_ring"]:
+		ng.append("最後の一覧")
+	menu.queue_free()
+	get_tree().paused = false
+	await wait(0.2)
+	# ほんとうに敵を倒して、落ちた素材を数える（強敵は必ず2つ → 3倍で6つ）
+	Game.materials = {}
+	var enemy := dummy(60.0)
+	enemy.elite = true
+	enemy.souls = 10
+	enemy.scene_file_path = "res://scenes/enemies/soldier.tscn"
+	enemy.take_hit(9999999.0, player().global_position.x, 1.0, 10.0)
+	await wait(0.6)
+	var fell := 0
+	for d in get_tree().current_scene.find_children("*", "", true, false):
+		if d is LootDrop and d.kind != "gold":
+			fell += d.amount
+	print("LOOT 強敵を倒して落ちた数 ", fell)
+	if fell != 6:
+		ng.append("実戦")
+	print("LOOT NG=", ng)
 	get_tree().quit()
 
 

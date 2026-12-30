@@ -50,6 +50,13 @@ for m in re.finditer(r'^\t"(\w+)": \{"slot": "\w+", .*?"kind": "(\w+)", "tint": 
     name, kind, tint = m.groups()
     if kind == 'ring': ring(name, 'gold' if tint in ('gold', 'pearl', 'amber') else 'iron', 'white' if tint == 'gold' else tint)
     else: DRAW[kind](name, tint, TRIM.get(tint, 'gold'))
+# 素材の数が増える指輪：育つほど、かざりが増える
+def grow(n, band, gem, *more): icon(n, (lambda d: d.ellipse((4, 8, 19, 23), outline=255, width=3), band), *more, (P([(11, 3), (15, 7), (11, 11), (7, 7)]), gem))
+grow('finder_ring', 'bone', 'white', (R((5, 6, 17, 8)), 'bone'), (E((3, 4, 7, 8)), 'bone'), (E((15, 4, 19, 8)), 'bone'))
+grow('grave_ring', 'iron', 'spirit', (R((10, 0, 12, 12)), 'steel'), (R((6, 3, 16, 5)), 'steel'))
+grow('pirate_ring', 'gold', 'red', (E((1, 5, 8, 12)), 'gold'), (E((14, 5, 21, 12)), 'gold'), (E((3, 7, 6, 10)), sh(PAL['gold'], .6)), (E((16, 7, 19, 10)), sh(PAL['gold'], .6)))
+grow('treasure_ring', 'gold', 'amber', (P([(3, 8), (6, 4), (9, 8), (6, 12)]), 'leaf'), (P([(13, 8), (16, 4), (19, 8), (16, 12)]), 'spirit'))
+grow('greed_ring', 'gold', 'red', (P([(2, 1), (6, 6), (11, 0), (16, 6), (20, 1), (19, 11), (3, 11)]), 'gold'), (E((1, 0, 4, 3)), 'magic'), (E((18, 0, 21, 3)), 'magic'), (R((3, 10, 19, 11)), 'red'))
 # 素材・お金・残り火
 icon('bone', (lambda d: (d.line([(6, 18), (18, 6)], fill=255, width=3), [d.ellipse(b, fill=255) for b in [(3, 16, 7, 20), (5, 19, 9, 23), (15, 1, 19, 5), (18, 4, 22, 8)]]), 'bone'))
 icon('fang', (P([(7, 3), (17, 3), (16, 10), (11, 21), (9, 12)]), 'fang'), (R((7, 3, 17, 5)), 'red'))
