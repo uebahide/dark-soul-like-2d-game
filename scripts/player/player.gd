@@ -75,6 +75,7 @@ var _cast_done := false
 var _cast_kind := ""         # いまふっているのは "sub"（サブ武器）か "spell"（魔法）か
 var _cast_stage := 1         # いま出す魔法の段階（F を長押しして ためた数。1〜魔法のレベル）
 var dashing := false         # いまダッシュしているか
+var _land_t := 0.0           # 着地の絵を出す残り時間
 var _hook_to := Vector2.ZERO # フックショットで飛んでいく先
 var _hook_t := 0.0
 var tools: PlayerTools       # サブ武器と魔法の中身（scripts/player/player_tools.gd）
@@ -201,11 +202,14 @@ func _physics_process(delta: float) -> void:
 		State.DEAD: velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
 		State.REST: velocity.x = 0.0
 
+	var fall_speed := velocity.y
 	move_and_slide()
 
 	if is_on_floor():
 		if not _was_on_floor and state != State.DEAD:
 			Game.sfx("land", -8.0)
+			if fall_speed > 230.0:
+				_land_t = 0.28           # 高い所から降りたら、着地の絵を出す（動きは止めない）
 		if state != State.ROLL and state != State.HURT:
 			last_safe_pos = global_position
 	_was_on_floor = is_on_floor()
@@ -328,16 +332,25 @@ func _state_free(delta: float) -> void:
 		velocity.y = minf(velocity.y, 55.0)
 
 	if is_on_floor():
-		if absf(velocity.x) > 12.0:
+		_land_t = maxf(0.0, _land_t - delta)
+		sprite.speed_scale = 1.0
+		if tools.charging:
+			_play_or("charge", "idle")           # 魔法をためている：手を前に出す
+		elif dashing:
+			_play_or("sprint", "run")            # ダッシュ：前かがみで大またに走る
+		elif absf(velocity.x) > 12.0:
 			_play("run")
-			sprite.speed_scale = 1.45 if dashing else 1.0
+			sprite.speed_scale = clampf(absf(velocity.x) / run_speed, 0.6, 1.3)     # 足の動きを、進む速さに合わせる
+		elif _land_t > 0.0:
+			_play_or("land", "idle")             # 高い所から降りた：ひざを曲げて受ける
+		else:
+			_play("idle")
+		if absf(velocity.x) > 12.0:
+			_land_t = 0.0
 			_step_t -= delta
 			if _step_t <= 0.0:
 				_step_t = 0.18 if dashing else 0.27
 				Game.sfx("step", -11.0 if dashing else -14.0, 0.15)
-		else:
-			_play("idle")
-			sprite.speed_scale = 1.0
 	else:
 		_play("jump" if velocity.y < 0.0 else "fall")
 		sprite.speed_scale = 1.0
@@ -773,6 +786,11 @@ func _enter(new_state: State) -> void:
 func _play(anim: String) -> void:
 	if sprite.animation != anim:
 		sprite.play(anim)
+
+
+## その絵があれば出す。無ければ other（古い絵のままでも動くように）
+func _play_or(anim: String, other: String) -> void:
+	_play(anim if sprite.sprite_frames.has_animation(anim) else other)
 
 
 func _set_facing(dir: int) -> void:
