@@ -117,6 +117,19 @@ def fire_hit(w, h, n):           # 地面は y=112、まん中 x=68。はじめ�
         if i < 2: y, x = grid(h, w); add(img, (np.exp(-(np.hypot((x - x0) / 1.4, y - g + 14) / 26) ** 2) * [1.0, .5][i])[..., None] * np.array([1, .72, .35]))
         ps = [(x0 + vx * T * (1 - .35 * T), g - 8 + vy * T + 210 * T * T, np.array([1, .72, .25]) * max(0, 1 - T / L)) for vx, vy, L in em if T < L]; img = sparks(img, [p for p in ps if p[1] < g]); img[g:] *= .0; out.append(img)
     return out
+@sheet('fire_pop', 88, 88, 14)
+def fire_pop(w, h, n):           # まん中 (44, 48)。空中で まるく はじけて、煙になる（火の玉 Lv1〜3）
+    a = Air(w, h, 2, 20, 11); q = a.rs; out = []; cx, cy = 44, 48; r = np.hypot(a.x - cx, a.y - cy); lump = fbm(a.H, a.W, 12, q, 4); lump = (lump - lump.min()) / np.ptp(lump)
+    a.t = np.clip((10.5 - r * (.55 + 1.0 * fbm(a.H, a.W, 10, q, 3))) / 4, 0, 1) * (.1 + 1.45 * lump); a.s = np.clip(a.t, 0, 1) * .8; c = np.clip((fbm(a.H, a.W, 9, q, 4) - .36) * 4.2, 0, 1)
+    ang = q.uniform(0, 6.283, 9); B = sum(np.exp(-(((a.x - cx - np.cos(t) * R) ** 2 + (a.y - cy - np.sin(t) * R) ** 2) / (S * S))) * p for t, R, S, p in zip(ang, q.uniform(3, 12, 9), q.uniform(2, 4, 9), q.uniform(.6, 2.2, 9)))
+    em = [(np.cos(t) * v, np.sin(t) * v - 30, L) for t, v, L in zip(q.uniform(0, 6.283, 26), q.uniform(50, 170, 26), q.uniform(.25, .6, 26))]
+    for i in range(n):
+        for j in range(3):
+            tm = i * 3 + j; a.step(.0165, 420, 34, .6 if tm < 6 else 2.2, 1.6, burst=B * max(0, 1 - tm / 6) * 34); c = a.move(c, .0165, a.u, a.v); a.t *= np.exp(-.0165 * 13 * c * min(1, tm / 2)); a.t[a.t < .02] = 0
+        img = flame(np.clip(a.view(a.t), 0, 1) ** 1.2 * 1.1, a.view(a.s) * min(1, (n - i) / 6)); T = i * .05
+        if i < 2: y, x = grid(h, w); add(img, (np.exp(-(np.hypot(x - cx, y - cy) / 17) ** 2) * [1.0, .45][i])[..., None] * np.array([1, .72, .35]))
+        out.append(sparks(img, [(cx + vx * T * (1 - .35 * T), cy + vy * T + 190 * T * T, np.array([1, .72, .25]) * max(0, 1 - T / L)) for vx, vy, L in em if T < L]))
+    return out
 @sheet('fire_ground', 96, 48, 16)
 def fire_ground(w, h, n):        # 地面は y=44
     a = Air(w, h, 2, 20, 5); q = a.rs; out = []; g = 44; m = 5; base = noise(1, a.W, 14, q)[0] * .7 + noise(1, a.W, 40, q)[0] * .6

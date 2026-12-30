@@ -6,6 +6,8 @@ extends Node2D
 
 var player: Player
 var barrier := 0.0          ## バリアの残り時間（0より大きい間、次の攻撃を1回防ぐ）
+var barrier_left := 1       ## バリアが防げる残りの回数（魔法の段階で1〜3）
+var barrier_stage := 1      ## バリアを出したときの段階
 
 var charging := false       ## 魔法をためているか（F を押したまま）
 var charge_t := 0.0         ## ためている時間（秒）
@@ -215,6 +217,5 @@ func fire_spell(stage := 1) -> void:
 func absorb_hit() -> bool:
 	if barrier <= 0.0:
 		return false
-	barrier = 0.0
-	Spells.shatter(player)       # 割れて、まわりの敵をはじく
+	Spells.guard(player)         # 残りの回数をへらす。0になったら割れて、まわりの敵をはじく
 	return true

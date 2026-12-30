@@ -138,7 +138,7 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 	var marks := e.get_node_or_null("WeaponStatus") as WeaponStatus
 	var marked := marks != null and marks._mark > 0.0
 	if marked:
-		damage *= Spells.MARK_POWER
+		damage *= marks.mark_power
 	# サブ武器「投げナイフ」が刺さっていたら、いっぺんに抜けて その分のダメージ
 	var knives := marks._knives if marks != null else 0
 	damage += p.base_damage * Game.damage_mult() * Subs.KNIFE_BURST * knives

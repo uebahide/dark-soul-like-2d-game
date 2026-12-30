@@ -74,16 +74,16 @@ const SUBWEAPONS := {
 }
 
 ## ---------- 魔法（F キー）----------
-## 魔法の本（宝箱）で覚える。1つ選んで F で使う。mp＝使うMP、power＝ダメージ倍率
+## 魔法の本（宝箱）で覚える。1つ選んで F で使う。mp＝Lv1 のときに使うMP（段階ごとのMPと威力は spells.gd の STAGES）
 ## desc は14文字まで（えらぶ輪で1行に入る長さ）。動きと効果は scripts/player/spells.gd
 const SPELLS := {
-	"light_blade": {"name": "光の刃", "desc": "次の剣の一撃が大ダメージ", "mp": 6.0, "power": 1.5},
-	"fire_ball": {"name": "火の玉", "desc": "はじけて火柱。地面ももえる", "mp": 14.0, "power": 2.2},
-	"ice_spear": {"name": "氷のやり", "desc": "3本全部当てると氷づけ", "mp": 12.0, "power": 2.4},
-	"thunder": {"name": "いなずま", "desc": "近くの敵へ とびうつる雷", "mp": 20.0, "power": 3.6},
-	"heal": {"name": "いやしの光", "desc": "輪の中にいる間 HPが回復", "mp": 25.0, "power": 0.0},
-	"barrier": {"name": "バリア", "desc": "1回防ぎ、割れて敵をはじく", "mp": 20.0, "power": 2.0},
-	"wind_blade": {"name": "風の刃", "desc": "敵を巻き上げて5回当たる", "mp": 10.0, "power": 2.5},
+	"light_blade": {"name": "光の刃", "desc": "次の剣の一撃が大ダメージ", "mp": 4.0},
+	"fire_ball": {"name": "火の玉", "desc": "火を飛ばす。育つと火柱", "mp": 6.0},
+	"ice_spear": {"name": "氷のやり", "desc": "育つと数がふえ、氷づけ", "mp": 5.0},
+	"thunder": {"name": "いなずま", "desc": "育つほど とびうつる雷", "mp": 10.0},
+	"heal": {"name": "いやしの光", "desc": "輪の中にいる間 HPが回復", "mp": 15.0},
+	"barrier": {"name": "バリア", "desc": "攻撃を防ぎ、割れてはじく", "mp": 12.0},
+	"wind_blade": {"name": "風の刃", "desc": "何度も当たる風。竜巻に育つ", "mp": 5.0},
 }
 ## 敵の攻撃の重さ。敵から受けるダメージ全部にかける（1.0 でもとの強さ。大きいほどこわい）
 const ENEMY_DAMAGE := 1.25

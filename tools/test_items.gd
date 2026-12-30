@@ -422,13 +422,111 @@ func smith_traits() -> void:
 	get_tree().quit()
 
 
-func use_spell(id: String, sec: float) -> void:
+func use_spell(id: String, sec: float, stage := 4) -> void:
 	var p := player()
 	Game.mp = 60.0
 	Game.spell_equipped = id
 	p.stamina = 100.0
-	await tap("skill")
+	await tap("skill")                 # 腕をふる動きだけ。魔法は、下で段階を決めて出す
+	Game.mp = 0.0
+	await wait(0.12)
+	Game.mp = 60.0 - Spells.mp(id, stage)
+	Spells.cast(p, id, p.tools._atk(1.0), stage)
 	await wait(sec)
+
+
+## 魔法の段階：7種 × Lv1〜5。威力・まわりの敵・MP・しるし・氷づけ・燃える・回復・防ぐ回数が、段階どおりに強くなるか
+## 使い方：-- spell_stages 1 ／ -- spell_stages -1（左向き）。そのあとに魔法の名前を書くと、それだけ調べる（分けて同時に回すと早い）
+func spell_stages() -> void:
+	var args := OS.get_cmdline_user_args()
+	var side := int(args[1]) if args.size() > 1 else 1
+	var only: Array = Array(args[2].split(",")) if args.size() > 2 else Game.SPELLS.keys()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	var p := player()
+	var x0 := p.global_position + Vector2(-75 if side == 1 else 75, 0)
+	var ng := []
+	Game.dev_invincible = true      # 的は なぐられると なぐり返してくる
+	for id in only:
+		var rows := []
+		for lv in range(1, 6):
+			p.global_position = x0
+			p._set_facing(side)
+			p.hp = 20.0
+			await wait(0.2)
+			var foes := []
+			if id not in ["heal", "barrier"]:
+				for k in 5:
+					foes.append(dummy((60.0 + 32.0 * k) * side, 100000.0, "orc"))
+			else:
+				foes.append(dummy(34.0 * side, 100000.0, "orc"))
+			await wait(0.1)
+			Spells.cast(p, id, 20.0, lv)
+			var frozen := false
+			var burn := 0.0
+			var mark := 0.0
+			var blocks := 0
+			var first := 0.0
+			for i in 90:
+				await wait(0.05)
+				if not is_instance_valid(foes[0]):
+					ng.append([id, lv, "敵が消えた", i])
+					break
+				if id == "barrier" and i > 4 and i % 4 == 0 and p.tools.barrier > 0.0:
+					p._invincible = 0.0
+					p.take_hit(10.0, p.global_position.x + 20.0)
+					blocks += 1
+				frozen = frozen or not foes[0].is_physics_processing()
+				var st := foes[0].get_node_or_null("WeaponStatus") as WeaponStatus
+				if st != null:
+					burn = maxf(burn, st._burn)
+					mark = st.mark_power if st._mark > 0.0 else mark
+				if i == 12:
+					first = (100000.0 - foes[0].hp) / 20.0
+			if not is_instance_valid(foes[0]):
+				continue
+			var hurt: Array = foes.map(func(e): return snappedf((100000.0 - e.hp) / 20.0, 0.1))
+			var hits := hurt.filter(func(h): return h > 0.3).size()
+			var row := {"MP": Spells.mp(id, lv), "はじめ": snappedf(first, 0.01), "全部": hurt}
+			if id == "heal":
+				row["回復"] = snappedf((p.hp - 20.0) / Game.max_hp(), 0.01)
+				if absf(row["回復"] - Spells.of(id, "total", lv)) > 0.03: ng.append([id, lv, row])
+			elif id == "barrier":
+				row["防いだ回数"] = blocks
+				if blocks != int(Spells.of(id, "blocks", lv)) or absf(hurt[0] - Spells.of(id, "power", lv)) > 0.11: ng.append([id, lv, row])
+			elif id == "light_blade":
+				row["しるし"] = mark
+				if mark != Spells.of(id, "mark", lv): ng.append([id, lv, row])
+			elif id == "ice_spear":
+				row["氷づけ"] = frozen
+				if frozen != (lv >= 4): ng.append([id, lv, row])
+			elif id == "fire_ball":
+				row["燃える秒"] = snappedf(burn, 0.1)
+				if absf(burn - Spells.of(id, "burn", lv)) > 0.15: ng.append([id, lv, row])
+			elif id == "thunder" and hits != lv:
+				ng.append([id, lv, row])
+			if id not in ["heal", "barrier", "fire_ball"] and absf(hurt[0] - Spells.of(id, "power", lv)) > 0.11:
+				ng.append(["威力", id, lv, hurt])
+			row["当たった数"] = hits
+			rows.append(row)
+			for e in foes:
+				e.free()
+		for i in rows.size():
+			print("SPELL ", id, " Lv", i + 1, " ", rows[i])
+	for id in Game.SPELLS:
+		for list in [Spells.NOTES[id], [Game.SPELLS[id]["desc"]]]:
+			for t in list:
+				if t.length() > (14 if list.size() == 1 else 20): ng.append(["文が長い", t])
+		for lv in range(1, 5):
+			var c := Spells.grow_cost(id, lv)
+			var world := 1 if lv <= 2 else lv - 1
+			for m in c["mats"]:
+				if not Game.MATERIALS.has(m): ng.append(["素材がない", id, m])
+			if c["mats"].size() > 4 or world > 3: ng.append(["素材が多い", id, lv])
+	print("SPELL stages NG=", ng)
+	get_tree().quit()
 
 
 ## 魔法7種：威力・残る効果・仕かけ・音の重なりを確かめる
@@ -503,7 +601,7 @@ func spells() -> void:
 	await use_spell("heal", 4.6)
 	r["回復"] = snappedf((p.hp - 20.0) / Game.max_hp(), 0.01)
 	a = dummy(40.0)
-	await use_spell("barrier", 0.3)
+	await use_spell("barrier", 0.3, 1)
 	var hp0 := p.hp
 	p._invincible = 0.0
 	p.take_hit(30.0, p.global_position.x + 20.0)
@@ -588,6 +686,7 @@ func spell_movie() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args[1].split(",")
 	var only_frames := Array(args[2].split(",")) if args.size() > 2 else []
+	var stage := int(args[3]) if args.size() > 3 else 4      # 段階（写真の名前は m_魔法_コマ、段階を書くと m段階_魔法_コマ）
 	Game.new_game()
 	Game.seen_intro = []
 	Game.go_dev_room()
@@ -622,7 +721,7 @@ func spell_movie() -> void:
 			p.hp = 20.0
 		for i in 36:
 			if i == 2:
-				use_spell(id, 0.0)
+				use_spell(id, 0.0, stage)
 			if id == "barrier" and i == 18:
 				p._invincible = 0.0
 				p.take_hit(10.0, p.global_position.x + 20.0)
@@ -633,7 +732,7 @@ func spell_movie() -> void:
 			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
 			RenderingServer.render_loop_enabled = false
-			sv.get_texture().get_image().save_png(out + "m_%s_%02d.png" % [id, i])
+			sv.get_texture().get_image().save_png(out + "m%s_%s_%02d.png" % [str(stage) if args.size() > 3 else "", id, i])
 		await wait(0.6)
 		e.free()
 		e2.free()
