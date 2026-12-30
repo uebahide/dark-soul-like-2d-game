@@ -301,6 +301,30 @@ def forge():      # 炉・るつぼ・金床・炎の吹き出し
         fs.append(q)
     strip(fs+[b],'crucible')
     e=Image.new('RGBA',(16,48));strip([flame(e,8,47,44,5.4,f,4,3) for f in range(4)],'flame')
-ALL=['forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+ICE=(150,192,226)
+def ice():      # 氷：つらら・結晶・氷の壁・凍った石棺
+    def shard(im,pts,seed,dark=(48,92,146),lit=(222,240,252)):      # 面で光る氷。pts＝(先x,先y,根x,根y,太さ)
+        a=np.array(im).astype('f');H,W=a.shape[:2];K=4;yy,xx=np.mgrid[0:H*K,0:W*K].astype('f')/K;C=np.zeros((H*K,W*K,3),'f');A=np.zeros((H*K,W*K),'f')
+        for i,(tx,ty,bx,by,w) in enumerate(pts):
+            L=math.hypot(bx-tx,by-ty);dx,dy=(bx-tx)/L,(by-ty)/L;t=((xx-tx)*dx+(yy-ty)*dy)/L;u=(xx-tx)*-dy+(yy-ty)*dx;hw=w*np.clip(t*2.2,0,1)**.8*(1-.12*t);m=(t>0)&(t<1)&(np.abs(u)<hw)
+            f=u/np.maximum(hw,.1);k=np.where(f<-.25,.86,np.where(f<.35,.52,.22))+.16*(1-t)+.10*np.sin(t*9+i*2+seed);k=np.where(np.abs(np.abs(f)-.98)<.07,.95,k);k=np.clip(k,0,1)[...,None]
+            C=np.where(m[...,None],np.array(dark,'f')*(1-k)+np.array(lit,'f')*k,C);A=np.where(m,1,A)
+        c=(C*A[...,None]).reshape(H,K,W,K,3).mean((1,3));al=A.reshape(H,K,W,K).mean((1,3));c=c/np.maximum(al,.01)[...,None];q=al>.4
+        a[q]=np.dstack([np.round(c/7)*7,np.full(al.shape,238.)])[q];return Image.fromarray(a.clip(0,255).astype('uint8'))
+    e=lambda w,h:Image.new('RGBA',(w,h))
+    shard(e(18,28),[(3,10,7,28,2.6),(15,8,11,28,2.8),(9,0,9,28,4),(6,16,8,28,2)],1).save(P+'crystal.png')
+    shard(e(56,48),[(x,y,x+(x-28)*.05,-2,w) for x,y,w in((5,18,3),(12,34,4),(20,22,3.4),(29,46,5),(37,26,3.6),(45,38,4.2),(52,15,3))],3).save(P+'icicle.png');Image.open(P+'icicle.png').crop((22,0,37,48)).save(P+'icicle_one.png')
+    shard(e(30,20),[(x,y,x,-2,w) for x,y,w in((4,9,2.2),(10,19,2.8),(17,11,2.4),(23,16,2.6),(28,7,1.8))],5).save(P+'icicle_s.png')
+    shard(e(40,56),[(6,30,14,57,4),(34,24,26,57,5),(20,0,20,57,8),(12,18,17,57,5),(28,38,24,57,4)],7).save(P+'ice_spire.png')
+    W,H=16,48;n=E.fbm(H*4,W*4,71,2.2);yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;cr=np.abs(E.fbm(H*4,W*4,73,2.));L=.62+n*.12+.3*np.exp(-((xx-3.5)/1.6)**2)+.45*(cr<.05)-.25*(xx>13)
+    c=(np.array((60,110,166),'f')*(1-L.clip(0,1))[...,None]+np.array((224,242,252),'f')*L.clip(0,1)[...,None]).reshape(H,4,W,4,3).mean((1,3))
+    Image.fromarray(np.dstack([np.round(c/7)*7,np.full((H,W),240.)]).clip(0,255).astype('uint8')).save(P+'ice_wall.png')
+    p=Parts(44,22);k=dict(grit=.08,blot=.4,blotc=(196,216,234));p.put((104,126,154),polys=[box(3,9,41,22)],**k);p.put((126,150,178),polys=[[(1,9),(5,4),(39,4),(43,9)]],**k);p.put((146,168,194),[[(9,4,2.2),(33,4,1.8)]],**k);p.put((84,104,132),polys=[box(7,12,17,19)]);p.put((84,104,132),polys=[box(20,12,30,19)]);p.put((84,104,132),polys=[box(33,12,38,19)]);im=out(p,None)
+    shard(im,[(x,15+(x%5),x,8,1.6) for x in(4,11,19,28,36,40)],9).save(P+'sarcophagus.png')
+    p=Parts(26,36);p.put((96,116,146),polys=[[(3,36),(5,8),(13,1),(21,8),(23,36)]],**k);im=np.array(out(p,None))
+    for a,b in(((13,8),(13,28)),((13,14),(8,10)),((13,14),(18,10)),((13,21),(8,17)),((13,21),(18,17)),((9,28),(17,28))):
+        for i in range(24): t=i/23;im[int(round(a[1]+(b[1]-a[1])*t)),int(round(a[0]+(b[0]-a[0])*t))]=(150,240,255,255)
+    Image.fromarray(im).save(P+'skill_stone.png')
+ALL=['ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()

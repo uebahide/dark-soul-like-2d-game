@@ -1321,7 +1321,7 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 
 
 # ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
-const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge", "tomb"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
 
 
 func real_mat(mode: int) -> ShaderMaterial:
@@ -1341,7 +1341,7 @@ func real_mat(mode: int) -> ShaderMaterial:
 
 
 ## 窓からさす光の色（テーマごと）
-const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24)}
+const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24), "tomb": Color(0.55, 0.85, 1.0)}
 
 
 ## 流れおちる滝。(x, y0) は左上のマス、y1 は下の行、w は幅（マス）
@@ -2494,115 +2494,186 @@ func build_level_forge() -> void:
 
 # ================================================================ 第6ステージ：凍った王墓
 ## 氷の墓を、底へ底へと降りていく
+## 下を通ると落ちてくる つらら。top は天井のすぐ下の行、fl は床の行
+func icicle(x: float, top: int, fl: int, wait := 0.45) -> void:
+	var n := Node2D.new()
+	n.name = "Icicle"
+	n.set_script(load("res://scripts/world/icicle.gd"))
+	n.position = Vector2(x * T + 8.0, top * T)
+	n.set("drop", float((fl - top) * T))
+	n.set("wait", wait)
+	var s := Sprite2D.new()
+	s.name = "Sprite"
+	s.texture = load("res://assets/props/icicle_one.png")
+	s.offset = Vector2(0, 24)
+	s.z_index = -1
+	n.add_child(s)
+	hazards_group.add_child(n, true)
+
+
 func build_level_tomb() -> void:
-	begin_level("Stage6Tomb", "tomb", "tomb", stage_title("tomb"), "凍った王墓", "music_tomb", Color(0.7, 0.8, 0.94), true)
+	# 作りの考え方：オーロラの雪山から、氷の墓の底へ降りていく。氷の床はすべる。
+	#  1 吹雪の峠（外）→ 2 石棺の間（氷の壁・つらら）→ 3 氷の洞くつ（石碑）→ 4 地下の回廊（水晶のとびら・動く氷）
+	#  → 5 がけの上（外）→ 6 氷の竜の谷（外）→ 7 たて穴（レバーで近道）→ 王の間
+	begin_level("Stage6Tomb", "tomb", "tomb", stage_title("tomb"), "凍った王墓", "music_tomb", Color(0.68, 0.76, 0.92), true)
 	level_bottom = 124
-	fill(0, 0, 125, level_bottom)
-	# 1階（左 → 右）。氷の壁
-	room(2, 6, 80, 14)
-	doorway(22, 6, 15)
-	# たて穴A
-	room(72, 15, 80, 42)
-	# 2階（右 → 左）。石碑、くずれる氷の橋
-	room(10, 34, 71, 42)
-	carve(30, 43, 41, 46)
-	# たて穴B
-	room(10, 43, 18, 70)
-	# 3階（左 → 右）。水晶のとびら、大穴
-	room(19, 62, 118, 70)
-	doorway(70, 62, 71)
-	carve(86, 71, 95, 74)
-	# たて穴C
-	room(110, 71, 118, 98)
-	# 4階（右 → 左）。氷の竜、二つ目の氷の壁
-	room(19, 90, 109, 98)
-	doorway(24, 90, 99)
-	# たて穴D → 王の間の前
-	room(10, 90, 18, 116)
+	fill(0, 0, 116, level_bottom)
+	# 1 峠（外）
+	carve(2, 2, 13, 27)
+	carve(14, 2, 20, 24)
+	carve(21, 2, 30, 29)
+	carve(31, 2, 44, 24)
+	# 2 石棺の間
+	room(45, 11, 86, 24)
+	doorway(46, 11, 25)
+	fill(60, 22, 70, 24)
+	# 3 氷の洞くつ
+	room(78, 25, 86, 54)
+	room(12, 40, 77, 54)
+	fill(60, 53, 68, 54)
+	fill(31, 52, 39, 54)
+	room(43, 55, 54, 58)
+	# たて穴B → 4 地下の回廊
+	room(2, 40, 11, 75)
+	room(4, 76, 7, 79)
+	room(12, 62, 72, 75)
+	doorway(34, 62, 76)
+	fill(40, 74, 45, 75)
+	room(50, 76, 62, 79)
+	# 5 がけの上（外）
+	carve(73, 56, 100, 75)
+	fill(84, 73, 92, 75)
+	room(101, 62, 109, 96)
+	# 6 氷の竜の谷（外）
+	room(19, 80, 40, 96)
+	carve(41, 80, 100, 96)
+	doorway(24, 80, 97)
+	# 7 たて穴 → 王の間の前
+	room(2, 80, 9, 96)
+	room(10, 80, 18, 116)
 	room(19, 108, 29, 116)
 	boss_room_carve(30, 117)
 	finish_terrain()
-	zigzag(72, 80, 15, 43)
-	zigzag(10, 18, 43, 71)
-	zigzag(110, 118, 71, 99)
-	zigzag(10, 18, 99, 117)
-	for x in [30, 34, 38]:
-		spikes(x, 47)
-	for x in [86, 90, 92]:
-		spikes(x, 75)
-	crumble(32.5, 43)
-	crumble(36.5, 43)
-	crumble(40.0, 43)
-	for c in [32, 33, 36, 37, 40, 41]:
-		stand_extra[Vector2i(c, 43)] = true
-	ice_wall(22, 13)
-	ice_wall(24, 97)
-	switch_gate(70, 69, "door1")
-	crystal(73.5, 69, "door1")
-	for x in range(10, 72, 10):
-		pillar(x, 6, 14)
-	for x in range(26, 110, 12):
-		pillar(x, 62, 70)
-	for x in range(34, 106, 12):
-		pillar(x, 90, 98)
 
-	deco_at("crystal", [[6, 12], [16, 12], [28, 12], [40, 12], [52, 12], [64, 12], [66, 40], [50, 40], [24, 40], [14, 40], [24, 68], [44, 68], [62, 68], [80, 68], [104, 68],
-		[104, 96], [86, 96], [66, 96], [46, 96], [30, 96], [14, 114], [24, 114]])
-	deco_at("sarcophagus", [[34, 12], [58, 12], [56, 40], [20, 40], [36, 68], [54, 68], [100, 68], [94, 96], [56, 96], [36, 96]])
-	deco_at("statue", [[46, 12], [78, 68], [72, 96], [26, 114]])
-	for x in [12, 30, 48, 66]:
-		put(props_group, "props/chain", x, 6)
-	for x in [30, 50, 82, 100]:
+	# ---- 足場と仕かけ
+	zigzag(78, 86, 25, 55, 4)
+	zigzag(2, 11, 40, 76, 4)
+	zigzag(2, 9, 78, 97, 4)
+	zigzag(101, 109, 76, 97, 4)
+	zigzag(10, 18, 97, 117, 4)
+	for x in [21, 23, 25, 27, 29]:
+		spikes(x, 30)
+	for x in [23.5, 27.5]:
+		crumble(x, 25)
+	for x in [43, 45, 47, 49, 51, 53]:
+		spikes(x, 59)
+	for x in [45.5, 49.5, 53.0]:
+		crumble(x, 55)
+	for c in [23, 24, 27, 28]:
+		stand_extra[Vector2i(c, 25)] = true
+	for c in [45, 46, 49, 50, 53]:
+		stand_extra[Vector2i(c, 55)] = true
+	mover(51.5, 75, Vector2(64, 0), 4.0)
+	mover(57.5, 75, Vector2(64, 0), 4.0, 0.5)
+	for c in range(50, 63):
+		stand_extra[Vector2i(c, 76)] = true
+	ice_wall(46, 23)
+	ice_wall(24, 95)
+	switch_gate(34, 75, "door1")
+	crystal(37.0, 75, "door1")
+	trapdoor(4, 76, "short")
+	lever(3, 95, "short")
+	for f in [[52, 11, 25], [57, 11, 25], [73, 11, 25], [57, 40, 55], [29, 40, 55], [25, 40, 55], [20, 40, 55], [43, 62, 74], [48, 62, 76], [66, 62, 76], [29, 80, 97], [34, 80, 97]]:
+		icicle(f[0], f[1], f[2])
+
+	# ---- 外が見える所
+	opening("window_tall", 50, 13)
+	opening("rose", 59, 12)
+	opening("window_tall", 76, 13)
+	opening("wall_hole", 62, 42)
+	opening("wall_hole", 14, 41)
+	opening("wall_hole", 80, 32)
+	opening("window_tall", 17, 64)
+	opening("window_tall", 25, 64)
+	opening("wall_hole", 53, 64)
+	opening("window_tall", 104, 82)
+	opening("window_tall", 21, 109)
+	opening("stained_tall", 39, 103)
+	opening("rose", 44, 102)
+	opening("stained_tall", 57, 103)
+	opening("wall_hole", 66, 103)
+
+	# ---- 柱・飾り
+	for c in [[48, 11, 25], [56, 11, 25], [72, 11, 25], [84, 11, 25], [31, 62, 76], [22, 62, 76], [48, 62, 76], [70, 62, 76], [27, 108, 117]]:
+		column(c[0], c[1], c[2])
+	for w in [[34, 40, 52, 3], [70, 40, 55, 2], [36, 80, 97, 3]]:      # 凍った滝（とまっている）
+		waterfall(w[0], w[1], w[2], w[3], -16)
+		var fall := props_group.get_child(props_group.get_child_count() - 2) as Sprite2D
+		(fall.material as ShaderMaterial).set_shader_parameter("speed", 0.0)
+		(fall.material as ShaderMaterial).set_shader_parameter("tint", Color(1.25, 1.35, 1.5))
+	deco_at("sarcophagus", [[54, 23], [62, 20], [68, 20], [75, 23], [14, 74], [28, 74], [42, 72], [64, 74], [68, 74], [22, 115]])
+	deco_at("statue", [[51, 23], [65, 20], [81, 23], [25, 74], [46, 74], [25, 115], [60, 116]])
+	deco_at("crystal", [[4, 26], [11, 26], [35, 23], [42, 23], [66, 51], [58, 53], [28, 53], [18, 53], [32, 50], [39, 50], [75, 74], [88, 71], [96, 74], [102, 95], [27, 95], [16, 95], [12, 115], [71, 95], [85, 95]])
+	for c in [[17, 25], [38, 25], [76, 55], [23, 55], [41, 55], [98, 76], [80, 76], [45, 97], [62, 97], [78, 97], [94, 97], [38, 97]]:
+		sprite(props_group, "ice_spire", Vector2(c[0] * T, c[1] * T - 28), -12, "IceSpire")
+	hang("icicle", [[64, 11], [80, 11], [16, 40], [40, 40], [48, 40], [66, 40], [74, 40], [8, 40], [28, 62], [58, 62], [103, 62], [22, 80], [31, 80], [39, 80], [14, 80], [24, 108], [35, 101], [55, 101], [75, 101]])
+	hang("icicle_s", [[54, 11], [69, 11], [22, 40], [31, 40], [53, 40], [59, 40], [14, 62], [38, 62], [51, 62], [68, 62], [27, 80], [5, 80], [107, 62], [48, 101], [64, 101]])
+	deco_at("skulls", [[36, 95], [56, 95], [74, 95], [40, 53]])
+	for x in [26, 40]:
 		put(props_group, "props/chain", x, 62)
-	torches([[76, 22], [76, 32], [14, 50], [14, 60], [114, 78], [114, 88], [14, 104], [22, 112]])
+	torches([[50, 22], [70, 18], [80, 20], [84, 34], [80, 46], [75, 51], [44, 51], [22, 51], [4, 48], [9, 58], [4, 70], [16, 72], [38, 72], [64, 72], [103, 72], [107, 82], [103, 92], [29, 93], [21, 93], [4, 90], [14, 88], [14, 104], [21, 113], [28, 113]])
 	put(props_group, "props/throne", 71, 117)
-	var stone := put(points_group, "props/skill_stone", 62, 43, "SkillStone")
+	var stone := put(points_group, "props/skill_stone", 35, 52, "SkillStone")
 	stone.set("skill", "frost_step")
 
-	bonfire_at(8, 12, "tomb_1", true)
-	bonfire_at(66, 40, "tomb_2")
-	bonfire_at(22, 68, "tomb_3")
-	bonfire_at(104, 96, "tomb_4")
-	bonfire_at(22, 114, "tomb_5")
+	# ---- かがり火・宝物・出口
+	bonfire_at(8, 26, "tomb_1", true)
+	bonfire_at(73, 53, "tomb_2")
+	bonfire_at(17, 74, "tomb_3")
+	bonfire_at(105, 95, "tomb_4")
+	bonfire_at(23, 115, "tomb_5")
 	boss_room(30, 117, "boss_first_king", "first_king", "tomb", "")
-	treasure("souls", 12, 40, 1500)     # 前は回復びん（増えすぎるので残り火に。2026-12-30）
-	treasure("souls", 116, 68, 900)
-	treasure("souls", 21, 96, 900)
-	passage(26, 68, "tomb_from_cathedral", "cathedral", "cathedral_under", "大聖堂の地下墓所へ戻る", Color(0.6, 1.0, 0.6))
+	treasure("souls", 65, 20, 900)
+	treasure("souls", 88, 71, 1500)
+	treasure("souls", 7, 95, 900)
+	passage(21, 74, "tomb_from_cathedral", "cathedral", "cathedral_under", "大聖堂の地下墓所へ戻る", Color(0.6, 1.0, 0.6))
+	passage(4, 26, "back", "forge", "boss_exit", "鍛冶場へ戻る", Color(0.6, 1.0, 0.6))
 
-	# 1階
-	foes_at("spearman", [[14, 12], [30, 12], [38, 12], [50, 12], [62, 12]])
-	foes_at("archer", [[44, 12], [68, 12]])
-	foes_at("ice_knight", [[56, 12]])
-	fliers("ghost", [[26, 9], [48, 9], [76, 24], [76, 34]])
-	# 2階
-	foes_at("spearman", [[54, 40], [48, 40], [24, 40]])
-	foes_at("headless", [[44, 40]])
-	foes_at("priest", [[20, 40]])
-	fliers("ghost", [[36, 37], [14, 52], [14, 62]])
-	fliers("gazer", [[28, 37]])
-	# 3階
-	foes_at("spearman", [[34, 68], [42, 68], [58, 68], [82, 68], [100, 68]])
-	foes_at("ice_knight", [[50, 68], [104, 68]])
-	foes_at("priest", [[64, 68], [98, 68]])
-	foes_at("headless", [[78, 68]])
-	fliers("reaper", [[90, 65]])
-	fliers("ghost", [[46, 65], [114, 80], [114, 90]])
-	# 4階：氷の竜
-	foes_at("ice_dragon", [[70, 96]])
-	foes_at("spearman", [[100, 96], [92, 96], [50, 96], [40, 96]])
-	foes_at("ice_knight", [[32, 96]], true)
-	fliers("reaper", [[14, 106]])
-	fliers("ghost", [[84, 93], [56, 93]])
+	# ---- 敵（場面ごとに役目をもたせる）
+	foes_at("spearman", [[17, 23], [36, 23]])
+	foes_at("archer", [[41, 23]])
+	fliers("ghost", [[26, 18]])
+	foes_at("ice_knight", [[65, 20]], true)
+	ambush(73, 14, 76, 24, [["spearman", 70, 21], ["spearman", 81, 24]], "石棺の ふたが 開いた！")
+	fliers("ghost", [[82, 30], [82, 44]])
+	foes_at("spearman", [[63, 51]])
+	foes_at("priest", [[56, 53]])
+	fliers("gazer", [[48, 47]])
+	foes_at("headless", [[23, 53]])
+	fliers("ghost", [[6, 52], [6, 66]])
+	foes_at("ice_knight", [[31, 74]])
+	foes_at("archer", [[43, 72]])
+	fliers("reaper", [[56, 69]])
+	foes_at("assassin", [[79, 74]])
+	foes_at("spearman", [[95, 74]])
+	foes_at("ice_dragon", [[68, 95]])
+	foes_at("spearman", [[88, 95]])
+	foes_at("ice_knight", [[30, 95]])
+	fliers("ghost", [[14, 102]])
 
-	hint(12.0, 8, "氷の床は すべる\n氷の壁は 強攻撃（S）の炎で とかす")
-	hint(58.0, 37, "石碑を調べると\n技を覚える")
-	hint(64.0, 64, "水晶は F（光の刃）で うつ")
+	hint(9.4, 20.6, "氷の床は すべる")
+	hint(38.6, 18.6, "氷の壁は 強攻撃（S）の\n炎で とかす")
+	hint(31.0, 46.0, "石碑を調べると\n技を覚える")
+	hint(27.4, 68.6, "水晶は F（光の刃）で うつ")
+	hint(3.0, 82.6, "レバーで\n近道が開く")
+
+	# ---- 天気：外は吹雪
+	weather("snow", [[0, 0, 45, 32], [73, 56, 100, 77], [41, 79, 100, 98]], Color(0.92, 0.98, 1.10), 200.0, 420)
+
 	print("tomb:")
-	check_route(Vector2i(5, 14), {"bonfire2": Vector2i(66, 42), "bonfire3": Vector2i(22, 70), "past pit": Vector2i(100, 70), "bonfire4": Vector2i(104, 98),
-		"bonfire5": Vector2i(22, 116), "gate": Vector2i(31, 116), "flask": Vector2i(12, 42)}, 6, 11)
-	passage(3, 12, "back", "forge", "boss_exit", "鍛冶場へ戻る", Color(0.6, 1.0, 0.6))
-	end_level("stage6_tomb", 5, 12)
+	check_route(Vector2i(5, 27), {"bonfire2": Vector2i(73, 54), "stone": Vector2i(35, 51), "bonfire3": Vector2i(17, 75), "past chasm": Vector2i(66, 75), "bonfire4": Vector2i(105, 96),
+		"lever": Vector2i(3, 96), "bonfire5": Vector2i(23, 116), "gate": Vector2i(31, 116)}, 6, 11)
+	end_level("stage6_tomb", 6, 26)
 
 
 # ================================================================ 開発者の部屋（チート用）

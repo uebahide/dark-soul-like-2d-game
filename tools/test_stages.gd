@@ -340,3 +340,23 @@ func _gate_play(path: String, id: String, levers: Array, doors: Array) -> void:
 			left.append("%s%s" % [e.name, Vector2i(e.global_position / 16.0)])
 	print("ENEMIES ", get_tree().get_nodes_in_group("enemies").size(), " not on floor: ", left)
 	get_tree().quit()
+
+
+const TOMB_SPOTS := [["pass", 10, 27], ["pass2", 34, 24], ["hall", 60, 21], ["hall2", 76, 24], ["cave", 70, 54], ["cave2", 50, 54], ["stone", 34, 51], ["cave3", 20, 54],
+	["fire3", 17, 75], ["corr", 42, 73], ["chasm", 64, 75], ["cliff", 86, 72], ["dragon", 80, 96], ["ice", 30, 96], ["prebs", 23, 116], ["boss", 56, 116]]
+
+
+func tomb_look() -> void:
+	await _look("res://scenes/levels/stage6_tomb.tscn", "tomb", TOMB_SPOTS)
+
+
+func tomb_play() -> void:
+	await open_stage("res://scenes/levels/stage6_tomb.tscn", "tomb")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(29.5, 54.9)
+	player()._invincible = 0.0      # つららが当たるかを見る
+	var hp := player().hp
+	await wait(1.6)
+	print("ICICLE ", "OK" if player().hp < hp else "NG")
+	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [[3.6, 96.9]], ["back", "tomb_from_cathedral", ""])
