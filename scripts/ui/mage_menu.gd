@@ -109,7 +109,7 @@ func _build() -> void:
 	# まん中：覚えた魔法
 	for i in LIST_ROWS:
 		var y := 30 + i * 25
-		_rows.append(_label(Vector2(104, y - 4), Vector2(140, 22)))
+		_rows.append(_label(Vector2(107, y - 4), Vector2(140, 22)))
 		_row_icons.append(_icon(Vector2(120, y - 4), 1.0))
 		var up := Polygon2D.new()      # 緑の三角＝いま育てられる
 		up.polygon = PackedVector2Array([Vector2(0, 7), Vector2(4, 0), Vector2(8, 7)])
@@ -127,7 +127,7 @@ func _build() -> void:
 	_next = _label(Vector2(254, 63), Vector2(222, 40))
 	_next.clip_text = false
 	_next.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_next.add_theme_constant_override("line_spacing", -5)
+	_next.add_theme_constant_override("line_spacing", -4)
 	_nums = _label(Vector2(254, 99), Vector2(222, 20), Color(0.7, 0.8, 1.0))
 	for i in 6:
 		_cost_icons.append(_icon(Vector2(254, 123 + i * 16), 0.66))

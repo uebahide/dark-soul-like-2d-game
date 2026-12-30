@@ -141,7 +141,7 @@ func _build() -> void:
 	_desc = _label(INFO.position + Vector2(8, 13), Vector2(INFO.size.x - 12, 38))
 	_desc.clip_text = false
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_desc.add_theme_constant_override("line_spacing", -7)
+	_desc.add_theme_constant_override("line_spacing", -4)
 
 
 func _kind() -> String:
