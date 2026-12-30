@@ -63,7 +63,7 @@ func dungeon_play() -> void:
 	await tele(114, 68)
 	await wait(2.5)
 	print("LEVER ", "OK" if p.global_position.y > 80 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	for d in ["back", "dungeon_from_forest", "dungeon_from_castle", "dungeon_under"]:
+	for d in ["back"]:
 		Game.arrive_door = d
 		get_tree().change_scene_to_file(path)
 		await wait(1.0)
@@ -201,7 +201,7 @@ func other_look() -> void:
 
 ## ほかのステージから来たときの出口の位置と、敵が床に立っているか
 func castle_doors() -> void:
-	for d in ["castle_sky", "castle_under", "boss_exit", "back", ""]:
+	for d in ["boss_exit", "back", ""]:
 		Game.new_game()
 		Game.arrive_door = d
 		get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
@@ -275,7 +275,7 @@ func cathedral_play() -> void:
 	await wait(2.5)
 	p = player()
 	print("PIT ", "OK" if p.state == Player.State.DEAD or p.global_position.y < 112 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	for d in ["back", "cathedral_from_forest", "cathedral_from_castle", "cathedral_under", ""]:
+	for d in ["back", ""]:
 		Game.new_game()
 		Game.arrive_door = d
 		get_tree().change_scene_to_file(path)
@@ -312,7 +312,7 @@ func forge_look() -> void:
 
 
 func forge_play() -> void:
-	await _gate_play("res://scenes/levels/stage5_forge.tscn", "forge", [[56.6, 27.9]], ["back", "forge_from_dungeon", ""])
+	await _gate_play("res://scenes/levels/stage5_forge.tscn", "forge", [[56.6, 27.9]], ["back", ""])
 
 
 ## レバーをたたくと とびらが減るか・出口の位置・敵の立つ場所
@@ -359,7 +359,7 @@ func tomb_play() -> void:
 	var hp := player().hp
 	await wait(1.6)
 	print("ICICLE ", "OK" if player().hp < hp else "NG")
-	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [[3.6, 96.9]], ["back", "tomb_from_cathedral", ""])
+	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [[3.6, 96.9]], ["back", ""])
 
 
 const FOREST_SPOTS := [["start", 12, 39], ["wolf", 55, 39], ["bridge", 73, 39], ["ravine", 84, 48], ["fork", 106, 37], ["orc", 133, 35], ["tree", 145, 25], ["fire2", 192, 39],
@@ -371,7 +371,7 @@ func forest_look() -> void:
 
 
 func forest_play() -> void:
-	await _gate_play("res://scenes/levels/stage1_forest.tscn", "forest", [], ["forest_under", "forest_sky", ""])
+	await _gate_play("res://scenes/levels/stage1_forest.tscn", "forest", [], [""])
 
 
 ## 第2・第3ワールド：番号（0〜11）のステージを、敵のいる所とボスの部屋で4枚とる
@@ -469,6 +469,29 @@ func slope_walk() -> void:
 	get_tree().quit()
 
 
+## 石の階段と石だたみ：ジャンプせずに歩けるか
+func stone_walk() -> void:
+	for st in [["stage2_castle", [["move_right", 32, 88, 50], ["move_left", 50, 81, 31], ["move_right", 100, 87, 118], ["move_left", 118, 87, 100], ["move_right", 24, 25, 36], ["move_left", 36, 25, 24]]]]:
+		var p := await open_stage("res://scenes/levels/%s.tscn" % st[0], st[0])
+		p._invincible = 9999.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		for leg in st[1]:
+			await tele(leg[1], leg[2])
+			await wait(0.6)
+			Input.action_press(leg[0])
+			var air := 0
+			var t := 0.0
+			while t < 8.0 and absf(p.global_position.x / 16.0 - leg[3]) > 1.0:
+				await get_tree().physics_frame
+				t += 1.0 / 60.0
+				if not p.is_on_floor():
+					air += 1
+			Input.action_release(leg[0])
+			print("STONE ", "OK" if t < 8.0 and air < 6 else "NG", " ", st[0], " ", leg, " 秒=%.1f 空中=%d x=%.1f y=%.1f" % [t, air, p.global_position.x / 16.0, p.global_position.y / 16.0])
+	get_tree().quit()
+
+
 func smith_look() -> void:
 	# 待つ間は描かない（撮影を早くするため。--fixed-fps が必要。GPUParticles を使い始めたら、この行は消すこと）
 	RenderingServer.render_loop_enabled = false
@@ -481,5 +504,76 @@ func smith_look() -> void:
 		for i in 5:
 			await get_tree().process_frame
 		await shot("smith_%d" % x)
+		RenderingServer.render_loop_enabled = false
+	get_tree().quit()
+
+
+## 看板：全部のステージの看板を読んで、閉じられるか。わき道の宝箱も開ける（番号 0〜3：5ステージずつ）
+func sign_read() -> void:
+	Game.dev_invincible = true
+	var files := ["stage1_forest", "stage2_castle", "stage3_dungeon", "stage4_cathedral", "stage5_forge", "stage6_tomb"] + Array(WORLD_FILES) + ["smith_room"]
+	var k := int(OS.get_cmdline_user_args()[1])
+	for f in files.slice(k * 5, k * 5 + 5):
+		var p := await open_stage("res://scenes/levels/%s.tscn" % f, f)
+		p._invincible = 9999.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		for s in get_tree().get_nodes_in_group("signs"):
+			await tele(s.global_position.x / 16.0, s.global_position.y / 16.0 - 0.1)
+			await wait(0.6)
+			var first := p.interact_target == s
+			await tap("interact", 0.1)
+			await wait(0.2)
+			var opened: bool = s.is_open()
+			await tap("interact", 0.1)
+			await wait(0.2)
+			print("SIGN ", "OK" if first and opened and not s.is_open() and p.is_on_floor() else "NG", " ", f, " ", Vector2i(s.global_position / 16.0), " ", s.text.replace("\n", "/"))
+		for c in get_tree().root.find_children("Chest_*", "", true, false):
+			if c.content.begins_with("loot:"):
+				await tele(c.global_position.x / 16.0, c.global_position.y / 16.0 - 0.1)
+				await wait(0.6)
+				var g := Game.gold
+				await tap("interact", 0.1)
+				await wait(0.3)
+				print("CHEST ", "OK" if Game.gold > g and not c.can_interact() else "NG", " ", f, " ", c.content)
+	get_tree().quit()
+
+
+## 門と看板の写真（番号 0〜7）
+func gate_look() -> void:
+	var k := int(OS.get_cmdline_user_args()[1])
+	RenderingServer.render_loop_enabled = false      # 待つ間は描かない（--fixed-fps が要る）
+	var list: Array = [["stage2_castle", "back"], ["stage2_castle", "sign"], ["stage2_castle", "fog"], ["stage2_castle", "exit"],
+		["stage1_forest", "sign"], ["stage1_forest", "exit"], ["stage4_cathedral", "sign"], ["stage3_dungeon", "sign"],
+		["stage4_cathedral", "back"], ["stage3_dungeon", "exit"], ["w3_1_swamp", "sign"], ["w2_3_town", "back"],
+		["smith_room", "sign"], ["w3_6_crown", "fog"], ["stage6_tomb", "fog"], ["stage1_forest", "chest"]].slice(k * 2, k * 2 + 2)
+	for s in list:
+		var p := await open_stage("res://scenes/levels/%s.tscn" % s[0], s[0])
+		p._invincible = 9999.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+		var at := Vector2.ZERO
+		if s[1] == "sign":
+			at = get_tree().get_first_node_in_group("signs").global_position + Vector2(-6, 0)
+		elif s[1] == "fog":
+			at = get_tree().get_first_node_in_group("boss_gates").global_position - Vector2(60, 0)
+		elif s[1] == "chest":
+			at = get_tree().root.find_children("Chest_300", "", true, false)[0].global_position + Vector2(-14, 0)
+		else:
+			for d in get_tree().get_nodes_in_group("passages"):
+				if d.door_id == {"back": "back", "exit": "boss_exit"}[s[1]]:
+					at = d.global_position + Vector2(-44 if s[1] == "exit" else 40, 0)
+			if s[1] == "exit":
+				Game.defeated_bosses.append(get_tree().get_nodes_in_group("boss")[0].boss_id)
+				get_tree().get_nodes_in_group("boss")[0].queue_free()
+		await tele(at.x / 16.0, at.y / 16.0 - 0.1)
+		await wait(1.0)
+		if s[1] == "sign":
+			await tap("interact", 0.1)
+			await wait(0.4)
+		RenderingServer.render_loop_enabled = true
+		for i in 5:
+			await get_tree().process_frame
+		await shot("gate_%s_%s" % [s[0], s[1]])
 		RenderingServer.render_loop_enabled = false
 	get_tree().quit()

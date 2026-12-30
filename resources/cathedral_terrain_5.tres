@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_44vkt"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/cathedral_cap.png" id="2_h3hvw"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/cathedral_rock.png" id="3_l7umg"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/cathedral_wall.png" id="4_xnf0h"]
+
+[resource]
+shader = ExtResource("1_44vkt")
+shader_parameter/mode = 5
+shader_parameter/wall_tex = ExtResource("4_xnf0h")
+shader_parameter/rock_tex = ExtResource("3_l7umg")
+shader_parameter/cap_tex = ExtResource("2_h3hvw")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null
+shader_parameter/crag = null
+shader_parameter/rock_size = null
+shader_parameter/grey = null

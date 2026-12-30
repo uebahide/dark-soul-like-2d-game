@@ -1,15 +1,39 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/exit_door.gd" id="1_rhlfs"]
+[ext_resource type="Script" path="res://scripts/world/exit_door.gd" id="1_46v16"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_exit.png" id="2_n6pst"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_exit_glow.png" id="3_0hijk"]
+[ext_resource type="Texture2D" path="res://assets/props/light.png" id="4_2y7j1"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_kdfwc"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_c233b"]
 size = Vector2(32, 48)
 
-[node name="ExitDoor" type="Area2D" unique_id=1611229379]
+[node name="ExitDoor" type="Area2D" unique_id=815980931]
+z_index = -4
 collision_layer = 0
 collision_mask = 2
-script = ExtResource("1_rhlfs")
+script = ExtResource("1_46v16")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1158305246]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=999713697]
 position = Vector2(0, -24)
-shape = SubResource("RectangleShape2D_kdfwc")
+shape = SubResource("RectangleShape2D_c233b")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=203287293]
+texture = ExtResource("2_n6pst")
+centered = false
+offset = Vector2(-52, -120)
+
+[node name="Glow" type="Sprite2D" parent="." unique_id=2070162233]
+visible = false
+modulate = Color(1, 0.84, 0.52, 0.85)
+texture = ExtResource("3_0hijk")
+centered = false
+offset = Vector2(-52, -120)
+
+[node name="Light" type="PointLight2D" parent="." unique_id=1608231989]
+visible = false
+position = Vector2(0, -44)
+color = Color(1, 0.88, 0.6, 1)
+energy = 0.9
+texture = ExtResource("4_2y7j1")
+texture_scale = 1.5

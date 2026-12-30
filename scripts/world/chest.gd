@@ -2,6 +2,7 @@ class_name Chest
 extends Interactable
 ## 宝箱と魔法の本。E で開けると、サブ武器が手に入る／魔法を覚える。一度開けたら、開いたまま。
 ## content：「slot:accessory」（アクセサリーの装備数が1つ増える）か「sub:弓などの名前」（Game.SUBWEAPONS のキー）か「spell:魔法の名前」（Game.SPELLS のキー）
+## か「loot:お金:素材:個数:素材:個数…」（わき道の先の宝箱。例 loot:300:bone:4）
 
 @export var chest_id := ""           ## ゲーム全体で重ならない名前
 @export var content := "sub:bow"
@@ -62,6 +63,13 @@ func interact(_player: Player) -> void:
 	var id := content.get_slice(":", 1)
 	if content.begins_with("slot:"):
 		Game.add_accessory_slot()
+	elif content.begins_with("loot:"):
+		var part := content.split(":")
+		var mats := {}
+		for i in range(2, part.size() - 1, 2):
+			mats[part[i]] = int(part[i + 1])
+		Game.give_loot(mats, int(part[1]))
+		Game.sfx("soul", 0.0)
 	elif _is_book():
 		Game.learn_spell(id)
 	else:

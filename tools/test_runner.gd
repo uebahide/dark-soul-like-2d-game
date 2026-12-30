@@ -1587,13 +1587,13 @@ func w23a() -> void:
 	# ---- 壁けり
 	await load_world("w3_3_canopy")
 	p = player()
-	var hint_node: Label = null
-	for l in get_tree().current_scene.find_children("Hint*", "Label", true, false):
-		if (l as Label).text.begins_with("壁けり"):
+	var hint_node: Node2D = null
+	for l in get_tree().get_nodes_in_group("signs"):
+		if l.text.begins_with("壁けり"):
 			hint_node = l
 			break
-	var sx0: float = hint_node.position.x / 16.0 + 1.0
-	var lfl: float = hint_node.position.y / 16.0 + 12.0
+	var sx0: float = hint_node.get_meta("spot").x + 1.0
+	var lfl: float = hint_node.get_meta("spot").y + 12.0
 	print("kick shaft at x=", sx0, " lower floor row=", lfl)
 	for with_skill in [false, true]:
 		if with_skill:

@@ -2,7 +2,7 @@ shader_type canvas_item;
 // 地形の石を、リアルな大きな1枚絵で見せるシェーダー（ステージ担当）。
 // マスごとの絵ではなく、世界の位置に合わせて石の絵を貼るので、同じ模様がならばない。
 // たいまつの光が当たると、石のでこぼこが見える。奥へ行くほど暗くなる影は level.gd が作る（shade_tex）。
-// mode：0＝地面と壁（Ground）、1＝奥の壁（BackWall）、2＝窓わくなどの絵（ピンク色の所だけ奥の壁になる）、3＝坂（UV.y が、坂の表面からの深さ）、4＝崖の岩
+// mode：0＝地面と壁（Ground）、1＝奥の壁（BackWall）、2＝窓わくなどの絵（ピンク色の所だけ奥の壁になる）、3＝坂（UV.y が、坂の表面からの深さ）、4＝崖の岩、5＝くずれた石積み
 uniform int mode = 0;
 uniform sampler2D wall_tex : source_color, repeat_enable, filter_nearest;
 uniform sampler2D rock_tex : source_color, repeat_enable, filter_nearest;
@@ -54,6 +54,7 @@ void fragment() {
 		if (crag > 0.5) {
 			float side = min((m & 8) == 0 ? q.x : 99.0, (m & 2) == 0 ? 15.0 - q.x : 99.0);
 			if ((m & 1) == 0 && side < 7.0) drop = floor((7.0 - side) * (7.0 - side) * 0.13);
+			if (crag > 1.5) drop = 0.0;                     // 石の建物：かどは mode 5 の石でくずす
 			if (q.y < drop) cut = 0.0;
 			c *= side < 1.0 ? 0.6 : 1.0;
 			if ((m & 4) == 0) c *= q.y > 13.0 ? 0.5 : 1.0;
@@ -111,6 +112,36 @@ void fragment() {
 		if (depth < 14.0 && best > 0.54) c *= 0.5;                                  // 輪かく
 		float sx = under ? to.y : to.x;
 		n = normalize(vec3(sx * 0.9, -up.x * 0.9, 0.8));
+		relief = 1.0;
+		a = vec4(c * mix(1.0, s.r, 0.7), show);
+	}
+	if (mode == 5) {
+		// くずれた石積み：段ごとに長さのちがう石が、少しずつ出たり ひっこんだりする
+		vec2 e = floor(UV * 512.0) + 0.5;                  // x＝深さ（9がもとの かべの線）、y＝ふちにそった位置
+		bool under = e.y > 8000.0;
+		float wall_id = under ? floor(wp.y / 48.0) : floor(wp.x / 48.0);
+		float size = under ? 21.0 : 11.0;                  // 天井は、横に長い石
+		float course = floor(e.y / size + 0.3 * hash2(vec2(wall_id, 3.0)));
+		float q = fract(e.y / size + 0.3 * hash2(vec2(wall_id, 3.0))) * size;
+		float h1 = hash2(vec2(course, wall_id));
+		float h2 = hash2(vec2(course + 40.0, wall_id));
+		float front = h1 < 0.35 ? 9.0 - floor(h2 * 3.0) : 9.0 - floor(h2 * 7.0);          // 石の おもて
+		float back = front + 12.0 + floor(hash2(vec2(course + 80.0, wall_id)) * 13.0);
+		if (under) {
+			front = 9.0 - (h1 < 0.4 ? 0.0 : floor(h2 * 5.0));
+			back = front + 10.0 + floor(h1 * 5.0);
+		}     // 石のおく
+		vec3 c = texture(rock_tex, (p + vec2(h1, h2) * 300.0) / 512.0).rgb;
+		c = mix(c, vec3(dot(c, vec3(0.34))), 0.25) * (0.95 + 0.5 * h2) + 0.015;
+		float edge = min(e.x - front, back - e.x);
+		float corner = min(edge, min(q, size - q));
+		float show = edge > 0.0 ? 1.0 : 0.0;
+		if (e.x - front < 1.5 && (q < 1.5 || q > size - 1.5)) show = 0.0;                        // かどは欠けている
+		if (under) c *= e.x - front < 2.0 ? 0.45 : 0.62;                                   // 天井は下をむくので暗い
+		else if (q < 2.0) c *= 1.3;
+		else if (q > 8.5) c *= 0.6;
+		if (corner < 1.0) c *= 0.4;
+		n = normalize(vec3(0.0, under ? 0.5 : (q < 2.5 ? -0.6 : (q > 8.5 ? 0.5 : 0.0)), 0.8));
 		relief = 1.0;
 		a = vec4(c * mix(1.0, s.r, 0.7), show);
 	}

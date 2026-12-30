@@ -7,18 +7,16 @@
 
 | ステージ | 場所 | 進む向き | 技が必要な場所 | ボス | 覚える技 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 枯れ森と墓地 | 横（木の上の道・墓の地下道あり） | 空の出口＝二段ジャンプ | 墓守の大狼 | 二段ジャンプ（空中で ↑） |
+| 1 | 枯れ森と墓地 | 横（木の上の道・墓の地下道あり） | 大木の上の宝箱＝二段ジャンプ | 墓守の大狼 | 二段ジャンプ（空中で ↑） |
 | 2 | 暗いお城 | 塔を登る | 塔の足場・大穴＝二段ジャンプ／酒蔵＝落下斬り | 灰冠の王 | 落下斬り（空中で S） |
 | 3 | 地下牢と水路 | 下へ降りる | 高い段＝二段ジャンプ／ひびの床＝落下斬り | 溺れた獄長 | 空中ダッシュ（空中で D） |
 | 4 | 灰の大聖堂 | 鐘楼を登る（ボスは屋根の上） | 底なしの大穴＝空中ダッシュ／ひびの床＝落下斬り | 鐘の司教 | 光の刃（F） |
 | 5 | 溶鉱の鍛冶場 | 降りて、溶岩の湖をわたり、登る | 光の水晶のとびら＝光の刃 | 火床の巨人 | 炎の剣（強攻撃が強くなる） |
 | 6 | 凍った王墓 | 底へ降りる | 氷の壁＝炎の剣／水晶のとびら＝光の刃 | 最初の王 | 氷渡り（途中の石碑で覚える） |
 
-- 出口は1つではありません。ボスの先の「ふつうの出口」のほかに、空や地下に「通り道」（光る門）があり、先のステージへ行き来できます
-  - 森：墓の地下道の奥 → 地下牢（難しい道）／大木の上 → 大聖堂（とても難しい道）
-  - お城：尖塔の上 → 大聖堂／酒蔵（ひびの床の下）→ 地下牢の水路
-  - 地下牢：4階のひびの床の下 → 鍛冶場の湖
-  - 大聖堂：地下墓所（ひびの床の下）→ 王墓の3階
+- 次のステージへ行く道は、ボスの先の大門1つだけです。地下や木の上などの「わき道」の先には宝箱があります
+  - 森：墓の地下道・大木の上／お城：尖塔の上・酒蔵／地下牢：ひびの床の下のかくし部屋／大聖堂：地下墓所
+- 説明の文は、立て看板（`scripts/world/sign.gd`）で読みます。文は看板の「Text」。build_project.gd では `hint(列, 行, "文")` と書くと、近くの床に看板が立ちます
 - 第2ステージからは、入口に「前のステージへ戻る門」があります。くぐると、前のステージのボスの先の出口の前に出ます
 - 宝物：回復びん＋1（各ステージに1つ）と、残り火のかたまり
 - 敵は30種ほど。名前に「古強者の」とつく大きな敵は強敵（インスペクターの「Elite」）
@@ -256,7 +254,7 @@
 - `tools/build_project.gd` は、最初にシーンを自動で組み立てたときのスクリプトです。
   もう一度動かすと、エディタで直した内容が上書きされます。ふだんは使いません。
   （1つのステージだけ作り直すなら `-- level forest` のように名前をつけます。）
-- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`、大聖堂は `cathedral_play`・`cathedral_look 0〜3`、鍛冶場は `forge_play`・`forge_look 0〜3`、王墓は `tomb_play`・`tomb_look 0〜3`、枯れ森は `forest_play`・`forest_look 0〜3`。自然の景色（土・草・木・霧・海の中）の絵は `tools/art/env_nature.py`。第2・第3ワールドの写真と出入口のテストは `world_look 0〜11`・`world_play 0〜11`、鍛冶屋の人の絵は `tools/art/npc/blacksmith.py`、部屋の道具は `props_real.py smithy`、部屋は `-- level smith`。地面の起伏・坂・崖の岩は build_project.gd の `natural_slopes()`（自然のステージ＝`NATURE`。起伏の高さは `BUMP`。組み立てのとき自動で付く）、テストは `slope_walk`、かがり火のそばが安全かは `bonfire_safe 0〜5`。ワールドのステージの飾り・窓・天気は build_project.gd の `WORLD_LOOK` で変えられる。
+- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`、大聖堂は `cathedral_play`・`cathedral_look 0〜3`、鍛冶場は `forge_play`・`forge_look 0〜3`、王墓は `tomb_play`・`tomb_look 0〜3`、枯れ森は `forest_play`・`forest_look 0〜3`。自然の景色（土・草・木・霧・海の中）の絵は `tools/art/env_nature.py`。第2・第3ワールドの写真と出入口のテストは `world_look 0〜11`・`world_play 0〜11`、鍛冶屋の人の絵は `tools/art/npc/blacksmith.py`、部屋の道具は `props_real.py smithy`、部屋は `-- level smith`。地面の起伏・坂・崖の岩は build_project.gd の `natural_slopes()`（自然のステージ＝`NATURE`。起伏の高さは `BUMP`。組み立てのとき自動で付く）。石の建物（`STONE_THEMES`）は同じしくみで 石だたみ・石の階段・くずれた石積みになる（高さは `STONE_BUMP`）。テストは `slope_walk`・`stone_walk`、看板と宝箱は `sign_read 0〜3`、門の写真は `gate_look 0〜7`、看板と門の絵は `props_real.py signs gates`、かがり火のそばが安全かは `bonfire_safe 0〜5`。ワールドのステージの飾り・窓・天気は build_project.gd の `WORLD_LOOK` で変えられる。
   それより前のもの（`castle`・`tour`・`walk`・`stages`・`hazards` など）は、古いマップの位置のままなので今は使えません。
 
 ## 使っているもの

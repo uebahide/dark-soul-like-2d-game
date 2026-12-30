@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_mjqgq"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/forge_cap.png" id="2_psyfa"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/forge_rock.png" id="3_o47um"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/forge_wall.png" id="4_1h8jd"]
+
+[resource]
+shader = ExtResource("1_mjqgq")
+shader_parameter/mode = 3
+shader_parameter/wall_tex = ExtResource("4_1h8jd")
+shader_parameter/rock_tex = ExtResource("3_o47um")
+shader_parameter/cap_tex = ExtResource("2_psyfa")
+shader_parameter/shade_rect = null
+shader_parameter/bump = null
+shader_parameter/rim = null
+shader_parameter/crag = null
+shader_parameter/rock_size = null
+shader_parameter/grey = null

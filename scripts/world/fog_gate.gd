@@ -9,6 +9,8 @@ extends Interactable
 ## くぐったあとに立つ場所（門からの相対位置）
 @export var enter_offset := Vector2(40, 0)
 
+var is_opened := false      ## 霧が晴れたか（石のアーチは残る）
+
 
 func _ready() -> void:
 	super._ready()
@@ -20,7 +22,7 @@ func _ready() -> void:
 
 
 func can_interact() -> bool:
-	return visible
+	return not is_opened
 
 
 func interact(player: Player) -> void:
@@ -37,9 +39,11 @@ func interact(player: Player) -> void:
 	level.start_boss_fight(Rect2(center - rect.size / 2.0, rect.size))
 
 
-## ボスを倒したら門が消える
+## ボスを倒したら霧が消える（石のアーチは残る）
 func open() -> void:
 	release()
-	visible = false
+	is_opened = true
+	sprite.visible = false
+	$Light.visible = false
 	set_deferred("monitoring", false)
 	wall.set_deferred("disabled", true)

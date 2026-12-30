@@ -31,7 +31,7 @@ func _sealed() -> bool:
 func _ready() -> void:
 	super._ready()
 	add_to_group("passages")
-	$Sprite.self_modulate = glow
+	$Glow.modulate = Color(glow, 0.9)      # 奥からもれる光の色
 	$Light.color = glow
 
 

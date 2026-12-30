@@ -14,3 +14,6 @@ shader_parameter/cap_tex = ExtResource("2_ith07")
 shader_parameter/shade_rect = null
 shader_parameter/bump = null
 shader_parameter/rim = null
+shader_parameter/crag = 2.0
+shader_parameter/rock_size = null
+shader_parameter/grey = null

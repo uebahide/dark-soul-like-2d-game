@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvlct7w0lh5t2"
-path="res://.godot/imported/passage.png-5db6982ec5383f3528f44282a2a17491.ctex"
+uid="uid://vqfhevmefxi6"
+path="res://.godot/imported/gate_back.png-ccec56ad42e88ec42aa95527c98e16e7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/props/passage.png"
-dest_files=["res://.godot/imported/passage.png-5db6982ec5383f3528f44282a2a17491.ctex"]
+source_file="res://assets/props/gate_back.png"
+dest_files=["res://.godot/imported/gate_back.png-ccec56ad42e88ec42aa95527c98e16e7.ctex"]
 
 [params]
 

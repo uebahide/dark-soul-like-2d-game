@@ -1,5 +1,5 @@
 extends Interactable
-## ステージの出口。ボスを倒すと使えるようになる。
+## ステージの出口の大きな門。ボスを倒すと開いて、光がもれる。
 ## next_level にステージのシーンを入れると、そこへ進む。空なら（ワールドの最後）ワールドを選ぶ画面を出す。
 
 @export_file("*.tscn") var next_level := ""
@@ -7,19 +7,35 @@ extends Interactable
 ## 次のステージの入口の「戻る門」から来たとき、この名前を目印に ここへ出る
 var door_id := "boss_exit"
 
+const SHUT := preload("res://assets/props/gate_exit.png")
+const OPEN := preload("res://assets/props/gate_exit_open.png")
+var _open := false
+
 
 func _ready() -> void:
 	super._ready()
 	prompt = "先へ進む"
 	add_to_group("passages")
+	_open = can_interact()
+	_show()
 
 
 func can_interact() -> bool:
 	return boss_id == "" or Game.defeated_bosses.has(boss_id)
 
 
-func _on_enter(body: Node) -> void:
-	super._on_enter(body)
+func _process(_delta: float) -> void:
+	if _open != can_interact():
+		_open = not _open
+		_show()
+		if _open:
+			Game.sfx("clang", -4.0, 0.0)
+
+
+func _show() -> void:
+	$Sprite.texture = OPEN if _open else SHUT
+	$Glow.visible = _open
+	$Light.visible = _open
 
 
 func interact(_player: Player) -> void:

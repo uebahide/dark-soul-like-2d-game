@@ -17,7 +17,7 @@ const THEMES := ["castle", "forest", "dungeon", "cathedral", "forge", "tomb",
 	"beach", "coral", "town", "temple", "abyss", "seathrone",      # 第2ワールド（絵は tools/art/worlds_art.py が色を変えて作る）
 	"swamp", "roots", "canopy", "hollow", "mush", "crown"]         # 第3ワールド
 ## ステージの順番（この順に出口がつながる）
-const STAGES := ["forest", "castle", "dungeon", "cathedral", "forge", "tomb", "forest", "beach", "coral", "town", "temple", "abyss", "seathrone", "swamp", "roots", "canopy", "hollow", "mush", "crown"]
+const STAGES := ["forest", "castle", "dungeon", "cathedral", "forge", "tomb"]
 var meta := {}
 
 
@@ -133,6 +133,17 @@ func build_frames(n: String) -> void:
 	ResourceSaver.save(sf, "res://resources/%s_frames.tres" % n)
 
 
+## 1枚の絵。下から up ドットの所が、足もとになる
+func _art(node_name: String, file: String, up: int, z := 0) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.name = node_name
+	s.texture = load("res://assets/props/%s.png" % file)
+	s.centered = false
+	s.offset = Vector2(-s.texture.get_width() / 2.0, -up)
+	s.z_index = z
+	return s
+
+
 func strip_frames(file: String, w: int, h: int, anims: Dictionary, out: String) -> void:
 	var tex: Texture2D = load("res://assets/props/%s.png" % file)
 	var sf := SpriteFrames.new()
@@ -155,7 +166,7 @@ func build_prop_frames() -> void:
 	strip_frames("chandelier", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "chandelier")
 	strip_frames("crucible", 88, 48, {"lit": [0, 4, 9.0, true], "out": [4, 1, 1.0, false]}, "crucible")
 	strip_frames("bonfire", 48, 48, {"unlit": [0, 1, 1.0, false], "lit": [1, 4, 9.0, true]}, "bonfire")
-	strip_frames("fog_gate", 24, 80, {"default": [0, 4, 7.0, true]}, "fog_gate")
+	strip_frames("fog_gate", 92, 104, {"default": [0, 4, 7.0, true]}, "fog_gate")
 	strip_frames("soul", 16, 16, {"default": [0, 4, 8.0, true]}, "soul")
 	strip_frames("shockwave", 24, 32, {"default": [0, 3, 12.0, true]}, "shockwave")
 	strip_frames("flame", 16, 48, {"default": [0, 4, 12.0, true]}, "flame")
@@ -318,16 +329,9 @@ func build_props() -> void:
 	col(smd, rect_shape(Vector2(20, 40)), Vector2(0, -20))
 	var smd_sprite := Sprite2D.new()
 	smd_sprite.name = "Sprite"
-	smd_sprite.texture = load("res://assets/props/passage.png")
-	smd_sprite.offset = Vector2(0, -25)
-	smd_sprite.self_modulate = Color(1.0, 0.6, 0.25)
+	smd_sprite.texture = load("res://assets/props/gate_smith.png")
+	smd_sprite.offset = Vector2(0, -36)
 	smd.add_child(smd_sprite)
-	var smd_anvil := Sprite2D.new()
-	smd_anvil.name = "Anvil"
-	smd_anvil.texture = load("res://assets/props/anvil.png")
-	smd_anvil.position = Vector2(0, -52)
-	smd_anvil.scale = Vector2(0.6, 0.6)
-	smd.add_child(smd_anvil)
 	save_scene(b, "res://scenes/props/bonfire.tscn")
 
 	# 霧の門
@@ -338,9 +342,10 @@ func build_props() -> void:
 	fg.set_script(load("res://scripts/world/fog_gate.gd"))
 	col(fg, rect_shape(Vector2(56, 80)), Vector2(-16, -40))
 	var fs := anim_sprite("fog_gate", "default")
-	fs.offset = Vector2(0, -40)
+	fs.offset = Vector2(0, -52)
 	fs.z_index = 5
 	fg.add_child(fs)
+	fg.add_child(_art("Frame", "fog_frame", 104, 1))      # 石のアーチ。ボスを倒しても残る
 	var wall := StaticBody2D.new()
 	wall.name = "Wall"
 	wall.collision_layer = 1
@@ -429,7 +434,15 @@ func build_props() -> void:
 	ex.collision_layer = 0
 	ex.collision_mask = 2
 	ex.set_script(load("res://scripts/world/exit_door.gd"))
+	ex.z_index = -4
 	col(ex, rect_shape(Vector2(32, 48)), Vector2(0, -24))
+	ex.add_child(_art("Sprite", "gate_exit", 120))
+	var exg := _art("Glow", "gate_exit_glow", 120)
+	exg.modulate = Color(1.0, 0.84, 0.52, 0.85)
+	exg.visible = false
+	ex.add_child(exg)
+	light(ex, Vector2(0, -44), Color(1.0, 0.88, 0.6), 0.9, 1.5, false)
+	ex.get_node("Light").visible = false
 	save_scene(ex, "res://scenes/props/exit_door.tscn")
 
 
@@ -740,9 +753,10 @@ func build_props2() -> void:
 	col(pa, rect_shape(Vector2(28, 44)), Vector2(0, -22))
 	var pas := Sprite2D.new()
 	pas.name = "Sprite"
-	pas.texture = load("res://assets/props/passage.png")
-	pas.offset = Vector2(0, -25)
+	pas.texture = load("res://assets/props/gate_back.png")
+	pas.offset = Vector2(0, -36)
 	pa.add_child(pas)
+	pa.add_child(_art("Glow", "gate_back_glow", 73))
 	light(pa, Vector2(0, -22), Color(0.6, 0.8, 1.0), 1.0, 0.9, false)
 	save_scene(pa, "res://scenes/props/passage.tscn")
 
@@ -837,6 +851,7 @@ var hazards_group: Node2D
 var level_theme := "castle"
 var level_stage := ""
 var level_bottom := 40      # 地面をどの行まで埋めるか
+var sign_list := []         # 説明の文 [x, y, 文]。end_level で看板にする
 var stand_extra := {}       # 道の確認用：動く床など、立てる場所
 
 
@@ -845,6 +860,7 @@ func begin_level(node_name: String, stage: String, theme: String, title: String,
 	solid.clear()
 	floor_y.clear()
 	stand_extra.clear()
+	sign_list.clear()
 	plat_cells.clear()
 	level_bottom = 40
 	level_theme = theme
@@ -936,8 +952,9 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 				if first == Vector2i.ZERO:
 					first = up1
 		print("LOW ", file, " ", low, " first=", first)
+	place_signs(file)
 	calm_bonfires(file)
-	if level_theme in NATURE:
+	if level_theme in NATURE or (level_theme in STONE_THEMES and file.begins_with("stage") or file.begins_with("w")):
 		natural_slopes(file)
 	var player := put(level_root, "player", start_x, fy(start_x) if start_y < 0 else floor_at(start_x, start_y), "Player")
 	player.z_index = 2
@@ -961,7 +978,9 @@ func slope_curve(u: float) -> float:
 ##  ・3マスまでの段差は坂になる　・長い道は ゆるく上がったり下がったりする
 ##  ・かべと天井には、ごつごつした岩をはる（絵だけ。当たりはタイルのまま）
 ## とげ・とびら・かがり火などのまわりと、ボスの広場は平らなまま。飾りと敵は、地面の高さに合わせて上げる
+## 石の建物（STONE_THEMES）では、土のかわりに、かたむいた石だたみ・石の階段・くずれた石積みになる
 const BUMP := 13.0        # 起伏の高さ（ドット）
+const STONE_BUMP := 7.0   # 石の床の、しずんだり もち上がったりする高さ
 func natural_slopes(file: String) -> void:
 	var body := StaticBody2D.new()
 	body.name = "NaturalGround"
@@ -969,15 +988,17 @@ func natural_slopes(file: String) -> void:
 	body.collision_mask = 0
 	level_root.add_child(body)
 	level_root.move_child(body, ground_layer.get_index() + 1)
+	var stone := not level_theme in NATURE
 	var flat := {}                     # 平らにしておくマス
 	for c in plat_cells.keys() + stand_extra.keys():
 		for k in 3:
 			flat[c + Vector2i(0, k)] = true
 	for g in [hazards_group, points_group, props_group]:
 		for n in g.get_children():
-			if n is Node2D and (g != props_group or n is CollisionObject2D) and not String(n.name).begins_with("Pickup"):
+			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign")):
 				var at := Vector2i(floori(n.position.x / T), floori((n.position.y - 2.0) / T))
-				for x in range(-2, 3):
+				var wide: int = 1 if String(n.name).begins_with("Cleat") else 2
+				for x in range(-wide, wide + 1):
 					for y in range(-1, 3):
 						flat[at + Vector2i(x, y)] = true
 			if String(n.name).begins_with("FogGate"):         # ボスの広場
@@ -985,7 +1006,7 @@ func natural_slopes(file: String) -> void:
 				for x in range(gx - 3, gx + 53):
 					for y in range(-4, 5):
 						flat[Vector2i(x, int(n.position.y / T) + y)] = true
-	add_cliffs(body)
+	add_cliffs(body, 5 if stone else 4)
 	var keys := solid.keys()
 	keys.sort_custom(func(a, b): return a.y < b.y or a.y == b.y and a.x < b.x)
 	var runs := []                     # [左の列, 右の列, 行]
@@ -1017,8 +1038,9 @@ func natural_slopes(file: String) -> void:
 			var run := 0
 			while run < n * 3 + 1 and run <= x1 - x0 and free.call(e - d * run, n):
 				run += 1
-			run = mini(run - 1, n * 3)
-			if run >= n * 2 and run + ramp[0] < x1 - x0:
+			run = mini(run - 1, n * 2 if stone else n * 3)
+			var least: int = n + 1 if stone else n * 2          # 石の階段は まっすぐなので、少し急でも のぼれる
+			if run >= least and run + ramp[0] < x1 - x0 + (1 if stone else 0):
 				ramp[side] = run
 				rise[side] = n
 				slopes += 1
@@ -1040,17 +1062,19 @@ func natural_slopes(file: String) -> void:
 			var x := x0 + i / 2.0
 			var h := 0.0
 			if x < a:
-				h = rise[0] * T * slope_curve((a - x) / ramp[0])
+				h = rise[0] * T * ((a - x) / ramp[0] if stone else slope_curve((a - x) / ramp[0]))
 			elif x > b:
-				h = rise[1] * T * slope_curve((x - b) / ramp[1])
+				h = rise[1] * T * ((x - b) / ramp[1] if stone else slope_curve((x - b) / ramp[1]))
 			else:
 				var near := 99.0
 				for q in stops:
 					near = minf(near, absf(x - q))
 				var wave: float = 0.5 + 0.3 * sin(x * 0.47 + seed_x) + 0.2 * sin(x * 1.13 + seed_x * 2.0)
-				h = (BUMP * wave + 1.4 * sin(x * 2.9 + seed_x)) * smoothstep(0.0, 4.5, near)
+				h = ((STONE_BUMP if stone else BUMP) * wave + 1.4 * sin(x * 2.9 + seed_x)) * smoothstep(0.0, 4.5, near)
 			line.append(Vector2(x * T, y * T - maxf(0.0, h)))
-		add_ground(body, line, y * T, rise)
+		add_ground(body, line, y * T, rise, not stone)
+		if stone:
+			add_slabs(body, line, y * T, a * T, b * T)
 		lift_things(line, y * T)
 	print("SLOPES ", file, " ", slopes)
 
@@ -1078,7 +1102,7 @@ func nature_art(body: Node2D, node_name: String, pts: PackedVector2Array, uv: Pa
 
 
 ## 高さの線 line（床の左から右）から、当たりと絵を作る。low＝もとの床の高さ
-func add_ground(body: Node2D, line: PackedVector2Array, low: float, rise: Array) -> void:
+func add_ground(body: Node2D, line: PackedVector2Array, low: float, rise: Array, draw := true) -> void:
 	var i := 0
 	while i < line.size() - 1:
 		if line[i].y >= low - 0.3 and line[i + 1].y >= low - 0.3:
@@ -1092,6 +1116,8 @@ func add_ground(body: Node2D, line: PackedVector2Array, low: float, rise: Array)
 		hit.name = "Shape"
 		hit.polygon = part + PackedVector2Array([part[-1] + Vector2(6.0, 4.0), Vector2(part[-1].x + 6.0, low + 5.0), Vector2(part[0].x - 6.0, low + 5.0), part[0] + Vector2(-6.0, 4.0)])      # はしは ななめに うめて、つまずかないように
 		body.add_child(hit, true)
+		if not draw:
+			continue
 		if rise[0] > 0 and part[0] == line[0]:           # 坂の上のタイルの かどを かくす
 			part.insert(0, part[0] - Vector2(14.0, 0.0))
 		if rise[1] > 0 and part[-1] == line[-1]:
@@ -1110,8 +1136,52 @@ func add_ground(body: Node2D, line: PackedVector2Array, low: float, rise: Array)
 		nature_art(body, "Soil", pts, uv, quads, 3)
 
 
-## かべと天井に、ごつごつした岩の帯をはる。UV.x＝外がわ 9 ドットから中への深さ、UV.y＝ふちにそった位置（天井は 8192 を足す）
-func add_cliffs(body: Node2D) -> void:
+## 石の床の絵。a から b（ドット）は、1枚ずつ少しかたむいた石だたみ。その外がわは坂なので、石の階段
+func add_slabs(body: Node2D, line: PackedVector2Array, low: float, a: float, b: float) -> void:
+	var x := line[0].x
+	var end := line[-1].x
+	var at := func(px: float) -> float:
+		var k := clampi(int((px - line[0].x) / 8.0), 0, line.size() - 2)
+		return lerpf(line[k].y, line[k + 1].y, clampf((px - line[k].x) / 8.0, 0.0, 1.0))
+	var pts := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var quads := []
+	while x < end:
+		var stair: bool = x < a or x >= b
+		var to: float = x + (8.0 if stair else rng.randi_range(18, 34))
+		if x < a:
+			to = minf(to, a)
+		elif x < b:
+			to = minf(to, b)
+		to = minf(to, end)
+		var y0: float = at.call(x + (to - x) * 0.25)
+		var y1: float = at.call(x + (to - x) * 0.75)
+		if minf(y0, y1) < low - 0.6:
+			if stair:
+				y0 = minf(low, at.call((x + to) / 2.0) + rng.randf_range(-0.6, 0.6))
+				y1 = y0
+			else:
+				var lean := rng.randf_range(-1.6, 1.6)
+				y0 = minf(low, y0 + lean)
+				y1 = minf(low, y1 - lean)
+			var x0 := x - (12.0 if x == line[0].x and a > x else 0.0)       # 階段の上のタイルの かどを かくす
+			var x1 := to + (12.0 if to == end and b < to else 0.0)
+			for q in [[x0, x1 - 1.0, y0, y1], [x1 - 1.0, x1, maxf(y0, y1) + 2.0, maxf(y0, y1) + 2.0]]:       # 石と、となりの石とのみぞ
+				var n := pts.size()
+				var bottom := low + 16.0
+				pts.append_array([Vector2(q[0], q[2]), Vector2(q[1], q[3]), Vector2(q[1], bottom), Vector2(q[0], bottom)])
+				uv.append_array([Vector2(q[0], 0.0), Vector2(q[1], 0.0), Vector2(q[1], bottom - q[3]), Vector2(q[0], bottom - q[2])])
+				quads.append(PackedInt32Array([n, n + 1, n + 2, n + 3]))
+		x = to
+		if quads.size() > 40 or (x >= end and not quads.is_empty()):
+			nature_art(body, "Slabs", pts, uv, quads, 3)
+			pts = PackedVector2Array()
+			uv = PackedVector2Array()
+			quads = []
+
+
+## かべと天井に、ごつごつした岩（mode 4）か、くずれた石積み（mode 5）の帯をはる。UV.x＝外がわ 9 ドットから中への深さ、UV.y＝ふちにそった位置（天井は 8192 を足す）
+func add_cliffs(body: Node2D, mode: int) -> void:
 	const OUT := 9.0
 	const DEEP := 27.0
 	var seen := {}
@@ -1141,7 +1211,7 @@ func add_cliffs(body: Node2D) -> void:
 			var t0: float = (p.x if d.y != 0 else p.y) + off
 			var t1: float = (q.x if d.y != 0 else q.y) + off
 			nature_art(body, "Cliff", PackedVector2Array([p + o, q + o, q + i, p + i]),
-				PackedVector2Array([Vector2(0, t0), Vector2(0, t1), Vector2(OUT + DEEP, t1), Vector2(OUT + DEEP, t0)]), [PackedInt32Array([0, 1, 2, 3])], 4)
+				PackedVector2Array([Vector2(0, t0), Vector2(0, t1), Vector2(OUT + DEEP, t1), Vector2(OUT + DEEP, t0)]), [PackedInt32Array([0, 1, 2, 3])], mode)
 
 
 ## 盛り土の上にある飾り・敵・宝物を、地面の高さまで上げる
@@ -1234,7 +1304,11 @@ func bonfire(x: int, id: String, lit := false) -> void:
 		b.set("start_lit", true)
 
 
+## 説明の文。ふつうのステージでは、その場所の床に立てる看板になる（place_signs）。開発者の部屋だけ 空中の文字
 func hint(x: float, y: float, text: String) -> void:
+	if level_stage != "dev":
+		sign_list.append([x, y, text])
+		return
 	var l := Label.new()
 	l.name = "Hint"
 	l.text = text
@@ -1244,6 +1318,77 @@ func hint(x: float, y: float, text: String) -> void:
 	l.add_theme_constant_override("outline_size", 4)
 	l.z_index = 7                       # くさりや柱より手前に出す
 	hints_group.add_child(l, true)
+
+
+## 覚えておいた説明の文を、近くの平らな床の看板にする。扉・かがり火・とげ・水や溶岩の中・大きな飾りは さける
+func place_signs(file: String) -> void:
+	var look := "wood"
+	if level_theme in ["dungeon", "forge"]:
+		look = "iron"
+	elif level_theme in ["cathedral", "tomb", "town", "temple", "seathrone"]:
+		look = "stone"
+	var used := []
+	for h in sign_list:
+		var best := Vector2i.ZERO
+		var cost := 99.0
+		for off in range(-15, 16):
+			var x := int(h[0]) + 2 + off
+			var y := int(h[1])
+			if solid.has(Vector2i(x, y)):
+				continue
+			while y < int(h[1]) + 16 and not solid.has(Vector2i(x, y)) and not plat_cells.has(Vector2i(x, y)):
+				y += 1
+			var bad := absf(off) + (0.0 if solid.has(Vector2i(x, y)) else 3.0) + maxf(0.0, y - h[1] - 8.0)
+			for k in [-1, 0, 1]:
+				if not (solid.has(Vector2i(x + k, y)) or plat_cells.has(Vector2i(x + k, y))) or solid.has(Vector2i(x + k, y - 1)) or solid.has(Vector2i(x + k, y - 2)):
+					bad += 50.0
+			for u in used:
+				if absf(u.x - x) < 5 and absi(u.y - y) < 4:
+					bad += 50.0
+			var at := Vector2(x * T + 8.0, y * T)
+			for g in [points_group, hazards_group, props_group]:
+				for n in g.get_children():
+					if not n is Node2D:
+						continue
+					var d: Vector2 = n.position - at
+					var body: Node = n.get_node_or_null("Body")
+					if body is ColorRect:            # 水・溶岩・毒の四角
+						if n.name.begins_with("Water"):
+							continue
+						if at.x > n.position.x - 20.0 and at.x < n.position.x + body.size.x + 20.0 and at.y > n.position.y and at.y < n.position.y + body.size.y + 24.0:
+							bad += 50.0
+					elif g == props_group:
+						if absf(d.x) < 20.0 and absf(d.y) < 34.0 and not (n is Sprite2D and n.name.begins_with("Deco")):
+							bad += 4.0
+					elif n.name.begins_with("Bonfire"):          # 右どなりに錬成所の扉がある
+						if d.x > -92.0 and d.x < 40.0 and absf(d.y) < 40.0:
+							bad += 50.0
+					elif absf(d.x) < (52.0 if g == points_group else 30.0) and absf(d.y) < 40.0:
+						bad += 50.0
+			if bad < cost:
+				cost = bad
+				best = Vector2i(x, y)
+		if cost > 40.0:
+			print("SIGN NG ", file, " ", h, " cost=", cost)
+			continue
+		used.append(best)
+		var a := Area2D.new()
+		a.name = "Sign"
+		a.collision_layer = 0
+		a.collision_mask = 2
+		a.set_script(load("res://scripts/world/sign.gd"))
+		a.position = Vector2(best.x * T + 8.0, best.y * T)
+		a.set("text", h[2])
+		a.set("look", look)
+		a.set_meta("spot", Vector2(h[0], h[1]))      # もとの文の場所（テスト用）
+		col(a, rect_shape(Vector2(40, 36)), Vector2(0, -18))
+		var art := Sprite2D.new()
+		art.name = "Sprite"
+		art.texture = load("res://assets/props/sign_%s.png" % look)
+		art.position = Vector2(0, -art.texture.get_height() / 2.0 + 1.0)
+		a.add_child(art)
+		points_group.add_child(a, true)
+	sign_list.clear()
 
 
 ## 水や溶岩の四角（マス単位）。top は上の行、rows は深さ
@@ -1352,9 +1497,6 @@ func boss_room(gx: int, fl: int, boss_scene: String, boss_id: String, stage: Str
 	var door := put(points_group, "props/exit_door", gx + 46.5, fl, "ExitDoor")
 	door.set("boss_id", boss_id)
 	door.set("next_level", next)
-	for x in ([gx + 46, gx + 47] if roof else []):      # 出口のあなの かげ（屋外では置かない）
-		for y in range(fl - 4, fl):
-			decor_layer.set_cell(Vector2i(x, y), 0, Vector2i(7, 3))
 	var boss := put(enemies_group, "enemies/" + boss_scene, gx + 36, fl, "Boss")
 	boss.add_to_group("boss", true)
 
@@ -1596,6 +1738,8 @@ func real_mat(mode: int) -> ShaderMaterial:
 	m.set_shader_parameter("mode", mode)
 	for k in ["wall", "rock", "cap"]:
 		m.set_shader_parameter(k + "_tex", load("res://assets/tiles/real/%s_%s.png" % [level_theme, k]))
+	if mode == 0 and level_theme in STONE_THEMES:
+		m.set_shader_parameter("crag", 2.0)
 	if mode != 1 and level_theme in NATURE:
 		m.set_shader_parameter("crag", 1.0)
 		if level_theme in ["roots", "canopy", "hollow", "crown"]:       # 木の中：岩ではなく、たてに長い木の皮
@@ -1956,9 +2100,9 @@ func build_level_forest() -> void:
 	treasure("souls", 404, 28, 300)
 	treasure("souls", 255, S - 1, 250)      # 墓地のまん中の宝物（待ちぶせのえさ）
 	treasure("souls", 387, S - 8, 200)      # 蜘蛛の巣の奥
-	# もう二つの出口：地下（墓の奥）と、空（大木の上）
-	passage(206, 50, "forest_under", "dungeon", "dungeon_from_forest", "地下牢へ降りる（難しい道）", Color(0.8, 0.5, 1.0))
-	passage(454, 20, "forest_sky", "cathedral", "cathedral_from_forest", "大聖堂の屋根へ渡る（とても難しい道）", Color(0.5, 0.9, 1.0))
+	# わき道（墓の地下道・大木の上）の先は 宝箱。次のステージへ行く道は、ボスの先の1本だけ
+	chest(206, 50, "loot:300:bone:4:fang:2")
+	chest(454, 20, "loot:500:silk:3:magic:1")
 
 	# ---- 敵。数は少なく、場面ごとに役目をもたせる
 	# 1 はじまり：1体ずつ出会う
@@ -2014,9 +2158,8 @@ func build_level_forest() -> void:
 	hint(97.0, S - 9, "木の上にも 道がある")
 	hint(126.0, S - 9, "強い敵は\n木の上の道で よけられる")
 	hint(196.0, S - 5, "うすい足場は\n↓ 長押しで 降りられる")
-	hint(224.0, S - 5, "穴の下は 墓の地下道")
-	hint(209.0, S + 9, "紫の門：地下牢へ（難しい道）")
-	hint(438.0, 29, "高い枝へは\n二段ジャンプで")
+	hint(224.0, S - 5, "穴の下は 墓の地下道\n奥に 宝が ねむっている")
+	hint(438.0, 29, "高い枝へは 二段ジャンプで\nてっぺんに 宝がある")
 	if OS.has_environment("DUMP_MAP"):
 		dump_map("forest", 522)
 	print("forest:")
@@ -2143,7 +2286,7 @@ func build_level_castle() -> void:
 		put(props_group, "props/banner", x, 41)
 	for x in [69, 87, 111]:
 		put(props_group, "props/banner", x, 45)
-	deco_at("statue", [[41, 82], [61, 82], [102, 54], [111, 54]])
+	deco_at("statue", [[102, 54], [111, 54]])
 	deco_at("armor", [[16, 87], [36, 87], [74, 87], [96, 87], [106, 87], [118, 87], [22, 55], [36, 55], [52, 55]])
 	deco_at("barrel", [[50, 100], [52, 100], [57, 100], [69, 100], [71, 100], [73, 100], [90, 100], [98, 87]])
 	deco_at("crate", [[54, 100], [66, 100], [89, 100], [31, 87], [130, 87]])
@@ -2175,8 +2318,8 @@ func build_level_castle() -> void:
 	treasure("souls", 87, 23, 500)
 	treasure("souls", 17, 81, 200)
 	passage(4, 87, "back", "forest", "boss_exit", "枯れ森へ戻る", Color(0.6, 1.0, 0.6))
-	passage(7.4, 6, "castle_sky", "cathedral", "cathedral_from_castle", "大聖堂の鐘楼へ渡る（難しい道）", Color(0.5, 0.9, 1.0))
-	passage(45, 100, "castle_under", "dungeon", "dungeon_from_castle", "地下牢の水路へ降りる（近道）", Color(0.8, 0.5, 1.0))
+	chest(7, 6, "loot:700:steel:2:magic:2")
+	chest(45, 100, "loot:500:iron:4:hide:3")
 
 	# ---- 敵（約28体。場面ごとに役目をもたせる）
 	# 1〜2 大広間：シャンデリアの下に2体。段の上に重い騎士。上の席から弓
@@ -2375,9 +2518,7 @@ func build_level_dungeon() -> void:
 	treasure("souls", 77, 87, 400)
 	treasure("souls", 108, 99, 600)
 	passage(3, 19, "back", "castle", "boss_exit", "お城へ戻る", Color(0.6, 1.0, 0.6))
-	passage(15, 19, "dungeon_from_forest", "forest", "forest_under", "森の墓へ戻る", Color(0.6, 1.0, 0.6))
-	passage(8, 67, "dungeon_from_castle", "castle", "castle_under", "お城の酒蔵へ戻る", Color(0.6, 1.0, 0.6))
-	passage(100, 99, "dungeon_under", "forge", "forge_from_dungeon", "鍛冶場の底へ降りる（とても難しい道）", Color(1.0, 0.55, 0.3))
+	chest(100, 99, "loot:900:steel:3:spirit:1")
 
 	# ---- 敵（場面ごとに役目をもたせる）
 	# 1 入口の牢：たおれた死体が、奥へ進むと起き上がる
@@ -2551,9 +2692,7 @@ func build_level_cathedral() -> void:
 	treasure("souls", 4, 55, 600)
 	treasure("souls", 63, 78, 400)
 	passage(4, 110, "back", "dungeon", "boss_exit", "地下牢へ戻る", Color(0.6, 1.0, 0.6))
-	passage(10, 110, "cathedral_from_forest", "forest", "forest_sky", "森の大木へ戻る", Color(0.6, 1.0, 0.6))
-	passage(16, 110, "cathedral_from_castle", "castle", "castle_sky", "お城の尖塔へ戻る", Color(0.6, 1.0, 0.6))
-	passage(69, 118, "cathedral_under", "tomb", "tomb_from_cathedral", "王墓の深みへ降りる（とても難しい道）", Color(0.8, 0.5, 1.0))
+	chest(69, 118, "loot:1200:spirit:2:ember:1")
 
 	# ---- 敵（場面ごとに役目をもたせる）
 	# 2 身廊：祈る骸骨の上にシャンデリア。大穴の向こうに祈祷師
@@ -2733,7 +2872,6 @@ func build_level_forge() -> void:
 	treasure("souls", 6, 54, 700)
 	treasure("souls", 101, 82, 700)
 	passage(4, 26, "back", "cathedral", "boss_exit", "大聖堂へ戻る", Color(0.6, 1.0, 0.6))
-	passage(24, 82, "forge_from_dungeon", "dungeon", "dungeon_under", "地下牢のかくし部屋へ戻る", Color(0.6, 1.0, 0.6))
 
 	# ---- 敵（場面ごとに役目をもたせる）
 	foes_at("smith", [[18, 26]])
@@ -2914,7 +3052,6 @@ func build_level_tomb() -> void:
 	treasure("souls", 65, 20, 900)
 	treasure("souls", 88, 71, 1500)
 	treasure("souls", 7, 95, 900)
-	passage(21, 74, "tomb_from_cathedral", "cathedral", "cathedral_under", "大聖堂の地下墓所へ戻る", Color(0.6, 1.0, 0.6))
 	passage(4, 26, "back", "forge", "boss_exit", "鍛冶場へ戻る", Color(0.6, 1.0, 0.6))
 
 	# ---- 敵（場面ごとに役目をもたせる）
@@ -2979,7 +3116,7 @@ func build_level_dev() -> void:
 		hint(6.0 + i * 6, 21, "%d" % (i + 1))
 	var w := 0
 	for sp in world_specs():
-		passage(96 + w * 2.5, 26, "dev_w%d" % w, "", "", "%s「%s」へ" % [sp["title"], sp["sub"]], Color.from_hsv(0.5 if w < 6 else 0.3, 0.6, 1.0))
+		passage(96 + w * 4, 26, "dev_w%d" % w, "", "", "%s「%s」へ" % [sp["title"], sp["sub"]], Color.from_hsv(0.5 if w < 6 else 0.3, 0.6, 1.0))
 		(points_group.get_child(points_group.get_child_count() - 1) as Node2D).set("target_level", "res://scenes/levels/%s.tscn" % sp["file"])
 		w += 1
 	hint(103.0, 19, "↓ 第2ワールド（左の6つ）と 第3ワールド（右の6つ）")
@@ -3046,10 +3183,12 @@ func build_level_smith() -> void:
 	col(ex, rect_shape(Vector2(28, 44)), Vector2(0, -22))
 	var exs := Sprite2D.new()
 	exs.name = "Sprite"
-	exs.texture = load("res://assets/props/passage.png")
-	exs.offset = Vector2(0, -25)
-	exs.self_modulate = Color(0.6, 1.0, 0.6)
+	exs.texture = load("res://assets/props/gate_back.png")
+	exs.offset = Vector2(0, -36)
 	ex.add_child(exs)
+	var exg := _art("Glow", "gate_back_glow", 73)
+	exg.modulate = Color(1.0, 0.8, 0.5, 0.8)
+	ex.add_child(exg)
 	points_group.add_child(ex)
 	# 鍛冶屋
 	var sm := Area2D.new()
@@ -3075,9 +3214,7 @@ func build_level_smith() -> void:
 	mg.set_script(load("res://scripts/world/mage.gd"))
 	col(mg, rect_shape(Vector2(40, 40)), Vector2(0, -20))
 	points_group.add_child(mg)
-	hint(32.7, 16.2, "魔導士")
-	hint(24.4, 16.1, "鍛冶屋")
-	hint(9.0, 22.7, "敵を倒して 素材とお金を集めよう")
+	hint(9.0, 17.0, "敵を倒して 素材とお金を集めよう")
 	end_level("smith_room", 10, 20)
 
 

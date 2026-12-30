@@ -469,6 +469,106 @@ def nature():      # 第2・第3ワールドの飾り
     paint((44,38),[(stalk,(24,60,26),(130,180,80)),(petal,(170,60,110),(255,200,220))],'flower_pink',17)
     def amber(b,x0,r,N): [b.poly([(x0+x,34-h),(x0+x+q,34-h*.55),(x0+x+q*.7,34),(x0+x-q*.7,34),(x0+x-q,34-h*.6)]) for x,h,q in((9,18,5),(18,32,6),(27,22,5))]
     paint((36,34),[(amber,(120,54,10),(255,206,96))],'amber',18)
-ALL=['smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def signs():      # 立て看板（読む物）と、読んだときに画面に出る大きな板
+    R=np.random.RandomState(4);PALE=(150,112,74);k=dict(lines=.34,ang=0,grit=.1,blot=.35,blotc=(74,66,48));RU=(98,58,38);MO=(78,98,56)
+    def nail(p,x,y): p.put(DARKIRON,[[(x,y,.8)]*2],drop=.3);p.put((150,152,164),[[(x-.3,y-.3,.25)]*2],drop=0)
+    def words(p,x0,x1,ys,c):      # 彫った文字の列（遠目に読める字にはしない）
+        for y in ys:
+            x=x0
+            while x<x1-2:
+                w=R.uniform(1.4,3.2);p.put(c,[[(x,y+R.uniform(-.5,.5),.42),(min(x+w,x1),y+R.uniform(-.5,.5),.42)]],drop=0)
+                if R.rand()<.6: p.put(c,[[(x+w/2,y-1,.35),(x+w/2+R.uniform(-.4,.4),y+1.1,.35)]],drop=0)
+                x+=w+R.uniform(1,2)
+    # 木：かたむいた柱に、古い板を2枚
+    p=Parts(42,42);p.put(DWOOD,polys=[[(18.6,3),(22.4,2),(23.6,42),(18.4,42)]],lines=.35,blot=.4,blotc=(40,30,26))
+    p.put(PALE,polys=[[(2,8),(4,6.4),(38,4.6),(40.4,7),(39.6,14.6),(37,16),(4,17.4),(1.6,15)]],**k);p.put(PALE,polys=[[(3.4,18.6),(37,17),(40,18.4),(38.4,21),(39.6,25.4),(5,27),(2,25.4),(3.6,22)]],**k)
+    p.put((62,42,28),[[(30,5.4,.3),(33,9,.35),(31.4,12,.25)]],drop=0);p.put((62,42,28),[[(6,26,.3),(9,22.4,.3)]],drop=0)
+    words(p,7,34,(9.4,13),(52,34,24));words(p,8,34,(21,24),(52,34,24));[nail(p,x,y) for x,y in((20,7.6),(22,13.6),(20,20),(22,24))]
+    p.put(MO,[[(3,16.6,.9),(9,16.8,.7)],[(17,41,1.4),(25,41.4,1.6)]],rad=1);out(p,'sign_wood')
+    # 石：角のかけた石碑
+    p=Parts(36,42);q=dict(grit=.12,blot=.5,blotc=(80,84,78));p.put((104,100,106),polys=[[(3,36),(33,36),(35,42),(1,42)]],**q)
+    p.put((136,132,136),polys=[[(6,37),(5.4,9),(8,4.6),(13,2.4),(22,2),(24,5),(28,5.4),(30.4,9.4),(30,37)]],**q)
+    p.put((92,88,96),polys=[box(8.6,9.4,27.4,32)],grit=.1,rad=1);p.put((122,118,124),polys=[box(9.6,10.4,27.4,32)],grit=.12,rad=1);words(p,11,26,(14,18,22,26.4,29.6),(54,50,60))
+    p.put((58,54,62),[[(24,5,.35),(21.4,9,.35),(23,12.6,.3),(20.6,16,.2)]],drop=0);p.put(MO,[[(5,36.4,1.1),(12,37,.8)],[(29,35.6,.9),(31,37,1)]],rad=1);out(p,'sign_stone')
+    # 鉄：さびた鉄板を鎖で柱に
+    p=Parts(42,42);p.put(DARKIRON,[[(20,3,1.7),(20.6,42,1.8)],[(5,4.6,1.1),(36,4,1.1)]],blot=.5,blotc=RU);[p.put(IRON,[ring(x,y,1.2,1.5,.5,8)]) for x in(8,33) for y in(6.6,9)]
+    p.put((84,80,86),polys=[[(4,11),(37,10),(38,27),(33,28),(5,28.4),(3.4,25)]],grit=.14,rad=1.4,blot=.7,blotc=RU);p.put((58,52,56),polys=[[(6,13),(35.4,12.2),(36,25.6),(6,26.4)]],grit=.1,rad=1,blot=.6,blotc=(84,48,32));words(p,8,34,(16,19.6,23),(196,170,136));[nail(p,x,y) for x,y in((5.4,12.4),(36,11.8),(36.4,26.4),(5.6,27))];out(p,'sign_iron')
+    # 読むときの大きな板
+    W,H=304,104
+    p=Parts(W,H)
+    for j in range(4):
+        y=3+j*24.6;a=R.uniform(1,5);b=W-R.uniform(1,5);kk=R.uniform(.86,1.05);p.put(tuple(int(v*kk) for v in(94,64,42)),polys=[[(a,y+2),(a+3,y),(b-2,y+R.uniform(-.6,.6)),(b,y+4),(b-R.uniform(0,3),y+14),(b-1,y+22),(b-4,y+24),(a+2,y+24),(a+R.uniform(0,3),y+12)]],lines=.3,ang=0,grit=.09,blot=.3,blotc=(52,40,32),rad=2.4)
+    for x in(16,W-16): p.put(DARKIRON,polys=[box(x-5,1,x+5,H-2)],grit=.12,rad=1.4,blot=.6,blotc=RU);[nail(p,x,y) for y in(8,22,34,47,58,71,83,96)]
+    out(p,'board_wood')
+    p=Parts(W,H);p.put((92,90,98),polys=[[(3,6),(9,2),(120,3),(126,5),(W-14,2),(W-4,8),(W-2,60),(W-5,H-10),(W-12,H-2),(60,H-3),(52,H-5),(6,H-3),(2,H-12)]],grit=.12,rad=4,blot=.5,blotc=(66,70,68))
+    p.put((56,54,62),polys=[box(9,9,W-9,H-9)],grit=.08,rad=1.6);p.put((74,72,80),polys=[box(11,11,W-9,H-9)],grit=.1,rad=1.6,blot=.4,blotc=(58,60,62));p.put((40,38,46),[[(262,11,.5),(250,26,.6),(258,38,.5),(246,52,.3)]],drop=0);p.put(MO,[[(4,H-5,1.6),(22,H-3,1)],[(W-7,H-14,1),(W-6,H-6,1.6)]],rad=1);out(p,'board_stone')
+    p=Parts(W,H);p.put((66,60,66),polys=[[(4,4),(W-4,3),(W-3,H-4),(5,H-3)]],grit=.12,rad=3,blot=.7,blotc=(88,50,34));p.put((44,38,44),polys=[box(11,11,W-11,H-11)],grit=.08,rad=1.4,blot=.6,blotc=(66,40,30));[nail(p,x,y) for x in(8,56,104,152,200,248,W-8) for y in(7,H-7)];[nail(p,x,y) for x in(7,W-7) for y in(28,52,76)];out(p,'board_iron')
+def gates():      # 門と扉：戻る門・錬成所の扉・ボスの先の大門・霧の門のわく
+    R=np.random.RandomState(12);OAK=(98,64,40);RU=(98,58,38);S1=(128,124,132);MO=(74,92,54)
+    def arch(p,cx,by,r,h,t,col=S1,pt=1.18,course=8):      # 石を1つずつ積んだ、とがりアーチ。r＝口の半分の幅、h＝まっすぐな部分の高さ、t＝石の厚み
+        sy=by-h
+        for sd in(-1,1):
+            y=by;j=0
+            while y>sy+1:
+                q=min(course*R.uniform(.85,1.15),y-sy);w=t+(1.6 if j%2 else -.4)+R.uniform(-.4,.4);kk=R.uniform(.82,1.12);x0,x1=sorted((cx+sd*r,cx+sd*(r+w)))
+                p.put(tuple(int(v*kk) for v in col),polys=[box(x0+.2,y-q+.3,x1-.2,y-.2)],grit=.13,rad=1.7,blot=.45,blotc=(74,74,70),drop=.25);y-=q;j+=1
+        n=max(7,int(r*.36)|1);A=np.linspace(math.pi,2*math.pi,n+1)
+        f=lambda q,a:(cx+math.cos(a)*q,sy+math.sin(a)*q*pt)
+        for k in range(n):
+            a,b=A[k]+.012,A[k+1]-.012;kk=R.uniform(.84,1.14);key=k==n//2;o=r+t+(2.4 if key else R.uniform(-.3,.9))
+            p.put(tuple(int(v*kk) for v in col),polys=[[f(r-(1 if key else 0),a),f(o,a),f(o,(a+b)/2),f(o,b),f(r-(1 if key else 0),b),f(r-(1 if key else 0),(a+b)/2)]],grit=.13,rad=1.7,blot=.45,blotc=(74,74,70),drop=.25)
+    def hole(cx,by,r,h,pt=1.18): return [(cx-r,by),(cx-r,by-h)]+[(cx+math.cos(a)*r,by-h+math.sin(a)*r*pt) for a in np.linspace(math.pi,2*math.pi,26)]+[(cx+r,by-h),(cx+r,by)]
+    def top(x,cx,by,r,h,pt=1.18): return by-h-math.sqrt(max(0,1-((x-cx)/r)**2))*r*pt
+    def leaf(p,cx,by,r,h,x0,x1,skew=0,ring_x=None):      # とびら1枚（x0〜x1）。skew＝開いているときの奥ゆき
+        lo,hi=min(x0,x1),max(x0,x1);sd=1 if x1>x0 else -1
+        ty=lambda x:(top(x,cx,by,r,h) if not skew else top(x0+(x-x0)*(r/abs(x1-x0)),cx,by,r,h)+abs(x-x0)*skew);bt=lambda x:by-(abs(x-x0)*skew*.7 if skew else 0)
+        xs=np.linspace(lo,hi,12);p.put(OAK,polys=[[(x,ty(x)) for x in xs]+[(x,bt(x)) for x in xs[::-1]]],lines=.36,ang=90,grit=.1,blot=.4,blotc=(58,42,32),rad=1.2)
+        w=3.6 if not skew else 2.2
+        for x in np.arange(lo+w,hi-.8,w): p.put((36,24,18),[[(x,ty(x),.32),(x,bt(x),.32)]],drop=0)
+        for y in(.2,.5,.8):
+            ya=by-h*y*1.12
+            p.put(DARKIRON,polys=[[(x0,ya-1.5),(x1-sd*1.2,ya-1.2-(skew*3)),(x1-sd*.2,ya-(skew*3)),(x1-sd*1.2,ya+1.2-(skew*3)),(x0,ya+1.5)]],blot=.6,blotc=RU,drop=.4)
+            for x in np.linspace(x0+sd*1.6,x1-sd*2.6,3 if skew else 4): p.put((132,134,148),[[(x,ya-.2,.42)]*2],drop=0)
+        if ring_x is not None: p.put(IRON,[ring(ring_x,by-h*.44,2,2.3,.55,12)],drop=.5);p.put(IRON,[[(ring_x,by-h*.44-2.4,.9)]*2])
+    def tint(p,poly,blur,al,col=(255,255,255)):      # 光だけの絵
+        W,H=p.W,p.H;b=Image.new('L',(W*4,H*4));ImageDraw.Draw(b).polygon([(x*4,y*4) for x,y in poly],fill=255);a=np.asarray(b.resize((W,H),Image.BOX),'f')/255
+        a=E.blur(a,blur);return np.clip(a*al,0,1)
+    def light_png(a,name): h,w=a.shape;Image.fromarray(np.dstack([np.full((h,w,3),255.),np.round(a*14)/14*255]).astype('uint8')).save(P+name+'.png',optimize=True)
+    # 戻る門：石のアーチに、奥へ少し開いた 鉄おびの とびら
+    W,H=60,74;cx,by,r,h=30,72,18,42;p=Parts(W,H);p.put((12,12,18),polys=[hole(cx,by,r+1,h)],rad=.6,drop=0)
+    for k in range(6): p.put(tuple(int(v*(.5-.055*k)) for v in S1),polys=[box(cx-7+k*.5,by-3-k*3.6,cx+7-k*.5,by-k*3.6)],rad=.8,grit=.1,drop=0)      # 奥の石段
+    leaf(p,cx,by,r,h,cx-r,cx-7,.42);leaf(p,cx,by,r,h,cx+r,cx+7,.42);arch(p,cx,by,r,h,7.5);p.put(S1,polys=[box(2,71,58,74)],grit=.12,rad=1);p.put(MO,[[(5,71,1),(10,70.6,.8)],[(49,50,.8),(52,49,.9)]],rad=1);out(p,'gate_back')
+    light_png(np.maximum(tint(p,hole(cx,by-1,6.4,h-2,1.6),1.4,.62),tint(p,hole(cx,by-4,3,h-12,1.6),1.6,.9)),'gate_back_glow')
+    # 錬成所の扉：小窓に炉の火。上に金床の看板
+    W,H=52,74;cx,by,r,h=26,72,13,34;p=Parts(W,H);leaf(p,cx,by,r+1,h,cx-r-1,cx+r+1,0,cx+8);p.put((20,12,10),polys=[box(cx-5.4,by-h-4,cx+5.4,by-h+6)],rad=.6);p.tint((255,128,40),1.,[[(cx,by-h+3,4.6),(cx,by-h-1,3.4)]],blur=.8);p.tint((255,224,130),.9,[[(cx,by-h+4,2.4)]*2],blur=.8)
+    [p.put(IRON,[[(cx+x,by-h-4.4,.6),(cx+x,by-h+6.4,.6)]]) for x in(-2.8,.0,2.8)];p.put(DARKIRON,polys=[box(cx-6.6,by-h+5.4,cx+6.6,by-h+7.4)]);arch(p,cx,by,r,h,6.6,(122,108,104));p.put((122,108,104),polys=[box(3,71,49,74)],grit=.12,rad=1)
+    p.put(DARKIRON,[[(cx-11,3,.9),(cx+11,3,.9)]]);[p.put(IRON,[[(cx+x,3,.5),(cx+x,7,.5)]]) for x in(-7,7)]
+    p.put(DWOOD,polys=[[(cx-11,6.4),(cx+11,6),(cx+11.4,18.6),(cx-10.6,19)]],lines=.3,ang=0,blot=.3,blotc=(50,34,26),rad=1.2,drop=.7);p.put((190,192,204),polys=[[(cx-8,9),(cx+6,9),(cx+6,11),(cx+2.6,12.4),(cx+2.4,14.6),(cx+5,16.8),(cx-4.4,16.8),(cx-1.8,14.6),(cx-2.4,12.4),(cx-6,11.4)]],rad=.8);out(p,'gate_smith')
+    # ボスの先の大門（とじた絵・開いた絵）
+    W,H=104,124;cx,by,r,h=52,120,29,66;G=(134,130,140)
+    for op in(0,1):
+        R=np.random.RandomState(31);p=Parts(W,H);p.put((10,10,16),polys=[hole(cx,by,r+1,h)],rad=.6,drop=0)
+        if op: leaf(p,cx,by,r,h,cx-r,cx-r+9,.5);leaf(p,cx,by,r,h,cx+r,cx+r-9,.5)
+        else: leaf(p,cx,by,r,h,cx-r,cx-.3,0,cx-5);leaf(p,cx,by,r,h,cx+r,cx+.3,0,cx+5)
+        arch(p,cx,by,r,h,11,G,1.18,10)
+        for sd in(-1,1):      # 両わきの柱と とがった屋根
+            x=cx+sd*45;p.put(G,polys=[box(x-5,44,x+5,120)],grit=.13,rad=2.4,blot=.45,blotc=(74,74,70));[p.put((44,42,50),[[(x-4.6,y,.35),(x+4.6,y,.35)]],drop=0) for y in range(54,120,11)]
+            p.put(G,polys=[box(x-6.6,40,x+6.6,45)],rad=1.4,grit=.1);p.put(G,polys=[[(x-5.4,40),(x,16),(x+5.4,40)]],rad=2.2,grit=.12);p.put(G,[[(x,15,1.5)]*2])
+        sk=(188,180,160);p.put(sk,polys=[[(cx-6,13),(cx-5,7),(cx,4),(cx+5,7),(cx+6,13),(cx+3.4,15.4),(cx+3,20),(cx-3,20),(cx-3.4,15.4)]],rad=2,grit=.1,drop=.8)      # かなめ石の どくろ
+        for sd in(-1,1): p.put((24,20,26),[[(cx+sd*2.6,12.2,1.3)]*2],drop=0);p.put(sk,[[(cx+sd*4.6,7,1.2),(cx+sd*10,3.6,1.1),(cx+sd*11.6,-1,.5)]],rad=1)
+        p.put((24,20,26),[[(cx,15,.6),(cx,16,.5)]],drop=0);[p.put((60,52,52),[[(cx+x,17.4,.3),(cx+x,20,.3)]],drop=0) for x in(-1.5,0,1.5)]
+        p.put(G,polys=[box(0,119,104,124)],grit=.12,rad=1);out(p,'gate_exit_open' if op else 'gate_exit')
+    light_png(np.maximum(tint(p,hole(cx,by-1,r-8,h-2,1.5),3.,.75),tint(p,hole(cx,by-2,r-15,h-10,1.6),3.,1.)),'gate_exit_glow')
+    # 霧の門：黒い石のアーチと、うずまく霧（4コマ）
+    W,H=92,104;cx,by,r,h=46,104,27,52;R=np.random.RandomState(44);p=Parts(W,H);D=(92,90,102);arch(p,cx,by,r,h,11,D,1.18,9)
+    for sd in(-1,1): p.put(D,polys=[box(*sorted((cx+sd*26,cx+sd*42))[:1],97,sorted((cx+sd*26,cx+sd*42))[1],104)],grit=.12,rad=1.6);p.put((168,162,150),[[(cx+sd*33,54,2.4),(cx+sd*33,57,1.9)]],rad=1.6);[p.put((20,18,24),[[(cx+sd*33+q,54,.6)]*2],drop=0) for q in(-1,1)]
+    p.put((168,162,150),[[(cx,16,3.2),(cx,20,2.4)]],rad=2,drop=.8);[p.put((20,18,24),[[(cx+q,16.4,.9)]*2],drop=0) for q in(-1.4,1.4)];out(p,'fog_frame')
+    b=Image.new('L',(W*4,H*4));ImageDraw.Draw(b).polygon([(x*4,y*4) for x,y in hole(cx,by,r+1,h)],fill=255);m=np.asarray(b.resize((W,H),Image.BOX),'f')/255;edge=np.clip(E.blur(m,3.)*1.5-.35,0,1)*m
+    yy,xx=np.mgrid[0:H,0:W].astype('f');T1=E.fbm(H*2,W,7,2.,sx=1.,sy=.45);T2=E.fbm(H*2,W,8,2.4,sx=.8,sy=.6);fs=[]
+    for f in range(4):
+        q=f*H//4;L=np.roll(T1,-q*2,0)[:H]*.6+np.roll(T2,q*2,0)[:H]*.5+.25*np.sin(xx*.22+yy*.09+f*math.pi/2);L=(L-L.min())/(L.max()-L.min());a=edge*np.clip(.42+L*.62+np.clip((yy-70)/90,0,1),0,.96)
+        c=np.array((104,116,146),'f')+(np.array((236,240,250),'f')-np.array((104,116,146),'f'))*np.clip(L*1.25-.1,0,1)[...,None];fs.append(Image.fromarray(np.dstack([np.round(c/8)*8,np.round(a*10)/10*255]).clip(0,255).astype('uint8')))
+    strip(fs,'fog_gate')
+ALL=['signs','gates','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
