@@ -2139,9 +2139,9 @@ func ash_king_stage() -> void:
 	var used := {}
 	var took := 0.0
 	for i in 140:
-		p.hp = 100.0
+		p.hp = 1000.0
 		await wait(0.1)
-		took += 100.0 - p.hp
+		took += 1000.0 - p.hp
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
 	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
@@ -2561,9 +2561,9 @@ func drowned_warden_stage() -> void:
 	var used := {}
 	var took := 0.0
 	for i in 140:
-		p.hp = 100.0
+		p.hp = 1000.0
 		await wait(0.1)
-		took += 100.0 - p.hp
+		took += 1000.0 - p.hp
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
 	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
@@ -3073,9 +3073,9 @@ func bell_bishop_stage() -> void:
 	var used := {}
 	var took := 0.0
 	for i in 140:
-		p.hp = 100.0
+		p.hp = 1000.0
 		await wait(0.1)
-		took += 100.0 - p.hp
+		took += 1000.0 - p.hp
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
 	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
@@ -3627,9 +3627,9 @@ func forge_giant_stage() -> void:
 	var used := {}
 	var took := 0.0
 	for i in 140:
-		p.hp = 100.0
+		p.hp = 1000.0
 		await wait(0.1)
-		took += 100.0 - p.hp
+		took += 1000.0 - p.hp
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
 	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
@@ -4188,9 +4188,9 @@ func first_king_stage() -> void:
 	var used := {}
 	var took := 0.0
 	for i in 140:
-		p.hp = 100.0
+		p.hp = 1000.0
 		await wait(0.1)
-		took += 100.0 - p.hp
+		took += 1000.0 - p.hp
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 	print("FIEND ", "OK" if p.global_position.x > gate.global_position.x else "NG", " 主人公が霧の門の外へ出ない")
 	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys())
@@ -4205,7 +4205,7 @@ func first_king_stage() -> void:
 			await wait(0.1)
 			used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 		await shot("fks_%d" % next)
-		print("FIEND ", next, "形態 わざ=", used.keys(), " phase=", b.phase, " 部屋の中=", b.global_position.x >= b.arena_left - 1.0 and b.global_position.x <= b.arena_right + 1.0)
+		print("FIEND ", next, "形態 わざ=", used.keys(), " phase=", b.phase, " 部屋の中=", b.global_position.x >= b.arena_left - 1.0 and b.global_position.x <= b.arena_right + 1.0, " はみ出し=", snappedf(maxf(b.arena_left - b.global_position.x, b.global_position.x - b.arena_right), 0.1))
 	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
 		b.take_hit(99999.0, p.global_position.x)
 		await wait(0.1)
@@ -4772,14 +4772,16 @@ func world_stage() -> void:
 	await shot("ws_0")
 	var used := {}
 	var took := 0.0
+	var most := 0.0
 	var inside := signf(b.global_position.x - gate.global_position.x)
 	for i in 140:
-		p.hp = 100.0
+		p.hp = 1000.0
 		await wait(0.1)
-		took += 100.0 - p.hp
+		took += 1000.0 - p.hp
+		most = maxf(most, 1000.0 - p.hp)
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "-")] = true
 	print("FIEND ", "OK" if (p.global_position.x - gate.global_position.x) * inside > 0.0 else "NG", " 主人公が霧の門の外へ出ない")
-	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " わざ=", used.keys(), " 部屋の幅=", b.arena_right - b.arena_left)
+	print("FIEND 1形態 14秒立っているだけ ダメージ=", took, " 1回の最大=", snappedf(most, 0.1), " わざ=", used.keys(), " 部屋の幅=", b.arena_right - b.arena_left)
 	p._invincible = 9999.0
 	for next: int in ([2, 3] if b.phase3_ratio > 0.0 else [2]):
 		used.clear()
