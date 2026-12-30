@@ -24,3 +24,11 @@ if __name__=='__main__':
     t=open(G.R+'scripts/core/gear_tree.gd',encoding='utf-8').read()
     for k,p in re.findall(r'"(\w+)": \["(\w+)", \d',t):
         if WHEN[p]>WHEN[k]: print('NG 前の装備のほうが後:',NAME[p],WHEN[p],'→',NAME[k],WHEN[k])
+    # 魔法とサブ武器：手に入るステージと、育てる素材がそろうステージ
+    import json
+    at={f['what']:i+1 for i,lv in enumerate(json.load(open(G.R+'resources/travel.json'))['levels']) for f in lv.get('finds',[]) if f['kind'] in('sub','spell')}
+    g=open(G.R+'scripts/core/game.gd',encoding='utf-8').read(); g=g[g.index('const SUBWEAPONS'):g.index('const SPELLS')]; c=G.sp[G.sp.index('const COST_MATS'):]
+    up=[(k,re.findall(r'"mats": (\{[^}]*\})',v)) for k,v in re.findall(r'\t"(\w+)": \{"name".*?"cost": \[(.*?)\]\}',g,re.S)]+[(k,re.findall(r'\{[^}]*\}',v)) for k,v in re.findall(r'\t"(\w+)": \[(\{.*)\]',c[:c.index('\n}')])]
+    for k,cs in up:
+        w=[int(max(FIRST.get(x,99) for x in G.raw({a:int(b) for a,b in re.findall(r'"(\w+)": (\d+)',m)})[0])) for m in cs]
+        print(k.ljust(12),'手に入る',at.get(k),' 育つ',w,'NG 取ってすぐ最大' if w[-1]<=at.get(k,0) and at[k]<17 else '','NG 順番' if w!=sorted(w) else '')

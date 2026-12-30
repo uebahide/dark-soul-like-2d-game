@@ -40,17 +40,17 @@ const NOTES := {
 	"barrier": ["攻撃を1回防ぐ", "割れたとき強くはじく", "2回まで防ぐ", "2回防ぎ、強くはじく", "3回まで防ぐ"],
 	"wind_blade": ["小さな風が2回当たる", "3回当たる", "4回当たる", "竜巻になり5回当たる", "大竜巻。7回当たる"],
 }
-## 育てる値段。左から Lv2・3・4・5 にするとき。素材は Lv2・3＝第1、Lv4＝第2、Lv5＝第3ワールド。
+## 育てる値段。左から Lv2・3・4・5 にするとき。素材は、その魔法が手に入るステージより後の物を使い、少しずつ育つようにする（表は python3 tools/gear_when.py）。
 ## gold＝お金、souls＝残り火。素材は魔法ごとにちがう（COST_MATS）
 const COST_GOLD := [[300, 0], [900, 600], [2600, 2000], [6000, 5000]]
 const COST_MATS := {
-	"light_blade": [{"bone": 10, "magic": 2}, {"spirit": 3, "crystal": 1}, {"pearl": 6, "deeplight": 4, "crystal": 1}, {"leaf": 6, "amberorb": 1, "mist": 4}],
+	"light_blade": [{"bone": 10, "magic": 2}, {"spirit": 5, "scale": 1, "crystal": 1}, {"pearl": 6, "deeplight": 4, "crystal": 1}, {"leaf": 6, "amberorb": 1, "mist": 4}],
 	"fire_ball": [{"fang": 10, "magic": 2}, {"ember": 4, "crystal": 1}, {"coral": 8, "coralsteel": 1, "dragoncore": 1}, {"petal": 8, "floweroil": 1, "dragoncore": 1}],
-	"ice_spear": [{"iron": 8, "magic": 2}, {"steel": 4, "crystal": 1}, {"shell": 12, "jelly": 6, "moonpearl": 1}, {"mist": 8, "amberorb": 1, "beetle": 4}],
-	"thunder": [{"iron": 8, "magic": 3}, {"steel": 5, "crystal": 1}, {"doubloon": 8, "goldbar": 1, "deeplight": 4}, {"beetle": 8, "beetlesteel": 1, "mist": 4}],
-	"heal": [{"hide": 6, "magic": 2}, {"spirit": 4, "crystal": 1}, {"mermaid": 5, "seaweed": 10, "moonpearl": 1}, {"leaf": 8, "sporemed": 2, "floweroil": 1}],
-	"barrier": [{"iron": 8, "magic": 3}, {"steel": 5, "crystal": 1}, {"crabshell": 10, "shellplate": 1, "moonpearl": 1}, {"beetle": 8, "amberorb": 1, "beetlesteel": 1}],
-	"wind_blade": [{"fang": 10, "silk": 4}, {"spirit": 4, "crystal": 1}, {"seaweed": 10, "seacloth": 1, "mermaid": 4}, {"leaf": 6, "thornthread": 2, "mist": 4}],
+	"ice_spear": [{"shell": 10, "magic": 4}, {"coral": 6, "deeplight": 3, "crystal": 1}, {"abyssiron": 4, "jelly": 8, "moonpearl": 1}, {"mist": 8, "amberorb": 1, "beetle": 4}],
+	"thunder": [{"doubloon": 6, "magic": 4}, {"thorn": 8, "abyssiron": 2, "crystal": 1}, {"amber": 8, "beetle": 4, "goldbar": 1}, {"beetle": 8, "beetlesteel": 1, "mist": 4}],
+	"heal": [{"hide": 6, "magic": 2}, {"spirit": 4, "jelly": 5, "crystal": 1}, {"mermaid": 5, "seaweed": 10, "moonpearl": 1}, {"leaf": 8, "sporemed": 2, "floweroil": 1}],
+	"barrier": [{"crabshell": 8, "amber": 4}, {"leaf": 3, "shellplate": 1, "crystal": 1}, {"mist": 4, "crabshell": 10, "moonpearl": 1}, {"glowstone": 4, "beetle": 8, "beetlesteel": 1}],
+	"wind_blade": [{"leaf": 3, "silk": 4}, {"petal": 6, "mist": 3, "crystal": 1}, {"glowstone": 3, "mermaid": 4, "seacloth": 1}, {"glowstone": 7, "leaf": 6, "thornthread": 2}],
 }
 
 
