@@ -171,6 +171,12 @@ def cyc(keys,n):
     for i in range(n):
         t=i/n*len(keys);k=int(t);out.append(mix(keys[k],keys[(k+1)%len(keys)],t-k))
     return out
+def seq(keys,n):
+    # ループしない動き：かぎのポーズの間を うめて n コマにする（最初と最後は そのまま）
+    out=[]
+    for i in range(n):
+        t=i/max(n-1,1)*(len(keys)-1);k=min(int(t),len(keys)-2);out.append(mix(keys[k],keys[k+1],t-k))
+    return out
 def sheet(ch,anims,W,H,ground,path,cols=8):
     fr=[];idx={}
     for n,(fps,loop,ps) in anims.items():

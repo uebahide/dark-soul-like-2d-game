@@ -2563,9 +2563,11 @@ func dash_charge() -> void:
 	if absf(run / walk - p.dash_speed) > 0.08 or p.stamina >= st - 5.0:
 		ng.append("ダッシュの速さかスタミナ")
 	await shot("dash")
+	print("dash anim=", p.sprite.animation)
 	# ダッシュからジャンプ：空中では ふつうの速さ
 	await tap("jump")
 	await wait(0.15)
+	await shot("dash_jump")
 	print("air speed=", snappedf(p.velocity.x, 0.1), " floor=", p.is_on_floor())
 	if p.velocity.x > walk * 1.05:
 		ng.append("ダッシュジャンプが速すぎる")
