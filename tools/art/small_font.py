@@ -10,6 +10,8 @@ SRC = os.path.join(R, 'tools/art/umplus_j10r.bdf')
 names = ''.join(re.findall(r'display_name = "([^"]*)"', ''.join(open(f, encoding='utf8').read() for f in glob.glob(R + '/scenes/enemies/*.tscn'))))
 extra = '古強者ーぁぃぅぇぉっゃゅょ・0123456789/'      # 「・」と数字は 移動の画面で使う（敵の名前のならび、取った数／全部の数）
 extra = extra + ''.join(chr(c) for c in range(0x3041, 0x3094)) + ''.join(chr(c) for c in range(0x30A1, 0x30F7))
+# ワールドの画面と移動の画面の、手に入る物の名前・数・ステージの名前（0-9 は全角の「／」といっしょに使う）
+extra += '0123456789/／？×第武器魔法宝箱石碑回復残火技取物' + ''.join(re.findall(r'"name": "([^"]*)"', open(R + '/resources/travel.json', encoding='utf8').read()))
 want = sorted(set(names + extra) - {' '})
 
 glyphs, cur = {}, None
@@ -27,7 +29,7 @@ def find(ch):
 lost = [c for c in want if not find(c)]
 if lost: print('字が ない：', ''.join(lost))
 want = [c for c in want if find(c)]
-COLS, CELL, BASE = 20, 12, 10
+COLS, CELL, BASE = 20, 14, 10      # 英数字は高さ13ドットなので、ますは14
 im = Image.new('RGBA', (COLS * CELL, (len(want) + COLS - 1) // COLS * CELL), (255, 255, 255, 0))
 out = [f'info face="small" size=10 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=0,0',
        f'common lineHeight=12 base={BASE} scaleW={im.width} scaleH={im.height} pages=1 packed=0', 'page id=0 file="small.png"', f'chars count={len(want) + 1}',

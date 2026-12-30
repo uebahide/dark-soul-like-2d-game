@@ -42,7 +42,54 @@
     "skeleton_fiend",
     "troll"
    ],
-   "boss": "grave_wolf"
+   "boss": "grave_wolf",
+   "finds": [
+    {
+     "id": "forest_chest_bow",
+     "kind": "sub",
+     "what": "bow"
+    },
+    {
+     "id": "forest_chest_300",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "forest_chest_500",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "forest_souls_82_48",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_165_23",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_214_50",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_404_28",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_255_39",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_387_32",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/stage2_castle.tscn",
@@ -74,7 +121,44 @@
     "headless",
     "reaper"
    ],
-   "boss": "ash_king"
+   "boss": "ash_king",
+   "finds": [
+    {
+     "id": "castle_chest_knife",
+     "kind": "sub",
+     "what": "knife"
+    },
+    {
+     "id": "castle_chest_700",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "castle_chest_500",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "castle_flask_148_66",
+     "kind": "flask",
+     "what": "flask"
+    },
+    {
+     "id": "castle_souls_47_100",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "castle_souls_87_23",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "castle_souls_17_81",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/stage3_dungeon.tscn",
@@ -114,7 +198,54 @@
     "troll",
     "reaper"
    ],
-   "boss": "drowned_warden"
+   "boss": "drowned_warden",
+   "finds": [
+    {
+     "id": "dungeon_chest_bomb",
+     "kind": "sub",
+     "what": "bomb"
+    },
+    {
+     "id": "dungeon_chest_fire_ball",
+     "kind": "spell",
+     "what": "fire_ball"
+    },
+    {
+     "id": "dungeon_chest_900",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "dungeon_souls_7_43",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "dungeon_souls_87_39",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "dungeon_souls_68_38",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "dungeon_souls_30_15",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "dungeon_souls_77_87",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "dungeon_souls_108_99",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/stage4_cathedral.tscn",
@@ -154,7 +285,44 @@
     "archer",
     "headless"
    ],
-   "boss": "bell_bishop"
+   "boss": "bell_bishop",
+   "finds": [
+    {
+     "id": "cathedral_chest_torch",
+     "kind": "sub",
+     "what": "torch"
+    },
+    {
+     "id": "",
+     "kind": "spell",
+     "what": "light_blade"
+    },
+    {
+     "id": "cathedral_chest_1200",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "cathedral_souls_42_95",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "cathedral_souls_93_113",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "cathedral_souls_4_55",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "cathedral_souls_63_78",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/stage5_forge.tscn",
@@ -195,7 +363,29 @@
     "assassin",
     "dragon"
    ],
-   "boss": "forge_giant"
+   "boss": "forge_giant",
+   "finds": [
+    {
+     "id": "forge_chest_heal",
+     "kind": "spell",
+     "what": "heal"
+    },
+    {
+     "id": "forge_flask_55_77",
+     "kind": "flask",
+     "what": "flask"
+    },
+    {
+     "id": "forge_souls_6_54",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forge_souls_101_82",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/stage6_tomb.tscn",
@@ -244,7 +434,29 @@
     "assassin",
     "ice_dragon"
    ],
-   "boss": "first_king"
+   "boss": "first_king",
+   "finds": [
+    {
+     "id": "tomb_souls_65_20",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "tomb_souls_88_71",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "tomb_souls_7_95",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "",
+     "kind": "stone",
+     "what": "frost_step"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w2_1_beach.tscn",
@@ -278,7 +490,49 @@
     "w2_jelly",
     "w2_duelist"
    ],
-   "boss": "ghost_captain"
+   "boss": "ghost_captain",
+   "finds": [
+    {
+     "id": "w2_beach_chest_whip",
+     "kind": "sub",
+     "what": "whip"
+    },
+    {
+     "id": "w2_beach_souls_56_28",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_beach_souls_84_42",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_beach_souls_109_30",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_beach_souls_132_28",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_beach_souls_170_44",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_beach_souls_233_28",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_beach_souls_254_42",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w2_2_coral.tscn",
@@ -323,7 +577,44 @@
     "w2_eel",
     "w2_duelist"
    ],
-   "boss": "great_octopus"
+   "boss": "great_octopus",
+   "finds": [
+    {
+     "id": "w2_coral_chest_ice_spear",
+     "kind": "spell",
+     "what": "ice_spear"
+    },
+    {
+     "id": "w2_coral_souls_66_38",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_coral_souls_39_66",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_coral_souls_62_52",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_coral_souls_84_64",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_coral_souls_44_90",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_coral_souls_49_118",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w2_3_town.tscn",
@@ -365,7 +656,44 @@
     "w2_deepfish",
     "w2_den_boss"
    ],
-   "boss": "mermaid_witch"
+   "boss": "mermaid_witch",
+   "finds": [
+    {
+     "id": "w2_town_chest_boomerang",
+     "kind": "sub",
+     "what": "boomerang"
+    },
+    {
+     "id": "w2_town_chest_accessory",
+     "kind": "chest",
+     "what": "accessory"
+    },
+    {
+     "id": "w2_town_souls_48_26",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_town_souls_62_38",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_town_souls_59_66",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_town_souls_35_48",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_town_souls_94_78",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w2_4_temple.tscn",
@@ -415,7 +743,44 @@
     "w2_knight",
     "w2_duelist"
    ],
-   "boss": "sea_idol"
+   "boss": "sea_idol",
+   "finds": [
+    {
+     "id": "w2_temple_chest_hookshot",
+     "kind": "sub",
+     "what": "hookshot"
+    },
+    {
+     "id": "w2_temple_souls_73_142",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_temple_souls_65_104",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_temple_souls_37_118",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_temple_souls_48_91",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_temple_souls_64_48",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_temple_souls_71_38",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w2_5_abyss.tscn",
@@ -461,7 +826,29 @@
     "w2_golem",
     "w2_duelist"
    ],
-   "boss": "lantern_fish"
+   "boss": "lantern_fish",
+   "finds": [
+    {
+     "id": "w2_abyss_chest_thunder",
+     "kind": "spell",
+     "what": "thunder"
+    },
+    {
+     "id": "w2_abyss_souls_56_40",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_abyss_souls_60_65",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_abyss_souls_39_116",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w2_6_seathrone.tscn",
@@ -502,7 +889,34 @@
     "w2_duelist",
     "w2_mermaid"
    ],
-   "boss": "sea_king"
+   "boss": "sea_king",
+   "finds": [
+    {
+     "id": "w2_seathrone_flask_7_32",
+     "kind": "flask",
+     "what": "flask"
+    },
+    {
+     "id": "w2_seathrone_souls_65_92",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_seathrone_souls_88_78",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_seathrone_souls_70_65",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w2_seathrone_souls_38_22",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w3_1_swamp.tscn",
@@ -536,7 +950,29 @@
     "w3_snake",
     "w3_hunter"
    ],
-   "boss": "swamp_toad"
+   "boss": "swamp_toad",
+   "finds": [
+    {
+     "id": "w3_swamp_chest_hammer",
+     "kind": "sub",
+     "what": "hammer"
+    },
+    {
+     "id": "w3_swamp_souls_70_30",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_swamp_souls_114_31",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_swamp_souls_194_28",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w3_2_roots.tscn",
@@ -581,7 +1017,24 @@
     "w3_thorn",
     "w3_hunter"
    ],
-   "boss": "root_worm"
+   "boss": "root_worm",
+   "finds": [
+    {
+     "id": "w3_roots_chest_barrier",
+     "kind": "spell",
+     "what": "barrier"
+    },
+    {
+     "id": "w3_roots_souls_58_52",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_roots_souls_38_74",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w3_3_canopy.tscn",
@@ -632,7 +1085,34 @@
     "w3_thorn",
     "w3_hunter"
    ],
-   "boss": "forest_witch"
+   "boss": "forest_witch",
+   "finds": [
+    {
+     "id": "w3_canopy_chest_gun",
+     "kind": "sub",
+     "what": "gun"
+    },
+    {
+     "id": "w3_canopy_souls_45_131",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_canopy_souls_41_104",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_canopy_souls_37_79",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_canopy_souls_34_48",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w3_4_hollow.tscn",
@@ -677,7 +1157,29 @@
     "w3_treant",
     "w3_hunter"
    ],
-   "boss": "hollow_knight"
+   "boss": "hollow_knight",
+   "finds": [
+    {
+     "id": "w3_hollow_chest_mirror",
+     "kind": "sub",
+     "what": "mirror"
+    },
+    {
+     "id": "w3_hollow_souls_42_100",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_hollow_souls_68_78",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_hollow_souls_37_27",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w3_5_mush.tscn",
@@ -728,7 +1230,34 @@
     "w3_beetle",
     "w3_hunter"
    ],
-   "boss": "spore_queen"
+   "boss": "spore_queen",
+   "finds": [
+    {
+     "id": "w3_mush_chest_wind_blade",
+     "kind": "spell",
+     "what": "wind_blade"
+    },
+    {
+     "id": "w3_mush_souls_45_27",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_mush_souls_67_53",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_mush_souls_51_105",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_mush_souls_61_131",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   },
   {
    "path": "res://scenes/levels/w3_6_crown.tscn",
@@ -770,7 +1299,24 @@
     "w3_thorn",
     "w3_hunter"
    ],
-   "boss": "heart_of_tree"
+   "boss": "heart_of_tree",
+   "finds": [
+    {
+     "id": "w3_crown_flask_7_32",
+     "kind": "flask",
+     "what": "flask"
+    },
+    {
+     "id": "w3_crown_souls_59_53",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "w3_crown_souls_58_22",
+     "kind": "souls",
+     "what": "souls"
+    }
+   ]
   }
  ],
  "names": {

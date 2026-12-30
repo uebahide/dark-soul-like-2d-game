@@ -590,3 +590,66 @@ func lost_door() -> void:
 		var p := player()
 		print("LOST ", "OK" if p.is_on_floor() and p.global_position.distance_to(start) < 24.0 else "NG", " ", d, " ", p.global_position / 16.0)
 	get_tree().quit()
+
+
+## 手に入る物の表（travel.json の finds）がステージと合っているか。ワールドの画面の写真も撮る（古ければ python3 tools/list_travel.py）
+func finds_look() -> void:
+	var ng := []
+	for lv in Game.travel_levels():
+		var root := (load(lv["path"]) as PackedScene).instantiate()
+		var real := []
+		for n in root.find_children("*", "Area2D", true, false):
+			if n is Chest:
+				real.append([n.chest_id, n.content])
+			elif "pickup_id" in n:
+				real.append([n.pickup_id, n.kind])
+		var table: Array = lv["finds"].filter(func(f): return f["id"] != "")
+		if real.size() != table.size():
+			ng.append("%s 数 %d と %d" % [lv["name"], real.size(), table.size()])
+		for r in real:
+			var hit := table.filter(func(f): return f["id"] == r[0])
+			if hit.size() != 1 or not (hit[0]["kind"] == r[1].get_slice(":", 0) or hit[0]["kind"] == "chest" and r[1].get_slice(":", 0) in ["loot", "slot"]):
+				ng.append("%s %s" % [lv["name"], r])
+			elif hit[0]["kind"] in ["sub", "spell"] and hit[0]["what"] != r[1].get_slice(":", 1):
+				ng.append("%s 中身 %s" % [lv["name"], r])
+		root.free()
+	Game.new_game()
+	Game.seen_intro = ["forest"]
+	Game.reload_level()
+	await wait(1.0)
+	await _finds_shot("new", 0)
+	Game.lit_bonfires.append_array(["castle_gate", "dungeon_2", "cathedral_1", "w2_beach_0"])
+	Game.collected.append_array(["forest_chest_bow", "forest_chest_300", "castle_chest_knife", "castle_flask_148_66", "dungeon_chest_fire_ball"])
+	Game.collected.append_array(["w2_beach_chest_whip"])
+	Game.skills.append("light_blade")
+	Game.defeated_bosses.append("first_king")
+	await _finds_shot("some", 0)
+	await _finds_shot("locked", 1)
+	Game.open_travel_menu()
+	await wait(0.4)
+	await shot("finds_travel")
+	await tap("menu_down")
+	await wait(0.4)
+	await shot("finds_travel2")
+	await tap("menu_down")
+	await wait(0.4)
+	await shot("finds_travel3")
+	get_tree().get_first_node_in_group("travel_menu").free()
+	get_tree().paused = false
+	Game.dev_all_worlds = true
+	await _finds_shot("w2", 1)
+	await _finds_shot("w3", 2)
+	print("finds_look NG=", ng)
+	get_tree().quit()
+
+
+func _finds_shot(name: String, world: int) -> void:
+	Game.open_world_map()
+	await wait(0.2)
+	var wm = get_tree().get_first_node_in_group("world_map")
+	wm._index = world
+	wm._refresh()
+	await wait(0.2)
+	await shot("finds_" + name)
+	wm.free()
+	get_tree().paused = false

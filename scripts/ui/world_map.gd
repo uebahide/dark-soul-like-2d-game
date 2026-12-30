@@ -1,12 +1,14 @@
 extends CanvasLayer
 ## ワールドを選ぶ画面。かがり火のメニュー「ワールドを選ぶ」か、ワールドの最後の扉で開く。
 ## 夜空に小さな世界がならび、線で結ばれている。←→：選ぶ　E：行く　D：もどる
+## 下に、ステージごとの 手に入る物（サブ武器・魔法・宝箱・びん）を出す。まだの物の名前は「？」でかくす（scripts/ui/finds.gd）。
 ## ワールドの一覧は scripts/core/game.gd の WORLDS。絵は assets/ui/world_◯.png（tools/art/worlds_art.py）。
 
+const SMALL := preload("res://assets/fonts/small.fnt")
 const C_TEXT := Color(0.9, 0.88, 0.8)
 const C_GOLD := Color(1.0, 0.84, 0.43)
 const C_DIM := Color(0.4, 0.38, 0.48)
-const Y := 52.0            # 世界の絵の上の位置
+const Y := 26.0            # 世界の絵の上の位置
 
 var _index := 0
 var _orbs: Array[TextureRect] = []
@@ -16,7 +18,9 @@ var _stars: Array = []       # ワールドごとの星（Polygon2D）のなら�
 var _lines: Array = []       # ワールドの間の点線（ColorRect のならび）
 var _cursor: Node2D
 var _title: Label
-var _info: Array[Label] = []
+var _info: Label
+var _count: Label          # 倒したボスの数
+var _finds: Control        # ステージごとの 手に入る物
 var _t := 0.0
 
 
@@ -28,19 +32,19 @@ func _ready() -> void:
 	# 夜空
 	for i in 10:
 		var band := ColorRect.new()
-		band.position = Vector2(0, i * 19)
-		band.size = Vector2(480, 20)
+		band.position = Vector2(0, i * 16)
+		band.size = Vector2(480, 17)
 		band.color = Color(0.047, 0.043, 0.086).lerp(Color(0.1, 0.085, 0.2), i / 9.0)
 		add_child(band)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for i in 80:
 		var s := ColorRect.new()
-		s.position = Vector2(rng.randi() % 480, rng.randi() % 186)
+		s.position = Vector2(rng.randi() % 480, rng.randi() % 146)
 		s.size = Vector2(1, 1)
 		s.color = [Color(0.35, 0.35, 0.47), Color(0.67, 0.67, 0.78), Color.WHITE][rng.randi() % 3]
 		add_child(s)
-	_label(Vector2(0, 6), Vector2(480, 20), "行き先を選ぶ", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(Vector2(0, 0), Vector2(480, 20), "行き先を選ぶ", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in n:
 		var cx := _x(i)
 		if i > 0:      # 前のワールドからの点線
@@ -59,8 +63,8 @@ func _ready() -> void:
 		orb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(orb)
 		_orbs.append(orb)
-		_names.append(_label(Vector2(cx - 80, Y + 96), Vector2(160, 20), "", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
-		_clear.append(_label(Vector2(cx - 80, Y + 126), Vector2(160, 20), "", Color(0.47, 0.78, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
+		_names.append(_label(Vector2(cx - 80, Y + 89), Vector2(160, 20), "", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+		_clear.append(_label(Vector2(cx - 40, Y + 70), Vector2(80, 20), "", Color(0.55, 0.92, 0.51), HORIZONTAL_ALIGNMENT_CENTER))
 		var row := []
 		for k in 5:      # 難易度の星（文字ではなく絵で描く）
 			var star := Polygon2D.new()
@@ -69,7 +73,7 @@ func _ready() -> void:
 				var r := 5.5 if j % 2 == 0 else 2.4
 				pts.append(Vector2(sin(j * PI / 5.0), -cos(j * PI / 5.0)) * r)
 			star.polygon = pts
-			star.position = Vector2(cx - 24 + k * 12, Y + 122)
+			star.position = Vector2(cx - 24 + k * 12, Y + 117)
 			add_child(star)
 			row.append(star)
 		_stars.append(row)
@@ -78,15 +82,20 @@ func _ready() -> void:
 	add_child(_cursor)
 	# 下の説明
 	var under := ColorRect.new()
-	under.position = Vector2(0, 190)
-	under.size = Vector2(480, 80)
+	under.position = Vector2(0, 149)
+	under.size = Vector2(480, 121)
 	under.color = Color(0.04, 0.035, 0.063)
 	add_child(under)
-	UiSkin.panel(self, Vector2(2, 193), Vector2(476, 59))
-	_title = _label(Vector2(14, 195), Vector2(460, 20), "", C_GOLD)
-	for i in 2:
-		_info.append(_label(Vector2(14, 211 + i * 16), Vector2(460, 20), "", C_TEXT))
-	_label(Vector2(0, 252), Vector2(470, 20), "左右キー：選ぶ　E：行く　D：もどる", Color(0.55, 0.54, 0.62), HORIZONTAL_ALIGNMENT_RIGHT)
+	UiSkin.panel(self, Vector2(2, 149), Vector2(476, 101))
+	_title = _label(Vector2(14, 150), Vector2(330, 20), "", C_GOLD)
+	_count = _label(Vector2(300, 150), Vector2(166, 20), "", C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_info = _label(Vector2(14, 166), Vector2(452, 20), "", C_TEXT)
+	_finds = Control.new()
+	_finds.size = Vector2(480, 270)
+	_finds.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finds.draw.connect(_draw_finds)
+	add_child(_finds)
+	_label(Vector2(0, 249), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.55, 0.54, 0.62), HORIZONTAL_ALIGNMENT_RIGHT)
 	_index = Game.world_of(Game.level_path)
 	_refresh()
 	get_tree().paused = true
@@ -119,8 +128,8 @@ func _process(delta: float) -> void:
 
 
 func _draw_cursor() -> void:
-	var bob := sin(_t * 5.0) * 2.0
-	_cursor.draw_colored_polygon([Vector2(-6, -58 + bob), Vector2(6, -58 + bob), Vector2(0, -50 + bob)], C_GOLD)
+	var bob := sin(_t * 5.0) * 1.5
+	_cursor.draw_colored_polygon([Vector2(-6, -53 + bob), Vector2(6, -53 + bob), Vector2(0, -45 + bob)], C_GOLD)
 	for sx in [-1, 1]:
 		for sy in [-1, 1]:
 			var c := Vector2(sx * 46.0, sy * 44.0)
@@ -145,17 +154,71 @@ func _refresh() -> void:
 	var sel: Dictionary = Game.WORLDS[_index]
 	if not Game.world_unlocked(_index):
 		_title.text = "第%dワールド　？？？" % (_index + 1)
-		_info[0].text = "まだ行けない。前のワールドの最後のボスを倒すと 道が開く"
-		_info[1].text = ""
+		_info.text = "前のワールドの 最後のボスを倒すと 道が開く"
+		_count.text = ""
+		_finds.queue_redraw()
 		return
 	_title.text = "第%dワールド　%s" % [_index + 1, sel["name"]]
-	_info[0].text = sel["desc"]
+	_info.text = sel["desc"]
 	var beaten := 0
 	for b in sel["bosses"]:
 		if Game.defeated_bosses.has(b):
 			beaten += 1
-	var here := "　いまここにいる" if _index == Game.world_of(Game.level_path) else ""
-	_info[1].text = "倒したボス %d／%d%s" % [beaten, sel["bosses"].size(), here]
+	_count.text = "倒したボス %d／%d" % [beaten, sel["bosses"].size()]
+	_finds.queue_redraw()
+
+
+## 下：ワールド全部の数（絵の意味も分かる）と、ステージごとの 手に入る物
+func _draw_finds() -> void:
+	if not Game.world_unlocked(_index):
+		return
+	var c := _finds
+	var stages := Game.travel_levels().filter(func(lv): return Game.world_of(lv["path"]) == _index)
+	var sum := {}
+	var rows := []
+	for lv in stages:
+		var groups := Finds.group(Game.stage_finds(lv)).filter(func(g): return g["kind"] != "souls")     # 残り火のかたまりは多いので出さない
+		rows.append(groups)
+		for g in groups:
+			var s: Dictionary = sum.get_or_add(g["kind"], {"all": 0, "got": 0})
+			s["all"] += g["all"]
+			s["got"] += g["got"]
+	# 全部の数
+	var x := 14.0
+	for kind in Finds.LABEL:
+		if sum.has(kind):
+			var s: Dictionary = sum[kind]
+			var done: bool = s["got"] >= s["all"]
+			x += _small(c, Vector2(x, 186), Finds.LABEL[kind], Color(0.72, 0.7, 0.66)) + 4.0
+			x += _small(c, Vector2(x, 186), "%d/%d" % [s["got"], s["all"]], Color(0.55, 0.92, 0.51) if done else C_GOLD) + 14.0
+	c.draw_rect(Rect2(12, 200, 456, 1), Color(0.5, 0.42, 0.28, 0.6))
+	# ステージごと。まだ行っていないステージの名前はかくす
+	var w := 456.0 / maxi(1, stages.size())
+	for i in stages.size():
+		var lv: Dictionary = stages[i]
+		var left := 12.0 + i * w
+		var here: bool = lv["path"] == Game.level_path
+		var seen: bool = here or lv["bonfires"].any(func(b): return Game.lit_bonfires.has(b["id"]))
+		if i > 0:
+			c.draw_rect(Rect2(left, 203, 1, 43), Color(0.5, 0.42, 0.28, 0.35))
+		var name: String = lv["name"] if seen else "第%dステージ" % (i + 1)
+		var nw := SMALL.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		_small(c, Vector2(left + (w - nw) * 0.5, 203), name, C_GOLD if here else (C_TEXT if seen else Color(0.55, 0.53, 0.62)))
+		if here:          # いまいるステージは、名前の下に線
+			c.draw_rect(Rect2(left + (w - nw) * 0.5, 216, nw, 1), C_GOLD)
+		var step := minf(25.0, (w - 2.0) / maxi(1, rows[i].size()))
+		var gx: float = left + (w - step * rows[i].size()) * 0.5
+		for g in rows[i]:
+			Finds.draw(c, Vector2(roundf(gx + (step - 24.0) * 0.5), 220), g)
+			gx += step
+
+
+## 小さな字（10ドット）。pos は字の左上。書いた幅を返す
+func _small(c: Control, pos: Vector2, s: String, col: Color) -> float:
+	var base := Vector2(roundf(pos.x), roundf(pos.y) + 10.0)
+	c.draw_string(SMALL, base + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.03, 0.02, 0.05))
+	c.draw_string(SMALL, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
+	return SMALL.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 
 
 func _input(event: InputEvent) -> void:

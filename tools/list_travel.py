@@ -3,7 +3,8 @@
 使い方： python3 tools/list_travel.py
 ステージにかがり火や敵を足したり、ステージを組み立て直したりしたら、もう一度これを回す
 （tools/web/make_web.sh は、ブラウザ用に書き出す前に自動で回す）。
-中身：ステージごとの 名前・かがり火の id（入口が先頭、ボスの先が最後）・出てくる敵・ボス。
+中身：ステージごとの 名前・かがり火の id（入口が先頭、ボスの先が最後）・出てくる敵・ボス・手に入る物。
+　　　finds は手に入る物のならび {id: 取ったかを見る名前, kind: 種類, what: 中身}。kind は FINDS の順。Game.stage_finds() が使う。
 　　　names は敵の名前（{敵のファイル名: 名前}）、boss_names はボスの名前（{boss_id: 名前}）。移動の画面が使う。
 """
 import json, os, re, sys
@@ -13,6 +14,35 @@ LEVELS = os.path.join(ROOT, "scenes", "levels")
 SKIP = {"dev_room.tscn", "smith_room.tscn"}
 NODE = re.compile(r'^\[node name="([^"]+)"(.*)\]$')
 EXT = re.compile(r'^\[ext_resource .*\]$')
+
+
+FINDS = ["sub", "spell", "chest", "flask", "souls", "stone"]   # サブ武器・魔法・宝箱・回復びん・残り火のかたまり・技の石碑
+
+
+def default_of(script, key):
+    """スクリプトに書いてある 最初の値（ステージのファイルには、最初の値のままの設定は書かれない）"""
+    with open(os.path.join(ROOT, script), encoding="utf-8") as f:
+        m = re.search(r'^@export.* var %s := "([^"]*)"' % key, f.read(), re.M)
+    return m.group(1)
+
+
+def scene_prop(scene, key):
+    with open(os.path.join(ROOT, "scenes", "enemies", scene + ".tscn"), encoding="utf-8") as f:
+        m = re.search(r'^%s = "([^"]*)"' % key, f.read(), re.M)
+    return m.group(1) if m else ""
+
+
+def find_of(base, props):
+    """宝箱・落ちている宝物・石碑なら、手に入る物の1行。ちがえば None"""
+    if base == "chest" or "chest_id" in props:
+        kind, what = props.get("content", default_of("scripts/world/chest.gd", "content")).split(":", 1)
+        return {"id": props["chest_id"], "kind": kind if kind in ("sub", "spell") else "chest", "what": what.split(":")[0] if kind != "loot" else "loot"}
+    if "pickup_id" in props:
+        kind = "flask" if "_flask_" in props["pickup_id"] else "souls"
+        return {"id": props["pickup_id"], "kind": kind, "what": kind}
+    if base == "skill_stone":
+        return {"id": "", "kind": "stone", "what": props.get("skill", default_of("scripts/world/skill_stone.gd", "skill"))}
+    return None
 
 
 def attr(line, key):
@@ -43,9 +73,12 @@ def read_level(name):
                 key, value = line.split(" = ", 1)
                 nodes[-1][2][key] = value.strip().strip('"')
     root = next(n for n in nodes if n[3])
-    out = {"path": "res://scenes/levels/" + name, "name": root[2].get("stage_subtitle", "暗いお城"), "bonfires": [], "foes": [], "boss": ""}
+    out = {"path": "res://scenes/levels/" + name, "name": root[2].get("stage_subtitle", "暗いお城"), "bonfires": [], "foes": [], "boss": "", "finds": []}
     for _name, scene, props, _root in nodes:
         base = os.path.basename(scene)[:-5] if scene.endswith(".tscn") else ""
+        found = find_of(base, props)
+        if found:
+            out["finds"].append(found)
         if scene.endswith("/props/bonfire.tscn"):
             out["bonfires"].append({"id": props.get("bonfire_id", "bonfire_1"), "boss": props.get("hidden_until_boss", "false") == "true",
                                     "start": props.get("start_lit", "false") == "true"})
@@ -53,8 +86,12 @@ def read_level(name):
             boss = props.get("boss_id", "") or (boss_id_of(base) if base.startswith("boss_") else "")
             if boss:
                 out["boss"] = boss
+                skill = props.get("reward_skill", scene_prop(base, "reward_skill"))
+                if skill == "light_blade":           # 技のうち、これだけは魔法
+                    out["finds"].append({"id": "", "kind": "spell", "what": skill})
             elif base not in out["foes"]:
                 out["foes"].append(base)
+    out["finds"].sort(key=lambda f: FINDS.index(f["kind"]))
     # 入口のかがり火を先頭に、ボスの先のかがり火を最後に（ほかはファイルに書いてある順）
     out["bonfires"].sort(key=lambda b: (0 if b["start"] else 2 if b["boss"] else 1))
     return out

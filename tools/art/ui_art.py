@@ -2,7 +2,7 @@
 #   python3 tools/art/ui_art.py  →  assets/ui/*.png と assets/props/flask_item.png
 # 小さな絵は、下の「文字の地図」をそのまま点にしている。文字を書きかえれば形が変わる。
 import os, math
-from PIL import Image
+from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'assets', 'ui', '')
 PROPS = os.path.join(HERE, '..', '..', 'assets', 'props', '')
@@ -405,7 +405,94 @@ def stat_icon(rows, color):
     return img
 
 
+# ---------- 手に入る物のしるし（移動の画面・ワールドの画面。中身の形が分からない絵にする）----------
+def find_sub():
+    """まだ取っていないサブ武器：布で包んで ひもでしばった長い物（24×24、ななめ）"""
+    big = Image.new('RGBA', (192, 192), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    ax, ay, bx, by = 40, 156, 150, 38                      # 下はし→上はし
+    n = 60
+    for ring, grow in ((INK, 9), (None, 0)):
+        for i in range(n + 1):
+            u = i / n
+            x, y = ax + (bx - ax) * u, ay + (by - ay) * u
+            r = 19 + 9 * math.sin(u * math.pi) + 2.5 * math.sin(u * 23) + grow
+            if ring:
+                d.ellipse([x - r, y - r, x + r, y + r], fill=ring)
+                continue
+            for k, c in ((1.0, (92, 70, 58)), (0.78, (134, 106, 82)), (0.5, (176, 146, 110)), (0.22, (208, 182, 142))):
+                ox, oy = -r * (1 - k) * 0.55, -r * (1 - k) * 0.55     # 左上から光
+                d.ellipse([x + ox - r * k, y + oy - r * k, x + ox + r * k, y + oy + r * k], fill=c + (255,))
+    for u in (0.2, 0.36, 0.52, 0.68, 0.84):                # 布のしわ（ななめの影）
+        x, y = ax + (bx - ax) * u, ay + (by - ay) * u
+        d.line([x - 14, y - 22, x + 20, y + 14], fill=(112, 86, 68, 255), width=5)
+    for u in (0.28, 0.72):                                  # ひも
+        x, y = ax + (bx - ax) * u, ay + (by - ay) * u
+        d.line([x - 24, y - 22, x + 24, y + 22], fill=(74, 22, 26, 255), width=15)
+        d.line([x - 24, y - 24, x + 22, y + 18], fill=(196, 62, 54, 255), width=7)
+    x, y = ax + (bx - ax) * 0.72, ay + (by - ay) * 0.72     # 結び目と たれたひも
+    d.line([x + 22, y + 20, x + 34, y + 58], fill=(74, 22, 26, 255), width=13)
+    d.line([x + 21, y + 20, x + 33, y + 54], fill=(196, 62, 54, 255), width=6)
+    small = big.resize((24, 24), Image.BOX)
+    px = small.load()
+    for yy in range(24):
+        for xx in range(24):
+            r_, g_, b_, a_ = px[xx, yy]
+            px[xx, yy] = (r_, g_, b_, 255) if a_ > 120 else (0, 0, 0, 0)
+    return small
+
+
+def find_mini(src):
+    """16×16 に小さくする。ふちはにじませない"""
+    src = src.convert('RGBA')
+    src = src.crop(src.getbbox())
+    k = min(16 / src.width, 16 / src.height, 1.0)
+    src = src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.LANCZOS) if k < 1.0 else src
+    px = src.load()
+    for y in range(src.height):
+        for x in range(src.width):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 255) if a > 110 else (0, 0, 0, 0)
+    img = new(16, 16)
+    img.alpha_composite(src, ((16 - src.width) // 2, 16 - src.height))
+    return img
+
+
+CHECK = [                          # 取ったしるし
+    '.........oo',
+    '........oGo',
+    '.......oGgo',
+    '.oo...oGgo.',
+    'oGGo.oGgo..',
+    'ogGGoGgo...',
+    '.ogGGgo....',
+    '..oggo.....',
+    '...oo......',
+]
+CHECK_PAL = {'o': INK, 'G': (150, 245, 140, 255), 'g': (72, 178, 84, 255)}
+
+
+def find_stone():
+    """技の石碑（24×24）。assets/props/skill_stone.png を小さくした物"""
+    src = Image.open(PROPS + 'skill_stone.png').convert('RGBA')
+    src = src.crop(src.getbbox())
+    k = min(22 / src.width, 23 / src.height, 1.0)
+    src = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
+    img = new(24, 24)
+    img.alpha_composite(src, ((24 - src.width) // 2, 24 - src.height))
+    return img
+
+
 if __name__ == '__main__':
+    save(find_sub(), 'find_sub_big')
+    save(from_map(CHECK, CHECK_PAL), 'find_check')
+    save(find_stone(), 'find_stone_big')
+    save(find_mini(find_sub()), 'find_sub')                # 16×16（かがり火へ移動の画面の、上の1行に ならべる）
+    save(find_mini(find_stone()), 'find_stone')
+    save(find_mini(Image.open(OUT + '../icons/chest.png')), 'find_chest')
+    save(find_mini(Image.open(OUT + '../icons/book.png')), 'find_spell')
+    save(find_mini(from_map(FLASK, FLASK_PAL)), 'find_flask')
+    save(find_mini(from_map(EMBER, EMBER_PAL)), 'find_souls')
     for _name, (_rows, _color) in STAT_ICONS.items():
         save(stat_icon(_rows, _color), 'stat_' + _name)
     save(panel(), 'panel')
