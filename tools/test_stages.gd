@@ -797,3 +797,141 @@ func niche_items() -> void:
 					print("  とんだ高さ ", int(top), " 横の残り ", int(nx), " 向き", side, " 間", lead)
 		print("NICHE ", c[0], " ", "OK " + won if won != "" else "NG 取れない")
 	get_tree().quit()
+
+
+const DARKS := [["stage4_cathedral", 75, 119, 91], ["stage6_tomb", 22, 75, 32], ["w2_2_coral", 61, 33, 49], ["w2_5_abyss", 44, 33, 30], ["w2_5_abyss", 58, 111, 73], ["w3_2_roots", 60, 59, 76], ["w3_4_hollow", 61, 59, 46],
+	["w2_2_coral", 104, 85, 117], ["w2_5_abyss", 107, 85, 120], ["w3_2_roots", 98, 85, 111], ["w3_4_hollow", 96, 85, 109]]      # [ステージ, 燃えている火台の列, 行, 燃えていない火台の列]
+
+
+func _dark_stage(i: int) -> Player:
+	var c: Array = DARKS[i]
+	var p := await open_stage("res://scenes/levels/%s.tscn" % c[0], str(c[0]))
+	Game.subs = {"torch": 1}
+	Game.sub_equipped = "torch"
+	return p
+
+
+## 松明と暗がり：灯す・消す、MP、火台へ火を移す、松明が無くても歩いて通れるか。`-- dark_play 0`（DARKS の番号）
+func dark_play() -> void:
+	var i := int(OS.get_cmdline_user_args()[1])
+	var c: Array = DARKS[i]
+	var p := await _dark_stage(i)
+	var ng := []
+	var z: DarkZone = null
+	var goal: FireStand = null
+	for d: DarkZone in get_tree().get_nodes_in_group("dark_zones"):
+		if d.rect().has_point(Vector2(c[3] * 16 + 8, c[2] * 16)):
+			z = d
+	for s: FireStand in get_tree().get_nodes_in_group("fire_stands"):
+		if int(s.position.x / 16.0) == c[3]:
+			goal = s
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(c[1] + 0.5, c[2] + 0.5)
+	if z == null or goal == null or goal.lit:
+		ng.append("場所か火台が無い")
+	await wait(0.8)
+	if z.dark_at(Vector2((c[1] + c[3]) * 8.0, c[2] * 16.0 - 20.0)) < 0.7:
+		ng.append("まん中が暗くない")
+	# 歩いて（段は とんで）おくの火台の少し手前まで
+	var dir := signi(c[3] - c[1])
+	var go := "move_right" if dir > 0 else "move_left"
+	hold(go, true)
+	var last := p.global_position.x
+	for k in 60:
+		await wait(0.12)
+		if absf(p.global_position.x - goal.global_position.x) < 44.0:
+			break
+		if absf(p.global_position.x - last) < 4.0 and k % 4 == 1:
+			tap("jump", 0.3)
+		last = p.global_position.x
+	hold(go, false)
+	if absf(p.global_position.x - goal.global_position.x) > 60.0 or absf(p.global_position.y - goal.global_position.y) > 60.0:
+		ng.append("松明なしで歩けない %s" % [p.global_position / 16.0])
+	if goal.lit:
+		ng.append("松明なしで火台がついた")
+	# 灯す：MPがへり、明るくなる
+	await wait(0.3)
+	p.global_position.x = goal.global_position.x - dir * 62.0
+	p.velocity = Vector2.ZERO
+	await wait(0.2)
+	Game.mp = 40.0
+	var side := p.global_position + Vector2(-dir * 40.0, -20.0)
+	var before := z.dark_at(side)
+	await tap("sub")
+	await wait(1.0)
+	if not p.tools.torch_lit:
+		ng.append("灯らない")
+	var lost := 40.0 - Game.mp
+	if lost < 1.5 or lost > 3.0:
+		ng.append("MPのへり %.2f" % lost)
+	if (before < 0.6 and i != 0) or z.dark_at(side) > 0.35:      # 0 は せまくて、火台の明かりが とどく
+		ng.append("明るくならない %.2f %.2f" % [before, z.dark_at(side)])
+	# 火台へ
+	p.global_position.x = goal.global_position.x - dir * 20.0
+	await wait(1.0)
+	if not goal.lit or not Game.collected.has(goal.stand_id):
+		ng.append("火台がつかない")
+	var m := Game.mp
+	await wait(0.6)
+	if Game.mp < m:
+		ng.append("火台のそばで MPがへる")
+	# 消す・MP切れ・持ちかえ
+	await tap("sub")
+	await wait(0.2)
+	if p.tools.torch_lit:
+		ng.append("消えない")
+	p.global_position.x = (c[1] + c[3]) * 8.0
+	Game.mp = 4.5
+	await tap("sub")
+	await wait(2.8)
+	if p.tools.torch_lit:
+		ng.append("MPが0でも消えない")
+	Game.mp = 2.0
+	await tap("sub")
+	await wait(0.2)
+	if p.tools.torch_lit:
+		ng.append("MPが足りないのに灯る")
+	Game.mp = 50.0
+	await tap("sub")
+	Game.subs["bow"] = 1
+	Game.sub_equipped = "bow"
+	await wait(0.2)
+	if p.tools.torch_lit:
+		ng.append("持ちかえても消えない")
+	print("DARK ", i, " ", c[0], " ", "OK" if ng.is_empty() else "NG " + str(ng))
+	get_tree().quit()
+
+
+## 暗がりの写真：松明なし・あり・火台がついた所。`-- dark_look 0`
+func dark_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var i := int(OS.get_cmdline_user_args()[1])
+	var c: Array = DARKS[i]
+	var p := await _dark_stage(i)
+	var dir := signi(c[3] - c[1])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	await tele(c[1] + 0.5 - dir * 4, c[2] + 0.5)
+	await wait(0.6)
+	await _one_shot("dark_%d_a" % i)
+	await tele((c[1] + c[3]) * 0.5 + 0.5, c[2] - (2.0 if i > 6 else 0.0) + 0.4)
+	p._set_facing(dir)
+	await wait(1.0)
+	await _one_shot("dark_%d_b" % i)
+	await tap("sub")
+	await wait(0.8)
+	await _one_shot("dark_%d_c" % i)
+	get_tree().quit()
+
+
+## 1コマだけ描いて写真にする（いちばん速い）
+func _one_shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	RenderingServer.render_loop_enabled = true
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = false
+	get_viewport().get_texture().get_image().save_png(out + n + ".png")
+	print("shot ", n)

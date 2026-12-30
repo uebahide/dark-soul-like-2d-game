@@ -474,7 +474,9 @@ func _state_free(delta: float) -> void:
 		"sub":
 			# サブ武器（G）
 			_take_queued()
-			if tools.can_sub():
+			if Game.sub_equipped == "torch":
+				tools.toggle_torch()        # たいまつは攻撃しない。灯す・消す（動きは止まらない）
+			elif tools.can_sub():
 				_cast_done = false
 				_cast_kind = "sub"
 				_start_attack("use")

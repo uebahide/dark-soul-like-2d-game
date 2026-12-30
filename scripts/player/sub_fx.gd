@@ -149,22 +149,6 @@ func _draw() -> void:
 			_a = 1.0
 			_line(-3, 3, 3, -1, WOOD, 3)
 			_dot(3, -1, 1, GOLD)
-		"hold_torch":
-			var g := lerpf(-2.2, 0.75, clampf((k - 0.15) / 0.45, 0.0, 1.0))     # 上から前へ ふる
-			var r := 34.0 if lv >= 2 else 26.0
-			_a = clampf((1.0 - k) * 5.0, 0.0, 1.0)
-			if k > 0.15 and k < 0.95:
-				var tail := lerpf(-2.2, 0.75, clampf((k - 0.5) / 0.45, 0.0, 1.0))
-				_fan(Vector2.ZERO, r * 0.35, r + 8, tail, g, FIRE[0], 0.85)
-				_fan(Vector2.ZERO, r * 0.5, r + 4, tail, g, FIRE[1], 0.9)
-				_fan(Vector2.ZERO, r * 0.7, r, lerpf(tail, g, 0.3), g, FIRE[2], 0.9)
-				for i in 8:
-					var u := Vector2.from_angle(lerpf(tail, g, i / 7.0)) * (r + 6 + (i * 5) % 9)
-					_dot(u.x, u.y - k * 6, i % 2, FIRE[1 + i % 2])
-			_rline(Vector2(-4, 0), Vector2(17, 0), Vector2.ZERO, g, WOOD, 3)
-			_rline(Vector2(13, 0), Vector2(18, 0), Vector2.ZERO, g, IRON, 4)
-			var tip := Vector2.from_angle(g) * 20
-			_flame(tip.x, tip.y + 4, 15 + 3 * sin(_t * 40))
 		"hold_hammer":
 			_a = clampf((1.0 - k) * 6.0, 0.0, 1.0)
 			var g := -0.9 - 0.7 * sin(minf(k / 0.25, 1.0) * PI / 2) if k < 0.25 else lerpf(-1.6, 2.15, pow(clampf((k - 0.25) / (hit_k - 0.25), 0.0, 1.0), 2.0))
@@ -327,15 +311,6 @@ func _draw() -> void:
 		"knife_hit":
 			_star(0, 0, 8, IRON_HI)
 			_line(-7 * s, -5 * s, 7 * s, 5 * s, Color8(230, 60, 60), 2)
-		# ================ たいまつ
-		"fire_wave":
-			_a = clampf((1.0 - k) * 4.0, 0.0, 1.0)
-			for i in 4:
-				_flame(-i * 9, 1, (28 - i * 6) * (0.85 + 0.15 * sin(_t * 30 + i)))
-		"torch_hit":
-			for i in 3:
-				_flame(-7 + i * 7, 12 - k * 8, 12 + (i % 2) * 6)
-			_star(0, 0, 9, FIRE[2])
 		# ================ ハンマー（原点は地面）
 		"smash":
 			var r := area.x

@@ -27,6 +27,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_hint_wait -= delta
+	if kind == "vines":          # 灯した松明で近づくと 燃える
+		var p := get_tree().get_first_node_in_group("player") as Player
+		if p != null and p.tools.torch_lit and absf(p.global_position.x - global_position.x) < 32.0 and absf(p.global_position.y - global_position.y) < 40.0:
+			fire_hit()
 
 
 func fire_hit() -> void:

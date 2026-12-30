@@ -598,6 +598,11 @@
      "what": "ice_spear"
     },
     {
+     "id": "w2_coral_chest_900",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
      "id": "w2_coral_souls_66_38",
      "kind": "souls",
      "what": "souls"
@@ -855,6 +860,11 @@
      "what": "thunder"
     },
     {
+     "id": "w2_abyss_chest_1600",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
      "id": "w2_abyss_souls_56_40",
      "kind": "souls",
      "what": "souls"
@@ -1054,6 +1064,11 @@
      "what": "barrier"
     },
     {
+     "id": "w3_roots_chest_1600",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
      "id": "w3_roots_souls_58_52",
      "kind": "souls",
      "what": "souls"
@@ -1197,6 +1212,11 @@
      "id": "w3_hollow_chest_mirror",
      "kind": "sub",
      "what": "mirror"
+    },
+    {
+     "id": "w3_hollow_chest_2200",
+     "kind": "chest",
+     "what": "loot"
     },
     {
      "id": "w3_hollow_souls_42_100",

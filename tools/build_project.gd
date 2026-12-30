@@ -1665,6 +1665,33 @@ func zigzag(x0: int, x1: int, y_top: int, y_bottom: int, step := 3) -> void:
 		y -= step
 
 
+## 真っ暗な場所（scripts/world/dark_zone.gd）。マスの左・上・右・下（はしのマスもふくむ）。中の たいまつ・ろうそく・光るかざりは、片づける。
+## stands は火台 [列, 部屋の中の行, はじめから燃えているか]。入口には燃えている物を、おくには燃えていない物を置く。
+## 主人公に松明が無くても通れるように、本道の暗い場所には 穴やとげを入れない。
+func dark_zone(x0: int, y0: int, x1: int, y1: int, fade: Vector4, stands: Array) -> void:
+	var r := Rect2(x0 * T, y0 * T, (x1 - x0 + 1) * T, (y1 - y0 + 1) * T)
+	for n in props_group.get_children():
+		if n is Node2D and r.has_point(n.position + Vector2(0, -4)) and (n.name.begins_with("Torch") or n.name.begins_with("Candle") or n is PointLight2D):
+			props_group.remove_child(n)
+			n.free()
+	var z := Node2D.new()
+	z.name = "DarkZone"
+	z.set_script(load("res://scripts/world/dark_zone.gd"))
+	z.position = r.position
+	z.set("size", r.size)
+	z.set("fade", fade)
+	level_root.add_child(z, true)
+	for c in stands:
+		var b := StaticBody2D.new()
+		b.name = "FireStand"
+		b.set_script(load("res://scripts/world/fire_stand.gd"))
+		b.set("stand_id", "%s_stand_%d_%d" % [level_stage, c[0], c[1]])
+		b.set("start_lit", c[2])
+		col(b, rect_shape(Vector2(22, 30)), Vector2(0, -20))
+		b.position = Vector2(c[0] * T + 8.0, floor_at(c[0], c[1]) * T)
+		props_group.add_child(b, true)
+
+
 func torches(cells: Array) -> void:
 	for c in cells:
 		put(props_group, "props/torch", c[0], c[1])
@@ -2747,6 +2774,9 @@ func build_level_cathedral() -> void:
 	foes_at("soldier", [[64, 30]])
 	fliers("gazer", [[69, 24]])
 
+	dark_zone(68, 113, 95, 121, Vector4(16, 16, 60, 40), [[75, 118, true], [71, 118, false], [91, 118, false]])
+	hint(81.0, 114.6, "真っ暗な所は 松明で照らす\n灯す間は MPがへる")
+
 	hint(54.0, 101.6, "大穴は 二段ジャンプのあと\n空中でD（空中ダッシュ）")
 	hint(36.8, 107.2, "止め具で\nシャンデリア")
 	hint(84.0, 105.6, "盾の騎士は 正面に強い\n強攻撃（S）か 背後から")
@@ -3104,6 +3134,8 @@ func build_level_tomb() -> void:
 	foes_at("ice_knight", [[30, 95]])
 	fliers("ghost", [[14, 102]])
 
+	dark_zone(20, 61, 34, 77, Vector4(48, 20, 32, 40), [[32, 74, false]])       # 入口の明かりは かがり火
+
 	hint(9.4, 20.6, "氷の床は すべる")
 	hint(38.6, 18.6, "氷の壁は 強攻撃（S）の\n炎で とかす")
 	hint(31.0, 46.0, "石碑を調べると\n技を覚える")
@@ -3261,6 +3293,7 @@ func world_specs() -> Array:
 			"boss": "boss_w2_captain", "boss_id": "ghost_captain", "item": "sub:whip", "barrier": "vines", "hint": "盾で守る敵は 強攻撃か 背後から",
 			"swap": [[57, 38, "w2_orc"], [234, 38, "w2_orc"]]},
 		{"file": "w2_2_coral", "stage": "w2_coral", "theme": "coral", "title": "第2ワールド 2", "sub": "さんごの洞くつ", "music": "music_w2_coral", "dark": D,
+			"gloom": [[0, 47, 63, 61, 49]], "cave": [2, "loot:900:pearl:2:coral:4"],
 			"plan": [["run","swim","tunnel","pit","pair"],["dive","steps","run","swim"],["tunnel","columns","swim","pair"],["pair","dive","arena","pit"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_crab", "w2_eel", "w2_fishman", "w2_clam"], "air": ["w2_jelly"], "elite": "w2_fishman",
 			"boss": "boss_w2_octopus", "boss_id": "great_octopus", "item": "spell:ice_spear", "barrier": "crack",
@@ -3279,6 +3312,7 @@ func world_specs() -> Array:
 			"casters": [["w2_knight", 80, 135], ["w2_mage", 86, 135], ["w2_nurse", 22, 57]],
 			"swap": [[71, 86, "w2_fiend"], [30, 60, "w2_fiend"]]},
 		{"file": "w2_5_abyss", "stage": "w2_abyss", "theme": "abyss", "title": "第2ワールド 5", "sub": "深海のさけ目", "music": "music_w2_abyss", "dark": Color(0.5, 0.56, 0.74),
+			"gloom": [[0, 28, 45, 44, 30], [3, 56, 75, 58, 73]], "cave": [2, "loot:1600:abyssiron:3:deeplight:3"],
 			"plan": [["pair","gap","dive","tunnel"],["siphon:64"],["bridge","columns","pair","pit"],["swim","arena","tunnel","gap"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_shark", "w2_eel", "w2_golem", "w2_serpent"], "air": ["w2_deepfish", "w2_wisp"], "elite": "w2_golem",
 			"boss": "boss_w2_lantern", "boss_id": "lantern_fish", "item": "spell:thunder", "barrier": "crack", "hint": "海の鬼火は 魔法（F）でしか 倒せない",
@@ -3297,6 +3331,7 @@ func world_specs() -> Array:
 			"casters": [["w3_mage", 60, 35]],
 			"swap": [[53, 38, "w3_orc"], [195, 38, "w3_orc"]]},
 		{"file": "w3_2_roots", "stage": "w3_roots", "theme": "roots", "title": "第3ワールド 2", "sub": "大樹の根の国", "music": "music_w3_roots", "dark": Color(0.74, 0.76, 0.7),
+			"gloom": [[1, 58, 78, 60, 76]], "cave": [2, "loot:1600:amber:3:heartwood:2"],
 			"plan": [["run","tunnel","poison","pair","pit"],["bog","steps","tunnel","run"],["columns","poison","ledges","pair"],["tunnel","bog","arena"]],
 			"shafts": {}, "dir": "down", "foes": ["w3_snake", "w3_shroom", "w3_beetle", "w3_thorn"], "air": ["w3_moth"], "elite": "w3_beetle",
 			"boss": "boss_w3_worm", "boss_id": "root_worm", "item": "spell:barrier", "barrier": "vines",
@@ -3309,6 +3344,7 @@ func world_specs() -> Array:
 			"casters": [["w3_mage", 64, 135], ["w3_summoner", 60, 31]], "clear": [[54, 62, 34]],
 			"swap": [[42, 138, "w3_orc"], [48, 60, "w3_orc"]]},
 		{"file": "w3_4_hollow", "stage": "w3_hollow", "theme": "hollow", "title": "第3ワールド 4", "sub": "大樹のうろ", "music": "music_w3_hollow", "dark": Color(0.8, 0.74, 0.66),
+			"gloom": [[2, 44, 63, 61, 46]], "cave": [1, "loot:2200:heartwood:3:glowstone:1"],
 			"plan": [["pair","tunnel","ledges","poison"],["mire:30","steps","run"],["columns","tunnel","arena","pit"],["caps","bog","pair"]],
 			"shafts": {0: "kick", 2: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch"], "air": ["w3_mist"], "elite": "w3_guard",
 			"boss": "boss_w3_knight", "boss_id": "hollow_knight", "item": "sub:mirror", "barrier": "crack", "hint": "霧の精霊は 魔法（F）でしか 倒せない",
@@ -3707,6 +3743,15 @@ func world_level(sp: Dictionary) -> void:
 		var dfl: int = tops[den[0]] + H
 		room(W + 1, dfl - 3, W + 3, dfl - 1)
 		room(W + 4, dfl - 12, W + 35, dfl - 1)
+	# 真っ暗な わき道のほら穴 "cave": [階, 宝箱の中身]。その階の右のはしの外がわ
+	var cave: Array = sp.get("cave", [])
+	if not cave.is_empty():
+		var cfl: int = tops[cave[0]] + H
+		room(W + 1, cfl - 3, W + 3, cfl - 1)
+		room(W + 4, cfl - 8, W + 31, cfl - 1)
+		fill(W + 13, cfl - 2, W + 16, cfl - 1)
+		fill(W + 20, cfl - 8, W + 23, cfl - 5)
+		fill(W + 27, cfl - 1, W + 31, cfl - 1)
 	finish_terrain()
 
 	# ---- たて穴
@@ -3832,6 +3877,22 @@ func world_level(sp: Dictionary) -> void:
 		(points_group.get_child(-1) as Node).set("guard_group", grp)
 		torches([[W + 6, dfl - 4], [W + 14, dfl - 4], [W + 22, dfl - 4], [W + 30, dfl - 4]])
 		hint(W - 7.0, dfl - 7, "この奥に とても強い番人")
+	# ---- 真っ暗な ほら穴と、本道の暗がり "gloom": [階, 左の列, 右の列, 燃えている火台の列, 燃えていない火台の列]
+	if not cave.is_empty():
+		var cfl: int = tops[cave[0]] + H
+		var foes: Array = sp["foes"]
+		foes_at(foes[0], [[W + 15, cfl - 4]])
+		foes_at(foes[1], [[W + 22, cfl - 3]])
+		foes_at(foes[0], [[W + 25, cfl - 3]])
+		if not (look["floor"] as Array).is_empty():
+			for x in [W + 7, W + 10, W + 24]:
+				stand_sprite(look["floor"][0], x, cfl)
+		chest(W + 30, cfl - 3, cave[1])
+		dark_zone(W + 1, cfl - 9, W + 33, cfl + 1, Vector4(48, 20, 40, 32), [[W + 5, cfl - 2, true], [W + 18, cfl - 2, false], [W + 28, cfl - 3, false]])
+		hint(W - 6.0, cfl - 7, "この先は 真っ暗。松明がいる\n灯す間は MPがへる")
+	for d in sp.get("gloom", []):
+		var dk: int = tops[d[0]]
+		dark_zone(d[1], dk - 1, d[2], dk + H + 1, Vector4(48, 20, 48, 32), [[d[3], dk + H - 2, true], [d[4], dk + H - 2, false]])
 	# ---- 癒やし手・召喚士・魔術師（world_specs の casters：[敵, 列, 部屋の中の行]）。clear＝召喚士だけの広間にするため、先にいた敵をどける [左, 右, 床の行]
 	for c in sp.get("clear", []):
 		for e in enemies_group.get_children():

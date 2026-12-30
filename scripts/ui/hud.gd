@@ -294,8 +294,8 @@ func _process(delta: float) -> void:
 	_flask_icon.texture = UiSkin.tex("flask" if Game.flasks > 0 else "flask_empty")
 	_flask_label.modulate = Color.WHITE if Game.flasks > 0 else Color(0.6, 0.6, 0.66)
 	var spell := Game.current_spell()
-	_mp_back.visible = spell != ""
-	_mp_bar.visible = spell != ""
+	_mp_back.visible = spell != "" or Game.sub_equipped == "torch"       # たいまつもMPを使う
+	_mp_bar.visible = _mp_back.visible
 	_mp_bar.size.x = MP_W * clampf(Game.mp / Game.max_mp(), 0.0, 1.0)
 	var tool_ids := ["sub_" + Game.sub_equipped if Game.sub_equipped != "" else "", "spell_" + spell if spell != "" else ""]
 	for i in 2:

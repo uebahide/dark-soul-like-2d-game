@@ -23,7 +23,7 @@ const COLORS := {
 ## 魔法の属性（画面に出す用。当たりの属性は spells.gd の tags で決まるので、そろえておく）
 const SPELLS := {"light_blade": "light", "fire_ball": "fire", "ice_spear": "ice", "thunder": "thunder", "wind_blade": "wind"}
 ## サブ武器の属性（画面に出す用。当たりの属性は subs.gd の tags）
-const SUBS := {"torch": "fire", "bomb": "fire"}
+const SUBS := {"bomb": "fire"}
 ## 属性のある剣。ふつうの攻撃も、飛ぶ物も、全部この属性になる
 const WEAPONS := {
 	"ember_sword": "fire", "dragon_sword": "fire",

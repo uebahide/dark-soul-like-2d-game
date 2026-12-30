@@ -974,11 +974,14 @@ func subs() -> void:
 	var p := player()
 	var x0 := p.global_position - Vector2(75, 0) + Vector2(0 if side == 1 else 130, 0)
 	for id: String in Game.SUBWEAPONS:
+		if id == "torch":          # 攻撃しない道具。test_stages.gd の dark_play で調べる
+			continue
 		var row := []
 		for lv in [1, 2, 3]:
 			p.global_position = x0
 			p.velocity = Vector2.ZERO
 			p._set_facing(side)
+			p.hp = Game.max_hp()        # 長いテストの間に、的の敵にやられないように
 			await wait(0.25)
 			var gap: float = {"torch": 30.0, "hammer": 34.0, "mirror": 36.0, "whip": 82.0 if lv == 1 else 104.0}.get(id, 80.0)
 			var e := dummy(gap * side)
@@ -1027,7 +1030,10 @@ func subs_world() -> void:
 		get_tree().current_scene.add_child(wall)
 		var behind := dummy(92.0)
 		await wait(0.1)
+		if c[1] == "torch":        # 灯して、つたのすぐ前へ
+			p.global_position.x = wall.global_position.x - 26.0
 		await use_sub(c[1], 1, 1.3)
+		p.tools.put_out()
 		print("SUBW ", c[0], " に ", c[1], " ", "OK" if (not is_instance_valid(wall)) == c[2] else "NG", " 奥の敵=", (100000.0 - behind.hp) / 20.0)
 		if is_instance_valid(wall):
 			wall.free()
@@ -1120,6 +1126,8 @@ func subs_world() -> void:
 		print("SUBW 落とし物までの距離 ", snappedf(absf(l.global_position.x - p.global_position.x), 0.1), "（はじめ80）")
 	# 弱い敵を倒してもこわれない
 	for id: String in Game.SUBWEAPONS:
+		if id == "torch":
+			continue
 		await home.call()
 		a = dummy(34.0 if id in ["torch", "hammer", "mirror"] else 60.0, 1.0)
 		await use_sub(id, 3, 1.3)

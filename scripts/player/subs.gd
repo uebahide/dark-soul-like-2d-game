@@ -1,5 +1,6 @@
 class_name Subs
 extends RefCounted
+## たいまつだけは攻撃しない道具なので、player_tools.gd の toggle_torch にある。
 ## サブ武器10種の中身：動き・範囲・Lvごとの変化・音。【装備・錬成担当のファイル】
 ## 名前・説明・スタミナ・待ち時間・威力は scripts/core/game.gd の SUBWEAPONS。絵は sub_fx.gd、音は tools/art/sub_sounds.py。
 ## 威力は「剣の弱攻撃1発＝1.0」。長さは16＝1マス。
@@ -115,12 +116,6 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 			for i in (3 if lv >= 2 else 1):
 				SubFx.put(par, hand, "knife", {"dir": f, "vel": Vector2(f * 430.0, [0, -60, 60][i]), "life": 0.6, "damage": d * (0.7 if lv >= 2 else 1.0), "center": BOX, "area": Vector2(8, 9), "solid": true, "pierce": 1, "lv": lv,
 					"tags": ["knife", "arrow"], "poise": 0.4, "knock": 20.0, "on_hit": _knife_hit.bind(unit, lv)})
-		"torch":
-			var r := 30.0 if lv >= 2 else 22.0
-			SubFx.put(par, at + Vector2(f * (10 + r), -20), "", {"dir": f, "life": 0.12, "damage": d, "area": Vector2(r + 2, 24), "tags": ["fire"], "poise": 1.0, "knock": 50.0, "on_hit": _torch_hit.bind(unit)})
-			if lv >= 3 and p.is_on_floor():
-				SubFx.put(par, _floor(p, at + Vector2(f * 24, -8), 30.0, at + Vector2(f * 24, 0)), "fire_wave", {"dir": f, "vel": Vector2(f * 190.0, 0), "life": 0.75, "delay": 0.05, "damage": unit * 0.7, "area": Vector2(10, 12), "center": Vector2(0, -14), "solid": true,
-					"tags": ["fire"], "poise": 0.6, "knock": 40.0, "on_hit": _torch_hit.bind(unit), "each": _ground_step})
 		"hammer":
 			_smash(p, lv, d, unit)
 		"mirror":
@@ -149,13 +144,6 @@ static func _knife_hit(e: Enemy, unit: float, lv: int) -> void:
 	WeaponStatus.on(e).add_knife()
 	if lv >= 3:
 		WeaponStatus.on(e).poison(unit * 0.05)
-
-
-static func _torch_hit(e: Enemy, unit: float) -> void:
-	SubFx.put(e.get_parent(), WeaponTraits.center(e), "torch_hit", {"life": 0.35})
-	sound("torch", "hit", -5.0)
-	if e.state != Enemy.State.DEAD:
-		WeaponStatus.on(e).burn(unit * 0.12)
 
 
 ## 持ち上がる敵か（ボスと、とても重い敵は動かない）

@@ -18,7 +18,15 @@ static var _staged := -1    # spells.gd に「段階」のしくみがあるか�
 var _mirror_t := 0.0        # 鏡の盾をかまえている残り時間
 var _light: PointLight2D
 var _light_base := Vector2.ZERO
-var _torch_on := false
+
+## たいまつ【ステージ担当】：サブ武器のボタンで灯す・消す。灯している間はMPが減り、真っ暗な場所（dark_zone.gd）を照らす。攻撃はしない
+const TORCH_COST := [2.0, 2.0, 1.2]       ## 1秒に減るMP（Lv1〜3）
+const TORCH_R := [88.0, 122.0, 122.0]     ## 照らす半径（ドット）
+const TORCH_MIN := 4.0                    ## 灯すのに要るMP
+const TORCH_TEX := preload("res://assets/props/hand_torch.png")
+var torch_lit := false
+var _torch_t := 0.0
+var _torch: Sprite2D
 
 
 func _ready() -> void:
@@ -31,6 +39,13 @@ func _ready() -> void:
 		if c is PointLight2D:
 			_light = c
 			_light_base = Vector2(c.energy, c.texture_scale)
+	_torch = Sprite2D.new()
+	_torch.texture = TORCH_TEX
+	_torch.hframes = 8
+	_torch.show_behind_parent = true
+	_torch.visible = false
+	_torch.material = material
+	player.add_child.call_deferred(_torch)
 
 
 func _physics_process(delta: float) -> void:
@@ -46,14 +61,10 @@ func _physics_process(delta: float) -> void:
 				_stage_now = s
 				Game.sfx("ui", -5.0, 0.0)
 			queue_redraw()
-	Game.mp = minf(Game.max_mp(), Game.mp + Game.MP_REGEN * (1.0 + Game.equip("mregen")) * delta)
+	_torch_step(delta)
+	if not torch_lit or _near_fire():       # 松明を灯している間は、MPは自然に もどらない
+		Game.mp = minf(Game.max_mp(), Game.mp + Game.MP_REGEN * (1.0 + Game.equip("mregen")) * delta)
 	barrier = maxf(0.0, barrier - delta)
-	# たいまつを装備している間は、まわりが明るい
-	var torch := Game.sub_equipped == "torch"
-	if torch != _torch_on and _light != null:
-		_torch_on = torch
-		_light.energy = _light_base.x * (1.8 if torch else 1.0)
-		_light.texture_scale = _light_base.y * (1.7 if torch else 1.0)
 	# 鏡の盾：前から来る弾をはね返す
 	if _mirror_t > 0.0:
 		_mirror_t -= delta
@@ -62,6 +73,59 @@ func _physics_process(delta: float) -> void:
 			if not p.reflected and p.global_position.distance_to(front) < 30.0:
 				p.reflect(3.0)     # 2回当たる不具合（afb2b19で直した）があったころの強さに合わせてある
 				Subs.reflected(player, p.global_position, Game.sub_level("mirror"), _atk(1.0))
+
+
+# ---------------------------------------------------------------- たいまつ
+func toggle_torch() -> void:
+	if torch_lit:
+		put_out()
+		return
+	if Game.mp < TORCH_MIN or player.is_swimming():
+		Game.sfx("ui", -6.0)
+		return
+	torch_lit = true
+	_torch_t = 0.0
+	Game.sfx("sub_torch_use", -3.0, 0.05)
+
+
+func put_out() -> void:
+	if torch_lit:
+		torch_lit = false
+		Game.sfx("land", -9.0)
+
+
+## 照らす半径。灯した直後は広がり、MPが残り少ないと せまくなって知らせる
+func torch_radius() -> float:
+	if not torch_lit:
+		return 0.0
+	var r: float = TORCH_R[clampi(Game.sub_level("torch"), 1, 3) - 1]
+	return r * minf(1.0, 0.25 + _torch_t * 3.0) * lerpf(0.5, 1.0, clampf(Game.mp / 15.0, 0.0, 1.0))
+
+
+## 燃えている火台か、かがり火のそばか（そばでは松明のMPが へらない）
+func _near_fire() -> bool:
+	for g in ["fire_stands", "bonfires"]:
+		for s: Node2D in get_tree().get_nodes_in_group(g):
+			if s.lit and s.visible and s.global_position.distance_to(player.global_position) < 56.0:
+				return true
+	return false
+
+
+func _torch_step(delta: float) -> void:
+	if torch_lit:
+		_torch_t += delta
+		if not _near_fire():
+			Game.mp = maxf(0.0, Game.mp - TORCH_COST[clampi(Game.sub_level("torch"), 1, 3) - 1] * delta)
+		if Game.mp <= 0.0 or Game.sub_equipped != "torch" or player.state == Player.State.DEAD or player.is_swimming():
+			put_out()
+	if _light != null:
+		_light.energy = _light_base.x * (1.8 if torch_lit else 1.0)
+		_light.texture_scale = _light_base.y * (1.7 if torch_lit else 1.0)
+	_torch.visible = torch_lit and player.sprite.visible
+	if torch_lit:       # うしろの手で 高くかかげる
+		_torch.frame = int(_torch_t * 11.0) % 8
+		_torch.position = Vector2(-player.facing * 9.0, -36.0 + (roundf(sin(_torch_t * 10.0)) if absf(player.velocity.x) > 20.0 else 0.0))
+		_torch.rotation = -player.facing * 0.22
 
 
 # ---------------------------------------------------------------- サブ武器
