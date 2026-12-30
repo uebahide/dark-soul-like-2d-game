@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/feather_assassin.gd" id="1_xoe5l"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_b3ysu"]
+[ext_resource type="SpriteFrames" path="res://resources/feather_assassin_frames.tres" id="3_a5soe"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qow2d"]
+size = Vector2(14, 34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cxlrv"]
+resource_local_to_scene = true
+shader = ExtResource("2_b3ysu")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_s6w5t"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="Assassin" type="CharacterBody2D" unique_id=2111753592]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_xoe5l")
+display_name = "黒羽の刺客"
+max_hp = 91.0
+souls = 110
+move_speed = 112.0
+poise_max = 2.0
+hurt_time = 0.3
+sight_range = 230.0
+leash = 420.0
+attack_cooldown = 0.6400000000000001
+combo_chance = 0.3
+bar_height = 62.0
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1514824458]
+position = Vector2(0, -17)
+shape = SubResource("RectangleShape2D_qow2d")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1679664957]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=682807750]
+material = SubResource("ShaderMaterial_cxlrv")
+sprite_frames = ExtResource("3_a5soe")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(6, -34)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=882895236]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1866082593]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_s6w5t")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1532229155]
+position = Vector2(15, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1393348366]
+position = Vector2(0, -10)
+target_position = Vector2(15, 0)

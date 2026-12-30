@@ -48,7 +48,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossWarden" type="CharacterBody2D" unique_id=256000056]
+[node name="BossWarden" type="CharacterBody2D" unique_id=1567911773]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -72,32 +72,32 @@ attacks = Array[ExtResource("4_iefgy")]([SubResource("Resource_61hv6"), SubResou
 combo_chance = 0.3
 look = 0.88
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=912144987]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=258854578]
 position = Vector2(0, -37)
 shape = SubResource("RectangleShape2D_iefgy")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=873398156]
+[node name="Visuals" type="Node2D" parent="." unique_id=417112843]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1437039103]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1106054080]
 material = SubResource("ShaderMaterial_mv58e")
 sprite_frames = ExtResource("5_fpjl1")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(22, -85)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1368934999]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1417497767]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1960813355]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=734957851]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_s5rvp")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1580346847]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1178241455]
 position = Vector2(20.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=476819486]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2036595195]
 position = Vector2(0, -10)
 target_position = Vector2(20.5, 0)

@@ -86,7 +86,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossAshKing" type="CharacterBody2D" unique_id=2075284511]
+[node name="BossAshKing" type="CharacterBody2D" unique_id=306134194]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -109,32 +109,32 @@ attacks = Array[ExtResource("3_a0wql")]([SubResource("Resource_a0wql"), SubResou
 combo_chance = 0.3
 look = 0.9
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=2041059537]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=525895756]
 position = Vector2(0, -36)
 shape = SubResource("RectangleShape2D_k4d1a")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=935697544]
+[node name="Visuals" type="Node2D" parent="." unique_id=832120141]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=460390056]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1969177611]
 material = SubResource("ShaderMaterial_o7j5t")
 sprite_frames = ExtResource("5_roea0")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(25, -82)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=660514891]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1030125404]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1662743910]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=277283441]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_4sy8n")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1201419808]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=388242884]
 position = Vector2(21.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1716491712]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1610100974]
 position = Vector2(0, -10)
 target_position = Vector2(21.5, 0)

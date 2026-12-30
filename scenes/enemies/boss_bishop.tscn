@@ -48,7 +48,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossBishop" type="CharacterBody2D" unique_id=1835588118]
+[node name="BossBishop" type="CharacterBody2D" unique_id=1682242023]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -72,32 +72,32 @@ attacks = Array[ExtResource("3_6ya6e")]([SubResource("Resource_u08ok"), SubResou
 combo_chance = 0.3
 look = 0.85
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1745252263]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=2130915291]
 position = Vector2(0, -30.5)
 shape = SubResource("RectangleShape2D_s6meh")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=549733090]
+[node name="Visuals" type="Node2D" parent="." unique_id=242454999]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1657250791]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1195926606]
 material = SubResource("ShaderMaterial_q4cir")
 sprite_frames = ExtResource("5_umjoh")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(9, -90)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=640322981]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1607242860]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=34971303]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=181835606]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_fwmdp")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=577890445]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1981825963]
 position = Vector2(35, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1257957777]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1715035413]
 position = Vector2(0, -10)
 target_position = Vector2(35, 0)

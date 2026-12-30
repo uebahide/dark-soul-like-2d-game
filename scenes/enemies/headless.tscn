@@ -47,7 +47,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Headless" type="CharacterBody2D" unique_id=82139301]
+[node name="Headless" type="CharacterBody2D" unique_id=155510760]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -64,32 +64,32 @@ attacks = Array[ExtResource("2_k3ty4")]([SubResource("Resource_68a37"), SubResou
 combo_chance = 0.3
 bar_height = 78.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=690026248]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=238014570]
 position = Vector2(0, -23)
 shape = SubResource("RectangleShape2D_2ue34")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1287795570]
+[node name="Visuals" type="Node2D" parent="." unique_id=499109662]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1871803676]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2053983386]
 material = SubResource("ShaderMaterial_fwgye")
 sprite_frames = ExtResource("4_k3ty4")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(25, -63)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=117921354]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1187626480]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=440452195]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=80301167]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_d123p")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1217290510]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=530376023]
 position = Vector2(16, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1421884664]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1011441068]
 position = Vector2(0, -10)
 target_position = Vector2(16, 0)

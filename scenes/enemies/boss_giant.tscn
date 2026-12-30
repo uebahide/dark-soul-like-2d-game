@@ -48,7 +48,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossGiant" type="CharacterBody2D" unique_id=460662638]
+[node name="BossGiant" type="CharacterBody2D" unique_id=2125989392]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -72,32 +72,32 @@ attacks = Array[ExtResource("4_nlhq5")]([SubResource("Resource_k3od3"), SubResou
 combo_chance = 0.3
 look = 0.78
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=618449270]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=855351889]
 position = Vector2(0, -40.5)
 shape = SubResource("RectangleShape2D_nlhq5")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1717382950]
+[node name="Visuals" type="Node2D" parent="." unique_id=1587581120]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=788138373]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2018894492]
 material = SubResource("ShaderMaterial_3xnvj")
 sprite_frames = ExtResource("5_8d6e8")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(11, -80)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=325003480]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=525718354]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=974431460]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1907331228]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_f5le7")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1635483433]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=464695153]
 position = Vector2(25, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=742923890]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2065332160]
 position = Vector2(0, -10)
 target_position = Vector2(25, 0)

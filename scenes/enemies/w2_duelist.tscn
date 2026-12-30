@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/surf_duelist.gd" id="1_qoqvv"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_gfed4"]
+[ext_resource type="SpriteFrames" path="res://resources/surf_duelist_frames.tres" id="3_42mua"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_uc3t2"]
+size = Vector2(14, 42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dypod"]
+resource_local_to_scene = true
+shader = ExtResource("2_gfed4")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_61xet"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W2Duelist" type="CharacterBody2D" unique_id=975325453]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_qoqvv")
+display_name = "波乗りの双剣士"
+max_hp = 175.5
+souls = 220
+move_speed = 66.0
+poise_max = 3.5
+hurt_time = 0.3
+sight_range = 240.0
+leash = 420.0
+attack_cooldown = 0.6400000000000001
+combo_chance = 0.3
+bar_height = 70.0
+power = 1.4
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1149659024]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_uc3t2")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=2077357548]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=718763950]
+material = SubResource("ShaderMaterial_dypod")
+sprite_frames = ExtResource("3_42mua")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(8, -38)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=461780642]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=2102222094]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_61xet")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1113728258]
+position = Vector2(15, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1413861831]
+position = Vector2(0, -10)
+target_position = Vector2(15, 0)

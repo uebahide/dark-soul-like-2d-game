@@ -757,3 +757,13 @@ func build_unique_enemies() -> void:
 		{"display_name": "大樹の心臓", "boss_id": "heart_of_tree", "max_hp": 2500.0, "souls": 20000, "power": 1.4, "move_speed": 74.0, "poise_max": 30.0, "attack_cooldown": 1.2, "stagger_time": 2.3, "phase2_ratio": 0.55,
 		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "大樹は 静かに眠りについた", "reward_skill": "tree_blessing", "shockwave": load("res://scenes/props/shockwave.tscn")},
 		[{"anim": "swipe", "damage": 16.0, "use_range": 120.0, "total": 1.0, "hit_from": 0.34, "hit_to": 0.5, "hit_offset": Vector2(74, -34), "hit_size": Vector2(110, 70), "lunge": 0.0, "knockback": 200.0, "sfx": "swing_heavy"}])
+	# ---------- すばやい敵・細身で強い敵（ユーザーの希望。大きい敵が続かないように まぜて置く） ----------
+	# 黒羽の刺客（第1ワールド）：かけぬけ斬り・連続斬り・羽のナイフ・消えて うしろから刺す
+	make_enemy("assassin", "feather_assassin", "res://scripts/enemies/feather_assassin.gd", Vector2(6, -34), Vector2(14, 34),
+		{"display_name": "黒羽の刺客", "bar_height": 62.0, "max_hp": 70.0, "souls": 110, "move_speed": 112.0, "poise_max": 2.0, "hurt_time": 0.3, "attack_cooldown": 0.8, "sight_range": 230.0, "leash": 420.0}, [])
+	# 波乗りの双剣士（第2ワールド）：間をずらす連続斬り・受け流し・波のり・とびこみ
+	make_enemy("w2_duelist", "surf_duelist", "res://scripts/enemies/surf_duelist.gd", Vector2(8, -38), Vector2(14, 42),
+		{"display_name": "波乗りの双剣士", "bar_height": 70.0, "max_hp": 135.0, "souls": 220, "power": 1.4, "move_speed": 66.0, "poise_max": 3.5, "hurt_time": 0.3, "attack_cooldown": 0.8, "sight_range": 240.0, "leash": 420.0}, [])
+	# 木の葉の狩人（第3ワールド）：矢・空中からの矢・弓の刃・葉になって消える・分身
+	make_enemy("w3_hunter", "leaf_hunter", "res://scripts/enemies/leaf_hunter.gd", Vector2(6, -40), Vector2(14, 40),
+		{"display_name": "木の葉の狩人", "bar_height": 74.0, "max_hp": 150.0, "souls": 300, "power": 1.6, "move_speed": 96.0, "poise_max": 3.0, "hurt_time": 0.3, "attack_cooldown": 0.85, "sight_range": 260.0, "leash": 460.0}, [])

@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/leaf_hunter.gd" id="1_66kd4"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="2_2rmwy"]
+[ext_resource type="SpriteFrames" path="res://resources/leaf_hunter_frames.tres" id="3_3cdt7"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g70t7"]
+size = Vector2(14, 40)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8vj5w"]
+resource_local_to_scene = true
+shader = ExtResource("2_2rmwy")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wtetj"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="W3Hunter" type="CharacterBody2D" unique_id=1000725275]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_66kd4")
+display_name = "木の葉の狩人"
+max_hp = 195.0
+souls = 300
+move_speed = 96.0
+poise_max = 3.0
+hurt_time = 0.3
+sight_range = 260.0
+leash = 460.0
+attack_cooldown = 0.68
+combo_chance = 0.3
+bar_height = 74.0
+power = 1.6
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=497112829]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_g70t7")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1912166975]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=485071234]
+material = SubResource("ShaderMaterial_8vj5w")
+sprite_frames = ExtResource("3_3cdt7")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(6, -40)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=621123697]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=480428386]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_wtetj")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=143230837]
+position = Vector2(15, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=702598846]
+position = Vector2(0, -10)
+target_position = Vector2(15, 0)

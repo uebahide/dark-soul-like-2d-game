@@ -8153,3 +8153,229 @@ func wits() -> void:
 	ok["だんだん効かなくなる"] = dmg[4] < dmg[0] * 0.65 and dmg[4] > dmg[0] * 0.3
 	Enemy.wits_on = false
 	_report("wits", ok)
+
+
+## 黒羽の刺客
+func feather_assassin() -> void:
+	var a: Array = await _w3_spawn("assassin", 120.0)
+	var p: Player = a[0]
+	var e: FeatherAssassin = a[1]
+	var ok := {}
+	var x0 := p.global_position.x
+	e._enter(Enemy.State.CHASE)
+	e._cooldown = 99.0
+	await wait(0.3)
+	await shot("fa_0_run")
+	var reset := func(gap: float) -> void:
+		e._calm(99.0)
+		e.global_position = p.global_position + Vector2(gap, -1)
+		e.velocity = Vector2.ZERO
+		e._face()
+		p.hp = 100.0
+		p._invincible = 0.0
+	reset.call(110.0)
+	e._n = 1
+	e._dash(0.42)
+	await wait(0.3)
+	ok["かけぬけの合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("fa_1_crouch")
+	await wait(0.24)
+	await shot("fa_2_dash")
+	await wait(0.3)
+	ok["かけぬけが当たる"] = p.hp < 100.0
+	ok["通りこす"] = e.global_position.x < p.global_position.x
+	print("FIEND かけぬけ=", 100.0 - p.hp)
+	reset.call(34.0)
+	e._slash()
+	await wait(0.25)
+	await shot("fa_3_slash")
+	await wait(0.8)
+	print("FIEND 連続斬り=", 100.0 - p.hp)
+	ok["連続斬りが当たる"] = p.hp < 85.0
+	reset.call(60.0)
+	e._hop()
+	await wait(0.36)
+	await shot("fa_4_knives")
+	await wait(0.5)
+	ok["羽のナイフが当たる"] = p.hp < 100.0
+	print("FIEND ナイフ=", 100.0 - p.hp)
+	reset.call(90.0)
+	e._set_mode("vanish")
+	await wait(0.4)
+	ok["消える"] = not e.visuals.visible
+	await wait(0.2)
+	await shot("fa_5_vanish")
+	await wait(0.35)
+	ok["うしろに出る"] = e.visuals.visible and e.global_position.x < p.global_position.x and e._mode == "back"
+	await wait(0.2)
+	await shot("fa_6_back")
+	await wait(0.2)
+	ok["うしろから刺す"] = p.hp < 100.0
+	print("FIEND 刺す=", 100.0 - p.hp)
+	# 20秒 放っておく：技がまざる、下に落ちない
+	p._invincible = 9999.0
+	e._calm(0.2)
+	e.leash = 500.0
+	var seen := {}
+	for k in 1200:
+		await get_tree().physics_frame
+		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
+	print("FIEND 刺客の技 ", seen, " y=", e.global_position.y - p.global_position.y)
+	ok["技が まざる"] = seen.size() >= 4 and absf(e.global_position.y - p.global_position.y) < 80.0
+	e.take_hit(9999.0, x0)
+	await wait(0.6)
+	await shot("fa_7_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("feather_assassin", ok)
+
+
+## すばやい敵のテストで使う：主人公のとなりに もどす
+func _swift_reset(p: Player, e: SwiftFoe, gap: float) -> void:
+	e._calm(99.0)
+	e.global_position = p.global_position + Vector2(gap, -1)
+	e.velocity = Vector2.ZERO
+	e._face()
+	p._enter(Player.State.FREE) if p.has_method("_enter") else null
+	p.hp = 100.0
+	p._invincible = 0.0
+
+
+## 波乗りの双剣士
+func surf_duelist() -> void:
+	var a: Array = await _w3_spawn("w2_duelist", 120.0)
+	var p: Player = a[0]
+	var e: SurfDuelist = a[1]
+	var ok := {}
+	e._enter(Enemy.State.CHASE)
+	e._cooldown = 99.0
+	await wait(0.4)
+	await shot("sd_0_walk")
+	_swift_reset(p, e, 50.0)
+	e._combo()
+	await wait(0.2)
+	await shot("sd_1_cut")
+	await wait(1.2)
+	print("FIEND 連続斬り=", 100.0 - p.hp)
+	ok["連続斬りが当たる"] = p.hp < 80.0
+	_swift_reset(p, e, 34.0)
+	p._set_facing(1)
+	e._set_mode("parry")
+	await wait(0.2)
+	await shot("sd_2_parry")
+	var h := e.hp
+	await tap("attack", 0.05)
+	await wait(0.2)
+	ok["受け流す"] = e._mode == "riposte" and e.hp == h
+	await wait(0.12)
+	await shot("sd_3_riposte")
+	await wait(0.2)
+	ok["突きかえしが当たる"] = p.hp < 100.0
+	print("FIEND 突きかえし=", 100.0 - p.hp)
+	_swift_reset(p, e, 40.0)
+	e._set_mode("parry")
+	await wait(0.1)
+	Game.magic_hit = true
+	e.take_hit(10.0, p.global_position.x)
+	Game.magic_hit = false
+	ok["魔法で くずれる"] = e.state == Enemy.State.HURT
+	_swift_reset(p, e, 130.0)
+	e._surf()
+	await wait(0.62)
+	await shot("sd_4_surf")
+	await wait(0.6)
+	ok["波のりが当たる"] = p.hp < 100.0
+	print("FIEND 波のり=", 100.0 - p.hp)
+	_swift_reset(p, e, 110.0)
+	e._leap()
+	await wait(0.72)
+	await shot("sd_5_leap")
+	await wait(0.4)
+	await shot("sd_6_land")
+	ok["たたきつけが当たる"] = p.hp < 100.0
+	print("FIEND たたきつけ=", 100.0 - p.hp)
+	p._invincible = 9999.0
+	_swift_reset(p, e, 90.0)
+	p._invincible = 9999.0
+	e._cooldown = 0.2
+	e.leash = 500.0
+	var seen := {}
+	for k in 1500:
+		await get_tree().physics_frame
+		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
+	print("FIEND 双剣士の技 ", seen)
+	ok["技が まざる"] = seen.size() >= 4 and absf(e.global_position.y - p.global_position.y) < 80.0
+	e.take_hit(9999.0, p.global_position.x) if e._mode != "parry" else e.take_hit(9999.0, e.global_position.x - e.facing * 5.0)
+	await wait(0.6)
+	await shot("sd_7_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("surf_duelist", ok)
+
+
+## 木の葉の狩人
+func leaf_hunter() -> void:
+	var a: Array = await _w3_spawn("w3_hunter", 140.0)
+	var p: Player = a[0]
+	var e: LeafHunter = a[1]
+	var ok := {}
+	e._enter(Enemy.State.CHASE)
+	e._cooldown = 99.0
+	e._gone_wait = 99.0
+	await wait(0.3)
+	await shot("lh_0_run")
+	_swift_reset(p, e, 130.0)
+	e._aim_at(3)
+	await wait(0.46)
+	ok["矢の合図は黄"] = e._tell() > 0.0 and not e._tell_red()
+	await shot("lh_1_draw")
+	await wait(0.3)
+	await shot("lh_2_arrow")
+	await wait(1.2)
+	ok["矢が当たる"] = p.hp < 100.0
+	print("FIEND 矢=", 100.0 - p.hp)
+	_swift_reset(p, e, 40.0)
+	e._blades()
+	await wait(0.29)
+	await shot("lh_3_blade")
+	await wait(0.6)
+	ok["弓の刃が当たる"] = p.hp < 90.0
+	print("FIEND 刃=", 100.0 - p.hp)
+	_swift_reset(p, e, 110.0)
+	e._leap()
+	await wait(0.58)
+	await shot("lh_4_air")
+	await wait(0.7)
+	ok["空からの矢が当たる"] = p.hp < 100.0
+	print("FIEND 空の矢=", 100.0 - p.hp)
+	_swift_reset(p, e, 70.0)
+	e._vanish("split")
+	await wait(0.55)
+	ok["消える"] = not e.visuals.visible
+	await shot("lh_5_gone")
+	await wait(0.6)
+	await shot("lh_6_split")
+	var copies := get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is LeafHunter and n.is_copy)
+	ok["分身が出る"] = copies.size() == 1
+	if copies.size() == 1:
+		copies[0].take_hit(5.0, p.global_position.x)
+		await wait(0.1)
+		ok["にせものは 斬ると ちる"] = not is_instance_valid(copies[0])
+	p._invincible = 9999.0
+	await wait(1.5)
+	_swift_reset(p, e, 100.0)
+	p._invincible = 9999.0
+	e._gone_wait = 0.0
+	e._cooldown = 0.2
+	e.leash = 500.0
+	var seen := {}
+	for k in 1500:
+		await get_tree().physics_frame
+		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
+	print("FIEND 狩人の技 ", seen)
+	ok["技が まざる"] = seen.size() >= 4 and absf(e.global_position.y - p.global_position.y) < 90.0
+	e._show_self(true)
+	e._calm(9.0)
+	e.take_hit(9999.0, p.global_position.x)
+	await wait(0.6)
+	await shot("lh_7_dead")
+	ok["たおれる"] = e.state == Enemy.State.DEAD
+	_report("leaf_hunter", ok)

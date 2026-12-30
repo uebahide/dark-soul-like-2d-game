@@ -45,7 +45,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Fishman" type="CharacterBody2D" unique_id=988747964]
+[node name="Fishman" type="CharacterBody2D" unique_id=1897484918]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -61,32 +61,32 @@ attacks = Array[ExtResource("2_w51fv")]([SubResource("Resource_tj73d"), SubResou
 combo_chance = 0.3
 bar_height = 60.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1250359313]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=978165871]
 position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_qwaev")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=769592253]
+[node name="Visuals" type="Node2D" parent="." unique_id=2146475094]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1691172192]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2135392024]
 material = SubResource("ShaderMaterial_7st0s")
 sprite_frames = ExtResource("4_w51fv")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(9, -40)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=732374955]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1775077158]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1749796485]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1791992763]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_v5atx")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1435262413]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=523829738]
 position = Vector2(17, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=202484660]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=928219145]
 position = Vector2(0, -10)
 target_position = Vector2(17, 0)

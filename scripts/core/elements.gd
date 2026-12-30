@@ -48,6 +48,7 @@ const FOES := {
 	"orc": {"weak": ["poison"]},
 	"troll": {"weak": ["fire", "poison"]},
 	"boss_grave_wolf": {"weak": ["fire"], "resist": ["ice"]},
+	"assassin": {"weak": ["fire", "wind"]},            # 羽が もえる・とばされる
 	# ---- お城
 	"soldier": {"weak": ["wind", "water"]},            # 頭のろうそくが消える
 	"bat": {"weak": ["wind", "fire"]},
@@ -60,7 +61,7 @@ const FOES := {
 	"gazer": {"weak": ["light"]},
 	"bloated": {"weak": ["ice"], "resist": ["water"]},
 	"fishman": {"weak": ["thunder"], "resist": ["water"]},
-	"ooze": {"weak": ["ice"], "resist": ["poison"]},
+	"ooze": {"weak": ["ice", "water"], "resist": ["fire", "poison"]},      # とけた鉄の体
 	"boss_warden": {"weak": ["thunder"], "resist": ["water"]},
 	# ---- 灰の大聖堂
 	"priest": {"weak": ["poison", "fire"], "resist": ["light"]},
@@ -82,6 +83,8 @@ const FOES := {
 	"w2_clam": {"weak": ["thunder"], "resist": ["water"]},
 	"w2_crab": {"weak": ["thunder"], "resist": ["water"]},
 	"w2_deepfish": {"weak": ["light"], "resist": ["water"]},
+	"w2_duelist": {"weak": ["thunder"], "resist": ["water"]},
+	"w2_den_boss": {"weak": ["thunder", "fire"], "resist": ["water", "ice"]},      # 沈んだ町の わき道の番人
 	"w2_eel": {"weak": ["ice"], "resist": ["thunder", "water"]},
 	"w2_fishman": {"weak": ["thunder"], "resist": ["poison", "water"]},
 	"w2_golem": {"weak": ["light"], "resist": ["poison", "water"]},
@@ -97,11 +100,12 @@ const FOES := {
 	"boss_w2_king": {"weak": ["thunder"], "resist": ["water"]},
 	"boss_w2_lantern": {"weak": ["light"], "resist": ["water"]},
 	"boss_w2_octopus": {"weak": ["thunder"], "resist": ["water"]},
-	"boss_w2_witch": {"weak": ["fire"], "resist": ["poison"]},
+	"boss_w2_witch": {"weak": ["thunder"], "resist": ["water", "poison"]},
 	# ---- 第3ワールド：森と沼。草木は火に弱く、毒は ほとんど効かない
 	"w3_beetle": {"weak": ["ice"]},
 	"w3_flower": {"weak": ["fire"], "resist": ["water"]},
 	"w3_guard": {"weak": ["fire"], "resist": ["water"]},
+	"w3_hunter": {"weak": ["fire"], "resist": ["wind", "poison"]},     # 木の葉の体。風には のる
 	"w3_mist": {"weak": ["wind"], "resist": ["water", "poison"]},
 	"w3_moth": {"weak": ["fire", "wind"]},
 	"w3_shroom": {"weak": ["fire"], "resist": ["poison"]},
@@ -112,7 +116,7 @@ const FOES := {
 	"w3_wasp": {"weak": ["wind"], "resist": ["poison"]},
 	"w3_witch": {"weak": ["fire"], "resist": ["poison"]},
 	"boss_w3_heart": {"weak": ["fire"], "resist": ["water", "poison"]},
-	"boss_w3_knight": {"weak": ["thunder"], "resist": ["poison"]},
+	"boss_w3_knight": {"weak": ["fire", "thunder"], "resist": ["poison"]},  # 中身は 糸と根
 	"boss_w3_queen": {"weak": ["wind"], "resist": ["poison"]},
 	"boss_w3_toad": {"weak": ["ice"], "resist": ["poison", "water"]},
 	"boss_w3_witch": {"weak": ["fire"], "resist": ["poison"]},
