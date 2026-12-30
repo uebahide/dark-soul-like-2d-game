@@ -228,3 +228,76 @@ func castle_from_dev() -> void:
 	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
 	await wait(2.0)
 	get_tree().quit()
+
+
+## わき道の番人の宝箱（第2ワールド・沈んだ町）：番人が生きている間は開かず、たおすと開くか
+func den_chest() -> void:
+	await open_stage("res://scenes/levels/w2_3_town.tscn", "w2_town")
+	var c := get_tree().current_scene.find_child("Chest_accessory", true, false) as Chest
+	if c == null:
+		print("DEN まだ部屋が無い")
+		get_tree().quit()
+		return
+	var foe := get_tree().get_first_node_in_group(c.guard_group) as Enemy
+	await tele(c.global_position.x / 16.0, c.global_position.y / 16.0 - 0.1)
+	c.interact(player())
+	print("DEN locked ", "OK" if not Game.collected.has(c.chest_id) else "NG", " foe floor=", foe.is_on_floor())
+	await shot("den")
+	foe.take_hit(99999.0, foe.global_position.x, 0.0, 0.0)
+	await wait(0.3)
+	if is_instance_valid(foe) and foe.hp > 0.0:
+		foe.hp = 0.0
+	c.interact(player())
+	print("DEN open ", "OK" if Game.collected.has(c.chest_id) else "NG", " slots=", Game.get("accessory_slots"))
+	get_tree().quit()
+
+
+const CATHEDRAL_SPOTS := [["court", 20, 111], ["nave", 45, 111], ["nave2", 78, 111], ["altar", 91, 108], ["crypt", 80, 119], ["etower", 105, 96], ["choir", 88, 84], ["organ", 50, 84],
+	["wall1", 28, 84], ["wall2", 16, 70], ["wall3", 16, 52], ["belfry", 44, 49], ["bellup", 43, 31], ["roof", 64, 30], ["boss", 92, 30], ["boss2", 112, 30]]
+
+
+func cathedral_look() -> void:
+	await _look("res://scenes/levels/stage4_cathedral.tscn", "cathedral", CATHEDRAL_SPOTS)
+
+
+## 大聖堂の仕かけ：歯車に乗れるか、レバーでとびらが開くか、出口の位置、敵の立つ場所
+func cathedral_play() -> void:
+	var path := "res://scenes/levels/stage4_cathedral.tscn"
+	var p := await open_stage(path, "cathedral")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var gates := get_tree().get_nodes_in_group("switch_gates").size()
+	await tele(35.6, 35.9)
+	await tap("attack", 0.1)
+	await wait(1.0)
+	print("LEVER ", "OK" if get_tree().get_nodes_in_group("switch_gates").size() < gates else "NG")
+	await tele(60, 118)
+	await wait(2.5)
+	p = player()
+	print("PIT ", "OK" if p.state == Player.State.DEAD or p.global_position.y < 112 * 16 else "NG", " y=", p.global_position.y / 16.0)
+	for d in ["back", "cathedral_from_forest", "cathedral_from_castle", "cathedral_under", ""]:
+		Game.new_game()
+		Game.arrive_door = d
+		get_tree().change_scene_to_file(path)
+		await wait(1.0)
+		p = player()
+		print("DOOR '%s' -> %s %s" % [d, p.global_position / 16.0, "OK" if p.is_on_floor() else "NG"])
+	await wait(2.0)
+	var left := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.is_on_floor():
+			left.append("%s%s" % [e.name, Vector2i(e.global_position / 16.0)])
+	print("ENEMIES ", get_tree().get_nodes_in_group("enemies").size(), " not on floor: ", left)
+	get_tree().quit()
+
+
+## 稲妻が光った瞬間の写真
+func cathedral_bolt() -> void:
+	await open_stage("res://scenes/levels/stage4_cathedral.tscn", "cathedral")
+	await tele(28, 84)
+	await wait(1.2)
+	var w := get_tree().current_scene.get_node("Weather") if get_tree().current_scene.has_node("Weather") else get_tree().current_scene.find_child("Weather", true, false)
+	w.set("_next", 0.0)
+	await wait(0.06)
+	await shot("cathedral_bolt")
+	get_tree().quit()

@@ -74,19 +74,31 @@ const SUBWEAPONS := {
 }
 
 ## ---------- 魔法（F キー）----------
-## 魔法の本（宝箱）で覚える。1つ選んで F で使う。mp＝使うMP、power＝ダメージ倍率
+## 魔法の本（宝箱）で覚える。1つ選んで F で使う。mp＝Lv1 のときに使うMP（段階ごとのMPと威力は spells.gd の STAGES）
 ## desc は14文字まで（えらぶ輪で1行に入る長さ）。動きと効果は scripts/player/spells.gd
 const SPELLS := {
-	"light_blade": {"name": "光の刃", "desc": "次の剣の一撃が大ダメージ", "mp": 6.0, "power": 1.5},
-	"fire_ball": {"name": "火の玉", "desc": "はじけて火柱。地面ももえる", "mp": 14.0, "power": 2.2},
-	"ice_spear": {"name": "氷のやり", "desc": "3本全部当てると氷づけ", "mp": 12.0, "power": 2.4},
-	"thunder": {"name": "いなずま", "desc": "近くの敵へ とびうつる雷", "mp": 20.0, "power": 3.6},
-	"heal": {"name": "いやしの光", "desc": "輪の中にいる間 HPが回復", "mp": 25.0, "power": 0.0},
-	"barrier": {"name": "バリア", "desc": "1回防ぎ、割れて敵をはじく", "mp": 20.0, "power": 2.0},
-	"wind_blade": {"name": "風の刃", "desc": "敵を巻き上げて5回当たる", "mp": 10.0, "power": 2.5},
+	"light_blade": {"name": "光の刃", "desc": "次の剣の一撃が大ダメージ", "mp": 4.0},
+	"fire_ball": {"name": "火の玉", "desc": "火を飛ばす。育つと火柱", "mp": 6.0},
+	"ice_spear": {"name": "氷のやり", "desc": "育つと数がふえ、氷づけ", "mp": 5.0},
+	"thunder": {"name": "いなずま", "desc": "育つほど とびうつる雷", "mp": 10.0},
+	"heal": {"name": "いやしの光", "desc": "輪の中にいる間 HPが回復", "mp": 15.0},
+	"barrier": {"name": "バリア", "desc": "攻撃を防ぎ、割れてはじく", "mp": 12.0},
+	"wind_blade": {"name": "風の刃", "desc": "何度も当たる風。竜巻に育つ", "mp": 5.0},
 }
 ## 敵の攻撃の重さ。敵から受けるダメージ全部にかける（1.0 でもとの強さ。大きいほどこわい）
 const ENEMY_DAMAGE := 1.25
+## ステージごとの敵の強さ：[HPの倍率, 攻撃の倍率]。先のステージほど強い。書いていないステージ（開発者の部屋など）は [1, 1]。
+## 敵1体ずつの数字（scenes/enemies）に、さらにかける。HPが増えたぶん、もらえる残り火も半分の割合で増える
+const STAGE_POWER := {
+	"stage1_forest": [1.0, 1.0], "stage2_castle": [1.2, 1.1], "stage3_dungeon": [1.4, 1.15],
+	"stage4_cathedral": [1.6, 1.2], "stage5_forge": [1.85, 1.3], "stage6_tomb": [2.1, 1.4],
+	"w2_1_beach": [1.3, 1.15], "w2_2_coral": [1.4, 1.2], "w2_3_town": [1.5, 1.25],
+	"w2_4_temple": [1.6, 1.3], "w2_5_abyss": [1.7, 1.35], "w2_6_seathrone": [1.8, 1.4],
+	"w3_1_swamp": [1.4, 1.2], "w3_2_roots": [1.5, 1.25], "w3_3_canopy": [1.6, 1.3],
+	"w3_4_hollow": [1.7, 1.35], "w3_5_mush": [1.85, 1.4], "w3_6_crown": [2.0, 1.5],
+}
+const BOSS_HP := 1.2       ## ボスのHPに、さらにかける倍率（全部のボス）
+const SPELL_MAX_LEVEL := 5 ## 魔法のレベルの上限（育てるのは錬成所の魔導士）
 const MAX_MP := 60.0
 const MP_REGEN := 2.0      ## 1秒あたりのMP回復
 
@@ -117,10 +129,12 @@ var flasks := 3
 var gold := 0           # お金。敵を倒すと手に入る。錬成に使う
 var materials := {}     # 素材の数 {"bone": 3, …}
 var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
-var equipped := {}      # 装備中 {"weapon": "bone_sword", …}
+var equipped := {}      # 装備中 {"weapon": "bone_sword", …}。アクセサリーは "accessory"・"accessory2"・"accessory3"
+var accessory_slots := 1    # アクセサリーを付けられる数（1〜3）。add_accessory_slot() で増える
 var subs := {}              # 持っているサブ武器とレベル {"bow": 1, …}
 var sub_equipped := ""      # いま装備しているサブ武器
 var spells: Array = []      # 覚えた魔法（SPELLS のキー。光の刃は技として覚える）
+var spell_levels := {}      # 魔法のレベル（SPELLS のキー → 1〜5。書いていなければ 1）
 var spell_equipped := ""    # いま F で出る魔法
 var mp := MAX_MP
 var magic_hit := false      # いま当たった攻撃が魔法かどうか（魔法しか効かない敵が見る）
@@ -171,6 +185,19 @@ func _ready() -> void:
 		var gp := InputEventJoypadButton.new()
 		gp.button_index = JOY_BUTTON_RIGHT_STICK
 		InputMap.action_add_event("sub", gp)
+	# ダッシュのキー（シフト と C）。押しながら移動で走る。シフトは前は回避だったので、回避からは外す
+	if not InputMap.has_action("dash"):
+		InputMap.add_action("dash")
+		for code in [KEY_SHIFT, KEY_C]:
+			var dk := InputEventKey.new()
+			dk.physical_keycode = code
+			InputMap.action_add_event("dash", dk)
+		var dp := InputEventJoypadButton.new()
+		dp.button_index = JOY_BUTTON_LEFT_STICK
+		InputMap.action_add_event("dash", dp)
+		for ev in InputMap.action_get_events("roll"):
+			if ev is InputEventKey and (ev as InputEventKey).physical_keycode == KEY_SHIFT:
+				InputMap.action_erase_event("roll", ev)
 	# えらぶ輪のキー：R＝魔法、T＝サブ武器（短く押すと次へ、長押しで輪。scripts/ui/tool_ring.gd）
 	for pair in [["ring_spell", KEY_R], ["ring_sub", KEY_T]]:
 		if not InputMap.has_action(pair[0]):
@@ -375,7 +402,10 @@ func craft(id: String) -> bool:
 	if item.has("from"):          # 前の装備は材料になって、なくなる
 		owned.erase(item["from"])
 	owned.append(id)
-	equipped[item["slot"]] = id
+	if item.has("from") and is_equipped(item["from"]):      # 育てた指輪は、前の指輪と同じ所に付ける
+		equipped[slot_of(item["from"])] = id
+	else:
+		_put_on(id)
 	souls_changed.emit()
 	stats_changed.emit()
 	save_game()
@@ -387,14 +417,67 @@ func craft(id: String) -> bool:
 func toggle_equip(id: String) -> void:
 	if not owned.has(id):
 		return
-	var slot: String = EQUIPMENT[id]["slot"]
-	if equipped.get(slot, "") == id:
-		equipped.erase(slot)
+	if is_equipped(id):
+		equipped.erase(slot_of(id))
 	else:
-		equipped[slot] = id
+		_put_on(id)
 	stats_changed.emit()
 	save_game()
 	equipment_changed.emit()
+
+
+# ---- アクセサリーの装備数（最大3） ----
+const ACCESSORY_SLOTS := ["accessory", "accessory2", "accessory3"]
+
+
+## いま使える、アクセサリーのスロット名
+func accessory_names() -> Array:
+	return ACCESSORY_SLOTS.slice(0, clampi(accessory_slots, 1, 3))
+
+
+## その装備を付けているスロット名。付けていなければ ""
+func slot_of(id: String) -> String:
+	for slot in equipped:
+		if equipped[slot] == id and id != "":
+			return slot
+	return ""
+
+
+func is_equipped(id: String) -> bool:
+	return slot_of(id) != ""
+
+
+## いま装備したら入るスロット名。アクセサリーは空いている所。全部うまっていれば1つ目
+func free_slot(id: String) -> String:
+	var slot: String = EQUIPMENT[id]["slot"]
+	if slot == "accessory":
+		for s in accessory_names():
+			if equipped.get(s, "") == "":
+				return s
+	return slot
+
+
+## 装備する。アクセサリーが全部うまっているときは、いちばん前に付けた物（1つ目）をはずして つめる
+func _put_on(id: String) -> void:
+	var slot := free_slot(id)
+	if slot == "accessory" and equipped.get(slot, "") != "":
+		var names := accessory_names()
+		for i in names.size() - 1:
+			equipped[names[i]] = equipped[names[i + 1]]
+		slot = names[-1]
+	equipped[slot] = id
+
+
+## アクセサリーの装備数を1つ増やす（宝箱など）。もう3つなら何もしないで false
+func add_accessory_slot() -> bool:
+	if accessory_slots >= 3:
+		return false
+	accessory_slots += 1
+	banner.emit("アクセサリーを %dつ 付けられるようになった" % accessory_slots, "持ち物（I）の「アクセサリー」で装備する", Color(1.0, 0.85, 0.5))
+	sfx("skill", -2.0)
+	stats_changed.emit()
+	save_game()
+	return true
 
 
 # ---------- ワールド ----------
@@ -456,6 +539,38 @@ func known_spells() -> Array:
 		if spells.has(id) or (id == "light_blade" and has_skill("light_blade")):
 			out.append(id)
 	return out
+
+
+## 魔法のレベル（1〜SPELL_MAX_LEVEL）。F を長押しすると、このレベルまで ためられる（player_tools.gd）
+func spell_level(id: String) -> int:
+	return clampi(int(spell_levels.get(id, 1)), 1, SPELL_MAX_LEVEL)
+
+
+## 魔法のレベルを決めて、セーブする（魔導士のメニューから呼ぶ）
+func set_spell_level(id: String, level: int) -> void:
+	spell_levels[id] = clampi(level, 1, SPELL_MAX_LEVEL)
+	stats_changed.emit()
+	save_game()
+
+
+## いまのステージの敵の強さ [HPの倍率, 攻撃の倍率]
+func stage_power() -> Array:
+	return STAGE_POWER.get(level_path.get_file().get_basename(), [1.0, 1.0])
+
+
+## 敵が出てきたときに1回呼ぶ（enemy.gd の _ready）：ステージに合わせて HP と残り火を増やす
+func scale_foe(e: Node) -> void:
+	var rate: float = stage_power()[0] * (BOSS_HP if e is Boss else 1.0)
+	if rate == 1.0:
+		return
+	e.max_hp *= rate
+	e.hp = e.max_hp
+	e.souls = int(round(e.souls * (1.0 + (rate - 1.0) * 0.5)))
+
+
+## 敵から受けるダメージの倍率（全体の重さ × ステージごとの強さ）
+func enemy_damage() -> float:
+	return ENEMY_DAMAGE * float(stage_power()[1])
 
 
 func current_spell() -> String:
@@ -550,8 +665,8 @@ func new_game() -> void:
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
 	arrive_door = ""
-	gold = 0; materials = {}; owned = []; equipped = {}
-	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_equipped = ""; mp = max_mp()
+	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1
+	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_levels = {}; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -688,8 +803,8 @@ func hitstop(seconds := 0.06) -> void:
 func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength,
-		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped,
-		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_equipped": spell_equipped,
+		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots,
+		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
@@ -724,10 +839,12 @@ func load_game() -> bool:
 	materials = data.get("materials", {})
 	owned = data.get("owned", [])
 	equipped = data.get("equipped", {})
+	accessory_slots = clampi(int(data.get("accessory_slots", 1)), 1, 3)
 	world_spots = data.get("world_spots", {})
 	subs = data.get("subs", {})
 	sub_equipped = str(data.get("sub_equipped", ""))
 	spells = data.get("spells", [])
+	spell_levels = data.get("spell_levels", {})
 	spell_equipped = str(data.get("spell_equipped", ""))
 	mp = max_mp()
 	smith_return_level = str(data.get("smith_return_level", ""))
@@ -823,7 +940,7 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 
 # ---------------------------------------------------------------- 装備の形
 ## 形を重ねる順（あとの物ほど手前）。絵は assets/sprites/hero/（描くプログラムは tools/art/hero_parts.py）
-const SHAPE_ORDER := ["accessory", "armor", "shoes", "helmet", "shield", "weapon"]
+const SHAPE_ORDER := ["accessory3", "accessory2", "accessory", "armor", "shoes", "helmet", "shield", "weapon"]
 var _hero_tex: ImageTexture = null
 var _hero_key := "?"
 

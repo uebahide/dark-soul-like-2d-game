@@ -36,7 +36,8 @@
 | うすい足場から降りる | ↓ を少し長押し | 十字キー・左スティックの下 |
 | 攻撃（3回まで連続） | A | X |
 | 強攻撃 | S | RB |
-| 回避（転がる・無敵あり） | D／シフト | B |
+| 回避（転がる・無敵あり） | D | B |
+| 走る（押しながら移動。スタミナを使う） | シフト／C | 左スティック押しこみ |
 | 防御（押している間） | W | LB |
 | 回復びん | Q | Y |
 | 調べる（かがり火・霧の門） | E | 十字キー上 |
@@ -227,7 +228,7 @@
 - `tools/build_project.gd` は、最初にシーンを自動で組み立てたときのスクリプトです。
   もう一度動かすと、エディタで直した内容が上書きされます。ふだんは使いません。
   （1つのステージだけ作り直すなら `-- level forest` のように名前をつけます。）
-- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`。
+- `tools/test_runner.gd` は自動テストです。新しいマップ用は `rework`・`late`・`bosses`。お城は `tools/test_stages.gd` の `castle_play`・`castle_boss`・`castle_look 0〜3`、地下牢は `dungeon_play`・`dungeon_look 0〜3`、大聖堂は `cathedral_play`・`cathedral_look 0〜3`。
   それより前のもの（`castle`・`tour`・`walk`・`stages`・`hazards` など）は、古いマップの位置のままなので今は使えません。
 
 ## 使っているもの

@@ -124,6 +124,7 @@ func _ready() -> void:
 		_set_facing(facing)
 	if ghost:
 		collision_mask = 0
+	Game.scale_foe(self)      # ステージごとの強さ（HPと残り火。game.gd の STAGE_POWER）
 
 
 func _physics_process(delta: float) -> void:

@@ -216,7 +216,7 @@ def atlas():     # 木の足場ととげ（タイルの絵の中）
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.2)
     s=Parts(16,16)
     for k in range(4): s.put((150,152,166),polys=[[(k*4+.3,16),(k*4+2,3+k%2*1.5),(k*4+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9)
-    for th in('castle','dungeon'):
+    for th in('castle','dungeon','cathedral'):
         t=E.R+'/tiles/%s_tiles.png'%th;A=Image.open(t).convert('RGBA');A.paste(out(b,None),(64,0));A.paste(out(s,None),(112,0));A.save(t)
 def cage():      # つるした おり。中に がいこつ
     p=Parts(26,48);R=(98,54,36)
@@ -242,6 +242,50 @@ def cave():       # 岩のつらら（天井に）と、水にたれるコケ
 def waterfall():  # たてに くり返せる滝（64×128）。動きは assets/shaders/waterfall.gdshader
     W,H=64,128;n=E.fbm(H,W,4,1.5,sx=.16,sy=2.4)+.5*E.fbm(H,W,5,1.2,sx=.1,sy=1.2);v=np.clip(.5+n*.24,0,1)[...,None]
     c=np.array((58,120,136),'f')*(1-v)+np.array((206,240,238),'f')*v;Image.fromarray(np.round(np.clip(c,0,255)/6).astype('uint8')*6).save(P+'waterfall.png',optimize=True)
-ALL=['cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def glass(name,seed,panes,lead):      # ステンドグラス：わくの あなに、色ガラスを入れる（半分すける）
+    im=np.array(Image.open(P+name+'.png').convert('RGBA')).astype('f');H,W=im.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype('f');m=im[...,3]<10
+    col=panes(xx,yy);n=E.fbm(H,W,seed,1.2);l=lead(xx,yy);c=col*(1+n*.14)[...,None];c[l]=(26,24,34)
+    im[...,:3][m]=np.clip(c,0,255)[m];im[...,3][m]=np.where(l,255,190)[m];Image.fromarray(np.clip(im,0,255).astype('uint8')).save(P+name+'.png',optimize=True)
+def stained():
+    PAL=np.array([(170,34,48),(38,70,176),(216,156,52),(36,132,104),(120,56,160),(60,132,206)],'f')
+    def arch(W,H,m,pt=1.3):
+        cx=W/2;hw=cx-m;R0=hw*pt;oy=m+math.sqrt(R0**2-(R0-hw)**2)
+        def sd(x,y): u=np.abs(x-cx);return np.where(y<oy,np.hypot(u+R0-hw,y-oy)-R0,np.maximum(u-hw,y-(H-m)))
+        return sd
+    frame('stained_tall',64,176,arch(64,176,10),None,31,7)
+    def cell(x,y): return np.floor(x/8).astype(int),np.floor((y+np.where(np.floor(x/8)%2>0,6,0))/12).astype(int)
+    def panes(x,y):
+        a,b=cell(x,y);k=(a*7+b*5+(a*b)%3)%6;c=PAL[k];d=np.hypot((x-32)/11,(y-84)/26);f=np.hypot(x-32,y-50)
+        c=np.where((d<1)[...,None],np.array((224,212,190),'f'),c);c=np.where((f<8)[...,None],np.array((244,206,110),'f'),c);return c
+    def lead(x,y):
+        a,b=cell(x,y);u=(x%8)<1;v=((y+np.where(a%2>0,6,0))%12)<1;d=np.hypot((x-32)/11,(y-84)/26);f=np.hypot(x-32,y-50);e=(np.abs(d-1)<.07)|(np.abs(f-8)<.7);return np.where((d<.95)|(f<7.4),e|((np.abs(x-32)<.6)&(y>58)),u|v|e)
+    glass('stained_tall',4,panes,lead)
+    frame('rose',192,192,lambda x,y:np.hypot(x-96,y-96)-82,None,33,9)
+    def pol(x,y): return np.hypot(x-96,y-96),(np.arctan2(y-96,x-96)/(2*math.pi)*12)%12
+    def rp(x,y):
+        r,a=pol(x,y);ring_=np.digitize(r,[16,40,60]);k=(np.floor(a*np.where(ring_>=2,2,1)).astype(int)*np.where(ring_%2>0,1,5)+ring_*2)%6;c=PAL[k];pet=np.hypot(r-50,((a%1)-.5)*r*.52)<8;c=np.where(pet[...,None],np.array((238,196,96),'f'),c);return np.where((r<16)[...,None],np.array((240,226,200),'f'),c)
+    def rl(x,y):
+        r,a=pol(x,y);w=(np.minimum(a%1,1-a%1)*r*.52<.9)&(r>16);w2=(np.abs((a%1)-.5)*r*.52<.6)&(r>60);pet=np.abs(np.hypot(r-50,((a%1)-.5)*r*.52)-8)<.7
+        return w|w2|pet|(np.abs(r-16)<1)|(np.abs(r-40)<.8)|(np.abs(r-60)<.9)
+    glass('rose',5,rp,rl)
+def church():
+    S=(118,116,134)
+    p=Parts(48,48);p.put(S,polys=[box(6,42,42,48)],grit=.1);p.put(S,[[(18,38,5),(24,28,6.5),(27,20,5)],[(19,40,2.6),(12,41,2)],[(30,38,2.4),(34,41,2)]],grit=.1);p.put(S,polys=[[(24,24),(8,6),(4,22),(9,20),(12,29),(17,26),(20,33)],[(29,22),(40,8),(45,20),(40,20),(39,28),(34,26)]],grit=.1)
+    p.put(S,[[(29,15,4.4),(34,17,3)],[(27,11,1.2),(24,5,.6)],[(31,11,1.2),(32,4,.6)]],grit=.1);p.put((30,26,36),[[(32,15,.9),(32.6,15.2,.9)],[(33,18.6,.6),(37,18.4,.5)]],drop=0);out(p,'gargoyle')
+    p=Parts(56,28)
+    for x in(4,49): p.put(DWOOD,polys=[box(x,4,x+4,28)],lines=.25,ang=90)
+    p.put(WOOD,polys=[box(4,8,53,15)],lines=.25,ang=0);p.put(DWOOD,polys=[box(3,17,54,21)],lines=.25,ang=0);out(p,'pew')
+    p=Parts(160,144);p.put(DWOOD,polys=[box(4,96,156,144)],lines=.2,ang=0);p.put(WOOD,polys=[box(40,108,120,116),box(36,130,124,136)],lines=.2,ang=0)
+    hs=[70,56,44,34,26,20,16,20,26,34,44,56,70]
+    for i,h in enumerate(hs): x=14+i*11;q=100-(96-h)*1.;p.put((168,160,150),[[(x,98,3.6),(x,h-8,3.6)]],rad=1.);p.put((46,40,48),[[(x,88,1.6),(x,84,1.)]],drop=0)
+    p.put(GOLD,polys=[box(6,92,154,96)]);p.put((226,220,204),polys=[box(46,116,114,120)],drop=0)
+    for x in range(48,114,5): p.put((24,20,28),polys=[box(x,116,x+2,118.6)],drop=0)
+    out(p,'organ')
+def bell():
+    im=Image.open(P+'bell.png');W,H=im.size;k=W/28.;q=H/28.
+    p=Parts(W,H);f=lambda a:[(x*k,y*q) for x,y in a]
+    p.put(IRON,[[(14*k,0,.9),(14*k,5*q,.9)]]);p.put(BRASS,polys=[f([(11,4),(17,4),(20,8),(21,17),(25,23),(3,23),(7,17),(8,8)])],blot=.5,blotc=(70,120,104),rad=2.2)
+    p.put((120,86,42),polys=[f([(2.4,22),(25.6,22),(26,24.6),(2,24.6)])]);p.put(DARKIRON,[[(14*k,24.6*q,1.6),(14*k,26*q,1.5)]]);out(p,'bell')
+ALL=['bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()

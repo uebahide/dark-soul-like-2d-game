@@ -1082,7 +1082,7 @@ func boss_room(gx: int, fl: int, boss_scene: String, boss_id: String, stage: Str
 	var door := put(points_group, "props/exit_door", gx + 46.5, fl, "ExitDoor")
 	door.set("boss_id", boss_id)
 	door.set("next_level", next)
-	for x in [gx + 46, gx + 47]:
+	for x in ([gx + 46, gx + 47] if roof else []):      # 出口のあなの かげ（屋外では置かない）
 		for y in range(fl - 4, fl):
 			decor_layer.set_cell(Vector2i(x, y), 0, Vector2i(7, 3))
 	var boss := put(enemies_group, "enemies/" + boss_scene, gx + 36, fl, "Boss")
@@ -1314,7 +1314,7 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 
 
 # ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
-const REAL_THEMES := ["castle", "dungeon"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+const REAL_THEMES := ["castle", "dungeon", "cathedral"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
 
 
 func real_mat(mode: int) -> ShaderMaterial:
@@ -1334,7 +1334,7 @@ func real_mat(mode: int) -> ShaderMaterial:
 
 
 ## 窓からさす光の色（テーマごと）
-const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85)}
+const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0)}
 
 
 ## 流れおちる滝。(x, y0) は左上のマス、y1 は下の行、w は幅（マス）
@@ -2145,115 +2145,172 @@ func build_level_dungeon() -> void:
 
 # ================================================================ 第4ステージ：灰の大聖堂
 func build_level_cathedral() -> void:
-	begin_level("Stage4Cathedral", "cathedral", "cathedral", stage_title("cathedral"), "灰の大聖堂", "music_cathedral", Color(0.74, 0.7, 0.84))
+	# 作りの考え方：雷雨の前庭から入り、大聖堂を内がわで登って、いちど外の壁へ出て、また鐘楼に入り、屋根へ出る。
+	#  1 前庭 → 2 身廊（ばら窓・シャンデリア・大穴）→ 3 東の塔 → 4 聖歌隊の回廊（床がぬけている）
+	#  → 5 雷雨の外壁を登る（落ちると前庭に戻る）→ 6 鐘楼の歯車とレバー → 7 屋根の上 → ボス。寄り道：地下墓所
+	begin_level("Stage4Cathedral", "cathedral", "cathedral", stage_title("cathedral"), "灰の大聖堂", "music_cathedral", Color(0.70, 0.68, 0.84))
 	level_bottom = 125
-	fill(0, 0, 125, level_bottom)
-	# 1階：身廊（左 → 右）。空中ダッシュでしか こえられない大穴
-	room(2, 104, 100, 112)
-	carve(44, 113, 53, 125)       # 底なしの穴（落ちると やられる）
-	# 地下墓所（ひびの床の下）：王墓への出口
-	room(60, 116, 84, 118)
-	carve(70, 113, 72, 115)
-	# 東の鐘楼（上へ）
-	room(92, 76, 100, 103)
-	# 2階：回廊（右 → 左）。壁でふさがれていて、ひびの床から床下をくぐる
-	room(21, 76, 91, 84)
-	fill(40, 76, 42, 84)
-	room(30, 87, 47, 90)
-	carve(44, 85, 46, 86)
-	carve(32, 85, 35, 86)
-	# 西の鐘楼（上へ）
-	room(12, 48, 20, 84)
-	# 3階：高い回廊（左 → 右）。二つ目の大穴
-	room(21, 48, 61, 56)
-	carve(40, 57, 49, 60)
-	# 屋根への塔
-	room(62, 17, 69, 56)
-	room(70, 17, 71, 21)
-	carve(72, 1, 119, 21)        # 屋根の上（空が見える）
+	fill(0, 0, 129, level_bottom)
+	# 1 前庭と、外の壁（空が見える）
+	carve(2, 20, 33, 111)
+	for f in [[25, 85, 33], [14, 81, 19], [3, 76, 8], [14, 71, 19], [25, 67, 33], [13, 62, 18], [3, 57, 8], [13, 53, 19], [26, 50, 33]]:      # 外の壁の石の張り出し [左, 行, 右]
+		fill(f[0], f[1], f[2], f[1] + 1)
+	# 2 身廊
+	room(34, 106, 35, 111)
+	room(36, 90, 100, 111)
+	room(56, 112, 65, level_bottom)      # 底なしの穴（落ちると やられる）
+	fill(92, 109, 100, 111)              # 祭壇の段
+	# 寄り道：地下墓所（ひびの床の下）：王墓への出口
+	room(68, 114, 94, 119)
+	room(76, 112, 78, 113)
+	# 3 東の塔
+	room(101, 72, 109, 111)
+	# 4 聖歌隊の回廊（右 → 左）
+	room(36, 72, 100, 84)
+	room(74, 85, 81, 89)
+	room(34, 80, 35, 84)
+	# 6 鐘楼
+	room(34, 26, 54, 49)
+	# 7 屋根の上
+	carve(55, 6, 125, 30)
+	fill(55, 6, 56, 26)
 	finish_terrain()
-	zigzag(92, 100, 76, 113, 5)
-	zigzag(12, 20, 48, 85, 5)
-	zigzag(62, 69, 17, 57, 5)
-	plat(36, 38, 88)
-	plat(73, 76, 117)
-	plat(20, 24, 107)
-	cracked(44, 85)
-	cracked(70, 113)
-	for x in [40, 44, 46]:
-		spikes(x, 61)
-	for x in range(10, 92, 10):
-		pillar(x, 104, 112)
-	for x in range(28, 90, 10):
-		pillar(x, 76, 84)
-	for x in range(26, 60, 10):
-		pillar(x, 48, 56)
 
-	for x in range(6, 92, 10):
-		torches([[x, 109]])
-		put(props_group, "props/window", x + 4.5, 110)
-	for x in range(24, 90, 10):
-		torches([[x, 81]])
-		put(props_group, "props/window", x + 4.5, 82)
-	for x in range(24, 60, 10):
-		torches([[x, 53]])
-		put(props_group, "props/window", x + 4.5, 54)
-	torches([[96, 98], [96, 88], [96, 80], [16, 78], [16, 68], [16, 58], [16, 52], [66, 50], [66, 40], [66, 30], [66, 20], [64, 117], [80, 117], [34, 89], [44, 89]])
-	put(props_group, "props/bell", 96, 76)
-	put(props_group, "props/bell", 16, 48)
-	put(props_group, "props/bell", 65, 17)
-	for x in [80, 92, 104, 114]:
-		put(props_group, "props/bell" if x % 8 == 0 else "props/chain", x, 6)
-	deco_at("statue", [[26, 110], [60, 110], [84, 110], [28, 54], [78, 20], [112, 20]])
-	deco_at("candle", [[8, 110], [38, 110], [58, 110], [86, 82], [24, 82], [54, 54], [74, 20], [96, 20], [108, 20], [62, 117], [82, 117]])
-	deco_at("skulls", [[66, 117], [78, 117], [40, 89]])
-	put(props_group, "props/throne", 111, 22)
+	# ---- 足場
+	zigzag(101, 109, 72, 112, 4)
+	plat(40, 46, 107)
+	plat(49, 53, 102)
+	plat(40, 45, 97)
+	plat(68, 74, 107)
+	plat(82, 89, 106)
+	plat(90, 94, 115)
+	plat(76, 78, 116)
+	cracked(76, 112)
+	for c in [[75, 85], [79, 85]]:
+		crumble(c[0] + 0.5, c[1])
+		for k in 2:
+			stand_extra[Vector2i(c[0] + k, c[1])] = true
+	plat(60, 66, 80)
+	# 鐘楼：歯車で登る
+	wheel("gear_big", 44.5, 41.0, 62.0, 4, 13.0)
+	for y in range(37, 47, 2):
+		stand_extra[Vector2i(41, y)] = true
+		stand_extra[Vector2i(48, y)] = true
+	plat(34, 38, 36)
+	plat(41, 44, 32)
+	plat(48, 54, 31)
+	lever(35, 36, "belfry")
+	switch_gate(54, 30, "belfry")
+	# シャンデリア [中心の列, 天井, つるす行, 落ちる床, 止め具の列, 止め具を探す行]
+	chandelier(47, 90, 95, 112, 38, 110)
+	chandelier(84, 90, 95, 112, 73, 105)
 
-	bonfire_at(10, 110, "cathedral_1", true)
-	bonfire_at(88, 82, "cathedral_2")
-	bonfire_at(56, 54, "cathedral_3")
-	boss_room(70, 22, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
-	treasure("souls", 22, 105, 1000)    # 前は回復びん（増えすぎるので残り火に。2026-12-30）
-	chest(22, 105, "sub:torch")
-	treasure("souls", 80, 117, 700)
-	treasure("souls", 24, 54, 600)
-	passage(3, 110, "cathedral_from_forest", "forest", "forest_sky", "森の大木へ戻る", Color(0.6, 1.0, 0.6))
-	passage(7, 110, "cathedral_from_castle", "castle", "castle_sky", "お城の尖塔へ戻る", Color(0.6, 1.0, 0.6))
-	passage(62, 117, "cathedral_under", "tomb", "tomb_from_cathedral", "王墓の深みへ降りる（とても難しい道）", Color(0.8, 0.5, 1.0))
+	# ---- 窓（外は雷雨）
+	opening("rose", 76, 93)
+	opening("stained_tall", 94, 92)
+	for x in [38, 50, 67]:
+		opening("stained_tall", x, 92)
+	for x in [40, 53, 67, 85, 94]:
+		opening("stained_tall", x, 73)
+	for y in [76, 88, 100]:
+		opening("window_tall", 104, y)
+	opening("wall_hole", 60, 72)
+	opening("window_tall", 36, 27)
+	opening("window_clock", 40, 27)
+	opening("window_tall", 51, 38)
 
-	# 1階
-	foes_at("skeleton", [[16, 110], [22, 110], [30, 110], [36, 110], [64, 110], [78, 110]])
-	foes_at("priest", [[58, 110], [86, 110]])
-	foes_at("paladin", [[68, 110]])
-	foes_at("soldier", [[90, 110]])
-	fliers("bat", [[30, 106], [49, 106], [74, 106], [96, 94], [96, 84]])
-	# 2階
-	foes_at("paladin", [[80, 82]])
-	foes_at("priest", [[70, 82], [26, 82]])
-	foes_at("skeleton", [[62, 82], [54, 82]])
-	foes_at("headless", [[58, 82]])
-	foes_at("crawler", [[34, 89], [40, 89]])
-	fliers("gazer", [[50, 79], [28, 79], [16, 70]])
-	# 3階
-	foes_at("soldier", [[26, 54], [30, 54]])
-	foes_at("paladin", [[34, 54]], true)
-	foes_at("priest", [[54, 54]])
-	foes_at("headless", [[52, 54]])
-	fliers("gazer", [[65, 42], [45, 51]])
-	fliers("bat", [[65, 30]])
-	# 地下墓所
-	foes_at("bloated", [[66, 117], [82, 117]])
-	fliers("reaper", [[76, 116]])
+	# ---- 柱
+	for x in [37, 44, 55, 66, 73, 90, 100]:
+		column(x, 90, 112 if x < 91 else 109)
+	for x in [38, 51, 72, 83, 91, 99]:
+		column(x, 72, 85)
+	for x in [70, 82]:
+		column(x, 114, 120)
 
-	hint(36.0, 107, "大穴は 二段ジャンプのあと\n空中でD（空中ダッシュ）")
-	hint(50.0, 79, "ひびの床をくだいて\n床下をくぐる")
-	hint(20.0, 108, "盾の騎士は 正面に強い\n強攻撃（S）か 背後から")
+	# ---- 飾り
+	sprite(props_group, "organ", Vector2(49.5 * T, 85 * T - 72), -11, "Organ")
+	for x in [40, 47, 51, 69, 80, 85]:
+		sprite(props_group, "pew", Vector2(x * T, 112 * T - 14), -5, "Pew")
+	for c in [[32, 85], [4, 76], [18, 71], [32, 67], [4, 57], [32, 50], [58, 31], [68, 31], [100, 31], [120, 31], [6, 112]]:
+		sprite(props_group, "gargoyle", Vector2(c[0] * T, c[1] * T - 22), -5, "Gargoyle").flip_h = c[0] < 10 or c[0] == 58
+	for x in [48, 58, 70, 88]:
+		put(props_group, "props/banner", x, 73 if x != 58 else 91)
+	put(props_group, "props/bell", 105, 72)
+	put(props_group, "props/bell", 44, 26)
+	put(props_group, "props/bell", 38, 26)
+	for x in [102, 108]:
+		put(props_group, "props/chain", x, 72)
+	for x in [56, 62]:
+		put(props_group, "props/chain", x, 90)
+	deco_at("statue", [[68, 110], [93, 107], [99, 107], [58, 83], [90, 83]])
+	deco_at("candle", [[42, 105], [51, 100], [95, 107], [97, 107], [71, 105], [66, 83], [56, 83], [40, 83], [86, 104], [72, 118], [80, 118], [92, 118], [84, 118], [110, 30], [82, 30]])
+	deco_at("rubble", [[12, 111], [26, 111], [73, 83], [82, 83], [30, 84], [16, 80], [53, 48], [64, 30], [94, 30], [118, 30]])
+	deco_at("skulls", [[20, 111], [74, 118], [86, 118], [54, 110], [6, 75], [28, 66]])
+	put(props_group, "props/throne", 114, 31)
+	for x in range(57, 126, 3):
+		put(props_group, "props/merlon", x + 0.5, 31)
+	torches([[33, 108], [48, 108], [64, 108], [76, 109], [88, 108], [103, 109], [107, 98], [103, 86], [107, 77], [98, 82], [78, 78], [64, 82], [44, 82], [37, 82], [76, 117], [88, 117], [36, 46], [52, 46], [40, 34], [50, 28]])
+
+	# ---- かがり火・宝物・出口
+	bonfire_at(28, 110, "cathedral_1", true)
+	bonfire_at(96, 82, "cathedral_2")
+	bonfire_at(38, 48, "cathedral_3")
+	boss_room(74, 31, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
+	treasure("souls", 42, 95, 1000)
+	chest(42, 95, "sub:torch")
+	treasure("souls", 93, 113, 700)
+	treasure("souls", 4, 55, 600)
+	treasure("souls", 63, 78, 400)
+	passage(4, 110, "back", "dungeon", "boss_exit", "地下牢へ戻る", Color(0.6, 1.0, 0.6))
+	passage(10, 110, "cathedral_from_forest", "forest", "forest_sky", "森の大木へ戻る", Color(0.6, 1.0, 0.6))
+	passage(16, 110, "cathedral_from_castle", "castle", "castle_sky", "お城の尖塔へ戻る", Color(0.6, 1.0, 0.6))
+	passage(69, 118, "cathedral_under", "tomb", "tomb_from_cathedral", "王墓の深みへ降りる（とても難しい道）", Color(0.8, 0.5, 1.0))
+
+	# ---- 敵（場面ごとに役目をもたせる）
+	# 2 身廊：祈る骸骨の上にシャンデリア。大穴の向こうに祈祷師
+	foes_at("skeleton", [[45, 110], [50, 110]])
+	foes_at("priest", [[70, 105]])
+	foes_at("skeleton", [[82, 110], [86, 110]])
+	foes_at("paladin", [[95, 107]])
+	fliers("bat", [[60, 98]])
+	ambush(86, 100, 92, 111, [["skeleton", 80, 110], ["skeleton", 90, 110]], "祈りが 止まった……")
+	# 寄り道の墓所
+	foes_at("bloated", [[86, 118]])
+	fliers("reaper", [[80, 115]])
+	# 3 東の塔
+	fliers("bat", [[105, 96], [105, 84]])
+	# 4 回廊：床のぬけた向こうから祈祷師。オルガンの前に聖騎士
+	foes_at("priest", [[70, 83], [40, 83]])
+	foes_at("headless", [[87, 83]])
+	foes_at("paladin", [[54, 83]], true)
+	fliers("gazer", [[78, 77]])
+	# 5 外の壁：せまい張り出しを 目玉とこうもりがじゃまする
+	fliers("gazer", [[11, 68]])
+	fliers("bat", [[22, 76], [10, 60], [24, 57]])
+	foes_at("soldier", [[29, 65]])
+	foes_at("archer", [[17, 51]])
+	# 6 鐘楼
+	foes_at("headless", [[50, 48]])
+	# 7 屋根
+	foes_at("soldier", [[64, 30]])
+	fliers("gazer", [[69, 24]])
+
+	hint(54.0, 101.6, "大穴は 二段ジャンプのあと\n空中でD（空中ダッシュ）")
+	hint(36.8, 107.2, "止め具で\nシャンデリア")
+	hint(84.0, 105.6, "盾の騎士は 正面に強い\n強攻撃（S）か 背後から")
+	hint(20.0, 78.4, "外の壁を 登る\n落ちると 前庭へ")
+	hint(38.0, 44.6, "歯車で 上へ。左のレバーで\n右上の とびらが 開く")
+
+	# ---- 天気：外は雷雨
+	weather("rain", [[0, 0, 33, 112], [55, 0, 129, 31]], Color(0.80, 0.84, 1.0), -120.0, 300, true)
+
 	print("cathedral:")
-	check_route(Vector2i(5, 112), {"bonfire2": Vector2i(88, 84), "past wall": Vector2i(30, 84), "bonfire3": Vector2i(56, 56), "roof gate": Vector2i(71, 21),
-		"flask": Vector2i(22, 106), "crypt door": Vector2i(62, 118), "back up from crypt": Vector2i(74, 112)}, 6, 11)
-	check_route(Vector2i(5, 112), {"!bonfire2": Vector2i(88, 84)}, 6, 8)
-	passage(17, 110, "back", "dungeon", "boss_exit", "地下牢へ戻る", Color(0.6, 1.0, 0.6))
-	end_level("stage4_cathedral", 5, 110)
+	check_route(Vector2i(5, 111), {"altar": Vector2i(94, 108), "bonfire2": Vector2i(96, 84), "west door": Vector2i(34, 84), "bonfire3": Vector2i(38, 49), "lever": Vector2i(35, 35), "roof gate": Vector2i(70, 30),
+		"torch": Vector2i(42, 96), "crypt door": Vector2i(69, 119)}, 6, 11)
+	check_route(Vector2i(72, 119), {"back up from crypt": Vector2i(82, 111)}, 6, 7)
+	check_route(Vector2i(5, 111), {"!altar": Vector2i(94, 108)}, 6, 8)
+	check_route(Vector2i(6, 111), {"!wall climb": Vector2i(28, 49)}, 6, 7)
+	end_level("stage4_cathedral", 26, 110)
 
 
 # ================================================================ 第5ステージ：溶鉱の鍛冶場
@@ -2614,7 +2671,7 @@ func world_specs() -> Array:
 		{"file": "w2_3_town", "stage": "w2_town", "theme": "town", "title": "第2ワールド 3", "sub": "沈んだ町", "music": "music_w2_town", "dark": D,
 			"plan": [["pair","steps","swim","arena","gap"],["columns","pair","dive","ledges","run"],["run","bridge","tide","arena","steps"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_pirate", "w2_fishman", "w2_knight", "w2_mermaid"], "air": ["w2_jelly", "w2_deepfish"], "elite": "w2_knight",
-			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "hint": "騎士は 正面から斬ると 反撃する"},
+			"boss": "boss_w2_witch", "boss_id": "mermaid_witch", "item": "sub:boomerang", "barrier": "gate", "den": [1, "w2_den_boss", "slot:accessory"], "hint": "騎士は 正面から斬ると 反撃する"},
 		{"file": "w2_4_temple", "stage": "w2_temple", "theme": "temple", "title": "第2ワールド 4", "sub": "海底の神殿", "music": "music_w2_temple", "dark": D,
 			"plan": [["run","columns","pair","swim"],["steps","tunnel","dive"],["siphon:40","pair"],["ledges","bridge","pit","run"],["columns","arena","swim"]],
 			"shafts": {}, "dir": "up", "foes": ["w2_serpent", "w2_knight", "w2_mermaid", "w2_clam"], "air": ["w2_deepfish"], "elite": "w2_serpent",
@@ -2974,6 +3031,14 @@ func world_level(sp: Dictionary) -> void:
 	var gx := W + 1
 	var bfl: int = tops[n - 1] + H
 	boss_room_carve(gx, bfl)
+	# わき道の強敵の部屋 "den": [階, 敵, 宝箱の中身]。その階の右のはしの外がわ（敵の絵ができるまでは作らない）
+	var den: Array = sp.get("den", [])
+	if not den.is_empty() and not ResourceLoader.exists("res://scenes/enemies/%s.tscn" % den[1]):
+		den = []
+	if not den.is_empty():
+		var dfl: int = tops[den[0]] + H
+		room(W + 1, dfl - 3, W + 3, dfl - 1)
+		room(W + 4, dfl - 12, W + 35, dfl - 1)
 	finish_terrain()
 
 	# ---- たて穴
@@ -3031,6 +3096,16 @@ func world_level(sp: Dictionary) -> void:
 		door.set("target_door", "boss_exit")
 		door.set("label", "「%s」へ戻る" % prev["sub"])
 		door.set("glow", Color(0.6, 1.0, 0.6))
+	# ---- わき道の強敵と宝箱
+	if not den.is_empty():
+		var dfl: int = tops[den[0]] + H
+		var grp := stage + "_den"
+		for e in drop(enemies_group, "enemies/" + str(den[1]), [[W + 25, dfl - 2]]):
+			e.add_to_group(grp, true)
+		chest(W + 33, dfl - 2, den[2])
+		(points_group.get_child(-1) as Node).set("guard_group", grp)
+		torches([[W + 6, dfl - 4], [W + 14, dfl - 4], [W + 22, dfl - 4], [W + 30, dfl - 4]])
+		hint(W - 7.0, dfl - 7, "この奥に とても強い番人")
 	# ---- かくし部屋の中身と、ふさぐ物
 	var item: String = sp["item"]
 	if item == "flask":

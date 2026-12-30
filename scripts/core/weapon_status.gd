@@ -21,6 +21,7 @@ var _freeze := 0.0
 var _freeze_wait := 0.0      # つづけて固められないための待ち時間
 var _bite := 0.0
 var _magic := false          # 火が魔法のものか（魔法しか効かない敵にも効く）
+var mark_power := 1.6        # しるしの倍率（光の刃の段階で変わる）
 var _mark := 0.0            # 光のしるしの残り時間
 var _mark_fx: SpellFx
 var _knives := 0            # 刺さっている投げナイフの数
@@ -65,15 +66,16 @@ func slow(sec: float, ratio: float) -> void:
 	_slow = sec
 
 
-func burn(damage: float, magic := false) -> void:
-	_burn = 3.0
+func burn(damage: float, magic := false, sec := 3.0) -> void:
+	_burn = maxf(_burn, sec)
 	_burn_damage = damage
 	_magic = magic
 
 
 ## 魔法「光の刃」のしるし。次に剣で斬ると大ダメージ（weapon_traits.gd の strike）
-func mark(sec: float) -> void:
+func mark(sec: float, power := 1.6) -> void:
 	_mark = sec
+	mark_power = power
 	if not is_instance_valid(_mark_fx):
 		_mark_fx = SpellFx.cast(enemy, Vector2.ZERO, "light_mark", {"spell": "light_blade", "life": 99.0})
 		_mark_fx.position = Vector2(0, -26 if enemy.flying else -44)

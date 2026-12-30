@@ -24,6 +24,7 @@ const SHEETS := {
 	"light_mark": [32, 32, 12, 16, 16, 12],
 	"fire_ball": [76, 44, 12, 56, 22, 20],
 	"fire_ball_hit": [136, 120, 20, 68, 111, 0],
+	"fire_pop": [88, 88, 14, 44, 48, 0],
 	"fire_ground": [96, 48, 16, 48, 43, 16],
 	"ice_spear": [60, 24, 8, 34, 12, 16],
 	"ice_spear_hit": [112, 84, 14, 56, 77, 0],
@@ -44,6 +45,7 @@ const LIGHTS := {
 	"light_blade_hit": [Color(1.0, 0.85, 0.5), 1.8, 1.5, 0, 0.0],
 	"fire_ball": [Color(1.0, 0.5, 0.18), 1.4, 1.2, 0, 0.25],
 	"fire_ball_hit": [Color(1.0, 0.52, 0.2), 2.4, 2.2, -24, 0.2],
+	"fire_pop": [Color(1.0, 0.52, 0.2), 1.6, 1.2, 0, 0.2],
 	"fire_ground": [Color(1.0, 0.45, 0.15), 0.9, 1.2, -12, 0.3],
 	"ice_spear_hit": [Color(0.5, 0.8, 1.0), 1.2, 1.2, -24, 0.0],
 	"thunder": [Color(0.75, 0.7, 1.0), 2.8, 3.2, -30, 0.5],
@@ -54,6 +56,8 @@ const LIGHTS := {
 const LIGHT_TEX := preload("res://assets/props/light.png")
 
 var spell := "light_blade"
+var size := 1.0             ## 絵の大きさ（当たる広さ area は変わらない）
+var layers := 1              ## バリアの残り枚数（多いほど こく光る）
 var links: Array = []        ## いなずまが とびうつる先（この場所から見た位置）
 var tags: Array = []         ## 仕かけに知らせる印（例：つたのかべの fire_hit）
 var center := Vector2.ZERO   ## 当たる四角の中心（この場所から見た位置）
@@ -85,7 +89,7 @@ static func cast(parent: Node, pos: Vector2, kind_: String, opts := {}) -> Spell
 	f.visible = f.delay <= 0.0
 	parent.add_child(f)
 	f.global_position = pos.round()
-	f.scale.x = f.dir
+	f.scale = Vector2(f.dir * f.size, f.size)
 	return f
 
 
@@ -223,7 +227,7 @@ func _draw() -> void:
 			_frame(kind, int(k * 7) + 7 * (absi(seed) % 2))
 			var from := Vector2.ZERO
 			for n in links.size():
-				var to: Vector2 = links[n]
+				var to: Vector2 = links[n] / size
 				var a: float = [1.0, 0.9, 0.35, 1.0, 0.6, 0.3, 0.1][int(k * 7)]
 				draw_set_transform(from, (to - from).angle(), Vector2(from.distance_to(to) / 88.0, 1.0))
 				draw_texture_rect_region(_sheet("thunder_link"), Rect2(-4, -20, 96, 40), Rect2((int(_t * 20) + n * 3) % 8 * 96, 0, 96, 40), Color(a, a, a, a))
@@ -235,6 +239,10 @@ func _draw() -> void:
 			if life - _t < 3.0 and fmod(_t, 0.3) < 0.12:
 				return            # 切れる前は ちらつく
 			_frame(kind, i, Color.WHITE, minf(1.0, _t * 5.0))
+			for n in layers - 1:       # 重なった玉：少し大きく、うすく
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * (1.14 + n * 0.14))
+				_frame(kind, (i + 5 * (n + 1)) % int(d[2]), Color.WHITE, 0.6 * minf(1.0, _t * 5.0))
+			draw_set_transform(Vector2.ZERO)
 		"light_mark":
 			draw_set_transform(Vector2(0, roundf(sin(_t * 4.0))))
 			_frame(kind, i)

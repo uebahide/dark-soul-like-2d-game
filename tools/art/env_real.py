@@ -109,7 +109,7 @@ def clouds(c,seed,y0,y1,lit,dark,sun,amount=.2,sx=.35):
     yy=np.linspace(0,1,h)[:,None];band=smooth(y0,y0+.15,yy)*(1-smooth(y1-.2,y1,yy))
     m=smooth(-amount+.1,1.3-amount,n)*band
     gy=np.roll(n,-5,0)-n;L=np.clip(.45-gy*1.5,0,1)             # 夕日は下から当たる
-    xx=np.arange(w)[None];near=np.exp(-(((xx-sun[0])/190.)**2+((yy*h-sun[1])/90.)**2))
+    xx=np.arange(w)[None];near=np.exp(-((((xx-sun[0]+w/2)%w-w/2)/190.)**2+((yy*h-sun[1])/90.)**2))
     k=np.clip(L*(.35+near*.95),0,1)[...,None];cc=np.array(dark,'f')*(1-k)+np.array(lit,'f')*k
     return c*(1-m[...,None])+cc*m[...,None]
 class Big:      # 3倍で描いて縮める、ふちのなめらかな影絵
@@ -141,7 +141,7 @@ def castle_bg():
     SUN=(318,158)
     # 空：夕焼け
     c=grad([(0,(34,30,66)),(.22,(74,48,92)),(.40,(156,74,92)),(.52,(226,118,78)),(.60,(252,176,96)),(.68,(250,196,120)),(1,(120,70,80))]).repeat(VW,1)
-    yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot(xx-SUN[0],(yy-SUN[1])*1.15)
+    yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot((xx-SUN[0]+240)%480-240,(yy-SUN[1])*1.15)
     c+=np.array((255,190,110),'f')*(np.exp(-d/46)*.75)[...,None]+np.array((255,120,60),'f')*(np.exp(-d/130)*.25)[...,None]
     r=np.random.RandomState(4)
     for _ in range(46):
@@ -258,5 +258,57 @@ def dungeon_bg():
         x=int(r.uniform(4,W-4));y=int(low[x]-r.uniform(0,4));q=np.exp(-((xg-x)**2+(yg-y)**2)/60.)*.5;over(np.array((70,220,190),'f')*np.ones((VH,W,1),'f'),q)
         k=r.randint(2,4);S[0][y-2:y,x-k:x+k+1]=(150,250,214);S[0][y:y+4,x]=(90,150,140);S[1][y-2:y+4,x]=1;S[1][y-2:y,x-k:x+k+1]=1
     bg_save(S[0],S[1],'dungeon_near')
+# ================= 灰の大聖堂 =================
+def cathedral_tiles():
+    c,_=stonewall('cathedral',rowset(23,512,17,27),30,62,211,((70,68,84),(98,96,112)),.22,bright=.84,cracks=.5);save(c,'tiles/real/cathedral_wall')
+    c,_=stonewall('cathedral',rowset(25,512,20,34),34,76,241,((88,86,104),(126,124,138)),.24,bright=1.,cracks=.7);save(c,'tiles/real/cathedral_rock')
+    cap('cathedral',271,(150,148,166))
+def spire(b,x,base,w,h,roof,pins=True):      # とがった塔。小さな尖塔つき
+    b.rect(x,base-h,x+w,base+80);b.poly([(x-1,base-h),(x+w/2,base-h-roof),(x+w+1,base-h)]);b.rect(x+w/2-.4,base-h-roof-8,x+w/2+.5,base-h-roof);b.rect(x+w/2-2,base-h-roof-5,x+w/2+2.2,base-h-roof-4)
+    if pins:
+        for q in(x-2.5,x+w-1): b.rect(q,base-h-3,q+3.5,base);b.poly([(q-.5,base-h-3),(q+1.75,base-h-roof*.36),(q+4,base-h-3)])
+def cathedral_bg():
+    """雷雨の夜。遠くに稲光の雲と町、手前に大聖堂の尖塔"""
+    c=grad([(0,(18,18,38)),(.3,(38,40,70)),(.55,(74,78,112)),(.68,(112,114,142)),(.78,(76,78,104)),(1,(30,30,48))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f')
+    d=np.hypot(((xx-330+240)%480-240)/120.,(yy-96)/70.);c+=np.array((120,130,190),'f')*np.exp(-d*d)[...,None]*.55
+    c=clouds(c,121,-.1,.42,(116,122,166),(22,22,42),(330,90),.55,2.2);c=clouds(c,137,.16,.62,(112,118,158),(30,30,52),(330,120),.35,3.2);c=clouds(c,143,-.12,.30,(80,84,124),(14,14,30),(120,60),.7,2.)
+    r=np.random.RandomState(12)
+    def bolt(x,y,y1,w,k):      # 稲妻
+        nonlocal c
+        while y<y1:
+            nx=x+r.uniform(-7,7);ny=y+r.uniform(5,12);t=np.clip((yy-y)/(ny-y),0,1);dd=np.hypot(xx-(x+(nx-x)*t),yy-(y+(ny-y)*t));m=np.maximum(np.clip(1.2-dd/w,0,1),np.exp(-dd/7)*.22)*k
+            c=c*(1-m[...,None])+np.array((226,230,255),'f')*m[...,None]
+            if w>.8 and r.rand()<.28: bolt(nx,ny,ny+r.uniform(18,40),.6,k*.6)
+            x,y=nx,ny
+    keep=c;c=np.zeros((VH,VW,3),'f');bolt(338,40,186,1.,.95);bolt(120,20,120,.8,.6);g=np.clip(c.max(-1),0,255);c=keep       # 稲妻は別の絵（weather.gd が光ったときだけ出す）
+    Image.fromarray(np.dstack([np.full_like(g,226),np.full_like(g,232),np.full_like(g,255),g]).astype('uint8')).save(R+'/background/bolt.png',optimize=True)
+    rn=fbm(VH,VW,151,1.4,sx=.12,sy=2.6);rr=np.clip((yy-90)/90,0,1)*np.clip(1-np.abs(xx-130)/150,0,1);c+=(rn*rr*7)[...,None]+(rr*10)[...,None]
+    bg_save(c,None,'cathedral_sky')
+    W=960;y1=np.arange(VH)[:,None].astype('f');S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')]
+    def over(col,al): S[0]=S[0]*(1-al[...,None])+col*al[...,None];S[1]=S[1]+(1-S[1])*al
+    one=np.ones((VH,W,1),'f')
+    for base,amp,seed,top,bot in[(186,40,102,(62,66,98),(104,108,136)),(204,28,106,(42,44,72),(74,78,106))]:
+        rg=ridge(W,base,amp,seed)[None];t=np.clip((y1-rg)/50,0,1)[...,None];over(np.array(top,'f')*(1-t)+np.array(bot,'f')*t+(fbm(VH,W,seed+50,2.2)*3)[...,None],np.clip(y1-rg+.5,0,1)*np.ones((1,W),'f'))
+    hill=ridge(W,228,18,113,3.);g=lambda x:float(hill[int(x)%W]);b=Big(W);win=[]
+    b.poly([(x,hill[x]) for x in range(W)]+[(W,VH),(0,VH)]);town(b,win,20,420,g,105,1.05);town(b,win,500,900,g,108,1.05)
+    for x,h,w in((120,44,8),(300,58,10),(610,50,9),(780,40,8)): spire(b,x,g(x)+2,w,h,22,False)
+    al=b.out();edge=np.clip(al-np.roll(al,2,0),0,1);over(np.array((28,28,48),'f')*one+(fbm(VH,W,177,1.8)*2.5)[...,None]+edge[...,None]*np.array((56,60,92)),al)
+    mist=np.exp(-((y1-238)/14.)**2)*.4*np.clip(1+.5*fbm(VH,W,131,2.6,sx=3.),0,1.6);over(np.array((112,116,146),'f')*one,np.clip(mist,0,.6)*S[1])
+    for x,y in win:
+        x,y=int(x)%W,int(y)
+        if y<VH-1: S[0][y:y+2,x]=(255,206,128)
+    bg_save(S[0],S[1],'cathedral_far')
+    S=[np.zeros((VH,W,3),'f'),np.zeros((VH,W),'f')];b=Big(W)
+    for x,h,w,rf in((40,96,20,58),(74,60,14,34),(196,44,12,30),(520,110,22,64),(556,66,14,38),(700,52,13,32),(840,84,18,50)): spire(b,x,262,w,h,rf)
+    b.rect(60,212,206,VH);b.rect(540,206,712,VH)
+    for x0,x1,y0 in((60,206,212),(540,712,206)):
+        for x in np.arange(x0,x1,12): b.poly([(x,y0),(x+6,y0-8),(x+12,y0)]);
+    b2=Big(W)
+    for x0,x1,y0 in((92,190,212),(572,696,206)):      # とぶ支えかべ（アーチのすき間）
+        for x in np.arange(x0,x1,22): b2.poly([(x+3,VH-22),(x+3,y0+24),(x+9,y0+13),(x+15,y0+24),(x+15,VH-22)])
+    low=ridge(W,262,14,133,2.6);b.poly([(x,low[x]) for x in range(W)]+[(W,VH),(0,VH)])
+    al=b.out();gl=b2.out()*al;edge=np.clip(al-np.roll(al,-2,1),0,1);over(np.array((15,15,28),'f')*one+(fbm(VH,W,188,1.6)*2)[...,None]+edge[...,None]*np.array((66,70,110)),al)
+    fl=.55+.45*np.sin(np.arange(W)[None,:]*.29)*np.sin(y1*.33);over(np.array((150,96,60),'f')*one*fl[...,None]+30,gl*.5)      # 窓の明かり
+    bg_save(S[0],S[1],'cathedral_near')
 if __name__=='__main__':
     for n in sys.argv[1:] or ['castle_tiles','castle_bg']: globals()[n]()
