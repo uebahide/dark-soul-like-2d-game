@@ -1125,3 +1125,165 @@ func subs_world() -> void:
 			top = maxf(top, x0.y - b.global_position.y)
 		print("SUBW ボス ", id, " ", snappedf((h - b.hp) / 20.0, 0.01), " 浮いた高さ=", snappedf(top, 0.1))
 	get_tree().quit()
+
+
+## 落とし物：いろいろなステージのいろいろな場所で落として、壁の中・空中・がけの外で止まらないか、数が合うか、拾えるか
+func loot_real() -> void:
+	var ng := []
+	var kinds: Array = LootDrop.STUFF.keys()
+	for m in Game.MATERIALS:
+		if Game.REFINED.has(m) == LootDrop.STUFF.has(m) or (not Game.REFINED.has(m) and not LootTable.ROWS.has(m)):
+			ng.append("表にない " + m)
+	for f in LootDrop.FEEL:
+		for s in (["coin1", "coin2", "coin3"] if f == "coin" else [f]):
+			if not ResourceLoader.exists("res://assets/audio/loot_%s.wav" % s):
+				ng.append("音 " + s)
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.dev_invincible = true
+	get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % args[1])
+	await wait(1.0)
+	var scene: Node2D = get_tree().current_scene
+	var space := scene.get_world_2d().direct_space_state
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var p := player()
+	p.set_physics_process(false)
+	var all := []
+	var tight := 0
+	seed(5)
+	for i in 160:
+		var pos := p.global_position + Vector2(40 + i * 23, -12)
+		var free := false
+		for up in 40:
+			var q := PhysicsPointQueryParameters2D.new()
+			q.position = pos
+			q.collision_mask = 1
+			if space.intersect_point(q).is_empty():
+				free = true
+				break
+			pos.y -= 16.0
+		if not free:
+			continue
+		var n := get_tree().get_nodes_in_group("loot").size()
+		if LootDrop.spawn(scene, pos, kinds[i % kinds.size()], 1 + i % 9):
+			all.append(get_tree().get_nodes_in_group("loot")[n])
+	await wait(3.5)
+	var count := 0
+	for d: LootDrop in all:
+		if not d._landed:
+			ng.append("拾えない %s" % d.kind)
+		tight += 1 if d._right - d._left < 16.0 else 0
+		for q: Dictionary in d._pieces:
+			count += 1
+			var at: Vector2 = d.global_position + q.at
+			var inside := PhysicsPointQueryParameters2D.new()
+			inside.position = at + Vector2(0, -1)
+			inside.collision_mask = 1
+			if not space.intersect_point(inside).is_empty():
+				ng.append("壁の中 %s %s" % [d.kind, at])
+			if d._stuff() == "air":
+				continue
+			if not q.still:
+				ng.append("止まらない %s %s" % [d.kind, q.vel])
+			var foot := at.y + d._foot(q)
+			var hit := LootDrop._down(space, Vector2(at.x, foot - 8.0), 14.0)
+			if hit.is_empty() or absf(hit["position"].y - foot) > 4.0:
+				ng.append("浮いている %s %s" % [d.kind, at])
+	print("LOOT ", args[1], " 落とした数 ", all.size(), " 絵 ", count, " せまい所 ", tight)
+	# 拾う
+	Game.gold = 0
+	Game.materials = {}
+	var d0: LootDrop = null
+	for d: LootDrop in all:
+		if d.kind == "gold":
+			d0 = d
+	var money := d0.amount
+	d0.interact(p)
+	if Game.gold != money or d0.is_in_group("loot"):
+		ng.append("拾った数 %s" % Game.gold)
+	await wait(0.6)
+	if is_instance_valid(d0):
+		ng.append("消えない")
+	print("LOOT NG=", ng.size(), " ", ng.slice(0, 12))
+	get_tree().quit()
+
+
+## 落とし物の写真： -- loot_shots <ステージ> <x> <素材> <数> <お金> <秒,秒…>
+func loot_shots() -> void:
+	var a := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.dev_invincible = true
+	get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % a[1])
+	await wait(1.2)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	seed(3)
+	var p := player()
+	for i in a[3].split(",").size():
+		Game.drop_loot(p.global_position + Vector2(int(a[2]) + i * 62, -4), a[3].split(",")[i], int(a[4]), int(a[5]))
+	var now := 0.0
+	for s in a[6].split(","):
+		await wait(float(s) - now)
+		now = float(s)
+		await shot("loot_%s_%s" % [a[1], s])
+	get_tree().quit()
+
+
+## ブーメランで落とし物を持ち帰る（手の高さから、地面の物に届くか）。拾えて数も合うか
+func loot_carry() -> void:
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	var p := player()
+	var ng := []
+	Game.gold = 0
+	Game.materials = {}
+	p._set_facing(1)
+	Game.drop_loot(p.global_position + Vector2(70, -4), "bone", 3, 50)
+	await wait(1.5)
+	await use_sub("boomerang", 1, 2.4)
+	for l in get_tree().get_nodes_in_group("loot"):
+		if absf(l.global_position.x - p.global_position.x) > 20.0 or not l._landed or absf(l.global_position.y - p.global_position.y) > 6.0:
+			ng.append([l.kind, l.global_position - p.global_position, l._landed])
+	await tap("interact")
+	await wait(0.6)
+	if Game.gold != 50 or Game.materials.get("bone", 0) != 3 or not get_tree().get_nodes_in_group("loot").is_empty():
+		ng.append([Game.gold, Game.materials])
+	print("LOOT carry NG=", ng)
+	get_tree().quit()
+
+
+## 落とし物の動画（音つき）： godot --write-movie x.avi --fixed-fps 30 … -- loot_movie
+func loot_movie() -> void:
+	seed(11)
+	Game.new_game()
+	Game.dev_invincible = true
+	get_tree().change_scene_to_file("res://scenes/levels/stage1_forest.tscn")
+	await wait(0.6)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var p := player()
+	p.global_position.x += 130
+	p._set_facing(1)
+	Game.gold = 0
+	RenderingServer.render_loop_enabled = true
+	var i := 0
+	for n in ["skeleton", "soldier"]:
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+		get_tree().current_scene.get_node("Enemies").add_child(e)
+		e.global_position = p.global_position + Vector2(52, -4)
+		e.set_physics_process(false)
+		e.souls = 0
+		e.set("revives", 0)
+		await wait(0.35)
+		await tap("attack")
+		await wait(0.12)
+		e.take_hit(9999.0, p.global_position.x, 1.0, 0.0)
+		Game.drop_loot(e.global_position, ["bone", "steel"][i], [3, 2][i], [60, 320][i])
+		await wait(1.5)
+		await tap("move_right", 0.3)
+		await tap("interact")
+		await wait(0.7)
+		i += 1
+	get_tree().quit()

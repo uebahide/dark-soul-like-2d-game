@@ -1,36 +1,13 @@
-# 第2・第3ワールドの素材アイコンと、ワールドを選ぶ画面の小さな世界の絵（python3 tools/art/worlds_art.py）
-import os, colorsys
+# ワールドを選ぶ画面の小さな世界の絵（python3 tools/art/worlds_art.py）
+import os
 from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 if not os.path.isdir(os.path.join(ROOT, 'assets')): ROOT = '/root/dark-castle-game'
 A = os.path.join(ROOT, 'assets', '')
 
-def recolor(src, dst, hue, sat=1.0, val=1.0, mix=1.0):
-    """色あいを hue（0〜1）に寄せる。mix=どのくらい寄せるか、sat・val=あざやかさ・明るさの倍率"""
-    im = Image.open(src).convert('RGBA'); px = im.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a == 0: continue
-            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            dh = ((hue - h + .5) % 1) - .5
-            h = (h + dh * mix) % 1
-            s = min(1, s * sat + (0.12 * mix if s < .08 else 0)); v = min(1, v * val)
-            r, g, b = colorsys.hsv_to_rgb(h, s, v)
-            px[x, y] = (int(r * 255), int(g * 255), int(b * 255), a)
-    im.save(dst)
-
 # 景色（地面のタイルと背景）は worlds_bg.py が専用の絵を描く。ここでは作らない。
 
-# 素材のアイコン：名前 → [もとのアイコン, 色あい, あざやかさ, 明るさ]
-MATS = {
-    'shell': ['fang', .08, 2.5, 1.0], 'seaweed': ['silk', .36, 4.0, .8], 'crabshell': ['hide', .02, 1.6, 1.2], 'jelly': ['spirit', .58, 1.0, 1.1], 'coral': ['ember', .95, 1.2, 1.1],
-    'doubloon': ['steel', .13, 4.0, 1.3], 'pearl': ['magic', .55, .3, 1.5], 'mermaid': ['scale', .50, 1.2, 1.2], 'deeplight': ['spirit', .15, 1.5, 1.2], 'seaking': ['magic', .62, 1.3, 1.2],
-    'toadskin': ['hide', .28, 1.5, .9], 'venom': ['fang', .78, 3.0, .9], 'spore': ['silk', .85, 3.0, 1.0], 'thorn': ['bone', .30, 3.0, .8], 'amber': ['ember', .10, 1.3, 1.2],
-    'beetle': ['steel', .40, 3.0, .9], 'petal': ['ember', .90, 1.0, 1.3], 'mist': ['spirit', .70, .8, 1.2], 'leaf': ['scale', .25, 1.3, 1.2], 'heartwood': ['magic', .05, 1.4, 1.1],
-}
-for name, (src, hue, sat, val) in MATS.items():
-    recolor(A + 'icons/%s.png' % src, A + 'icons/%s.png' % name, hue, sat, val, 1.0)
+# 素材のアイコンは loot_art.py が 1つずつ描く。ここでは作らない。
 
 # ワールドを選ぶ画面の「小さな世界」（96×96）
 def k(c, dim): return tuple(v // 3 for v in c) if dim else c

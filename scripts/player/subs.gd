@@ -215,18 +215,17 @@ static func _boomerang_step(fx: SpellFx, delta: float, p: Player, way: Dictionar
 		if to.length() < 14.0:
 			for l in way["carry"]:
 				if is_instance_valid(l):
-					l.global_position = p.global_position
-					l._floor_y = p.global_position.y
+					l.carry(p.global_position + Vector2(0, -4))      # このあと足もとに落ちる
 			fx._finish()
 			return
 		fx.vel = to.normalized() * 300.0
 	# 落とし物を運ぶ
 	for l in fx.get_tree().get_nodes_in_group("loot"):
-		if l not in way["carry"] and l.global_position.distance_to(fx.global_position) < 20.0:
+		if l not in way["carry"] and (l.global_position + Vector2(0, -14)).distance_to(fx.global_position) < 24.0:
 			way["carry"].append(l)
 	for l in way["carry"]:
 		if is_instance_valid(l):
-			l.global_position = fx.global_position + Vector2(0, 8)
+			l.carry(fx.global_position + Vector2(0, 8))
 
 
 # ---------------------------------------------------------------- ばくだん：はねて転がり、敵にふれるか時間で ばくはつ
