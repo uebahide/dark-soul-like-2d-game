@@ -4,7 +4,6 @@ extends CanvasLayer
 ## 下に、ステージごとの 手に入る物（サブ武器・魔法・宝箱・びん）を出す。まだの物の名前は「？」でかくす（scripts/ui/finds.gd）。
 ## ワールドの一覧は scripts/core/game.gd の WORLDS。絵は assets/ui/world_◯.png（tools/art/worlds_art.py）。
 
-const SMALL := preload("res://assets/fonts/small.fnt")
 const C_TEXT := Color(0.9, 0.88, 0.8)
 const C_GOLD := Color(1.0, 0.84, 0.43)
 const C_DIM := Color(0.4, 0.38, 0.48)
@@ -44,7 +43,7 @@ func _ready() -> void:
 		s.size = Vector2(1, 1)
 		s.color = [Color(0.35, 0.35, 0.47), Color(0.67, 0.67, 0.78), Color.WHITE][rng.randi() % 3]
 		add_child(s)
-	_label(Vector2(0, 0), Vector2(480, 20), "行き先を選ぶ", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(Vector2(0, 0), Vector2(480, 20), "行き先を選ぶ", C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, UiSkin.FS_L)
 	for i in n:
 		var cx := _x(i)
 		if i > 0:      # 前のワールドからの点線
@@ -87,15 +86,15 @@ func _ready() -> void:
 	under.color = Color(0.04, 0.035, 0.063)
 	add_child(under)
 	UiSkin.panel(self, Vector2(2, 149), Vector2(476, 101))
-	_title = _label(Vector2(14, 150), Vector2(330, 20), "", C_GOLD)
-	_count = _label(Vector2(300, 150), Vector2(166, 20), "", C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-	_info = _label(Vector2(14, 166), Vector2(452, 20), "", C_TEXT)
+	_title = _label(Vector2(14, 149), Vector2(330, 24), "", C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, UiSkin.FS_L)
+	_count = _label(Vector2(300, 152), Vector2(166, 20), "", C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_info = _label(Vector2(14, 168), Vector2(452, 20), "", C_TEXT)
 	_finds = Control.new()
 	_finds.size = Vector2(480, 270)
 	_finds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_finds.draw.connect(_draw_finds)
 	add_child(_finds)
-	_label(Vector2(0, 249), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.55, 0.54, 0.62), HORIZONTAL_ALIGNMENT_RIGHT)
+	_label(Vector2(0, 252), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.62, 0.61, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, UiSkin.FS_S)
 	_index = Game.world_of(Game.level_path)
 	_refresh()
 	get_tree().paused = true
@@ -106,12 +105,13 @@ func _x(i: int) -> float:
 	return 240.0 + (i - (n - 1) / 2.0) * 150.0
 
 
-func _label(pos: Vector2, size: Vector2, text: String, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+func _label(pos: Vector2, size: Vector2, text: String, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, fs := UiSkin.FS) -> Label:
 	var l := Label.new()
 	l.position = pos
 	l.size = size
 	l.text = text
 	l.clip_text = true
+	l.add_theme_font_size_override("font_size", fs)
 	l.horizontal_alignment = align
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0))
@@ -190,11 +190,11 @@ func _draw_finds() -> void:
 		if sum.has(kind):
 			var s: Dictionary = sum[kind]
 			var done: bool = s["got"] >= s["all"]
-			x += _small(c, Vector2(x, 186), Finds.LABEL[kind], Color(0.72, 0.7, 0.66)) + 4.0
-			x += _small(c, Vector2(x, 186), "%d/%d" % [s["got"], s["all"]], Color(0.55, 0.92, 0.51) if done else C_GOLD) + 14.0
+			x += _small(c, Vector2(x, 187), Finds.LABEL[kind], Color(0.72, 0.7, 0.66)) + 4.0
+			x += _small(c, Vector2(x, 187), "%d/%d" % [s["got"], s["all"]], Color(0.55, 0.92, 0.51) if done else C_GOLD) + 14.0
 			if s["boss"] > 0 and not done:
-				x += _small(c, Vector2(x - 9.0, 186), "うち%dつはボス" % s["boss"], Color(1.0, 0.62, 0.3)) - 9.0 + 14.0
-	c.draw_rect(Rect2(12, 200, 456, 1), Color(0.5, 0.42, 0.28, 0.6))
+				x += _small(c, Vector2(x - 9.0, 187), "うち%dつはボス" % s["boss"], Color(1.0, 0.62, 0.3)) - 9.0 + 14.0
+	c.draw_rect(Rect2(12, 202, 456, 1), Color(0.5, 0.42, 0.28, 0.6))
 	# ステージごと。まだ行っていないステージの名前はかくす
 	var w := 456.0 / maxi(1, stages.size())
 	for i in stages.size():
@@ -205,7 +205,7 @@ func _draw_finds() -> void:
 		if i > 0:
 			c.draw_rect(Rect2(left, 203, 1, 43), Color(0.5, 0.42, 0.28, 0.35))
 		var name: String = lv["name"] if seen else "第%dステージ" % (i + 1)
-		var nw := SMALL.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var nw := UiSkin.width(name, 10)
 		_small(c, Vector2(left + (w - nw) * 0.5, 203), name, C_GOLD if here else (C_TEXT if seen else Color(0.55, 0.53, 0.62)))
 		if here:          # いまいるステージは、名前の下に線
 			c.draw_rect(Rect2(left + (w - nw) * 0.5, 216, nw, 1), C_GOLD)
@@ -216,12 +216,9 @@ func _draw_finds() -> void:
 			gx += step
 
 
-## 小さな字（10ドット）。pos は字の左上。書いた幅を返す
+## 小さな字。pos は字の左上。書いた幅を返す
 func _small(c: Control, pos: Vector2, s: String, col: Color) -> float:
-	var base := Vector2(roundf(pos.x), roundf(pos.y) + 10.0)
-	c.draw_string(SMALL, base + Vector2(1, 1), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.03, 0.02, 0.05))
-	c.draw_string(SMALL, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
-	return SMALL.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	return UiSkin.text(c, pos - Vector2(0, 2), s, col, 10)
 
 
 func _input(event: InputEvent) -> void:

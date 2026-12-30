@@ -526,6 +526,10 @@ func sign_read() -> void:
 			await tap("interact", 0.1)
 			await wait(0.2)
 			var opened: bool = s.is_open()
+			if opened:                  # 文が板からはみ出していないか
+				var l: Label = s._board.find_children("*", "Label", true, false)[0]
+				if l.get_minimum_size().y > l.get_parent().size.y - 12.0:
+					print("SIGN NG はみ出し ", l.get_minimum_size().y, " / ", l.get_parent().size.y)
 			await tap("interact", 0.1)
 			await wait(0.2)
 			print("SIGN ", "OK" if first and opened and not s.is_open() and p.is_on_floor() else "NG", " ", f, " ", Vector2i(s.global_position / 16.0), " ", s.text.replace("\n", "/"))
@@ -595,8 +599,9 @@ func lost_door() -> void:
 
 ## 手に入る物の表（travel.json の finds）がステージと合っているか。ワールドの画面の写真も撮る（古ければ python3 tools/list_travel.py）
 func finds_look() -> void:
+	RenderingServer.render_loop_enabled = false      # 待つ間は描かない（--fixed-fps 60 で動かす）
 	var ng := []
-	for lv in Game.travel_levels():
+	for lv in Game.travel_levels() if not "look" in OS.get_cmdline_user_args() else []:      # look＝写真だけ
 		var root := (load(lv["path"]) as PackedScene).instantiate()
 		var real := []
 		for n in root.find_children("*", "Area2D", true, false):
@@ -624,7 +629,7 @@ func finds_look() -> void:
 	await wait(0.2)
 	await tap("menu_down")
 	await wait(0.4)
-	await shot("finds_boss")
+	await _quick_shot("finds_boss")
 	get_tree().get_first_node_in_group("travel_menu").free()
 	get_tree().paused = false
 	Game.lit_bonfires.append_array(["castle_gate", "dungeon_2", "cathedral_1", "w2_beach_0"])
@@ -636,13 +641,13 @@ func finds_look() -> void:
 	await _finds_shot("locked", 1)
 	Game.open_travel_menu()
 	await wait(0.4)
-	await shot("finds_travel")
+	await _quick_shot("finds_travel")
 	await tap("menu_down")
 	await wait(0.4)
-	await shot("finds_travel2")
+	await _quick_shot("finds_travel2")
 	await tap("menu_down")
 	await wait(0.4)
-	await shot("finds_travel3")
+	await _quick_shot("finds_travel3")
 	get_tree().get_first_node_in_group("travel_menu").free()
 	get_tree().paused = false
 	Game.dev_all_worlds = true
@@ -659,7 +664,7 @@ func _finds_shot(name: String, world: int) -> void:
 	wm._index = world
 	wm._refresh()
 	await wait(0.2)
-	await shot("finds_" + name)
+	await _quick_shot("finds_" + name)
 	wm.free()
 	get_tree().paused = false
 
@@ -736,3 +741,12 @@ func caster_spots() -> void:
 		var good := work > 0 and drop < 70.0 and (not e is BloodNurse or friends.size() >= 2)
 		print("CASTER ", "OK" if good else "NG", " ", tag, " ", n, " 役目=", work, " 横=", int(far), " 縦=", int(drop), " 仲間=", friends.map(func(o): return o.name if is_instance_valid(o) else "-"))
 	get_tree().quit()
+
+
+## 写真の前だけ描く（パソコンの画面が無い所でも速く終わる）
+func _quick_shot(name: String) -> void:
+	if get_tree().paused:                       # 画面を開いているとき：後ろのステージは描かない
+		get_tree().current_scene.visible = false
+	await shot(name)
+	get_tree().current_scene.visible = true
+	RenderingServer.render_loop_enabled = false

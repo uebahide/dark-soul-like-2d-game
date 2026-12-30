@@ -4,8 +4,6 @@ class_name Finds
 ## 使い方：for g in Finds.group(Game.stage_finds(info)): Finds.draw(c, Vector2(x, y), g)
 
 const LABEL := {"sub": "サブ武器", "spell": "魔法", "chest": "宝箱", "flask": "回復びん", "souls": "残り火", "stone": "技の石碑"}
-const SMALL := preload("res://assets/fonts/small.fnt")
-const INK := Color(0.03, 0.02, 0.05)
 
 static var _kept := {}      # 読んだ絵は持っておく（持たないと、描いたときに白い四角になる）
 
@@ -54,15 +52,13 @@ static func draw(c: CanvasItem, at: Vector2, g: Dictionary, a := 1.0) -> void:
 	if done:
 		c.draw_texture(pic("res://assets/ui/find_check.png"), at + Vector2(14, 14), Color(1, 1, 1, a))
 	elif g["all"] > 1:
-		_edge(c, at + Vector2(9, 15), "%d/%d" % [g["got"], g["all"]], Color(1.0, 0.93, 0.7, a))
+		_edge(c, at + Vector2(9, 12), "%d/%d" % [g["got"], g["all"]], Color(1.0, 0.93, 0.7, a))
 	elif g["kind"] in ["sub", "spell", "stone"]:
-		_edge(c, at + Vector2(15, 14), "？", Color(1.0, 0.93, 0.7, a))
+		_edge(c, at + Vector2(14, 11), "？", Color(1.0, 0.93, 0.7, a))
 	if g["boss"] and not done:       # ボスからもらえる物は、さがし回らなくていいように「ボス」と書く
-		_edge(c, at + Vector2(2, -4), "ボス", Color(1.0, 0.62, 0.3, a))
+		_edge(c, at + Vector2(2, -6), "ボス", Color(1.0, 0.62, 0.3, a))
 
 
-## 黒いふちつきの小さな字（10ドット）。pos は字の左上
+## 黒いふちつきの小さな字。pos は字の左上
 static func _edge(c: CanvasItem, pos: Vector2, s: String, col: Color) -> void:
-	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1)]:
-		c.draw_string(SMALL, pos + Vector2(0, 10) + d, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, col.a))
-	c.draw_string(SMALL, pos + Vector2(0, 10), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
+	UiSkin.text(c, pos, s, col, 10, 4)

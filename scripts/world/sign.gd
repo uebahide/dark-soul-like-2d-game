@@ -61,6 +61,8 @@ func interact(player: Player) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	l.add_theme_font_size_override("font_size", UiSkin.FS + 1)
+	l.add_theme_constant_override("line_spacing", -1)
 	l.add_theme_color_override("font_color", Color(0.98, 0.92, 0.76))
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04))
 	l.add_theme_constant_override("outline_size", 4)
