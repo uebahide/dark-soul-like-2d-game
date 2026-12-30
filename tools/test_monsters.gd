@@ -8518,3 +8518,59 @@ func den_fight() -> void:
 		if k == 1300: await shot("df_1")
 	print("FIEND 部屋で ", seen, " 横=", lo, "〜", hi, " 上=", top, " 下=", b.global_position.y - y0, " HP=", b.max_hp)
 	_report("den_fight", {"床にいる": absf(b.global_position.y - y0) < 130.0, "部屋の中": lo > -420.0 and hi < 220.0, "技が まざる": seen.size() >= 5})
+
+
+## 見本の動画用：ステージの中で 敵1体と戦うところを、5コマごとに画像にする。使い方：reel シーン名 敵のファイル名 秒数 残すHP（0〜1）
+## 主人公は 合図の光で ころがり、すきを見て斬る（かんたんな自動操作）。画像は /tmp/shots/reel_番号.png
+func reel() -> void:
+	Enemy.wits_on = true
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.5)
+	var p := player()
+	var b: Enemy = null
+	var spot: Enemy = null
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e.scene_file_path.get_file() == args[2] + ".tscn" and b == null:
+			b = e
+		elif spot == null and not e is Boss and not e.flying and e.is_on_floor() and e._ground_ahead(-1.0, 150.0) and e._ground_ahead(1.0, 150.0) and e._ground_ahead(-1.0, 75.0) and e._ground_ahead(1.0, 75.0):
+			spot = e
+	if b == null:
+		b = (load("res://scenes/enemies/%s.tscn" % args[2]) as PackedScene).instantiate()
+		b.position = spot.position
+		spot.get_parent().add_child(b)
+	for n in get_tree().get_nodes_in_group("enemies"):
+		if n != b:
+			n.queue_free()
+	await wait(0.2)
+	p.global_position = b.global_position + Vector2(-110, -2)
+	b._enter(Enemy.State.CHASE)
+	b._cooldown = 0.5
+	b.max_hp = 700.0
+	b.hp = 700.0 * float(args[4]) if args.size() > 4 else 700.0
+	await wait(3.2 if args[2] == "w2_den_boss" else 0.4)
+	var told := false
+	for k in int(float(args[3]) * 12.0):
+		for j in 5:
+			var hot := b._tell() > 0.05
+			var gap := b.global_position.x - p.global_position.x
+			if hot and not told and absf(gap) < 190.0 and randf() < 0.75:
+				p._set_facing(1 if gap > 0.0 else -1)
+				tap("roll", 0.05)
+			elif p.state == Player.State.FREE and not hot and absf(gap) < 46.0 and randf() < 0.1:
+				p._set_facing(1 if gap > 0.0 else -1)
+				tap("attack", 0.05)
+			told = hot
+			p.stamina = 100.0
+			p.hp = maxf(p.hp, 45.0)
+			await get_tree().physics_frame
+		RenderingServer.render_loop_enabled = true
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = false
+		get_viewport().get_texture().get_image().save_png(out + "reel_%s_%03d.png" % [args[2], k])
+	get_tree().quit()
