@@ -3127,6 +3127,55 @@ func still(n: String) -> void:
 	get_tree().paused = false
 
 
+## 回復びんの光：飲んでいる間・回復した瞬間・そのあと を写す
+func heal_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 330.0     # 案内の文字が後ろに無い所で
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	Game.dev_invincible = true
+	Game.flasks = 3
+	p.hp = 20.0
+	p.hp_changed.emit()
+	await tap("heal", 0.02)
+	await wait(0.3)
+	var fx := 0
+	for c in p.get_children():
+		if c is HealGlow:
+			fx += 1
+	if fx != 1:
+		ng.append("回復の光が %d 個" % fx)
+	await still("heal_1_drink")
+	await wait(0.22)
+	await still("heal_2_burst")
+	if p.hp <= 20.0:
+		ng.append("回復していない hp=%s" % p.hp)
+	await wait(0.12)
+	await still("heal_3_rise")
+	await wait(0.2)
+	await still("heal_4_rise")
+	await wait(0.3)
+	await still("heal_5_fade")
+	await wait(1.2)
+	for c in p.get_children():
+		if c is HealGlow:
+			ng.append("回復の光が残っている")
+	# 飲んでいる途中で別の動きに変わったら、光は消える
+	p.hp = 20.0
+	await tap("heal", 0.02)
+	await wait(0.15)
+	p._enter(Player.State.HURT)
+	await wait(0.2)
+	for c in p.get_children():
+		if c is HealGlow:
+			ng.append("止められたのに光が残っている")
+	print("HEAL_LOOK NG=", ng)
+	get_tree().quit()
+
+
 func air() -> void:
 	var ng := []
 	await start_level()

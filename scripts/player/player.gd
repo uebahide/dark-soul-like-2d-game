@@ -93,6 +93,7 @@ var _coyote := 0.0
 var _step_t := 0.0
 var _was_on_floor := true
 var _flash := 0.0
+var _heal_fx: HealGlow                  # 回復の光（飲んでいる間だけ持っている）
 var _wall_t := 0.0           # 壁けりのあと、少しの間は横の入力を弱める
 var _drown_t := 0.0
 var _regen_hp_t := 0.0
@@ -497,6 +498,9 @@ func _state_free(delta: float) -> void:
 				_healed = false
 				_enter(State.HEAL)
 				_play("heal")
+				# 回復の光（見た目だけ。scripts/player/heal_glow.gd）
+				_heal_fx = HealGlow.new()
+				add_child(_heal_fx)
 			elif Game.flasks <= 0:
 				Game.sfx("ui", -6.0)
 
@@ -675,10 +679,15 @@ func _state_heal(delta: float) -> void:
 	if not _healed and _t >= heal_time * 0.6:
 		_healed = true
 		Game.flasks -= 1
+		var before := hp
 		hp = minf(Game.max_hp(), hp + Game.max_hp() * heal_ratio)
 		hp_changed.emit()
 		Game.sfx("heal", -4.0, 0.0)
 		_flash_color(Color(1.0, 0.8, 0.4), 0.6)
+		# 光の輪・光の柱・光のつぶ、体の光、回復した数字
+		if is_instance_valid(_heal_fx):
+			_heal_fx.burst()
+		pop_text("＋%d" % int(round(hp - before)), Color(0.62, 1.0, 0.6))
 	if _t >= heal_time:
 		_enter(State.FREE)
 
