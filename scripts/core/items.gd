@@ -214,23 +214,25 @@ const TINTS := {
 const SLOT_PART := {"weapon": "blade", "armor": "armor", "shield": "shield", "helmet": "helm", "shoes": "boot"}
 const KIND_PART := {"cape": "cape", "ring": "trim", "bracelet": "trim", "necklace": "cloth", "charm": "cloth"}
 ## どの敵が、どの素材を落とすか（敵のシーンのファイル名）。ここに無い敵は骨片、ボスは竜のうろこ
+## 変えたら python3 tools/gear_check.py で、ボスごとの目安の装備が そこまでの素材で作れるか確かめる
 const DROPS := {
 	"skeleton": "bone", "hand": "bone",
 	"wolf": "fang", "bat": "fang", "crow": "fang", "crawler": "fang",
 	"orc": "hide", "fishman": "hide", "bloated": "hide",
 	"spider": "silk",
-	"soldier": "iron", "archer": "iron", "spearman": "iron", "headless": "iron", "jailer": "iron",
-	"heavy_knight": "steel", "paladin": "steel", "ice_knight": "steel", "forge_guard": "steel",
+	"soldier": "iron", "archer": "iron", "spearman": "iron",
+	"heavy_knight": "steel", "paladin": "steel", "ice_knight": "steel", "forge_guard": "steel", "headless": "steel", "jailer": "steel", "assassin": "steel",
 	"priest": "magic", "gazer": "magic", "ooze": "magic",
 	"ghost": "spirit", "reaper": "spirit",
 	"ember_bat": "ember", "smith": "ember",
 	"dragon": "scale", "ice_dragon": "scale", "troll": "scale",
 	# 第2ワールド
-	"w2_crab": "crabshell", "w2_pirate": "doubloon", "w2_jelly": "jelly", "w2_eel": "shell", "w2_fishman": "seaweed", "w2_mermaid": "mermaid",
+	"w2_crab": "crabshell", "w2_pirate": "doubloon", "w2_jelly": "jelly", "w2_eel": "coral", "w2_fishman": "seaweed", "w2_mermaid": "mermaid",
 	"w2_clam": "pearl", "w2_shark": "shell", "w2_deepfish": "deeplight", "w2_knight": "doubloon", "w2_serpent": "mermaid", "w2_golem": "coral", "w2_wisp": "deeplight",
+	"w2_duelist": "pearl", "w2_den_boss": "pearl",
 	# 第3ワールド
 	"w3_toad": "toadskin", "w3_snake": "venom", "w3_shroom": "spore", "w3_beetle": "beetle", "w3_flower": "petal", "w3_witch": "leaf",
-	"w3_wasp": "venom", "w3_thorn": "thorn", "w3_mist": "mist", "w3_treant": "amber", "w3_guard": "beetle", "w3_moth": "spore",
+	"w3_wasp": "thorn", "w3_thorn": "thorn", "w3_mist": "mist", "w3_treant": "amber", "w3_guard": "beetle", "w3_moth": "amber", "w3_hunter": "thorn",
 }
 ## ボスが落とす素材（書いていないボスは 竜のうろこ）
 const BOSS_DROPS := {
