@@ -17,7 +17,7 @@ const THEMES := ["castle", "forest", "dungeon", "cathedral", "forge", "tomb",
 	"beach", "coral", "town", "temple", "abyss", "seathrone",      # 第2ワールド（絵は tools/art/worlds_art.py が色を変えて作る）
 	"swamp", "roots", "canopy", "hollow", "mush", "crown"]         # 第3ワールド
 ## ステージの順番（この順に出口がつながる）
-const STAGES := ["forest", "castle", "dungeon", "cathedral", "forge", "tomb"]
+const STAGES := ["forest", "castle", "dungeon", "cathedral", "forge", "tomb", "forest"]
 var meta := {}
 
 
@@ -1321,7 +1321,7 @@ func check_route(start: Vector2i, goals: Dictionary, up := 3, across := 5) -> vo
 
 
 # ---------------------------------------------------------------- リアルな景色の道具（ステージ担当）
-const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge", "tomb"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
+const REAL_THEMES := ["castle", "dungeon", "cathedral", "forge", "tomb", "forest"]          # リアルな石の絵（assets/tiles/real/）があるテーマ
 
 
 func real_mat(mode: int) -> ShaderMaterial:
@@ -1341,7 +1341,7 @@ func real_mat(mode: int) -> ShaderMaterial:
 
 
 ## 窓からさす光の色（テーマごと）
-const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24), "tomb": Color(0.55, 0.85, 1.0)}
+const VIEW_LIGHT := {"castle": Color(1.0, 0.62, 0.42), "dungeon": Color(0.45, 0.85, 0.85), "cathedral": Color(0.6, 0.66, 1.0), "forge": Color(1.0, 0.48, 0.24), "tomb": Color(0.55, 0.85, 1.0), "forest": Color(1.0, 0.8, 0.62)}
 
 
 ## 流れおちる滝。(x, y0) は左上のマス、y1 は下の行、w は幅（マス）
@@ -1596,13 +1596,15 @@ func build_level_forest() -> void:
 	# 作りの考え方：敵をずらっと並べない。「場面」ごとに、休む所と山場を作る。
 	#  1 はじまりの空き地（1体ずつ学ぶ）→ 2 くずれる橋の谷 → 3 分かれ道（木の上／地上の強敵）→ かがり火
 	#  4 墓地（待ちぶせ・地下道・近道）→ かがり火 → 5 狼の群れ → 6 オークと弓 → 7 蜘蛛の巣 → 8 トロール → 9 ボスの前
-	begin_level("Stage1Forest", "forest", "forest", stage_title("forest"), "枯れ森と墓地", "music_forest", Color(0.8, 0.84, 0.98))
+	begin_level("Stage1Forest", "forest", "forest", stage_title("forest"), "枯れ森と墓地", "music_forest", Color(0.74, 0.74, 0.84))
 	level_bottom = 78
 	var S := 40   # 地面の高さ（行）
 	fill(0, 0, 1, level_bottom)
 	profile([[40, S], [43, 0], [70, S], [96, S + 9], [120, S - 2], [142, S - 4], [146, 0], [172, S - 3], [300, S],
 		[303, 0], [330, S - 1], [350, S - 4], [354, 0], [376, S - 4], [392, S - 7], [420, S - 7], [424, 0], [446, S - 5], [470, S - 2]])
 	boss_room_terrain(470, S - 2, false)
+	for x in range(470, 522):       # 飾りを置く前に、ボスの広場の床の高さを決めておく（空中にうくのを防ぐ）
+		floor_y[x] = S - 2
 	# 墓の地下道（墓地の下）。穴から落ちて入り、東のはしごで地上へもどる
 	carve(228, S, 231, S + 7)
 	room(204, S + 8, 296, S + 14)
@@ -1659,6 +1661,11 @@ func build_level_forest() -> void:
 	plat(450, 457, 22)
 
 	deco("dead_tree", [6, 24, 47, 60, 108, 123, 134, 150, 160, 180, 308, 322, 338, 362, 372, 384, 398, 414, 432, 444, 458, 480, 500, 516])
+	for t in [[14, 0], [38, 1], [54, 0], [103, 1], [128, 0], [153, 1], [176, 0], [188, 1], [234, 0], [256, 1], [285, 0], [318, 1], [328, 0], [346, 1], [367, 0], [388, 1], [408, 0], [418, 1], [438, 0], [465, 1], [486, 0], [512, 1]]:
+		sprite(props_group, ["big_tree", "big_tree2"][t[1]], Vector2(t[0] * T, fy(t[0]) * T - 92), -13, "BigTree")
+	for c in [[216, 48, 55], [240, 48, 55], [256, 48, 55], [282, 48, 55]]:
+		column(c[0], c[1], c[2])
+	weather("leaves", [[0, 0, 522, S + 5]], Color(1.0, 0.96, 0.94), 55.0, 46)
 	deco("gravestone", [206, 212, 218, 224, 236, 242, 248, 262, 268, 276, 284, 490, 508])
 	deco("cross", [203, 215, 221, 239, 251, 258, 272, 280, 288, 496])
 	deco("candle", [209, 226, 233, 245, 265, 298, 20, 36, 98, 156, 316, 368, 410, 452, 474, 482, 504, 518])
@@ -1725,7 +1732,7 @@ func build_level_forest() -> void:
 	foes("skeleton", [431, 449])
 	foes("wolf", [440])
 	fliers("crow", [[444, 26]])
-	foes_at("spider", [[443, 25], [452, 20]])   # 空への道
+	foes_at("spider", [[443, 25]])   # 空への道
 
 	hint(6.5, S - 5, "左右キー：移動\n↑：ジャンプ")
 	hint(16.0, S - 5, "A：攻撃（3回まで連続）\nS：強攻撃")

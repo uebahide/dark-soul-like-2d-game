@@ -360,3 +360,15 @@ func tomb_play() -> void:
 	await wait(1.6)
 	print("ICICLE ", "OK" if player().hp < hp else "NG")
 	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [[3.6, 96.9]], ["back", "tomb_from_cathedral", ""])
+
+
+const FOREST_SPOTS := [["start", 12, 39], ["wolf", 55, 39], ["bridge", 73, 39], ["ravine", 84, 48], ["fork", 106, 37], ["orc", 133, 35], ["tree", 145, 25], ["fire2", 192, 39],
+	["grave", 222, 39], ["grave2", 252, 39], ["crypt", 240, 53], ["crypt2", 268, 53], ["wolves", 336, 38], ["spider", 384, 32], ["troll", 410, 32], ["boss", 492, 37]]
+
+
+func forest_look() -> void:
+	await _look("res://scenes/levels/stage1_forest.tscn", "forest", FOREST_SPOTS)
+
+
+func forest_play() -> void:
+	await _gate_play("res://scenes/levels/stage1_forest.tscn", "forest", [], ["forest_under", "forest_sky", ""])
