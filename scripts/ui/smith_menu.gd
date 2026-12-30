@@ -13,10 +13,10 @@ const C_CAN := Color(0.62, 1.0, 0.55)      # いま作れる物
 ## タブ：[画面に出す名前, 中身, しるしの絵]。中身は EQUIPMENT の slot の名前か、"sub"（サブ武器の改造）、"refine"（素材の錬成）
 const TABS := [["武器", "weapon", "iron_sword"], ["よろい", "armor", "steel_armor"], ["盾", "shield", "iron_shield"], ["かぶと", "helmet", "iron_helm"], ["くつ", "shoes", "hide_shoes"],
 	["アクセ", "accessory", "gold_ring"], ["サブ武器", "sub", "sub_boomerang"], ["素材", "refine", "ingot"]]
-const TREE := Rect2(6, 34, 262, 132)       # 樹を見せる場所
+var TREE := Rect2(6, 34, 262, 117)       # 樹を見せる場所
 const CELL := Vector2(46, 38)              # 樹の1ますの大きさ
 const GRID_COLS := 5                       # サブ武器と素材の、横の数
-const HERO := Rect2(272, 34, 82, 132)      # 着けた姿のわく
+var HERO := Rect2(272, 34, 82, 117)      # 着けた姿のわく
 const STATS := Vector2(360, 34)            # 強さの前後
 ## 強さの行：[名前, Game から数字を出す時の名前, うしろに付く字]
 const STAT_ROWS := [["攻撃", "atk", ""], ["防御", "defense", ""], ["軽減", "def", "％"], ["魔力", "mind", ""], ["HP", "hp", ""], ["MP", "mp", ""], ["スタミナ", "stamina", ""], ["足", "speed", "％"]]
@@ -123,16 +123,16 @@ func _build() -> void:
 	_hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hero.stretch_mode = TextureRect.STRETCH_SCALE
 	_hero.size = Vector2(256, 192)
-	_hero.position = Vector2(31, 122) - Vector2(64, 90) * 2.0     # 足もとを わくの下に合わせる
+	_hero.position = Vector2(31, 107) - Vector2(64, 90) * 2.0     # 足もとを わくの下に合わせる
 	var look := ShaderMaterial.new()
 	look.shader = load("res://assets/shaders/player_look.gdshader")
 	_hero.material = look
 	_hero_box.add_child(_hero)
 	# 下：名前・説明
-	_name = _label(Vector2(10, 168), Vector2(210, 20), C_GOLD)
-	_state = _label(Vector2(196, 168), Vector2(274, 20))
+	_name = _label(Vector2(10, 150), Vector2(210, 20), C_GOLD)
+	_state = _label(Vector2(196, 150), Vector2(274, 20))
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_desc = _label(Vector2(10, 185), Vector2(462, 38))
+	_desc = _label(Vector2(10, 165), Vector2(462, 38))
 	_desc.clip_text = false
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_desc.add_theme_constant_override("line_spacing", -6)
@@ -265,9 +265,9 @@ func _refresh_equipment(id: String) -> void:
 		_desc.text += "\nふり：%s　%s" % [WeaponTraits.pace(id)[0], WeaponTraits.TRAITS[id][1]]
 	if Game.owned.has(id):
 		_say_state("E：はずす" if Game.is_equipped(id) else "E：装備する", not Game.is_equipped(id))
-		var q := clampi(int(Game.quality.get(id, 0)), 0, 2)
-		if q < 2:
-			_state.text += "　F：打ち直す（お金%d）" % Game.reforge_cost(id)
+		if Game.grade_of(id) < 2:
+			_state.text += "　F：打ち直す"
+			_show_cost(Game.reforge_cost(id))
 		return
 	if Game._grown(id):
 		_say_state("育てて、次の指輪になった")
@@ -431,8 +431,10 @@ func _draw_tree() -> void:
 			var n := str(Game.material_count(id))
 			_tree.draw_string_outline(_font(), at + Vector2(14 - n.length() * 8, 16), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.9))
 			_text(_tree, at + Vector2(14 - n.length() * 8, 16), n, C_TEXT)
-		if gear and mine and int(Game.quality.get(id, 0)) > 0:      # 出来ばえのしるし（点の数）
-			for k in int(Game.quality[id]):
+		if gear and mine and Game.grade_of(id) < 0:      # ひび割れ
+			_tree.draw_polyline(PackedVector2Array([at + Vector2(-11, -13), at + Vector2(-6, -7), at + Vector2(-9, -3), at + Vector2(-3, 3)]), C_BAD, 2.0)
+		elif gear and mine:      # 出来ばえのしるし（点の数）
+			for k in Game.grade_of(id):
 				_tree.draw_rect(Rect2(at + Vector2(-12 + k * 6, -13), Vector2(5, 5)), Color(0.1, 0.06, 0.02))
 				_tree.draw_rect(Rect2(at + Vector2(-11 + k * 6, -12), Vector2(3, 3)), C_GOLD)
 		if gear and Game.goal_item == id:  # 目標の旗
@@ -470,10 +472,10 @@ func _draw_info() -> void:
 	_info.draw_style_box(UiSkin.box("slot", 3, 3), HERO)
 	if gear:
 		for i in 5:                      # 足もとの明かり
-			_info.draw_circle(HERO.position + Vector2(41, 112), 38.0 - i * 7.0, Color(1.0, 0.6, 0.25, 0.035))
+			_info.draw_circle(HERO.position + Vector2(41, 97), 38.0 - i * 7.0, Color(1.0, 0.6, 0.25, 0.035))
 		for i in _stats.size():
 			var s: Array = _stats[i]
-			var y: float = STATS.y + 14 + i * 16.5
+			var y: float = STATS.y + 13 + i * (14.6)
 			var up: int = s[2] - s[1]
 			_text(_info, Vector2(STATS.x, y), s[0], C_DIM)
 			var c := C_TEXT if up == 0 else (C_CAN if up > 0 else C_BAD)
@@ -500,29 +502,51 @@ func _draw_info() -> void:
 		for i in rows.size():
 			_text(_info, Vector2(STATS.x, STATS.y + 44 + i * 22), rows[i][0], C_DIM)
 			_text(_info, Vector2(STATS.x + 58, STATS.y + 44 + i * 22), rows[i][1], C_GOLD)
-	# 値段
+	# 値段：絵・名前・数を ならべ、入らなければ次の行へ
 	var x := 10.0
-	if not _costs.is_empty():
-		_info.draw_rect(Rect2(6, 224, 468, 22), Color(0, 0, 0, 0.38))
+	var y0 := 207.0
+	if not _ids.is_empty():
+		_info.draw_rect(Rect2(6, 206, 468, 48), Color(0, 0, 0, 0.38))
+	if gear and not _ids.is_empty() and Game.owned.has(_ids[_index]):      # 持っている物：1行目に出来ばえ、下に打ち直しにいる物
+		var g := Game.grade_of(_ids[_index])
+		var col: Color = {-1: C_BAD, 0: C_DIM, 1: C_CAN, 2: C_GOLD}[g]
+		var end := 10.0 + _text(_info, Vector2(10, y0 + 13), "出来ばえ：" + Game.grade_text(g), col)
+		if g < 2:
+			_text(_info, Vector2(end + 14, y0 + 13), "打ち直しに いる物：", C_DIM)
+		y0 += 15.5
 	for c in _costs:
-		_info.draw_texture_rect(_tex(c[0]), Rect2(x, 225, 20, 20), false, Color.WHITE if c[2] else Color(0.62, 0.6, 0.64))
-		if c[3]:                         # 一緒に作る素材
-			_info.draw_rect(Rect2(x + 13, 226, 7, 7), Color(0.03, 0.1, 0.03))
-			_info.draw_rect(Rect2(x + 16, 227, 1, 5), C_CAN)
-			_info.draw_rect(Rect2(x + 14, 229, 5, 1), C_CAN)
-		var w := _text(_info, Vector2(x + 22, 241), c[1], C_CAN if c[2] else C_BAD)
+		var nm: String = Game.MATERIALS.get(c[0], "")
+		var wide: float = 20.0 + _wide(nm) + _wide(c[1]) + (4.0 if nm != "" else 0.0)
+		if x + wide > 472.0:
+			x = 10.0
+			y0 += 15.5
+		_cost_icon(c, Vector2(x, y0))
+		if nm != "":
+			_text(_info, Vector2(x + 19, y0 + 13), nm, C_TEXT if c[2] else C_DIM)
+		var w := _wide(c[1])
+		var cx := x + wide - w
+		_text(_info, Vector2(cx, y0 + 13), c[1], C_CAN if c[2] else C_BAD)
 		if not c[2]:                     # 足りない物は 下に線
-			_info.draw_rect(Rect2(x + 22, 243, w, 1), C_BAD)
-		x += 22.0 + w + 11.0
-	if gear and not _ids.is_empty() and _costs.size() > 0:
+			_info.draw_rect(Rect2(cx, y0 + 14, w, 1), C_BAD)
+		x += wide + 12.0
+	if gear and not _ids.is_empty() and _costs.size() > 0 and not Game.owned.has(_ids[_index]):
 		var id: String = _ids[_index]
 		if Game.owned.has(GearTree.parent(id)) and not Game.EQUIPMENT[id].has("from"):
 			_info.draw_rect(Rect2(HERO.position + Vector2(2, 2), Vector2(78, 17)), Color(0.04, 0.12, 0.05, 0.9))
 			_text(_info, HERO.position + Vector2(9, 16), "%d％引き" % roundi(GearTree.DISCOUNT * 100), C_CAN)
-	if gear and not _ids.is_empty() and Game.owned.has(_ids[_index]):
-		var q := clampi(int(Game.quality.get(_ids[_index], 0)), 0, 2)
-		_text(_info, Vector2(10, 241), "出来ばえ：%s%s" % [Game.QUALITY[q][0], ["", "（全部の効果 ＋3％）", "（全部の効果 ＋5％）"][q]], [C_DIM, C_CAN, C_GOLD][q])
-	_text(_info, Vector2(10, 263), "矢印：選ぶ　Q・W：種類%s　D：とじる" % ("　R：目標にする" if gear else ""), Color(C_DIM, 0.85))
+	_text(_info, Vector2(10, 267), "矢印：選ぶ　Q・W：種類%s　D：とじる" % ("　R：目標" if gear else ""), Color(C_DIM, 0.85))
+
+
+func _wide(t: String) -> float:
+	return _font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+
+
+func _cost_icon(c: Array, at: Vector2) -> void:
+	_info.draw_texture_rect(_tex(c[0]), Rect2(at, Vector2(16, 16)), false, Color.WHITE if c[2] else Color(0.62, 0.6, 0.64))
+	if c[3]:                         # 一緒に作る素材
+		_info.draw_rect(Rect2(at + Vector2(10, 9), Vector2(7, 7)), Color(0.03, 0.1, 0.03))
+		_info.draw_rect(Rect2(at + Vector2(13, 10), Vector2(1, 5)), C_CAN)
+		_info.draw_rect(Rect2(at + Vector2(11, 12), Vector2(5, 1)), C_CAN)
 
 
 func _process(delta: float) -> void:
@@ -591,7 +615,7 @@ func _input(event: InputEvent) -> void:
 			Game.sfx("ui", -4.0)
 	elif key == KEY_F:
 		if _is_gear() and Game.owned.has(id):
-			if int(Game.quality.get(id, 0)) < 2 and Game.gold >= Game.reforge_cost(id):
+			if Game.can_reforge(id):
 				_start_hammer(id)
 				return
 			Game.sfx("ui", -4.0, 0.0)
@@ -631,6 +655,9 @@ func _start_hammer(id: String) -> void:
 	_hammer = ForgeHammer.new()
 	_hammer.icon = _tex(id)
 	_hammer.title = Game.EQUIPMENT[id]["name"] + ("を 打ち直す" if Game.owned.has(id) else "を 錬成する")
+	if Game.owned.has(id):
+		_hammer.before = Game.grade_of(id)
+		_hammer.results = [0, 1, 2].map(func(h): return Game.reforge_result(id, h))
 	_hammer.done.connect(_hammer_done)
 	_hammer.canceled.connect(_end_hammer)
 	add_child(_hammer)
@@ -646,10 +673,7 @@ func _end_hammer() -> void:
 
 func _hammer_done(grade: int) -> void:
 	if Game.owned.has(_hammer_id):
-		Game.gold -= Game.reforge_cost(_hammer_id)
-		Game.quality[_hammer_id] = maxi(grade, int(Game.quality.get(_hammer_id, 0)))      # 下がることはない
-		Game.stats_changed.emit()
-		Game.save_game()
+		Game.reforge(_hammer_id, grade)
 	elif Game.craft(_hammer_id, grade):
 		_make_lists()
 		_ids = _lists[_tab]

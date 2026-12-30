@@ -518,6 +518,16 @@ func smith_traits() -> void:
 				var w: float = font.get_string_size(menu._name.text + menu._state.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 				if w > 456.0:
 					print("CHECK はみ出し ", menu._name.text, menu._state.text, w)
+				var x := 10.0      # 値段の行数（出来ばえの行もふくめて3行まで）
+				var rows := 2 if own else 1
+				for c in menu._costs:
+					var nm: String = Game.MATERIALS.get(c[0], "")
+					var wide: float = 20.0 + menu._wide(nm) + menu._wide(c[1]) + (4.0 if nm != "" else 0.0)
+					if x + wide > 472.0:
+						x = 10.0
+						rows += 1
+					x += wide + 12.0
+				if rows > 3: print("CHECK 値段が4行 ", menu._ids[i], own)
 				if menu._desc.get_line_count() > 2:
 					print("CHECK 3行 ", menu._ids[i], " ", menu._desc.text)
 	Game.owned = []
@@ -1597,7 +1607,7 @@ func forge_tree() -> void:
 	if menu._hammer != null or Game.owned.has("iron_sword"): ng.append("やめられない")
 	push.call("interact")
 	while menu._hammer != null:
-		if menu._hammer._end < 0.0 and menu._hammer._t > 0.0 and absf(menu._hammer.radius() - ForgeHammer.RING) < 1.0:
+		if menu._hammer._end < 0.0 and menu._hammer._t > 0.0 and absf(menu._hammer.radius() - ForgeHammer.RING) < 1.5:
 			push.call("interact")
 		await get_tree().process_frame
 	if not Game.owned.has("iron_sword") or int(Game.quality.get("iron_sword", 0)) != 2 or Game.goal_item != "": ng.append(["会心", Game.owned, Game.quality, Game.goal_item])
@@ -1611,12 +1621,30 @@ func forge_tree() -> void:
 		sec += 1.0 / 60.0
 		await get_tree().process_frame
 	if not Game.owned.has("bone_sword") or int(Game.quality.get("bone_sword", 0)) != 0: ng.append(["ふつう", Game.quality])
-	var gold: int = Game.gold
-	menu._start_hammer("bone_sword")
-	menu._hammer_done(1)
-	menu._start_hammer("bone_sword")
-	menu._hammer_done(0)
-	if int(Game.quality["bone_sword"]) != 1 or gold - Game.gold != Game.reforge_cost("bone_sword") * 2: ng.append(["打ち直し", Game.quality, gold - Game.gold])
+	# 打ち直し：いまの出来ばえ・打った結果 → 新しい出来ばえ。お金と素材もへる
+	for c in [[0, 2, 2], [0, 1, 0], [0, 0, -1], [1, 1, 1], [1, 0, 0], [-1, 0, -1], [-1, 1, 0], [-1, 2, 2]]:
+		Game.quality["bone_sword"] = c[0]
+		var gold: int = Game.gold
+		var bones := Game.material_count("bone")
+		menu._start_hammer("bone_sword")
+		menu._hammer_done(c[1])
+		if Game.grade_of("bone_sword") != c[2] or Game.gold >= gold or Game.material_count("bone") >= bones: ng.append(["打ち直し", c, Game.quality, gold - Game.gold])
+	if Game.can_reforge("bone_sword"): ng.append("会心は打ち直せないはず")
+	# 輪：いつも緑の輪を通る。ぴったりの時間の長さ。外した打があれば0
+	var h := ForgeHammer.new()
+	var times := []
+	for k in 300:
+		h._n = k % 3
+		h._make_path()
+		var hot := 0.0
+		h._t = 0.0
+		while h.radius() > 0.0 and h._t < 5.0:
+			h._t += 0.001
+			hot += 0.001 if absf(h.radius() - ForgeHammer.RING) <= ForgeHammer.PERFECT else 0.0
+		if hot < 0.07 or hot > 0.11 or h._t >= 5.0: ng.append(["輪", h._n, hot, h._t])
+		times.append(h._t)
+	print("LOOT 1打の秒 ", times.min(), "〜", times.max())
+	h.free()
 	# 出来ばえで効果がふえる
 	Game.equipped = {"armor": "steel_armor"}
 	var d0 := Game.equip("def")
@@ -1672,7 +1700,7 @@ func kaji_look() -> void:
 	Game.souls = 900
 	Game.owned = ["bone_sword", "iron_sword", "steel_sword", "leather_armor", "bone_armor", "iron_armor", "bone_shield", "iron_shield", "bone_helm", "iron_helm", "hide_shoes", "fang_necklace", "finder_ring"]
 	Game.equipped = {"weapon": "steel_sword", "armor": "iron_armor", "shield": "iron_shield", "helmet": "iron_helm", "shoes": "hide_shoes"}
-	Game.quality = {"steel_sword": 2, "iron_armor": 1}
+	Game.quality = {"steel_sword": 2, "iron_armor": 1, "bone_armor": -1}
 	Game.subs = {"bow": 1, "bomb": 3, "knife": 1}
 	Game.materials = {"bone": 30, "fang": 12, "iron": 40, "hide": 12, "silk": 9, "ingot": 3, "leather": 2, "steel": 14, "hardbone": 2, "crystal": 6, "ember": 3}
 	Game.set_goal("magic_sword")
@@ -1693,7 +1721,7 @@ func kaji_look() -> void:
 		var h: ForgeHammer = menu._hammer
 		var n := 0
 		while h._n < 3:
-			if h._t > 0.0 and absf(h.radius() - ForgeHammer.RING) < 1.2:
+			if h._t > 0.0 and absf(h.radius() - ForgeHammer.RING) < 1.5:
 				if n == 1:
 					await shot("hammer_1")
 				h.strike()
