@@ -539,6 +539,7 @@ position = Vector2(2056, 2208)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=1293491968]
+z_index = 7
 offset_left = 448.0
 offset_top = 1296.0
 offset_right = 448.0

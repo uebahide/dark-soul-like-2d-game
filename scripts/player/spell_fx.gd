@@ -169,8 +169,10 @@ func _touch() -> void:
 		if used or not body.has_method("take_hit"):
 			continue
 		Game.magic_hit = magic
+		Elements.now = Elements.of_tags(tags)      # 属性（火・氷など。scripts/core/elements.gd）
 		var ok: bool = body.take_hit(damage, global_position.x - float(dir) * 8.0, poise, knock)
 		Game.magic_hit = false
+		Elements.now = ""
 		if ok:
 			if on_hit.is_valid() and body is Enemy:
 				on_hit.call(body)

@@ -19,7 +19,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bonfire.tscn" id="17_yrsus"]
 [ext_resource type="PackedScene" path="res://scenes/props/fog_gate.tscn" id="18_1fhst"]
 [ext_resource type="PackedScene" path="res://scenes/props/exit_door.tscn" id="19_dveu7"]
-[ext_resource type="PackedScene" path="res://scenes/props/pickup_flask.tscn" id="20_up8mt"]
 [ext_resource type="Script" path="res://scripts/world/chest.gd" id="21_6i2fn"]
 [ext_resource type="PackedScene" path="res://scenes/props/passage.tscn" id="22_huk6g"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss_grave_wolf.tscn" id="23_kgd4x"]
@@ -447,9 +446,10 @@ position = Vector2(8272, 608)
 next_level = "res://scenes/levels/stage2_castle.tscn"
 boss_id = "grave_wolf"
 
-[node name="Pickup2" parent="Checkpoints" unique_id=571574452 instance=ExtResource("20_up8mt")]
+[node name="Pickup2" parent="Checkpoints" unique_id=571574452 instance=ExtResource("16_1b3xg")]
 position = Vector2(2648, 400)
-pickup_id = "forest_flask_165_23"
+pickup_id = "forest_souls_165_23"
+amount = 500
 
 [node name="Chest_bow" type="Area2D" parent="Checkpoints" unique_id=891073430]
 position = Vector2(2648, 400)
@@ -654,6 +654,7 @@ position = Vector2(7240, 352)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=960608447]
+z_index = 7
 offset_left = 104.0
 offset_top = 560.0
 offset_right = 104.0
@@ -665,6 +666,7 @@ text = "左右キー：移動
 ↑：ジャンプ"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=1401970108]
+z_index = 7
 offset_left = 256.0
 offset_top = 560.0
 offset_right = 256.0
@@ -676,6 +678,7 @@ text = "A：攻撃（3回まで連続）
 S：強攻撃"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=1994175591]
+z_index = 7
 offset_left = 360.0
 offset_top = 512.0
 offset_right = 360.0
@@ -687,6 +690,7 @@ text = "緑のバー（スタミナ）が
 切れると 攻撃できない"
 
 [node name="Hint4" type="Label" parent="Hints" unique_id=260979937]
+z_index = 7
 offset_left = 528.0
 offset_top = 560.0
 offset_right = 528.0
@@ -698,6 +702,7 @@ text = "W：防御
 Q：回復"
 
 [node name="Hint5" type="Label" parent="Hints" unique_id=250694616]
+z_index = 7
 offset_left = 736.0
 offset_top = 512.0
 offset_right = 736.0
@@ -711,6 +716,7 @@ text = "敵は 攻撃の前に光る
 すぐ斬れば 大ダメージ"
 
 [node name="Hint6" type="Label" parent="Hints" unique_id=1497594965]
+z_index = 7
 offset_left = 1136.0
 offset_top = 560.0
 offset_right = 1136.0
@@ -722,6 +728,7 @@ text = "橋は くずれる
 止まらずに わたろう"
 
 [node name="Hint7" type="Label" parent="Hints" unique_id=1347980104]
+z_index = 7
 offset_left = 1552.0
 offset_top = 496.0
 offset_right = 1552.0
@@ -732,6 +739,7 @@ theme_override_constants/outline_size = 4
 text = "木の上にも 道がある"
 
 [node name="Hint8" type="Label" parent="Hints" unique_id=1978447467]
+z_index = 7
 offset_left = 2016.0
 offset_top = 496.0
 offset_right = 2016.0
@@ -743,6 +751,7 @@ text = "強い敵は
 木の上の道で よけられる"
 
 [node name="Hint9" type="Label" parent="Hints" unique_id=940430027]
+z_index = 7
 offset_left = 3136.0
 offset_top = 560.0
 offset_right = 3136.0
@@ -754,6 +763,7 @@ text = "うすい足場は
 ↓ 長押しで 降りられる"
 
 [node name="Hint10" type="Label" parent="Hints" unique_id=170002710]
+z_index = 7
 offset_left = 3584.0
 offset_top = 560.0
 offset_right = 3584.0
@@ -764,6 +774,7 @@ theme_override_constants/outline_size = 4
 text = "穴の下は 墓の地下道"
 
 [node name="Hint11" type="Label" parent="Hints" unique_id=2028982259]
+z_index = 7
 offset_left = 3344.0
 offset_top = 784.0
 offset_right = 3344.0
@@ -774,6 +785,7 @@ theme_override_constants/outline_size = 4
 text = "紫の門：地下牢へ（難しい道）"
 
 [node name="Hint12" type="Label" parent="Hints" unique_id=1126579016]
+z_index = 7
 offset_left = 7008.0
 offset_top = 464.0
 offset_right = 7008.0

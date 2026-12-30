@@ -45,7 +45,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bonfire.tscn" id="43_2jwlw"]
 [ext_resource type="PackedScene" path="res://scenes/props/fog_gate.tscn" id="44_j463w"]
 [ext_resource type="PackedScene" path="res://scenes/props/exit_door.tscn" id="45_e5cbp"]
-[ext_resource type="PackedScene" path="res://scenes/props/pickup_flask.tscn" id="46_qjp75"]
 [ext_resource type="Script" path="res://scripts/world/chest.gd" id="47_3krys"]
 [ext_resource type="PackedScene" path="res://scenes/props/pickup_souls.tscn" id="48_0pthv"]
 [ext_resource type="PackedScene" path="res://scenes/props/passage.tscn" id="49_vuium"]
@@ -1787,9 +1786,10 @@ position = Vector2(1136, 1904)
 next_level = "res://scenes/levels/stage4_cathedral.tscn"
 boss_id = "drowned_warden"
 
-[node name="Pickup" parent="Checkpoints" unique_id=1259749333 instance=ExtResource("46_qjp75")]
+[node name="Pickup" parent="Checkpoints" unique_id=1259749333 instance=ExtResource("48_0pthv")]
 position = Vector2(120, 720)
-pickup_id = "dungeon_flask_7_43"
+pickup_id = "dungeon_souls_7_43"
+amount = 800
 
 [node name="Chest_bomb" type="Area2D" parent="Checkpoints" unique_id=460493374]
 position = Vector2(120, 720)

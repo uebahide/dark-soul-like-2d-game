@@ -2399,3 +2399,140 @@ func smith_sub() -> void:
 		get_tree().paused = false
 		await wait(0.2)
 	get_tree().quit()
+
+
+## 属性の相性（scripts/core/elements.gd）：表のまちがい、全部の敵で倍率がかかるか、魔法と剣で本当に効き方が変わるか
+func elements() -> void:
+	var ng := []
+	# 1. 表のまちがい
+	var files := []
+	for f in DirAccess.get_files_at("res://scenes/enemies"):
+		if f.ends_with(".tscn"):
+			files.append(f.get_basename())
+	for k in Elements.FOES:
+		if k not in files:
+			ng.append("表にあるが敵がいない: " + k)
+		var foe: Dictionary = Elements.FOES[k]
+		for el in foe.get("weak", []) + foe.get("resist", []):
+			if not Elements.NAMES.has(el):
+				ng.append("%s: 知らない属性 %s" % [k, el])
+		for el in foe.get("weak", []):
+			if el in foe.get("resist", []):
+				ng.append("%s: %s が弱点と効かないの両方にある" % [k, el])
+	for f in files:
+		if not Elements.FOES.has(f):
+			ng.append("表に無い敵: " + f)
+	for id in Elements.SPELLS:
+		if not Game.SPELLS.has(id):
+			ng.append("知らない魔法: " + id)
+	for id in Elements.WEAPONS:
+		if not Game.EQUIPMENT.has(id):
+			ng.append("知らない剣: " + id)
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var x0 := p.global_position
+	# 2. 全部の敵：弱点と効かない属性で、ダメージの倍率が合っているか
+	var checked := 0
+	var skipped := []
+	for f in files:
+		var foe: Dictionary = Elements.FOES.get(f, {})
+		var base := -1.0
+		for el in [""] + foe.get("weak", []) + foe.get("resist", []):
+			# 1回ごとに新しい敵で はかる（斬られると様子が変わる敵がいるため）
+			var e := _element_dummy(f, x0 + Vector2(60, -1))
+			await wait(0.05)
+			var want := Elements.rate(e, el)
+			var got := -1.0
+			e.hp = 50000.0
+			e._dodge_inv = 0.0
+			Game.magic_hit = true
+			Elements.now = el
+			var ok: bool = e.take_hit(100.0, e.global_position.x - e.facing * 10.0, 0.0, 0.0)
+			Elements.now = ""
+			Game.magic_hit = false
+			if ok and e.hp < 50000.0:
+				got = (50000.0 - e.hp) / 100.0
+			if el == "":
+				base = got
+			elif got < 0.0 or base <= 0.0:
+				skipped.append("%s %s" % [f, el])
+			elif absf(got / base - want) > 0.01:
+				ng.append("%s %s: 倍率 %.2f（ほしい %.2f）" % [f, el, got / base, want])
+			else:
+				checked += 1
+			e.queue_free()
+			await wait(0.05)
+	print("はかれない（戦いが始まるまで無敵のボスなど）: ", skipped.size(), " ", ", ".join(skipped))
+	print("rates checked=", checked)
+	# 3. 本物の攻撃：火竜に 火の玉・氷のやり・いなずま、火の剣と ふつうの剣
+	Game.spells = Game.SPELLS.keys()
+	var lines := []
+	for foe_name in ["dragon", "spearman", "jailer"]:
+		for id in ["fire_ball", "ice_spear", "thunder", "wind_blade", "sword", "ember_sword", "sea_trident"]:
+			p.global_position = x0
+			p.velocity = Vector2.ZERO
+			p._set_facing(1)
+			p._invincible = 99.0
+			var e := _element_dummy(foe_name, x0 + Vector2(40, -1))
+			await wait(0.1)
+			e.hp = 50000.0
+			if Game.SPELLS.has(id):
+				Game.equipped = {}
+				Spells.cast(p, id, p.base_damage * Game.damage_mult())
+				await wait(0.42)
+				if foe_name == "dragon" and id in ["fire_ball", "ice_spear"]:
+					await shot("elements_" + id)       # 「効かない」「弱点！」の文字が出ているところ
+				await wait(1.18)
+			else:
+				Game.equipped = {} if id == "sword" else {"weapon": id}
+				Game.equipment_changed.emit()
+				e.global_position = x0 + Vector2(26, -1)
+				p.stamina = 60.0
+				await tap("attack")
+				await wait(0.8)
+			var pops := 0
+			for n in get_tree().current_scene.get_children():
+				if n is Label and n.text in ["弱点！", "効かない"]:
+					pops += 1
+			lines.append("%s ← %s: %.1f%s" % [foe_name, id, 50000.0 - e.hp, "" if pops == 0 else "（文字あり）"])
+			e.queue_free()
+			await wait(0.9)
+	for l in lines:
+		print(l)
+	print("elements NG=", ng.size())
+	for l in ng:
+		print("  NG ", l)
+	get_tree().quit()
+
+
+func _element_dummy(n: String, at: Vector2) -> Enemy:
+	var e: Enemy = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+	e.max_hp = 100000.0
+	e.attack_cooldown = 999.0
+	get_tree().current_scene.add_child(e)
+	e.global_position = at
+	e.hp = 50000.0
+	e.poise_max = 9999.0
+	e.front_guard = 0.0
+	e.counter = 0.0
+	e.set_physics_process(false)
+	if e is Boss:
+		(e as Boss).active = true        # ボスは戦いが始まるまで無敵なので、始まったことにする
+		e.state = Enemy.State.IDLE
+	if "_hidden" in e:
+		e.set("_hidden", false)          # 土の中の骸骨
+	return e
+
+
+## 王墓のヒント「水晶は F（光の刃）で うつ」が、青い門の後ろにかくれないか（写真で見る）
+func tomb_hint() -> void:
+	await load_stage(5, 0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(68, 70)
+	await wait(5.0)             # 画面の大きい文字が消えるまで待つ
+	await shot("tomb_hint")
+	get_tree().quit()

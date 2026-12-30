@@ -527,13 +527,20 @@ func _check_hits(a: Dictionary) -> void:
 			continue
 		_hit_done.append(body)
 		var dmg: float = base_damage * a["power"] * Game.damage_mult()
-		if Game.has_skill("flame_sword") and _attack in ["heavy", "plunge"]:
+		# 属性（scripts/core/elements.gd）：剣の属性。技「炎の剣」の強攻撃は火になる。
+		# 火が効きにくい敵には、炎をまとわない ふつうの一撃として当たる（技を覚えたせいで弱くならないように）
+		var element := Elements.weapon()
+		if Game.has_skill("flame_sword") and _attack in ["heavy", "plunge"] and Elements.rate(body, "fire") >= 1.0:
 			dmg *= flame_power
+			element = "fire"
 		var poise: float = a["poise"]
 		if _empowered:                 # 見切りの反撃：強く、必ずひるませる
 			dmg *= COUNTER_POWER
 			poise = maxf(poise * 2.0, 3.0)
-		if WeaponTraits.strike(self, body, dmg, poise, _attack):     # 武器の個性（weapon_traits.gd）
+		Elements.now = element
+		var struck := WeaponTraits.strike(self, body, dmg, poise, _attack)     # 武器の個性（weapon_traits.gd）
+		Elements.now = ""
+		if struck:
 			Game.sfx(WeaponTraits.hit_sound(), -2.0)
 			# 手ごたえ：重い攻撃ほど長く止まり、大きくゆれる。とどめと反撃は、さらに強く
 			var stop: float = HIT_STOP.get(_attack, 0.06)

@@ -1661,7 +1661,7 @@ func build_level_forest() -> void:
 	bonfire(312, "forest_3")
 	bonfire(462, "forest_4")
 	boss_room(470, S - 2, "boss_grave_wolf", "grave_wolf", "forest", next_path("forest"), false)
-	treasure("flask", 165, 23)
+	treasure("souls", 165, 23, 500)      # 前は回復びん。第1ワールドで増えすぎるので、びんは お城と鍛冶場の2本だけにした（2026-12-30）
 	chest(165, 23, "sub:bow")
 	treasure("souls", 214, 50, 400)
 	treasure("souls", 404, 28, 300)
@@ -2077,7 +2077,7 @@ func build_level_dungeon() -> void:
 	bonfire_at(121, 67, "dungeon_2")
 	bonfire_at(19, 117, "dungeon_3")
 	boss_room(24, 119, "boss_warden", "drowned_warden", "dungeon", next_path("dungeon"))
-	treasure("flask", 7, 43)
+	treasure("souls", 7, 43, 800)        # 前は回復びん（増えすぎるので残り火に。2026-12-30）
 	chest(7, 43, "sub:bomb")
 	treasure("souls", 87, 39, 500)
 	chest(87, 39, "spell:fire_ball")
@@ -2213,7 +2213,7 @@ func build_level_cathedral() -> void:
 	bonfire_at(88, 82, "cathedral_2")
 	bonfire_at(56, 54, "cathedral_3")
 	boss_room(70, 22, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
-	treasure("flask", 22, 105)
+	treasure("souls", 22, 105, 1000)    # 前は回復びん（増えすぎるので残り火に。2026-12-30）
 	chest(22, 105, "sub:torch")
 	treasure("souls", 80, 117, 700)
 	treasure("souls", 24, 54, 600)
@@ -2454,7 +2454,7 @@ func build_level_tomb() -> void:
 	bonfire_at(104, 96, "tomb_4")
 	bonfire_at(22, 114, "tomb_5")
 	boss_room(30, 117, "boss_first_king", "first_king", "tomb", "")
-	treasure("flask", 12, 40)
+	treasure("souls", 12, 40, 1500)     # 前は回復びん（増えすぎるので残り火に。2026-12-30）
 	treasure("souls", 116, 68, 900)
 	treasure("souls", 21, 96, 900)
 	passage(26, 68, "tomb_from_cathedral", "cathedral", "cathedral_under", "大聖堂の地下墓所へ戻る", Color(0.6, 1.0, 0.6))

@@ -197,11 +197,17 @@ func _physics_process(delta: float) -> void:
 		_tick += delta
 		if _tick >= TICK:
 			_tick = 0.0
-			var damage := (_burn_damage if _burn > 0.0 else 0.0) + _poison_damage * _stacks
 			WeaponFx.make(enemy, WeaponTraits.center(enemy), "burning" if _burn > 0.0 else "poisoned", {"life": 0.5, "seed": randi() % 100})
-			Game.magic_hit = _magic and _burn > 0.0
-			quiet_hit(enemy, damage)
-			Game.magic_hit = false
+			# 火と毒は属性がちがうので、べつべつに当てる（相性は scripts/core/elements.gd）
+			if _burn > 0.0:
+				Game.magic_hit = _magic
+				Elements.now = "fire"
+				quiet_hit(enemy, _burn_damage)
+				Game.magic_hit = false
+			if _poison > 0.0 and _stacks > 0 and is_instance_valid(enemy):
+				Elements.now = "poison"
+				quiet_hit(enemy, _poison_damage * _stacks)
+			Elements.now = ""
 	elif _slow <= 0.0 and _freeze <= 0.0 and _freeze_wait <= 0.0 and _thorns == 0 and _bite <= 0.0 and _mark <= 0.0 and _chill == 0 and _knives == 0:
 		queue_free()
 

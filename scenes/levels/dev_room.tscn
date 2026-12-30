@@ -488,6 +488,7 @@ shape = SubResource("RectangleShape2D_e31lj")
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=1961456158]
+z_index = 7
 offset_left = 96.0
 offset_top = 336.0
 offset_right = 96.0
@@ -498,6 +499,7 @@ theme_override_constants/outline_size = 4
 text = "1"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=19189146]
+z_index = 7
 offset_left = 192.0
 offset_top = 336.0
 offset_right = 192.0
@@ -508,6 +510,7 @@ theme_override_constants/outline_size = 4
 text = "2"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=1065599204]
+z_index = 7
 offset_left = 288.0
 offset_top = 336.0
 offset_right = 288.0
@@ -518,6 +521,7 @@ theme_override_constants/outline_size = 4
 text = "3"
 
 [node name="Hint4" type="Label" parent="Hints" unique_id=1890343828]
+z_index = 7
 offset_left = 384.0
 offset_top = 336.0
 offset_right = 384.0
@@ -528,6 +532,7 @@ theme_override_constants/outline_size = 4
 text = "4"
 
 [node name="Hint5" type="Label" parent="Hints" unique_id=1885522187]
+z_index = 7
 offset_left = 480.0
 offset_top = 336.0
 offset_right = 480.0
@@ -538,6 +543,7 @@ theme_override_constants/outline_size = 4
 text = "5"
 
 [node name="Hint6" type="Label" parent="Hints" unique_id=836159040]
+z_index = 7
 offset_left = 576.0
 offset_top = 336.0
 offset_right = 576.0
@@ -548,6 +554,7 @@ theme_override_constants/outline_size = 4
 text = "6"
 
 [node name="Hint7" type="Label" parent="Hints" unique_id=53673974]
+z_index = 7
 offset_left = 1648.0
 offset_top = 304.0
 offset_right = 1648.0
@@ -558,6 +565,7 @@ theme_override_constants/outline_size = 4
 text = "↓ 第2ワールド（左の6つ）と 第3ワールド（右の6つ）"
 
 [node name="Hint8" type="Label" parent="Hints" unique_id=495085915]
+z_index = 7
 offset_left = 976.0
 offset_top = 288.0
 offset_right = 976.0
@@ -568,6 +576,7 @@ theme_override_constants/outline_size = 4
 text = "宝箱と魔法の本（E）"
 
 [node name="Hint9" type="Label" parent="Hints" unique_id=485522907]
+z_index = 7
 offset_left = 976.0
 offset_top = 256.0
 offset_right = 976.0
@@ -578,6 +587,7 @@ theme_override_constants/outline_size = 4
 text = "R：魔法の切りかえ　T：サブ武器の切りかえ（長押しで輪）"
 
 [node name="Hint10" type="Label" parent="Hints" unique_id=1627016360]
+z_index = 7
 offset_left = 736.0
 offset_top = 240.0
 offset_right = 736.0
@@ -590,6 +600,7 @@ text = "2：開発パネル
 1：この部屋にもどる"
 
 [node name="Hint11" type="Label" parent="Hints" unique_id=149591642]
+z_index = 7
 offset_left = 320.0
 offset_top = 288.0
 offset_right = 320.0
@@ -600,6 +611,7 @@ theme_override_constants/outline_size = 4
 text = "↓ 各ステージへの扉（E）"
 
 [node name="Hint12" type="Label" parent="Hints" unique_id=1125457556]
+z_index = 7
 offset_left = 960.0
 offset_top = 336.0
 offset_right = 960.0
@@ -610,6 +622,7 @@ theme_override_constants/outline_size = 4
 text = "» ここで敵と戦う"
 
 [node name="Hint13" type="Label" parent="Hints" unique_id=1470228653]
+z_index = 7
 offset_left = 1264.0
 offset_top = 192.0
 offset_right = 1264.0
@@ -620,6 +633,7 @@ theme_override_constants/outline_size = 4
 text = "高さ 3マス・6マス"
 
 [node name="Hint14" type="Label" parent="Hints" unique_id=643575035]
+z_index = 7
 offset_left = 1440.0
 offset_top = 352.0
 offset_right = 1440.0
@@ -630,6 +644,7 @@ theme_override_constants/outline_size = 4
 text = "幅5"
 
 [node name="Hint15" type="Label" parent="Hints" unique_id=1881509342]
+z_index = 7
 offset_left = 1624.0
 offset_top = 352.0
 offset_right = 1624.0
@@ -640,6 +655,7 @@ theme_override_constants/outline_size = 4
 text = "幅8"
 
 [node name="Hint16" type="Label" parent="Hints" unique_id=1730684406]
+z_index = 7
 offset_left = 1864.0
 offset_top = 352.0
 offset_right = 1864.0

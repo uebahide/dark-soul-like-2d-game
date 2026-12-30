@@ -71,7 +71,10 @@ func _check() -> void:
 		if absf(to.x) > area.x + 9.0 or absf(to.y) > area.y + 13.0:
 			continue
 		_hit.append(e)
-		if e.take_hit(damage, global_position.x - signf(vel.x if vel.x != 0.0 else float(dir)) * 8.0, poise, knock):
+		Elements.now = Elements.FX.get(kind, "")      # 属性（竜の炎＝火、波・あわ・水の槍＝水。scripts/core/elements.gd）
+		var ok: bool = e.take_hit(damage, global_position.x - signf(vel.x if vel.x != 0.0 else float(dir)) * 8.0, poise, knock)
+		Elements.now = ""
+		if ok:
 			if kind != "petals":
 				Game.sfx("hit", -9.0)
 			pierce -= 1

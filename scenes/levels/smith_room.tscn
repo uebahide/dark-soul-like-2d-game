@@ -159,6 +159,7 @@ base_energy = 0.9
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=931369741]
+z_index = 7
 offset_left = 376.0
 offset_top = 224.0
 offset_right = 376.0
@@ -169,6 +170,7 @@ theme_override_constants/outline_size = 4
 text = "鍛冶屋"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=899701440]
+z_index = 7
 offset_left = 208.0
 offset_top = 224.0
 offset_right = 208.0

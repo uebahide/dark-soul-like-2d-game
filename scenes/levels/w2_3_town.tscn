@@ -510,6 +510,7 @@ position = Vector2(2360, 1376)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=565961065]
+z_index = 7
 offset_left = 256.0
 offset_top = 1248.0
 offset_right = 256.0
@@ -520,6 +521,7 @@ theme_override_constants/outline_size = 4
 text = "的を 弓などで撃つと 格子が開く"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=1547373536]
+z_index = 7
 offset_left = 336.0
 offset_top = 432.0
 offset_right = 336.0

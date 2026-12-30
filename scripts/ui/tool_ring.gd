@@ -217,7 +217,7 @@ func _layout() -> void:
 		var id: String = _ids[_sel]
 		var info := _info(kind, id)
 		_name.visible = true
-		_name.text = info["name"]
+		_name.text = info["name"] + Elements.tag_of(kind, id)
 		_name.size = Vector2(300, 22)
 		_name.position = Vector2(c.x - 150, c.y - 106)
 		_desc.visible = true

@@ -254,7 +254,7 @@ func _show_cost(cost: Dictionary) -> void:
 ## 装備の、右がわの表示
 func _refresh_equipment(id: String) -> void:
 	var it: Dictionary = Game.EQUIPMENT[id]
-	_name.text = it["name"]
+	_name.text = it["name"] + Elements.tag_of("weapon", id)      # 属性のある剣は〔火〕などを付ける（scripts/core/elements.gd）
 	_desc.text = it["desc"]
 	if WeaponTraits.TRAITS.has(id):      # 武器は、いちばん下に個性とふりの速さを出す（weapon_traits.gd）
 		_bag.text = "お金 %d　残り火 %d　ふり：%s\n個性：%s" % [Game.gold, Game.souls, WeaponTraits.pace(id)[0], WeaponTraits.TRAITS[id][1]]

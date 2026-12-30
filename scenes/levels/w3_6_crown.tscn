@@ -546,6 +546,7 @@ position = Vector2(2344, 544)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=951618845]
+z_index = 7
 offset_left = 208.0
 offset_top = 768.0
 offset_right = 208.0
@@ -556,6 +557,7 @@ theme_override_constants/outline_size = 4
 text = "壁けり：かべで ジャンプ"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=1612529664]
+z_index = 7
 offset_left = 1376.0
 offset_top = 880.0
 offset_right = 1376.0
@@ -566,6 +568,7 @@ theme_override_constants/outline_size = 4
 text = "毒の ぬま道。毒よけが いる"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=1936909243]
+z_index = 7
 offset_left = 256.0
 offset_top = 416.0
 offset_right = 256.0

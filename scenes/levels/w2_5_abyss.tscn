@@ -518,6 +518,7 @@ position = Vector2(2232, 1792)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=1218357901]
+z_index = 7
 offset_left = 448.0
 offset_top = 880.0
 offset_right = 448.0
@@ -528,6 +529,7 @@ theme_override_constants/outline_size = 4
 text = "長い水の道。人魚の息が いる"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=1114918179]
+z_index = 7
 offset_left = 1296.0
 offset_top = 432.0
 offset_right = 1296.0

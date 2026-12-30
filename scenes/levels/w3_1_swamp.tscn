@@ -554,6 +554,7 @@ position = Vector2(5288, 608)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=803667331]
+z_index = 7
 offset_left = 592.0
 offset_top = 496.0
 offset_right = 592.0
@@ -564,6 +565,7 @@ theme_override_constants/outline_size = 4
 text = "毒の沼：入ると HPが減る"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=122688948]
+z_index = 7
 offset_left = 2192.0
 offset_top = 496.0
 offset_right = 2192.0
@@ -574,6 +576,7 @@ theme_override_constants/outline_size = 4
 text = "毒の沼：入ると HPが減る"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=884071356]
+z_index = 7
 offset_left = 3456.0
 offset_top = 496.0
 offset_right = 3456.0
@@ -584,6 +587,7 @@ theme_override_constants/outline_size = 4
 text = "毒の沼：入ると HPが減る"
 
 [node name="Hint4" type="Label" parent="Hints" unique_id=1919884893]
+z_index = 7
 offset_left = 336.0
 offset_top = 496.0
 offset_right = 336.0

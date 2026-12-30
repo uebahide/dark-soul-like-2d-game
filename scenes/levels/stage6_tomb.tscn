@@ -20,7 +20,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bonfire.tscn" id="18_q4v6r"]
 [ext_resource type="PackedScene" path="res://scenes/props/fog_gate.tscn" id="19_4b7cb"]
 [ext_resource type="PackedScene" path="res://scenes/props/exit_door.tscn" id="20_fjwql"]
-[ext_resource type="PackedScene" path="res://scenes/props/pickup_flask.tscn" id="21_e1sgr"]
 [ext_resource type="PackedScene" path="res://scenes/props/pickup_souls.tscn" id="22_fhtls"]
 [ext_resource type="PackedScene" path="res://scenes/props/passage.tscn" id="23_8py45"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss_first_king.tscn" id="24_dndek"]
@@ -341,9 +340,10 @@ position = Vector2(496, 1872)
 position = Vector2(1232, 1872)
 boss_id = "first_king"
 
-[node name="Pickup" parent="Checkpoints" unique_id=1259749333 instance=ExtResource("21_e1sgr")]
+[node name="Pickup" parent="Checkpoints" unique_id=1259749333 instance=ExtResource("22_fhtls")]
 position = Vector2(200, 704)
-pickup_id = "tomb_flask_12_40"
+pickup_id = "tomb_souls_12_40"
+amount = 1500
 
 [node name="Pickup2" parent="Checkpoints" unique_id=180458591 instance=ExtResource("22_fhtls")]
 position = Vector2(1864, 1200)
@@ -513,6 +513,7 @@ position = Vector2(904, 1488)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=1780427848]
+z_index = 7
 offset_left = 192.0
 offset_top = 128.0
 offset_right = 192.0
@@ -524,6 +525,7 @@ text = "氷の床は すべる
 氷の壁は 強攻撃（S）の炎で とかす"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=618201110]
+z_index = 7
 offset_left = 928.0
 offset_top = 592.0
 offset_right = 928.0
@@ -535,6 +537,7 @@ text = "石碑を調べると
 技を覚える"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=1157369862]
+z_index = 7
 offset_left = 1024.0
 offset_top = 1024.0
 offset_right = 1024.0

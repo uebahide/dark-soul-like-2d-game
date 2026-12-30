@@ -18,7 +18,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bonfire.tscn" id="16_xqbqi"]
 [ext_resource type="PackedScene" path="res://scenes/props/fog_gate.tscn" id="17_nweec"]
 [ext_resource type="PackedScene" path="res://scenes/props/exit_door.tscn" id="18_qdcaj"]
-[ext_resource type="PackedScene" path="res://scenes/props/pickup_flask.tscn" id="19_n0ahp"]
 [ext_resource type="Script" path="res://scripts/world/chest.gd" id="20_snox8"]
 [ext_resource type="PackedScene" path="res://scenes/props/pickup_souls.tscn" id="21_prmnx"]
 [ext_resource type="PackedScene" path="res://scenes/props/passage.tscn" id="22_6kmmo"]
@@ -394,9 +393,10 @@ position = Vector2(1872, 352)
 next_level = "res://scenes/levels/stage5_forge.tscn"
 boss_id = "bell_bishop"
 
-[node name="Pickup" parent="Checkpoints" unique_id=1259749333 instance=ExtResource("19_n0ahp")]
+[node name="Pickup" parent="Checkpoints" unique_id=1259749333 instance=ExtResource("21_prmnx")]
 position = Vector2(360, 1712)
-pickup_id = "cathedral_flask_22_105"
+pickup_id = "cathedral_souls_22_105"
+amount = 1000
 
 [node name="Chest_torch" type="Area2D" parent="Checkpoints" unique_id=75542636]
 position = Vector2(360, 1712)
@@ -573,6 +573,7 @@ position = Vector2(1224, 1856)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=1241669168]
+z_index = 7
 offset_left = 576.0
 offset_top = 1712.0
 offset_right = 576.0
@@ -584,6 +585,7 @@ text = "大穴は 二段ジャンプのあと
 空中でD（空中ダッシュ）"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=320376962]
+z_index = 7
 offset_left = 800.0
 offset_top = 1264.0
 offset_right = 800.0
@@ -595,6 +597,7 @@ text = "ひびの床をくだいて
 床下をくぐる"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=1079862866]
+z_index = 7
 offset_left = 320.0
 offset_top = 1728.0
 offset_right = 320.0

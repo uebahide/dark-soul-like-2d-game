@@ -134,7 +134,7 @@ static func _thunder(who: WeakRef, target: WeakRef, spot: Vector2, dmg: float) -
 	SpellFx.cast(p.get_parent(), spot, "thunder", {"spell": "thunder", "life": 0.5, "seed": randi() % 2, "links": links, "damage": 0.0 if foe != null else dmg, "area": Vector2(14, 20), "tags": ["thunder", "magic"], "poise": 2.0, "knock": 100.0})
 	for i in done.size():
 		var e: Enemy = done[i]
-		_strike(e, dmg if i == 0 else dmg * 0.5, 2.0 if i == 0 else 1.0, p.global_position.x)
+		_strike(e, dmg if i == 0 else dmg * 0.5, 2.0 if i == 0 else 1.0, p.global_position.x, 100.0, "thunder")
 	sound("thunder", "hit", 0.0)
 	p.shake(5.0)
 
@@ -182,10 +182,12 @@ static func _wind_step(fx: SpellFx, delta: float) -> void:
 
 
 # ---------------------------------------------------------------- 道具
-static func _strike(e: Enemy, dmg: float, poise: float, from_x: float, knock := 100.0) -> void:
+static func _strike(e: Enemy, dmg: float, poise: float, from_x: float, knock := 100.0, element := "") -> void:
 	Game.magic_hit = true
+	Elements.now = element      # 属性（scripts/core/elements.gd）
 	e.take_hit(dmg, from_x, poise, knock)
 	Game.magic_hit = false
+	Elements.now = ""
 
 
 static func _foes(n: Node) -> Array:

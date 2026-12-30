@@ -895,6 +895,7 @@ position = Vector2(904, 320)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=19949358]
+z_index = 7
 offset_left = 352.0
 offset_top = 224.0
 offset_right = 352.0
@@ -906,6 +907,7 @@ text = "光の水晶は
 F（光の刃）で うつ"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=1834297910]
+z_index = 7
 offset_left = 512.0
 offset_top = 592.0
 offset_right = 512.0
@@ -917,6 +919,7 @@ text = "溶岩の大穴は
 二段ジャンプ ＋ 空中ダッシュ"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=635269323]
+z_index = 7
 offset_left = 320.0
 offset_top = 1024.0
 offset_right = 320.0

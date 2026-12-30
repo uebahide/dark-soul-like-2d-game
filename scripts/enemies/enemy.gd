@@ -420,6 +420,11 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 		damage *= 0.3
 		poise_damage = 0.0
 		Game.sfx("clang", -12.0)
+	# 属性の相性（scripts/core/elements.gd）：弱点は大きく効き、効きにくい属性は ほとんど効かず、ひるまない
+	var element_rate := Elements.scale(self)
+	if element_rate != 1.0:
+		damage *= element_rate
+		poise_damage = 0.0 if element_rate < 1.0 else poise_damage * 1.5
 	hp = maxf(0.0, hp - damage)
 	_flash = 1.0
 	_bar_time = 4.0

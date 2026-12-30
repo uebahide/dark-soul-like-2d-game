@@ -323,7 +323,7 @@ func _refresh() -> void:
 	_name.text = "%s（%s）" % [item["name"], Game.SLOTS[item["slot"]]]
 	_desc.text = "効果：" + item["desc"]
 	if WeaponTraits.TRAITS.has(id):      # 武器は、ふりの速さと個性も出す
-		_name.text = "%s（ふり：%s）" % [item["name"], WeaponTraits.pace(id)[0]]
+		_name.text = "%s%s（ふり：%s）" % [item["name"], Elements.tag_of("weapon", id), WeaponTraits.pace(id)[0]]
 		_trait.text = "個性：" + WeaponTraits.TRAITS[id][1]
 	_head.text = "はずすと：" if on else "装備すると："
 	_action.text = "装備中　　E：はずす" if on else "E：装備する"
@@ -372,7 +372,7 @@ func _refresh_tool(id: String) -> void:
 	if _kind() == "sub":
 		var info: Dictionary = Game.SUBWEAPONS[id]
 		var lv := Game.sub_level(id)
-		_name.text = "%s　Lv%d" % [info["name"], lv]
+		_name.text = "%s%s　Lv%d" % [info["name"], Elements.tag_of("sub", id), lv]
 		_desc.text = info["more"]
 		_head.text = "改造（かがり火の横の錬成所で）"
 		for i in 2:
@@ -383,7 +383,7 @@ func _refresh_tool(id: String) -> void:
 		_action.text = "装備中" if Game.sub_equipped == id else "E：装備する"
 	else:
 		var sp: Dictionary = Game.SPELLS[id]
-		_name.text = "%s　MP %d" % [sp["name"], int(sp["mp"])]
+		_name.text = "%s%s　MP %d" % [sp["name"], Elements.tag_of("spell", id), int(sp["mp"])]
 		_desc.text = sp["desc"]
 		_stats[0].text = "F キーで使う（MPは時間で回復する）"
 		_stats[0].add_theme_color_override("font_color", C_DIM)

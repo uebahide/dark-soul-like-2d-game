@@ -625,6 +625,7 @@ position = Vector2(1960, 544)
 z_index = -6
 
 [node name="Hint" type="Label" parent="Hints" unique_id=1716107972]
+z_index = 7
 offset_left = 208.0
 offset_top = 1600.0
 offset_right = 208.0
@@ -635,6 +636,7 @@ theme_override_constants/outline_size = 4
 text = "壁けり：かべで ジャンプ"
 
 [node name="Hint2" type="Label" parent="Hints" unique_id=514157372]
+z_index = 7
 offset_left = 208.0
 offset_top = 768.0
 offset_right = 208.0
@@ -645,6 +647,7 @@ theme_override_constants/outline_size = 4
 text = "壁けり：かべで ジャンプ"
 
 [node name="Hint3" type="Label" parent="Hints" unique_id=148403359]
+z_index = 7
 offset_left = 256.0
 offset_top = 1248.0
 offset_right = 256.0
@@ -655,6 +658,7 @@ theme_override_constants/outline_size = 4
 text = "的を 弓などで撃つと 格子が開く"
 
 [node name="Hint4" type="Label" parent="Hints" unique_id=2146377404]
+z_index = 7
 offset_left = 336.0
 offset_top = 2096.0
 offset_right = 336.0
