@@ -2,9 +2,9 @@
 使い方：python3 tools/art/hero_voice.py 録音のフォルダ
 出る物：assets/audio/hero_male_場面番号.wav・hero_female_場面番号.wav（32000Hz・モノラル）
 録音（くわしくは assets/audio/CREDITS.txt）は、下の2ページからダウンロードして1つのフォルダに入れる（zip は開いて、中の wav を入れる）：
-  https://opengameart.org/content/male-gruntyelling-sounds （CC0。名前が 3yell・3grunt で始まる人の声）
+  https://opengameart.org/content/voice-pack%E2%94%82universal-spurts （CC BY 4.0、男性。7z の中の wav）
   https://opengameart.org/content/female-warrior-grunts （CC BY 3.0）
-ユーザーが聞きくらべて選んだ2人（2026-12-30）。3yell14 の叫び声は「よくない」ので使わない。
+女性はユーザーが聞きくらべて選んだ人（2026-12-30）。男性は、前の人（HaelDB）が「全部苦しんでる声に聞こえる」ので、かけ声の録音に変えた。
 同じ女性の別の録音（female warrior cheer）は、笑い声や「yes」という言葉が入っているので使わない。
 転がる・ジャンプには、苦しそうな声を使わない。
 声の長さと高さを変えるのに pyworld を使う（pip install pyworld）。
@@ -23,13 +23,13 @@ S = 'Grunts%20HD%20Deep.mp3'
 
 # 場面：(録音, はじめの秒, 終わりの秒, 高さ)。高さ .95 が、選んでもらった見本と同じ
 MALE = {
-    'attack1': ('3grunt4.wav', .26, .50, .95), 'attack2': ('3yell3.wav', .25, .58, .95), 'attack3': ('3grunt1.wav', .52, .88, .95),
-    'heavy1': ('3yell5.wav', .55, 1.24, .95), 'heavy2': ('3yell8.wav', .18, .97, .95),
-    'jump1': ('3grunt3.wav', .08, .46, .97), 'jump2': ('3grunt4.wav', .26, .50, 1.02),
-    'dodge1': ('3yell3.wav', .25, .47, .90), 'dodge2': ('3grunt5.wav', .18, .38, .92),
-    'cast1': ('3grunt2.wav', .45, .92, .95), 'cast2': ('3yell7.wav', .12, .94, .95),
-    'hurt1': ('3grunt5.wav', .14, .53, .95), 'hurt2': ('3yell4.wav', .22, .65, .95), 'hurt3': ('3yell11.wav', .60, 1.20, .95),
-    'death1': ('3yell12.wav', .09, .92, .93),
+    'attack1': ('(attack)_12.wav', .01, .36, .97), 'attack2': ('(attack)_19.wav', .0, .44, .97), 'attack3': ('(attack)_06.wav', .03, .38, .97),
+    'heavy1': ('(attack)_14.wav', .02, .70, .95), 'heavy2': ('(attack)_11.wav', .02, .58, .95),
+    'jump1': ('(jumping)_05.wav', .04, .24, .97), 'jump2': ('(jumping)_03.wav', .03, .26, 1.0),
+    'dodge1': ('(jumping)_06.wav', .02, .21, .97), 'dodge2': ('(jumping)_01.wav', .02, .19, .97),
+    'cast1': ('Haa_01.wav', .03, .72, .97), 'cast2': ('(release)_14.wav', .02, .38, .92),
+    'hurt1': ('(damage)_01.wav', .02, .36, .97), 'hurt2': ('(damage)_02.wav', .04, .44, .97), 'hurt3': ('(damage)_08.wav', .03, .48, .97),
+    'death1': ('(death)_05.wav', .01, 1.14, .97),
 }
 # 女性は、6つの声から15個を作る。(録音, はじめ, 終わり, 高さ, 長さの倍率, 終わりの高さ)。後ろの2つがある物だけ、長さと高さを変える
 FEMALE = {
