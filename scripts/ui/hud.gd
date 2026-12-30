@@ -185,7 +185,7 @@ func _build() -> void:
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.visible = false
 	root.add_child(_boss_box)
-	_boss_name = _label(_boss_box, Vector2(90, 211), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_name = _label(_boss_box, Vector2(90, 206), Vector2(300, 20), "", 16, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	UiSkin.frame(_boss_box, "boss_frame", Vector2(80, 230), Vector2(320, 13), 14, 3)
 	_boss_lag = UiSkin.stretch(_boss_box, "bar_lag", Vector2(90, 233), Vector2(300, 7))
 	_boss_bar = UiSkin.stretch(_boss_box, "bar_hp", Vector2(90, 233), Vector2(300, 7))
