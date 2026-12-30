@@ -244,6 +244,7 @@ const DROPS := {
 	"w3_wasp": "thorn", "w3_thorn": "thorn", "w3_mist": "mist", "w3_treant": "amber", "w3_guard": "beetle", "w3_moth": "amber", "w3_hunter": "thorn",
 	# 魔法を使う敵3種（どのワールドにも出る）
 	"mage": "magic", "nurse": "silk", "summoner": "spirit",
+	"w2_fiend": "coral", "w2_orc": "shell", "w2_troll": "doubloon", "w3_fiend": "venom", "w3_orc": "toadskin", "w3_troll": "amber",
 	"w2_mage": "pearl", "w2_nurse": "coral", "w2_summoner": "doubloon",
 	"w3_mage": "venom", "w3_nurse": "toadskin", "w3_summoner": "thorn",
 }

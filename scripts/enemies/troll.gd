@@ -8,9 +8,13 @@ extends Enemy
 ## ・ふり向くのがおそい（turn_time）。墓石がある間は、後ろからの攻撃は石に当たって ほとんど効かない。
 ##   墓石がへるほど、背中のむき出しの肉に大きなダメージが入る。強攻撃を後ろから当てると、墓石を1つ くだける
 ## ・体勢をくずすと、ひざをつく（kneel）
+## rank 2（第2ワールド）樽背負いの海トロール：衝撃波が おくれて もう1回来る・樽を2つ投げる
+## rank 3（第3ワールド）森を背おうトロール：そのうえ 前の床から根のとげ・石を3つ ばらまく
 ## 絵は tools/art/monsters/troll.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("トロール")
+@export var rank := 1                   ## 1〜3。大きいほど凶悪（上の説明）
+@export var grave_texture: Texture2D = preload("res://assets/sprites/troll_grave.png")   ## 投げる物の絵
 @export var shockwave: PackedScene
 @export var wave_damage := 16.0         ## 衝撃波のダメージ
 @export var throw_damage := 26.0        ## 投げた墓石のダメージ
@@ -19,7 +23,6 @@ extends Enemy
 @export var kneel_time := 2.4           ## ひざをついている秒数
 @export var kneel_bonus := 1.4          ## その間に受けるダメージの倍率
 
-const GRAVE := preload("res://assets/sprites/troll_grave.png")
 const GRAVES := 3
 ## 後ろから斬ったときのダメージの倍率（墓石の残り 0・1・2・3 のとき）
 const BACK := [1.7, 1.45, 1.2, 0.4]
@@ -29,6 +32,7 @@ var _mode := ""             # down / take / kneel
 var _behind := 0.0
 var _shot_done := false
 var _throw_cool := 1.5
+var _shock := -1.0          # 2回目の衝撃波まで
 
 
 func _ready() -> void:
@@ -38,6 +42,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_throw_cool = maxf(0.0, _throw_cool - delta)
+	if _shock > 0.0:
+		_shock -= delta
+		if _shock <= 0.0 and state != State.DEAD:
+			Game.sfx("slam", -6.0)
+			_waves()
 	super._physics_process(delta)
 	_sync_graves()
 
@@ -128,6 +137,7 @@ func _state_attack(delta: float) -> void:
 		if _player_alive() and absf(player.global_position.x - global_position.x) < 220.0:
 			player.shake(7.0)
 		_waves()
+		_after_slam()
 	if slam and state == State.RECOVER:
 		_set_mode("down")
 
@@ -140,7 +150,8 @@ func _do_mode(delta: float) -> void:
 				_shot_done = true
 				graves -= 1
 				_throw_cool = 5.0
-				_throw_grave()
+				for dx: float in [[0.0], [0.0, 62.0], [-58.0, 0.0, 58.0]][rank - 1]:
+					_throw_grave(dx)
 			if _t >= 1.1:
 				_calm(attack_cooldown * 0.6)
 		"down":
@@ -150,6 +161,20 @@ func _do_mode(delta: float) -> void:
 			if _t >= kneel_time:
 				_steady = steady_time
 				_calm(0.3)
+
+
+## たたきつけの つづき（第2・第3ワールドの なかま）
+func _after_slam() -> void:
+	if rank < 2:
+		return
+	_shock = 0.55
+	call_out("ゆりもどし" if rank == 2 else "森のめざめ", "おくれて もう1回来る", Color(0.6, 0.9, 1.0) if rank == 2 else Color(0.85, 0.65, 1.0))
+	if rank >= 3:
+		for i in 4:
+			var at := _path_end(facing, 112.0 + i * 30.0)
+			if at == Vector2.INF:
+				break
+			FrostSpikes.make(get_parent(), at, wave_damage * power * (1.4 if elite else 1.0), {"warn": 0.5, "height": 40.0, "delay": 0.9 + i * 0.12, "width": 13.0, "dark": Color(0.07, 0.04, 0.05), "mid": Color(0.36, 0.25, 0.18), "lit": Color(0.72, 0.5, 0.95)})
 
 
 ## 衝撃波を左右へ
@@ -164,11 +189,11 @@ func _waves() -> void:
 
 
 ## 墓石を、主人公のいる所へ山なりに投げる
-func _throw_grave() -> void:
+func _throw_grave(dx := 0.0) -> void:
 	if not _player_alive():
 		return
 	var from := global_position + Vector2(facing * 52.0, -66.0) * _size
-	var to := player.global_position + Vector2(0, -14) - from
+	var to := player.global_position + Vector2(dx, -14) - from
 	var time := clampf(absf(to.x) / 230.0, 0.45, 0.95)
 	var g := 620.0
 	var v := Vector2(to.x / time, to.y / time - g * time * 0.5)
@@ -182,7 +207,7 @@ func _throw_grave() -> void:
 	p.global_position = from
 	var s := p.get_node_or_null("Sprite") as Sprite2D
 	if s != null:
-		s.texture = GRAVE
+		s.texture = grave_texture
 		s.centered = true
 		s.offset = Vector2.ZERO
 		s.position = Vector2.ZERO
@@ -191,7 +216,7 @@ func _throw_grave() -> void:
 		shape.position = Vector2.ZERO
 		shape.shape = RectangleShape2D.new()
 		shape.shape.size = Vector2(15, 15)
-	p.launch(v, throw_damage * power * (1.4 if elite else 1.0))
+	p.launch(v, throw_damage * [1.0, 0.75, 0.65][rank - 1] * power * (1.4 if elite else 1.0))
 	Game.sfx("swing_heavy", -2.0)
 
 

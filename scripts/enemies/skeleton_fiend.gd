@@ -7,9 +7,12 @@ extends SkeletonDigger
 ## ・投げた頭が主人公を追いかけ、その間、体も つめでおそってくる
 ## ・体力が半分より減ると、さけんで速くなる（roar）
 ## ・組み上がるとき、まわりの地面から骨のとげを出す
+## rank 2（第2ワールド）珊瑚食いの怨骨：着地と飛び出しで、左右へ さんごの とげが走る
+## rank 3（第3ワールド）根まといの鬼骨：とげが もっと遠くまで走り、とびかかりを 2回つづける
 ## 絵は tools/art/monsters/fiend.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("怨骨")
+@export var rank := 1                   ## 1〜3。大きいほど凶悪（上の説明）
 @export var tunnel_speed := 84.0        ## 土の下を進む速さ
 @export var burst_damage := 22.0        ## 足もとから飛び出したときのダメージ
 @export var claw_damage := 14.0         ## 頭がない間の つめのダメージ
@@ -31,6 +34,7 @@ var _raged := false
 var _claw_t := 0.0          # つめ：0より大きい間は ふっている
 var _claw_wait := 0.0
 var _claw_hit := false
+var _leaps := 0             # つづけて とびかかった回数
 
 
 func _ai(delta: float) -> void:
@@ -81,6 +85,7 @@ func _state_buried(delta: float) -> void:
 			sprite.play("burst")
 			Game.sfx("slam", -4.0)
 			_touch(26.0, burst_damage, true, 40.0)
+			_run_spikes()
 	else:
 		velocity.x = 0.0
 		if _pt >= 0.7:
@@ -106,6 +111,7 @@ func _start_attack(a: AttackData) -> void:
 			return
 		_attack = a
 		_hit_done = false
+		_leaps = 0
 		_set_mode("crouch", "crouch")
 		if not EnemyVoice.play(self, "attack"):
 			Game.sfx("roar", -14.0)
@@ -144,9 +150,16 @@ func _do_mode(delta: float) -> void:
 			if not _hit_done:
 				_hit_done = _touch(24.0, _attack.damage, false, 34.0)
 			if _t > 0.12 and is_on_floor():
+				Game.sfx("land", 0.0)
+				_run_spikes()
+				_leaps += 1
+				if rank >= 3 and _leaps < 2 and _can_land():
+					_hit_done = false
+					_set_mode("crouch", "crouch")       # もういちど とびかかる
+					_t = 0.1
+					return
 				_set_mode("stuck", "stuck")
 				_brave = 0.0
-				Game.sfx("land", 0.0)
 		"stuck":
 			velocity.x = move_toward(velocity.x, 0.0, 1400.0 * delta)
 			if _t >= stuck_time:
@@ -155,6 +168,20 @@ func _do_mode(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 			if _t >= 0.7:
 				_calm(0.0)
+
+
+## 左右へ 順番に つき出す とげ（第2・第3ワールドの なかま）。ジャンプか、間をあけて よける
+func _run_spikes() -> void:
+	if rank < 2:
+		return
+	call_out("さんごの とげ走り" if rank == 2 else "根のとげ走り", "とびこえるか はなれる", Color(1.0, 0.6, 0.5) if rank == 2 else Color(0.7, 1.0, 0.45))
+	for dir: float in [-1.0, 1.0]:
+		for i in rank:
+			var at := _path_end(dir, 34.0 + i * 30.0)
+			if at == Vector2.INF:
+				break
+			var look_: Dictionary = {"dark": Color(0.28, 0.05, 0.1), "mid": Color(0.78, 0.24, 0.24), "lit": Color(1.0, 0.62, 0.52)} if rank == 2 else {"dark": Color(0.08, 0.06, 0.04), "mid": Color(0.36, 0.27, 0.16), "lit": Color(0.62, 0.78, 0.34)}
+			FrostSpikes.make(get_parent(), at, spike_damage * power, look_.merged({"warn": 0.42, "height": 24.0 + rank * 5.0, "delay": i * 0.14, "width": 12.0}))
 
 
 func _calm(wait: float) -> void:

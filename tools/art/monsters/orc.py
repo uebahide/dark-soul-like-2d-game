@@ -6,6 +6,11 @@ from realistic import *
 from realistic import _mix
 W,H,G=190,130,118;CX=80
 SKIN=(160,140,112);ROT=(92,100,66);PINK=(178,120,104);APR=(176,150,118);STAIN=(110,34,30);BLK=(8,5,8);IRON=(158,154,158);RUST=(120,66,42);BONE=(226,210,176);WOOD=(108,78,54);CLO=(70,58,56);MEAT=(140,38,40)
+V=1        # 1＝肉切りのオーク／2＝鮫あごのオーク（第2ワールド）／3＝百面のオーク（第3ワールド）
+def use(v):
+    global V,SKIN,ROT,PINK,APR,STAIN,CLO,WOOD,RUST,IRON;V=v
+    if v==2: SKIN,ROT,PINK,APR,STAIN,CLO,WOOD,RUST,IRON=(112,140,142),(50,86,92),(150,128,130),(150,160,150),(60,92,96),(50,66,72),(98,84,70),(70,120,110),(150,168,170)
+    if v==3: SKIN,ROT,PINK,APR,STAIN,CLO,WOOD,RUST,IRON=(112,78,70),(54,34,44),(150,72,64),(188,158,124),(120,20,26),(46,38,40),(82,56,44),(120,30,30),(122,116,126)
 P=lambda q,r:(q[0],q[1],r)
 # h=腰の高さ、lean=前かがみ、nf/ff=足、ca/ce=包丁のうで(肩の角度・ひじの角度)、ka=包丁の向き、ha/he=鉤のうで、hd=頭、jaw=口、hook=鉤が手にある
 D=dict(x=0,h=24,lean=10,nfx=-8,nfy=0,ffx=11,ffy=0,ca=70,ce=20,ka=-50,ha=62,he=10,hd=6,jaw=.2,hook=1,eye=1,bel=0,chain=0)
@@ -42,12 +47,25 @@ def fig(p):
     leg(p['ffx'],p['ffy'],True);leg(p['nfx'],p['nfy'],False)
     # 背中のこぶと、ささった骨
     for u,v,an in((-9,22,205),(-10.5,17,190),(-7,26,228)): q=T(u+2,v);r=math.radians(an);A.put(BONE,[[P(q,1.1),P((q[0]+math.cos(r)*8,q[1]+math.sin(r)*8),.25)]],blot=.4,blotc=(130,70,50),rad=1,shade=.9)
+    if V==2:      # 背中に ささった もりと ふじつぼ
+        for u,v,an,l in((-7,24,222,20),(-9,15,196,17)): q=T(u,v);r=math.radians(an);e=(q[0]+math.cos(r)*l,q[1]+math.sin(r)*l);A.put(WOOD,[[P(q,1.1),P(e,.9)]],rad=1,lines=.2);A.put(IRON,[[P(e,.9),P(add(e,(-3,1)),.3)],[P(e,.9),P(add(e,(-1,-3)),.3)]],rad=.8,blot=.6,blotc=RUST)
+    if V==3:      # 背中の 長い骨のとげ
+        for u,v,an,l in((-8,8,184,12),(-10,14,192,16),(-10,20,208,19),(-7,26,228,20),(-2,29,248,15)): q=T(u+2,v);r=math.radians(an);A.put(BONE,[[P(q,2.0),P((q[0]+math.cos(r)*l*.6,q[1]+math.sin(r)*l*.6),1.2),P((q[0]+math.cos(r+.25)*l,q[1]+math.sin(r+.25)*l),.25)]],blot=.5,blotc=(110,40,40),rad=1.4,shade=.9)
     b=p['bel'];A.put(SKIN,[[P(T(-1,-1),9.0),P(T(3+b,6),11.4),P(T(1,14),11.0),P(T(0,21),9.4),P(T(3,26),6.0)]],rad=8,blot=.55,blotc=ROT,grit=.14)
     # エプロン：人の顔の皮を ぬいあわせたもの
     A.put(APR,polys=[[T(3,21),T(9,20),T(14+b,10),T(14.6+b,2),T(12,-7),T(9.6,-14),T(7,-11),T(4.6,-16),T(1.6,-11),T(-1.6,-14.4),T(-3.6,-6),T(-3,4),T(.4,13)]],rad=3.4,blot=.55,blotc=STAIN,lines=.06,ang=85,grit=.14,drop=.7)
     for (u,v),r in(((5.6,8),1.0),((6.6,-4),.85)):     # エプロンの顔（目と口のあな）
         for du in(-2.0,2.0): A.tint((36,16,16),.95,[[P(T(u+du*r-.5,v+1.7),.75*r),P(T(u+du*r+.5,v+1.5),.8*r)]],blur=.15)
         A.tint((36,16,16),.95,[[P(T(u,v-2.6*r),1.1*r),P(T(u+.3,v-3.8*r),.9*r)]],blur=.15);A.tint((226,196,160),.4,[[P(T(u,v+.6),1.0*r)]*2],blur=.6)
+    if V==2:      # 魚とりのあみ・ふじつぼ
+        for i in range(5): A.tint((40,60,66),.7,[[P(T(-3+i*3.4,12),.3),P(T(1+i*3.0,-8),.3)],[P(T(1+i*3.0,12),.3),P(T(-3+i*3.4,-8),.3)]],blur=.1)
+        for u,v,w in((-6,18,1.6),(-7.6,13,1.3),(-4,22,1.2),(8,17,1.2),(12,6,1.4)): A.put((210,208,190),[[P(T(u,v),w)]*2],rad=1.2,grit=.2);A.tint((30,42,48),.95,[[P(T(u,v),w*.42)]*2],blur=.1)
+    if V==3:      # 顔をもっと。光る古い字
+        for u,v,r in((0,15,.8),(11,14,.75),(1.4,-9,.7),(11.6,3,.7),(-.6,4,.7)):
+            A.put(APR,[[P(T(u,v),2.7*r),P(T(u,v-2.4),2.1*r)]],rad=1.8,blot=.4,blotc=STAIN,drop=.6)
+            for du in(-1.1,1.1): A.tint((26,8,10),.95,[[P(T(u+du,v+.8),.7*r)]*2],blur=.12)
+            A.tint((26,8,10),.95,[[P(T(u,v-1.4),.8*r),P(T(u,v-2.8),.8*r)]],blur=.12)
+        for u,v in((-7,16),(-7.6,9),(-5,22)): A.tint((255,70,40),.95,[[P(T(u,v),.45),P(T(u+2.6,v+1.6),.4),P(T(u+2.2,v-1.6),.35)]],blur=.25)
     A.tint((70,44,36),.8,[[P(T(-1.6,2.6),.3),P(T(5,1.4),.3),P(T(13,2.8),.3)]],blur=.1)
     for i in range(6): q=T(-.4+i*2.4,2.0+(i%2)*.4);A.put((58,42,40),[[P(add(q,(0,-1.2)),.26),P(add(q,(.3,1.2)),.26)]],drop=0,rad=.5)
     A.put(WOOD,[[P(T(-9.4,1),1.2),P(T(-3,-.4),1.2)]],rad=1);A.put(WOOD,[[P(T(3,21),.8),P(T(-1,26),.8)]],rad=.9)
@@ -61,20 +79,33 @@ def fig(p):
     A.put(PINK,[[P(R(8.6,-.4),2.5),P(R(9.8,.2),2.6)]],rad=2,blot=.4,blotc=ROT,drop=.5);A.tint(BLK,.95,[[P(R(10.2,-.7),.65),P(R(10.4,-.2),.6)],[P(R(9.9,1.4),.6)]*2],blur=.08)        # 鼻
     A.put(PINK,polys=[[R(-1.6,-5.4),R(-6.4,-9.6),R(-6.8,-5),R(-4,-2.2)]],rad=1.6,blot=.5,blotc=ROT);A.tint((60,24,26),.8,polys=[[R(-2.4,-5),R(-5.4,-8),R(-5.4,-5.2)]],blur=.3)     # 耳
     A.tint(BLK,.95,[[P(R(4.2,-2.4),1.5),P(R(5.6,-2.0),1.2)]],blur=.12);S_([[P(R(2.4,-4.6),1.2),P(R(5.2,-4.3),1.4),P(R(7,-3.2),.9)]],1.05,rad=1.4,drop=.7)
-    for x,l in((5.4,5.4),(7.6,3.4)): A.put(BONE,[[P(J(x,1.4),1.0),P(J(x+.8,1.2-l*.6),.8),P(J(x+.5,1.2-l),.2)]],rad=1,blot=.35,blotc=(130,90,50),drop=.5)     # きば
+    for x,l in((5.4,5.4),(7.6,3.4)) if V==1 else ((5.0,7.4),(7.8,4.6)) if V==2 else ((3.2,5),(5.2,12),(8.0,7)): A.put(BONE,[[P(J(x,1.4),1.0),P(J(x+.8,1.2-l*.6),.8),P(J(x+.5,1.2-l),.2)]],rad=1,blot=.35,blotc=(130,90,50),drop=.5)     # きば
     for i in range(4): A.tint((70,40,36),.7,[[P(R(-3+i*.4,-6.6+i*2.4),.25),P(R(.2+i*.5,-7+i*2.4),.25)]],blur=.12)        # 頭のぬいあと
     A.tint((130,24,26),.6,[[P(R(5,3.4),.8),P(J(5.4,3),.7)]],blur=.5)
+    if V==2:      # さめの あごの骨を かぶとに
+        A.put(BONE,[[P(R(-6,1),1.6),P(R(-5,-6),1.8),P(R(1,-9),2.0),P(R(7.4,-7),1.7),P(R(10.4,-3.4),1.0)]],rad=1.8,blot=.5,blotc=(120,120,96),grit=.14)
+        for i in range(7): t=i/6;x,y=-5+t*14,-5.6-math.sin(t*math.pi)*2.6+t*1.6;A.put(BONE,[[P(R(x,y),.95),P(R(x+.4,y+3.2),.2)]],rad=.8,shade=1.2,drop=.4)
+        A.put(BONE,polys=[[R(-3,-8),R(-9,-15),R(1,-10.4)]],rad=1.4,shade=.95,blot=.5,blotc=(110,120,110))
+    if V==3:      # 角のかんむり
+        for (x,y),(mx,my),(ex,ey),s_ in(((2,-6),(5,-13),(1.4,-19),.7),((-3,-6),(-9,-11),(-9.4,-19),1.0),((4.4,-5.4),(10,-10),(9.6,-16),.95),((-.4,-7),(-1.4,-13),(-4,-17),.85)): A.put((74,60,58),[[P(R(x,y),2.0),P(R(mx,my),1.5),P(R(ex,ey),.3)]],rad=1.5,shade=s_*1.2,lines=.4,ang=20,blot=.4,blotc=(30,22,26))
+        A.put(IRON,[[P(R(-5.4,-4.4),1.3),P(R(0,-6.6),1.5),P(R(6.4,-4.6),1.2)]],rad=1.2,blot=.5,blotc=RUST);A.tint((255,60,30),1,[[P(R(1.4,-6.2),.9)]*2],blur=.3)
     # 手前のうで：肉切り包丁
     an=math.radians(p['ca']);b=an-math.radians(p['ce']);e=(s2[0]+math.cos(an)*13,s2[1]+math.sin(an)*13);h=(e[0]+math.cos(b)*13,e[1]+math.sin(b)*13)
     k=math.radians(p['ka']);K=lambda u,v:(h[0]+u*math.cos(k)-v*math.sin(k),h[1]+u*math.sin(k)+v*math.cos(k))
     A.put(WOOD,[[P(K(-5,0),1.4),P(K(7,0),1.3)]],lines=.15,rad=1.2)
     bl=[K(6,-3),K(9,-4.6),K(30,-5.6),K(31.6,-3),K(31,8.4),K(27,9.6),K(18,8.6),K(12,9.8),K(8,8),K(6.4,3)]
+    if V==2:      # のこぎりざめの刃
+        bl=[K(6,-2.6),K(12,-3.6),K(38,-2.8),K(41,0),K(38,3.4),K(12,4.4),K(6,3)]
+        for i in range(6):
+            for s_ in(-1,1): A.put(BONE,[[P(K(12+i*4.8,s_*3),1.2),P(K(14+i*4.8,s_*7.6),.25)]],rad=1,shade=1.1,blot=.3,blotc=(130,120,90))
+    if V==3:      # 両刃の大おの
+        bl=[K(20,-2),K(17,-11),K(24,-15),K(34,-13),K(37,-6),K(33,-1.6),K(33,2),K(37,7),K(34,14),K(24,16),K(17,12),K(20,2.4)];A.put(WOOD,[[P(K(-8,0),1.5),P(K(34,0),1.4)]],lines=.15,rad=1.2)
     A.put(IRON,polys=[bl],rad=2.4,blot=.55,blotc=RUST,grit=.14,drop=.6)
-    A.tint((232,226,216),.8,[[P(K(31,8),.5),P(K(27,9),.5),P(K(18,8.1),.5),P(K(12,9.2),.5)]],blur=.2);A.tint((124,18,22),.85,[[P(K(29,6),2.2),P(K(22,6.4),1.4),P(K(16,7),1.8)],[P(K(27,0),1.0),P(K(26,5),1.2)]],blur=.6);A.put(BLK,[[P(K(27.4,-2.2),1.2)]*2],drop=0)
+    A.tint((232,226,216),.8,[[P(K(31,8),.5),P(K(27,9),.5),P(K(18,8.1),.5),P(K(12,9.2),.5)]] if V==1 else [],blur=.2) if V==1 else None;A.tint((124,18,22),.85,[[P(K(29,6),2.2),P(K(22,6.4),1.4),P(K(16,7),1.8)],[P(K(27,0),1.0),P(K(26,5),1.2)]],blur=.6);A.put(BLK if V<3 else APR,[[P(K(27.4,-2.2),1.2 if V<3 else 3)]*2],drop=0)
     arm(s2,p['ca'],p['ce'],False);fist(h,1.02)
     A.put(CLO,[[P(T(-8,25),2.6),P(T(-3,28),3.0),P(T(2,26.4),2.2)]],rad=2,lines=.15,ang=60,blot=.5,blotc=(40,30,30))
     im=A.finish((1.0,.99,.96),.58);im[G+1:]=0
-    if p['eye']: e=R(5.2,-2.2);px(im,e,(255,120,40));px(im,(e[0]-1,e[1]),(150,40,20))
+    if p['eye']: e=R(5.2,-2.2);px(im,e,((255,120,40),(120,235,255),(255,60,30))[V-1]);px(im,(e[0]-1,e[1]),(150,40,20))
     return Image.fromarray(im,'RGBA')
 idle=[Q(),Q(h=23.4,bel=.5,hd=9,ca=72),Q(h=23,bel=.9,hd=11,ca=74),Q(h=23.4,bel=.5,hd=8,ca=72)]
 walk=[Q(nfx=-12,ffx=13,h=23),Q(nfx=-4,nfy=3,ffx=5,h=24.6,ca=78,hd=9),Q(nfx=7,nfy=2,ffx=-4,h=24.4,ca=84),Q(nfx=13,ffx=-11,h=23,ca=80),Q(nfx=5,ffx=-3,ffy=3,h=24.6,hd=9),Q(nfx=-5,ffx=8,ffy=2,h=24.4,ca=64)]
@@ -92,7 +123,10 @@ ANIMS=dict(idle=(5,1,idle),walk=(8,1,walk),
  swing=(12,0,[M_(idle[0],swing[0]),swing[0],swing[0],dict(swing[0],lean=-6,hd=-4),dict(swing[0],lean=-6,hd=-4),swing[1],swing[2],swing[2],idle[0]]),
  throw=(10,0,[throw[0],throw[1],throw[0],throw[1],throw[0],throw[1],throw[2]]),hookout=(6,1,[throw[2],dict(throw[2],jaw=.5)]),pull=(8,1,[pullp[0],pullp[1]]),
  eat=(6,1,eat),roar=(9,1,[Q(lean=-14,hd=-22,jaw=1.1,ca=120,ha=110,h=22),Q(lean=-17,hd=-26,jaw=1.2,ca=126,ha=116,h=21.6)]),hurt=(9,0,hurt),death=(7,0,death))
-def save():
-    R=os.path.join(HERE,'..','..','..');sheet(R,'butcher_orc',{n:(f,l,[fig(p) for p in ps]) for n,(f,l,ps) in ANIMS.items()})
+KIN=dict(butcher_orc=1,shark_orc=2,face_orc=3)
+def save(name='butcher_orc'):
+    use(KIN[name]);R=os.path.join(HERE,'..','..','..');sheet(R,name,{n:(f,l,[fig(p) for p in ps]) for n,(f,l,ps) in ANIMS.items()})
+    if name!='butcher_orc': return
     A=Parts(24,20);hookpic(A,(5,6),0,1);Image.fromarray(A.finish((1,.99,.96),.55),'RGBA').save(os.path.join(R,'assets','sprites','orc_hook.png'))
-if __name__=='__main__': save()
+if __name__=='__main__':
+    for n in sys.argv[1:] or KIN: save(n)
