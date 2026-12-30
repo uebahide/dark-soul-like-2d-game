@@ -936,12 +936,226 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 					first = up1
 		print("LOW ", file, " ", low, " first=", first)
 	calm_bonfires(file)
+	if level_theme in NATURE:
+		natural_slopes(file)
 	var player := put(level_root, "player", start_x, fy(start_x) if start_y < 0 else floor_at(start_x, start_y), "Player")
 	player.z_index = 2
 	var hud := inst("res://scenes/ui/hud.tscn")
 	hud.name = "Hud"
 	level_root.add_child(hud)
 	save_scene(level_root, "res://scenes/levels/%s.tscn" % file)
+
+
+## 土や岩のステージ。段差は坂になり、かべは ごつごつした崖になる
+const NATURE := ["forest", "beach", "coral", "abyss", "swamp", "roots", "canopy", "hollow", "mush", "crown"]
+
+
+## 坂の高さ（0〜1）。u＝ふもとから上までの割合。ふもとと上がゆるく、まん中が少し急
+func slope_curve(u: float) -> float:
+	u = clampf(u, 0.0, 1.0)
+	return u * 0.45 + u * u * (3.0 - 2.0 * u) * 0.55
+
+
+## 自然の地面。平らな床1つごとに「高さの線」を決めて、タイルの上に土を盛る。
+##  ・3マスまでの段差は坂になる　・長い道は ゆるく上がったり下がったりする
+##  ・かべと天井には、ごつごつした岩をはる（絵だけ。当たりはタイルのまま）
+## とげ・とびら・かがり火などのまわりと、ボスの広場は平らなまま。飾りと敵は、地面の高さに合わせて上げる
+const BUMP := 13.0        # 起伏の高さ（ドット）
+func natural_slopes(file: String) -> void:
+	var body := StaticBody2D.new()
+	body.name = "NaturalGround"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	level_root.add_child(body)
+	level_root.move_child(body, ground_layer.get_index() + 1)
+	var flat := {}                     # 平らにしておくマス
+	for c in plat_cells.keys() + stand_extra.keys():
+		for k in 3:
+			flat[c + Vector2i(0, k)] = true
+	for g in [hazards_group, points_group, props_group]:
+		for n in g.get_children():
+			if n is Node2D and (g != props_group or n is CollisionObject2D) and not String(n.name).begins_with("Pickup"):
+				var at := Vector2i(floori(n.position.x / T), floori((n.position.y - 2.0) / T))
+				for x in range(-2, 3):
+					for y in range(-1, 3):
+						flat[at + Vector2i(x, y)] = true
+			if String(n.name).begins_with("FogGate"):         # ボスの広場
+				var gx := int(n.position.x / T)
+				for x in range(gx - 3, gx + 53):
+					for y in range(-4, 5):
+						flat[Vector2i(x, int(n.position.y / T) + y)] = true
+	add_cliffs(body)
+	var keys := solid.keys()
+	keys.sort_custom(func(a, b): return a.y < b.y or a.y == b.y and a.x < b.x)
+	var runs := []                     # [左の列, 右の列, 行]
+	for c in keys:
+		if not surface(c.x, c.y):
+			continue
+		if not runs.is_empty() and runs[-1][2] == c.y and runs[-1][1] == c.x - 1:
+			runs[-1][1] = c.x
+		else:
+			runs.append([c.x, c.x, c.y])
+	var slopes := 0
+	for r in runs:
+		var x0: int = r[0]
+		var x1: int = r[1]
+		var y: int = r[2]
+		if x1 - x0 < 2:
+			continue
+		var free := func(x: int, up: int) -> bool: return room_above(x, y, up + 3) and not flat.has(Vector2i(x, y)) and not flat.has(Vector2i(x, y - 1))
+		var ramp := [0, 0]             # 左と右の坂の長さ（マス）
+		var rise := [0, 0]
+		for side in 2:
+			var d: int = -1 if side == 0 else 1
+			var e: int = x0 if side == 0 else x1
+			var n := 0
+			while n < 4 and solid.has(Vector2i(e + d, y - n - 1)):
+				n += 1
+			if n == 0 or n > 3 or not surface(e + d * 2, y - n) or not room_above(e + d, y - n, 3):
+				continue
+			var run := 0
+			while run < n * 3 + 1 and run <= x1 - x0 and free.call(e - d * run, n):
+				run += 1
+			run = mini(run - 1, n * 3)
+			if run >= n * 2 and run + ramp[0] < x1 - x0:
+				ramp[side] = run
+				rise[side] = n
+				slopes += 1
+		# 起伏をつけてよい度合い（0〜1）。がけのふち・坂・平らにする所に近いほど 0
+		var a: int = x0 + ramp[0]
+		var b: int = x1 + 1 - ramp[1]
+		var stops := []
+		if ramp[0] > 0 or not solid.has(Vector2i(x0 - 1, y - 1)):
+			stops.append(a)
+		if ramp[1] > 0 or not solid.has(Vector2i(x1 + 1, y - 1)):
+			stops.append(b)
+		for x in range(x0, x1 + 1):
+			if not free.call(x, 1):
+				stops.append(x)
+				stops.append(x + 1)
+		var line := PackedVector2Array()
+		var seed_x := rng.randf() * 100.0
+		for i in (x1 + 1 - x0) * 2 + 1:
+			var x := x0 + i / 2.0
+			var h := 0.0
+			if x < a:
+				h = rise[0] * T * slope_curve((a - x) / ramp[0])
+			elif x > b:
+				h = rise[1] * T * slope_curve((x - b) / ramp[1])
+			else:
+				var near := 99.0
+				for q in stops:
+					near = minf(near, absf(x - q))
+				var wave: float = 0.5 + 0.3 * sin(x * 0.47 + seed_x) + 0.2 * sin(x * 1.13 + seed_x * 2.0)
+				h = (BUMP * wave + 1.4 * sin(x * 2.9 + seed_x)) * smoothstep(0.0, 4.5, near)
+			line.append(Vector2(x * T, y * T - maxf(0.0, h)))
+		add_ground(body, line, y * T, rise)
+		lift_things(line, y * T)
+	print("SLOPES ", file, " ", slopes)
+
+
+func surface(x: int, y: int) -> bool:
+	return solid.has(Vector2i(x, y)) and not solid.has(Vector2i(x, y - 1))
+
+
+func room_above(x: int, y: int, h: int) -> bool:
+	for k in range(1, h + 1):
+		if solid.has(Vector2i(x, y - k)):
+			return false
+	return true
+
+
+func nature_art(body: Node2D, node_name: String, pts: PackedVector2Array, uv: PackedVector2Array, quads: Array, mode: int) -> void:
+	var art := Polygon2D.new()
+	art.name = node_name
+	art.polygon = pts
+	art.uv = uv
+	art.polygons = quads
+	art.texture = load("res://assets/tiles/real/%s_wall.png" % level_theme)      # UV の大きさ（512）を決めるためだけの絵
+	art.material = real_mat(mode)
+	body.add_child(art, true)
+
+
+## 高さの線 line（床の左から右）から、当たりと絵を作る。low＝もとの床の高さ
+func add_ground(body: Node2D, line: PackedVector2Array, low: float, rise: Array) -> void:
+	var i := 0
+	while i < line.size() - 1:
+		if line[i].y >= low - 0.3 and line[i + 1].y >= low - 0.3:
+			i += 1
+			continue
+		var part := PackedVector2Array([line[i]])
+		while i < line.size() - 1 and part.size() < 40 and (line[i].y < low - 0.3 or line[i + 1].y < low - 0.3):
+			i += 1
+			part.append(line[i])
+		var hit := CollisionPolygon2D.new()
+		hit.name = "Shape"
+		hit.polygon = part + PackedVector2Array([part[-1] + Vector2(6.0, 4.0), Vector2(part[-1].x + 6.0, low + 5.0), Vector2(part[0].x - 6.0, low + 5.0), part[0] + Vector2(-6.0, 4.0)])      # はしは ななめに うめて、つまずかないように
+		body.add_child(hit, true)
+		if rise[0] > 0 and part[0] == line[0]:           # 坂の上のタイルの かどを かくす
+			part.insert(0, part[0] - Vector2(14.0, 0.0))
+		if rise[1] > 0 and part[-1] == line[-1]:
+			part.append(part[-1] + Vector2(14.0, 0.0))
+		var pts := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var quads := []
+		for k in part.size():
+			var bottom := low + 16.0
+			pts.append(part[k])
+			pts.append(Vector2(part[k].x, bottom))
+			uv.append(Vector2(part[k].x, 0.0))
+			uv.append(Vector2(part[k].x, bottom - part[k].y))
+			if k > 0:
+				quads.append(PackedInt32Array([k * 2 - 2, k * 2, k * 2 + 1, k * 2 - 1]))
+		nature_art(body, "Soil", pts, uv, quads, 3)
+
+
+## かべと天井に、ごつごつした岩の帯をはる。UV.x＝外がわ 9 ドットから中への深さ、UV.y＝ふちにそった位置（天井は 8192 を足す）
+func add_cliffs(body: Node2D) -> void:
+	const OUT := 9.0
+	const DEEP := 27.0
+	var seen := {}
+	var keys := solid.keys()
+	keys.sort()
+	for c in keys:
+		for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+			var along := Vector2i(1, 0) if d.y != 0 else Vector2i(0, 1)
+			if solid.has(c + d) or seen.has([c, d]) or c.x <= 0 or c.y <= 0:
+				continue
+			var n := 0
+			while n < 20 and solid.has(c + along * n) and not solid.has(c + along * n + d):
+				seen[[c + along * n, d]] = true
+				n += 1
+			var p := Vector2(c * T) + Vector2(T if d.x > 0 else 0, T if d.y > 0 else 0)
+			var q := p + Vector2(along * n * T)
+			if d.y == 0:
+				if surface(c.x, c.y):
+					p.y += 6.0                 # 草の下から
+				if solid.has(c + along * n + d):
+					q.y += 3.0                 # 足もとの岩は 草の上にのる
+				elif not solid.has(c + along * n):
+					q.y -= 2.0
+			var o := Vector2(d) * OUT
+			var i := -Vector2(d) * DEEP
+			var off := 8192.0 if d.y != 0 else 0.0
+			var t0: float = (p.x if d.y != 0 else p.y) + off
+			var t1: float = (q.x if d.y != 0 else q.y) + off
+			nature_art(body, "Cliff", PackedVector2Array([p + o, q + o, q + i, p + i]),
+				PackedVector2Array([Vector2(0, t0), Vector2(0, t1), Vector2(OUT + DEEP, t1), Vector2(OUT + DEEP, t0)]), [PackedInt32Array([0, 1, 2, 3])], 4)
+
+
+## 盛り土の上にある飾り・敵・宝物を、地面の高さまで上げる
+func lift_things(line: PackedVector2Array, low: float) -> void:
+	for g in [props_group, enemies_group, points_group]:
+		for n in g.get_children():
+			if not n is Node2D or n.position.x <= line[0].x or n.position.x >= line[-1].x:
+				continue
+			var feet: float = n.position.y
+			if n is Sprite2D and n.texture != null and n.centered:
+				feet += n.texture.get_height() * n.scale.y / 2.0
+			if absf(feet - low) < 9.0 or (n.name.begins_with("Pickup") and absf(feet - low) < 20.0):
+				var k := int((n.position.x - line[0].x) / 8.0)
+				var h: float = low - lerpf(line[k].y, line[k + 1].y, fposmod(n.position.x - line[0].x, 8.0) / 8.0)
+				n.position.y -= h - (2.0 if h > 1.0 and n is Sprite2D else 0.0)
 
 
 ## かがり火のそばは安全な場所にする：10マスより近い敵は外へずらし（ずらせなければ消す）、
@@ -1381,6 +1595,11 @@ func real_mat(mode: int) -> ShaderMaterial:
 	m.set_shader_parameter("mode", mode)
 	for k in ["wall", "rock", "cap"]:
 		m.set_shader_parameter(k + "_tex", load("res://assets/tiles/real/%s_%s.png" % [level_theme, k]))
+	if mode != 1 and level_theme in NATURE:
+		m.set_shader_parameter("crag", 1.0)
+		if level_theme in ["roots", "canopy", "hollow", "crown"]:       # 木の中：岩ではなく、たてに長い木の皮
+			m.set_shader_parameter("rock_size", Vector2(7.0, 34.0))
+			m.set_shader_parameter("grey", 0.12)
 	if mode == 2 and level_theme != "castle":      # 窓わくの、外の光が当たる所の色
 		var g: Color = VIEW_LIGHT.get(level_theme, Color.WHITE)
 		m.set_shader_parameter("rim", Vector3(g.r, g.g, g.b) * 1.1)

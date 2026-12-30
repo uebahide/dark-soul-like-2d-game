@@ -429,3 +429,41 @@ func bonfire_safe() -> void:
 					near.append(e.name)
 			print("SAFE ", "OK" if p.hp >= Game.max_hp() - 0.5 else "NG", " ", f, " ", s[0], " へった=", roundi(Game.max_hp() - p.hp), " そば=", near)
 	get_tree().quit()
+
+
+## 坂：ジャンプせずに歩いて、登り下りできるか。敵も坂を歩けるか
+func slope_walk() -> void:
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	var wolf: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if wolf == null and e.name.begins_with("Wolf"):
+			wolf = e
+		else:
+			e.queue_free()
+	wolf.process_mode = Node.PROCESS_MODE_DISABLED
+	for leg in [["move_right", 104, 38, 140], ["move_left", 140, 36, 104], ["move_right", 322, 38, 348], ["move_left", 348, 36, 304]]:
+		await tele(leg[1], leg[2])
+		await wait(0.5)
+		Input.action_press(leg[0])
+		var air := 0
+		var t := 0.0
+		while t < 8.0 and absf(p.global_position.x / 16.0 - leg[3]) > 1.0:
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+			if not p.is_on_floor():
+				air += 1
+		Input.action_release(leg[0])
+		print("SLOPE ", "OK" if t < 8.0 and air < 6 else "NG", " ", leg, " 秒=%.1f 空中=%d x=%.1f" % [t, air, p.global_position.x / 16.0])
+	wolf.process_mode = Node.PROCESS_MODE_INHERIT
+	for q in [[123, 113], [111, 121], [333, 323], [321, 331]]:
+		wolf.global_position = Vector2(q[0], 34) * 16.0
+		wolf._home_set = false
+		wolf.hp = wolf.max_hp
+		await tele(q[1], 34)
+		var near := 999.0
+		var from: float = wolf.global_position.x
+		for i in 60:
+			await wait(0.1)
+			near = minf(near, absf(wolf.global_position.x - p.global_position.x))
+		print("ENEMY ", "OK" if near < 90.0 else "NG", " ", q, " いちばん近づいた=", roundi(near), " うごいた=", roundi(wolf.global_position.x - from))
+	get_tree().quit()

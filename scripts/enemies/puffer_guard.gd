@@ -94,7 +94,7 @@ func _do_mode(delta: float) -> void:
 				if _t > 0.1:
 					Game.sfx("land", -10.0)
 				velocity.y = -165.0
-			if wall_check.is_colliding():
+			if _wall_ahead():
 				_set_facing(-facing)
 				velocity.x = facing * 120.0
 			elif is_on_floor() and not floor_check.is_colliding():

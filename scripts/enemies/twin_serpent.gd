@@ -90,7 +90,7 @@ func _do_mode(delta: float) -> void:
 				var to := player.global_position - global_position
 				if absf(to.x) < 34.0 * _size and to.y > -40.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(wheel_damage * power * (1.4 if elite else 1.0), global_position.x, 210.0, true)
-			if wall_check.is_colliding() or not _can_walk(float(facing)):
+			if _wall_ahead() or not _can_walk(float(facing)):
 				Game.sfx("slam", -5.0)
 				_bounces += 1
 				_set_facing(-facing)

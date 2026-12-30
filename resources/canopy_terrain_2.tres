@@ -14,3 +14,6 @@ shader_parameter/cap_tex = ExtResource("2_kjhj4")
 shader_parameter/shade_rect = null
 shader_parameter/bump = null
 shader_parameter/rim = Vector3(0.93500006, 1.1, 0.77)
+shader_parameter/crag = 1.0
+shader_parameter/rock_size = Vector2(7, 34)
+shader_parameter/grey = 0.12

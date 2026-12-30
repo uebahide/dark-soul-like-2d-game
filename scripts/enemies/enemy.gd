@@ -117,6 +117,7 @@ var _size := 1.0            # 見た目の大きさ（強敵は大きい）
 
 func _ready() -> void:
 	add_to_group("enemies")
+	floor_snap_length = 6.0                  # 坂を下るとき、地面からはなれない
 	# HPバーは、絵より手前に出す
 	_bar = Node2D.new()
 	_bar.z_index = 5
@@ -706,7 +707,12 @@ func _can_walk(dir: float) -> bool:
 		return false
 	if int(signf(dir)) != facing:
 		return is_on_floor()   # 後ずさりは足元の確認ができないので、地面の上だけ
-	return is_on_floor() and floor_check.is_colliding() and not wall_check.is_colliding()
+	return is_on_floor() and floor_check.is_colliding() and not _wall_ahead()
+
+
+## 目の前が かべか。坂（ななめの床）は かべと数えない
+func _wall_ahead() -> bool:
+	return wall_check.is_colliding() and wall_check.get_collision_normal().y > -0.5
 
 
 func _shortest_range() -> float:

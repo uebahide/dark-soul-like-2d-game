@@ -113,7 +113,7 @@ func _do_mode(delta: float) -> void:
 				var x := to.x * facing
 				if x > -40.0 * _size and x < 84.0 * _size and to.y > -46.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(rush_damage * mul, global_position.x, 230.0, true)
-			if wall_check.is_colliding() or is_on_wall():
+			if _wall_ahead() or is_on_wall():
 				Game.sfx("slam", -3.0)
 				velocity = Vector2(-facing * 70.0, -120.0)
 				_set_mode("flip")

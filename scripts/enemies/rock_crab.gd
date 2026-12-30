@@ -148,7 +148,7 @@ func _do_mode(delta: float) -> void:
 						_done = true
 						_t = maxf(_t, 0.75)
 			if _t >= 1.0 or not _can_walk(float(facing)):
-				if wall_check.is_colliding():
+				if _wall_ahead():
 					Game.sfx("slam", -8.0)
 				# 止まれずに つんのめる
 				velocity.x *= 0.4

@@ -120,6 +120,7 @@ var _drop_body: PhysicsBody2D = null   # すり抜けている「動く足場」
 
 func _ready() -> void:
 	add_to_group("player")
+	floor_snap_length = 6.0         # 坂を下るとき、地面からはなれない
 	tools = PlayerTools.new()
 	tools.name = "Tools"
 	add_child(tools)

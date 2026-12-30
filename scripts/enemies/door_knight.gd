@@ -112,7 +112,7 @@ func _do_mode(delta: float) -> void:
 				if _done:
 					_calm(0.9)
 					return
-			if wall_check.is_colliding():
+			if _wall_ahead():
 				Game.sfx("slam", -2.0)
 				velocity.x = -facing * 70.0
 				_set_mode("reel")
