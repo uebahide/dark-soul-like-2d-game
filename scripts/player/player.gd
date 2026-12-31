@@ -535,12 +535,18 @@ func _state_roll(_delta: float) -> void:
 const BODY_PUSH := 160.0        # 押し出す速さの上限
 const BODY_PAD := 7.0           # 体の当たりより、これだけ手前で止まる（見た目の体は 当たりより大きいので）
 const BODY_FRONT := 5.0         # 敵の正面にいるときは、さらに これだけ手前
+const TOUCH_WAIT := 0.5         # 危ない体に触れたとき、同じ敵から 次に当たるまでの間（秒）
+var _body_clock := 0.0
+var _touch_at := {}             # 敵の番号 → 最後に体で当たった時刻
 func _body_block() -> void:
 	if state == State.DEAD or state == State.REST:
 		return
 	var mine := _body_rect(self)
 	if mine.size.x <= 0.0:
 		return
+	_body_clock += get_physics_process_delta_time()
+	if _touch_at.size() > 40:
+		_touch_at.clear()
 	var through := state == State.ROLL or _dash_t > 0.0
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var e := n as Enemy
@@ -549,7 +555,8 @@ func _body_block() -> void:
 		var body := _body_rect(e)
 		if body.size.x <= 0.0 or not body.intersects(mine):
 			continue
-		if e.touch_damage > 0.0:
+		if e.touch_damage > 0.0 and _body_clock - float(_touch_at.get(e.get_instance_id(), -9.0)) >= TOUCH_WAIT:
+			_touch_at[e.get_instance_id()] = _body_clock      # 同じ敵からは 少し間をあける（盾で受けている間、毎コマ スタミナが減らないように）
 			take_hit(e.touch_damage * e.power * (1.4 if e.elite else 1.0), e.global_position.x, 150.0)
 		if through or not e.solid_body or e.flying or e.ghost:
 			continue

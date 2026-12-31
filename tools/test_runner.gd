@@ -4075,6 +4075,31 @@ func body_block() -> void:
 	print("BODY touch: hp %.1f -> %.1f" % [hp0, p.hp])
 	if p.hp >= hp0:
 		ng.append("危ない体に触れても ダメージが無い")
+	# 6b) 盾で受けながら触れ続けても、スタミナが一気に空にならない（同じ敵からは 0.5秒に1回）
+	await wait(0.8)
+	p.hp = Game.max_hp()
+	p.stamina = Game.max_stamina()
+	p._invincible = 0.0
+	p._touch_at.clear()
+	var st0 := p.stamina
+	var hp_b := p.hp
+	var hits_b := 0
+	var last_hp := p.hp
+	var last_st := p.stamina
+	Input.action_press("guard")
+	Input.action_press("move_left" if p.global_position.x > wx else "move_right")
+	for i in 60:
+		await get_tree().physics_frame
+		if p.hp < last_hp - 0.01 or p.stamina < last_st - 3.0:
+			hits_b += 1
+		last_hp = p.hp
+		last_st = p.stamina
+	Input.action_release("guard")
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	print("BODY guard: 1秒で %d回 当たった  stamina %.1f -> %.1f  hp %.1f -> %.1f" % [hits_b, st0, p.stamina, hp_b, p.hp])
+	if hits_b > 3:
+		ng.append("盾で受けている間、毎コマ当たっている（%d回）" % hits_b)
 	wolf.touch_damage = 0.0
 	# 7) すり抜けられる敵
 	await wait(1.0)
