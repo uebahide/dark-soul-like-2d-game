@@ -437,7 +437,9 @@ func _refresh_goal() -> void:
 	for i in _goal_rows.size():
 		var r: Array = rows[i]
 		_goal_rows[i].text = "%s　%d／%d" % r
-		_goal_rows[i].add_theme_color_override("font_color", C_TEXT if r[1] >= r[2] else Color(0.98, 0.42, 0.36))
+		# 足りていれば白、あと少し（9割から上）なら うすい黄色、はっきり足りないと赤
+		var col := C_TEXT if r[1] >= r[2] else (Color(0.96, 0.84, 0.5) if r[1] >= r[2] * 0.9 else Color(0.98, 0.42, 0.36))
+		_goal_rows[i].add_theme_color_override("font_color", col)
 	# 魔法をまだ持っていなくても行ける所（目安が Lv1）では、魔法の行は出さない
 	_goal_rows[3].visible = int(goal["magic"]) > 1
 

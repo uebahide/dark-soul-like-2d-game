@@ -18,35 +18,38 @@ BOSS_HITS = 38.0     # 目安どおりなら、弱攻撃 何回ぶんで ボス�
 BOSS_KILL = 4.5      # 目安どおりなら、ボスの攻撃 何発で負けるか（回復なし）
 BASE_DAMAGE = 20.0   # 主人公の弱攻撃のもとの値（player.gd の base_damage）
 LEVEL_STEP = 2       # ステータスを何回上げると、レベルが1上がるか（game.gd の LEVEL_STEP と同じ）
-STR_SHARE = 0.85     # 目安の主人公が、筋力に入れる割合
-VIT_SHARE = 0.15     # 　　　〃　　　　生命力に入れる割合
+# 目安の主人公の ステータスの振り方。ステータスは5つ（生命力・持久力・筋力・防御力・魔力）なので、ふつうに振ると 筋力は4割くらい。
+# 2026-12-31 ユーザー「目安攻撃力に対して目安レベルが低すぎる」（第4ステージで レベル31・攻撃力82・HP300。目安は レベル22・攻撃力113 だった）
+# → 前は「85％を筋力に」で計算していて、そのレベルで その攻撃力には とどかなかった。ユーザーの実際の育ち方に合わせた。
+STR_SHARE = 0.40     # 筋力に入れる割合
+VIT_SHARE = 0.18     # 生命力に入れる割合（のこりは 持久力・防御力・魔力。防御力のぶんは計算に入れない＝防御力を上げた人は そのぶん楽になる）
 START = {"points": 0, "atk": 0.0, "def": 0.0, "hp": 0}     # ゲームを始めたときの主人公
 
 # ステージ → 目安。points ステータスを上げた回数（生命力＋持久力＋筋力）／atk 武器の攻撃力アップ／def 受けるダメージを減らす割合（よろい＋盾など）／
 # hp かぶとなどのHPアップ／magic 魔法のレベル／flask 回復びんの数／hits・kill ふつうの敵を倒す回数・負けるまでの回数
-# points は「そのステージまでの敵とボスを2回ずつ倒して もらえる残り火を、全部レベルアップに使った」くらい
-# （2026-12-30 ユーザー：第2ステージのボスは、前の数え方でレベル25・攻撃力70くらい）。
+# points は「そのボスの前までの敵とボスを ひととおり倒す残り火の 約4.4倍（第1ステージは3倍、第2は3倍、第3は4倍）を、全部レベルアップに使った」くらい。
+# やられて やり直すぶん・素材集め・強い敵のごほうびで、実際は それくらい たまる（2026-12-31、ユーザーが第4ステージのボスの前で 60回＝レベル31 だった）。
 # 画面に出るレベルは 1 + points ÷ LEVEL_STEP（game.gd の LEVEL_STEP と同じ数にする）。
 # 武器と防具は「そのステージまでに取れる素材で作れる物」。
 GOALS = {
     "stage1_forest":    {"points": 18, "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
-    "stage2_castle":    {"points": 24, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
-    "stage3_dungeon":   {"points": 34, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 4.4, "kill": 6.0},
-    "stage4_cathedral": {"points": 42, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 4.6, "kill": 6.0},
-    "stage5_forge":     {"points": 52, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 4.8, "kill": 5.5},
-    "stage6_tomb":      {"points": 64, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 5.0, "kill": 5.5},
-    "w2_1_beach":       {"points": 70, "atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.6, "kill": 6.0},
-    "w2_2_coral":       {"points": 76, "atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.8, "kill": 6.0},
-    "w2_3_town":        {"points": 84, "atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 5.0, "kill": 5.5},
-    "w2_4_temple":      {"points": 90, "atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
-    "w2_5_abyss":       {"points": 98, "atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
-    "w2_6_seathrone":   {"points": 104,"atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
-    "w3_1_swamp":       {"points": 112,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.8, "kill": 6.0},
-    "w3_2_roots":       {"points": 120,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
-    "w3_3_canopy":      {"points": 128,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.5},
-    "w3_4_hollow":      {"points": 138,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 5.2, "kill": 5.0},
-    "w3_5_mush":        {"points": 148,"atk": 1.40, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
-    "w3_6_crown":       {"points": 158,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
+    "stage2_castle":    {"points": 26, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
+    "stage3_dungeon":   {"points": 46, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 4.4, "kill": 6.0},
+    "stage4_cathedral": {"points": 60, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 4.6, "kill": 6.0},
+    "stage5_forge":     {"points": 74, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 4.8, "kill": 5.5},
+    "stage6_tomb":      {"points": 92, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 5.0, "kill": 5.5},
+    "w2_1_beach":       {"points": 106,"atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.6, "kill": 6.0},
+    "w2_2_coral":       {"points": 114,"atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.8, "kill": 6.0},
+    "w2_3_town":        {"points": 130,"atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 5.0, "kill": 5.5},
+    "w2_4_temple":      {"points": 140,"atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
+    "w2_5_abyss":       {"points": 150,"atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
+    "w2_6_seathrone":   {"points": 160,"atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
+    "w3_1_swamp":       {"points": 174,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.8, "kill": 6.0},
+    "w3_2_roots":       {"points": 186,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
+    "w3_3_canopy":      {"points": 198,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.5},
+    "w3_4_hollow":      {"points": 212,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 5.2, "kill": 5.0},
+    "w3_5_mush":        {"points": 228,"atk": 1.40, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
+    "w3_6_crown":       {"points": 242,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
 }
 
 # 道中の敵を、前のボスの目安と このボスの目安の どのあたりに合わせるか（0.5＝まん中、1.0＝このボスの目安）。
