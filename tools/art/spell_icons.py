@@ -1,10 +1,10 @@
 """魔法のアイコン7つと、サブ武器のアイコン10個。【装備・錬成担当のファイル】
-使い方：python3 tools/art/spell_icons.py  →  assets/icons/spell_<魔法>.png（24）と spell_<魔法>_18.png・_28.png（画面で使う大きさごと。縮めて出すと ドットがつぶれるため）
+使い方：python3 tools/art/spell_icons.py  →  assets/icons/spell_<魔法>.png（画面で24）と spell_<魔法>_18.png・_28.png（画面で使う大きさごと。どれも2倍の細かさ＝48・36・56ドット。縮めて出すと ドットがつぶれるため）
 　　　　python3 tools/art/spell_icons.py /tmp/x.png  →  見本だけ
 384×384 で 光・炎・氷を計算して描き、最後に小さくする。足す時は ICONS か SUBS に1つ関数を足す（サブ武器の絵は sub_<名前>.png）。関数は (色[0〜1], こさ[0〜1]) を返す。"""
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from loot_art import I,dk,math,WHITE,BLK,STEEL,STEELD,GOLD,GOLDD,GOLDL,LEA,LEAD,CORD,WOOD
+from loot_art import fine,etch,studs,stitch,nick,mixc,I,dk,math,WHITE,BLK,STEEL,STEELD,GOLD,GOLDD,GOLDL,LEA,LEAD,CORD,WOOD
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 N=384;K=N/24;sn,cs=np.sin,np.cos
@@ -104,8 +104,8 @@ def wind_blade():      # うずをまく 風の刃
 ICONS=dict(light_blade=light_blade,fire_ball=fire_ball,ice_spear=ice_spear,thunder=thunder,heal=heal,barrier=barrier,wind_blade=wind_blade)
 # ================================================================ サブ武器10種
 # 物の形は loot_art.py の道具（管と面に光をつける）で描き、火や光は上の L で足す
-def thing(draw):       # 物の絵を L にする
-    A=I();draw(A);f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((N,N),Image.BICUBIC),'f')
+def thing(draw,more=None):       # 物の絵を L にする
+    A=I();draw(A);more(A) if more else None;f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((N,N),Image.BICUBIC),'f')
     p=L();p.a=np.clip(f(A.a),0,1);p.c=np.clip(np.stack([f(A.rgb[...,i]) for i in range(3)],-1)/255*1.12,0,1)
     b=L().over(C(10,8,14),soft(p.a>.3,.55)*.75);return b.over(p.c,p.a)
 STR=(226,220,200);DW=(74,46,30)
@@ -160,12 +160,27 @@ def flame_(p,x0,y0,h,w):
     v=(X-x0)+(fbm(3,3)-.5)*np.clip(y0-Y,0,20)*.75;u=(y0-Y)/h;d=np.abs(v)/(w*np.where(u>0,np.clip(1-u,0,1)**.8*(1+.5*np.clip(u,0,.4)),1));d=np.where(u>0,d,np.hypot(v/w,(Y-y0)/(w*.8)));t=np.clip(1.2-d,0,1)*np.clip(1.15-u*.8,0,1)
     p.add(C(255,110,20),soft(t>.15,1.5)*.45);return p.over(ramp(t**.85,(90,10,8),(210,44,10),(250,120,20),(255,204,80),(255,248,200)),np.clip((t-.12)*7,0,1))
 def sub(name):
-    p=thing(globals()[name])
+    p=thing(globals()[name],DETAIL.get(name))
     if name=='torch': flame_(p,13.6,10.6,10.6,4.4)
     if name=='bomb': p.add(C(255,150,40),dot(20.6,4,2.4)*.9);star(p,20.6,4,5,C(255,240,180),1.2)
     if name=='mirror': star(p,16.6,6.4,4.6,C(255,255,255))
     if name=='knife': star(p,22.2,6.8,3.4,C(240,248,255),.7)
     return p
+def _wrap(A,a,b,w,n,c):      # 持ち手に まいた糸
+    d=(b[0]-a[0],b[1]-a[1]);l=math.hypot(*d);u=(-d[1]/l*w,d[0]/l*w)
+    for i in range(n): x,y=a[0]+d[0]*i/n,a[1]+d[1]*i/n;fine(A,c,(x-u[0],y-u[1]),(x+u[0]+d[0]*.04,y+u[1]+d[1]*.04),r=.14,k=.75)
+def d_bow(A): _wrap(A,(20,9.4),(17.4,15),1.5,7,DW);nick(A,2,9,17,3,20.6,9,DW,1.6,1.2,.6);nick(A,3,9,6,17,17,21,DW,1.6,.3,.6);etch(A,STEEL,(22.2,21.9),(18.4,18.2),k=.6)
+def d_boom(A): nick(A,2,16,4,5,21,19,DW,2,None,.45)
+def d_whip(A): _wrap(A,(9.2,14),(4,20.6),1.3,8,(196,140,90))
+def d_gun(A): nick(A,4,12,4,11,13,20,DW,2,1.9,.55);etch(A,(104,110,126),(10,9.3),(20.4,5.8),k=.7);etch(A,(104,110,126),(14.6,6.4),(15.2,8.6),k=.6);etch(A,(104,110,126),(18,5.2),(18.6,7.4),k=.6);studs(A,GOLD,(9.6,12.4),(7,16),r=.4)
+def d_hook(A): nick(A,5,10,3,3,21,20,(40,34,40),1.6,None,.5)
+def d_bomb(A): etch(A,(62,64,76),*[(10.8+7*math.sin(a),14.6+2.2*math.cos(a)) for a in np.linspace(-1.4,1.4,14)],k=.6);studs(A,(120,122,136),(5.4,16),(8.8,17),(12.8,17),(16.2,16),r=.32);nick(A,6,9,6,10,16,20,(20,20,28),1.6,None,.5)
+def d_knife(A):
+    for dx,dy in ((-3.4,-2.6),(2.6,3)): _wrap(A,(9.2+dx,15+dy),(6+dx,18.2+dy),1.1,5,DW);nick(A,int(7+dx),4,11+dx,6+dy,18+dx,12+dy,STEELD,1.6,-.8,.6)
+def d_torch(A): nick(A,8,12,5,13,12,21,DW,2,-.9,.6);studs(A,(150,120,80),(8,17.4),r=.3)
+def d_hammer(A): nick(A,9,12,5,4,20,14,(40,38,46),1.8,None,.5)
+def d_mirror(A): etch(A,GOLD,*[(12+8.9*math.sin(a),12+8.9*math.cos(a)) for a in np.linspace(0,6.3,30)],k=.6);studs(A,mixc(GOLD,WHITE,.3),*[(12+9.6*math.sin(a),12+9.6*math.cos(a)) for q in range(4) for a in (q*1.571+.5,q*1.571+1.07)],r=.36)
+DETAIL=dict(bow=d_bow,boomerang=d_boom,whip=d_whip,gun=d_gun,hookshot=d_hook,bomb=d_bomb,knife=d_knife,torch=d_torch,hammer=d_hammer,mirror=d_mirror)
 SUBS=['bow','boomerang','whip','gun','hookshot','bomb','knife','torch','hammer','mirror']
 def small(p,n):
     a=np.clip(p.a,0,1);c=np.clip(p.c,0,1.0);f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((n,n),Image.BOX if N%n==0 else Image.LANCZOS),'f')
@@ -178,10 +193,10 @@ if __name__=='__main__':
         Q=[p for k,p in P.items() if k.startswith(sys.argv[2] if len(sys.argv)>2 else '')];o=Image.new('RGB',(len(Q)*176,420),(34,30,38))
         for i,p in enumerate(Q):
             big=Image.fromarray((np.dstack([np.clip(p.c,0,1),np.clip(p.a,0,1)])*255).astype('uint8'),'RGBA').resize((160,160),Image.LANCZOS);o.paste(big,(i*176+8,4),big)
-            m=small(p,24).resize((168,168),0);o.paste(m,(i*176+4,168),m);x=i*176+4
-            for n in (18,24,28): m=small(p,n).resize((n*2,n*2),0);o.paste(m,(x,360),m);x+=n*2+4
+            m=small(p,48).resize((168,168),0);o.paste(m,(i*176+4,168),m);x=i*176+4
+            for n in (18,24,28): m=small(p,n*2);o.paste(m,(x,360),m);x+=n*2+4
         o.save(sys.argv[1])
     else:
         d=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','icons','')
         for k,p in P.items():
-            for n in (18,24,28): small(p,n).save(d+k+('' if n==24 else '_%d'%n)+'.png')
+            for n in (18,24,28): small(p,n*2).save(d+k+('' if n==24 else '_%d'%n)+'.png')

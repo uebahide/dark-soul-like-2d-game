@@ -351,7 +351,7 @@ func _paint_banner(spot: Dictionary) -> void:
 	var m := Game.stage_boss_material(info)
 	var icon := _icon(m)
 	if icon != null:
-		c.draw_texture(icon, Vector2(x, 23), Color(1, 1, 1, a))
+		c.draw_texture_rect(icon, Rect2(x, 23, 24, 24), false, Color(1, 1, 1, a))
 		x += 27.0
 		x += _txt(c, Vector2(x, 25), str(Game.MATERIALS.get(m, m)), Color(C_GOLD if _wanted(m) else C_TEXT, a)) + 6.0
 		var have := Game.material_count(m)
@@ -514,7 +514,7 @@ func _paint_mats() -> void:
 			c.draw_rect(Rect2(RIGHT_X - 3, y, 2, pitch - 1), Color(C_GOLD, a))
 		var icon := _icon(m)
 		if icon != null:
-			c.draw_texture(icon, Vector2(x, y + 2), Color(1, 1, 1, a))
+			c.draw_texture_rect(icon, Rect2(x, y + 2, 24, 24), false, Color(1, 1, 1, a))
 		_txt(c, Vector2(x + 28, y - 3), str(Game.MATERIALS.get(m, m)), Color(C_GOLD if gold else C_TEXT, a))
 		var have := Game.material_count(m)
 		if _need.has(m):
@@ -564,7 +564,7 @@ func _paint_mats() -> void:
 				break
 			var icon := _icon(m)
 			if icon != null:
-				c.draw_texture(icon, Vector2(x, y), Color(1, 1, 1, (1.0 if _wanted(m) else 0.8) * _swap))
+				c.draw_texture_rect(icon, Rect2(x, y, 24, 24), false, Color(1, 1, 1, (1.0 if _wanted(m) else 0.8) * _swap))
 				if _wanted(m):
 					c.draw_rect(Rect2(x, y + 23, 24, 1), C_GOLD)
 			x += 25.0

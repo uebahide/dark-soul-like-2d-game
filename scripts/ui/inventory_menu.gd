@@ -77,6 +77,7 @@ func _ready() -> void:
 		_cells.append(cell)
 		_grid_nodes.append(cell)
 		var icon := TextureRect.new()
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE      # 絵は2倍の細かさ。大きさは size で決める
 		icon.position = Vector2(1, 1)
 		icon.size = Vector2(24, 24)
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -292,7 +293,9 @@ func _paint_status() -> void:
 					icon_id = Game.equipped[an]
 			id = icon_id
 		if icon_id != "":
-			_pic(_icon(icon_id), at + Vector2(1, 1))
+			var pic := _icon(icon_id)
+			if pic != null:
+				c.draw_texture_rect(pic, Rect2((at + Vector2(1, 1)).round(), Vector2(24, 24)), false)
 		UiSkin.text(c, at + Vector2(31, 7), short, C_DIM, UiSkin.FS_S)
 		UiSkin.text(c, at + Vector2(46, 5), name, C_TEXT if id != "" else C_DIM)
 		i += 1

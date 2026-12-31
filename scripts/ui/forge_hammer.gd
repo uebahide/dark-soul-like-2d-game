@@ -180,7 +180,7 @@ func _draw() -> void:
 		var fall := minf(pow(_end - 0.35, 2.0) * 60.0, 10.0)
 		for k in 2:
 			draw_set_transform(AT + Vector2((-1 if k == 0 else 1) * gap, fall), (-1 if k == 0 else 1) * gap * 0.02)
-			draw_texture_rect_region(icon, Rect2(-36 + k * 36, -36, 36, 72), Rect2(k * 12, 0, 12, 24), Color(0.6, 0.55, 0.55))
+			draw_texture_rect_region(icon, Rect2(-36 + k * 36, -36, 36, 72), Rect2(k * icon.get_width() * 0.5, 0, icon.get_width() * 0.5, icon.get_height()), Color(0.6, 0.55, 0.55))
 		draw_set_transform(Vector2.ZERO)
 	elif icon != null:
 		var hot := Color(2.2, 1.0, 0.45).lerp(Color.WHITE, cool)

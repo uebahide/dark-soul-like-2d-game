@@ -143,6 +143,7 @@ func _build() -> void:
 		var slot := UiSkin.image(root, "tool_slot", Vector2(52 + i * 42, 36))
 		_tool_slots.append(slot)
 		var ic := TextureRect.new()
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE      # 絵は2倍の細かさ。大きさは size で決める
 		ic.position = Vector2(54 + i * 42, 38)
 		ic.size = Vector2(24, 24)
 		ic.scale = Vector2(0.75, 0.75)

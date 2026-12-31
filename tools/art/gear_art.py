@@ -1,4 +1,4 @@
-"""装備のアイコン（24×24）。【装備・錬成担当のファイル】
+"""装備のアイコン（48×48。画面では 24×24 の大きさで置く）。【装備・錬成担当のファイル】
 使い方：python3 tools/art/gear_art.py  →  assets/icons/<装備の名前>.png
 　　　　python3 tools/art/gear_art.py /tmp/x.png  →  見本だけ
 1つずつ形がちがう。装備を足したら GEAR に1行足す（足りないと最後に名前が出る）。道具は loot_art.py と同じ（大きく描いて縮める）。"""
@@ -14,15 +14,20 @@ def L3(*q): return [(*P(l,w),r) for l,w,r in q]
 def grip(A,n=6.5,c=LEA,pom=IRON,r=1.05,pr=1.5):
     A.t(c,*L3((1,0,r),(n,0,r)),rad=1,blot=.3,blotc=LEAD)
     for i in range(int(n/1.5)): A.glow(LEAD,*L3((1.6+i*1.5,-r,.18),(2.2+i*1.5,r,.18)),k=.85,blur=.1)
-    A.t(pom,*L3((.6,0,pr)),rad=1.2)
+    for i in range(int(n/1.5)): fine(A,mixc(c,WHITE,.45),P(1.95+i*1.5,-r),P(2.55+i*1.5,r),k=.55)
+    A.t(pom,*L3((.6,0,pr)),rad=1.2);A.glow(dk(pom,.4),*[(*P(.6+pr*.55*sn(a),pr*.55*cs(a)),.1) for a in np.linspace(0,6.3,12)],k=.7,blur=.05);A.hl((*P(.9,-pr*.4),.2),k=.9,blur=.05)
 def guard(A,l,w,c=IRON,r=.85,bend=0,gem=None):
     A.t(c,*L3((l+bend,-w,r*.8),(l,0,r*1.15),(l+bend,w,r*.8)),rad=.8,blot=.25,blotc=dk(c,.5));A.hl(*L3((l+bend+.3,-w,.2),(l+.4,0,.25)),k=.6)
+    etch(A,c,P(l+bend*.8-.1,-w*.85),P(l-.1,-w*.3));etch(A,c,P(l-.1,w*.3),P(l+bend*.8-.1,w*.85));studs(A,mixc(c,WHITE,.2),P(l+bend,-w),P(l+bend,w),r=.34)
     if gem: A.t(gem,*L3((l,0,1.2)),rad=1,drop=.3);A.hl(*L3((l+.4,-.4,.35)),k=.9)
 def blade(A,c,up,dn,tip,base=7,k=(1.18,.66),hi=True,full=None,**kw):
     """up＝光があたる側のふち、dn＝影の側のふち（どちらも (l,w) の点のならび）。まん中の線で2つの面に分ける"""
     kw=dict(dict(rad=.7,drop=.25,grit=.06),**kw);m=[(base,0),tip]
     A.g(dk(c,k[1]),P(base,0),*[P(*q) for q in dn],P(*tip),**kw);A.g(dk(c,k[0]),P(base,0),*[P(*q) for q in up],P(*tip),**kw)
     if hi: A.hl(*[(*P(l,w*.86),.2) for l,w in up],(*P(*tip),.15),k=.85,blur=.12)
+    s=[(l,w*.62) for l,w in up];fine(A,WHITE,*[P(*q) for q in s],r=.09,k=.5);fine(A,dk(c,.45),*[P(l,w*.6) for l,w in dn],r=.1,k=.6)      # 刃と しのぎの さかい
+    r=np.random.RandomState(int(tip[0]*10+c[0]))
+    for i in range(5): l=r.uniform(base+2,tip[0]-4);w=r.uniform(-.9,.9);fine(A,dk(c,.4) if i%2 else WHITE,P(l,w),P(l+r.uniform(.8,2.2),w+r.uniform(-.3,.3)),r=.08,k=.45)
     if full: A.glow(full,*L3((base+1,0,.3),(tip[0]-3.5,0,.2)),k=.85,blur=.15)
 def sym(*q): return [(l,-w) for l,w in q],[(l,w) for l,w in q]
 def bone_sword(A):
@@ -123,7 +128,12 @@ def body(A,c,d,sh=1.,sk=None,arm=None,**k):
     A.g(c,(8,3.6),(10,5),(14,5),(16,3.6),(18,7.4),(16.4,15.6),(7.6,15.6),(6,7.4),rad=2.6,**k)
     for s in (-1,1): A.t(dk(c,1.08),(12+s*6,5.6,2.3*sh),(12+s*7.8,7.2,1.9*sh),rad=1.8*sh,**k);A.hl((12+s*6.8-.7,4.6,.4),k=.55,blur=.25)
     A.g((24,18,24),(9.6,3.4),(14.4,3.4),(13.4,5.4),(10.6,5.4),rad=.4,drop=0)
-def belt(A,c=LEA,b=GOLD,y=15.4): A.t(c,(7.4,y,.9),(16.6,y,.9),rad=.7,drop=.4);A.t(b,(12,y,1.2),rad=.7)
+    for s in (-1,1):
+        etch(A,c,(12+s*4.6,7.6),(12+s*4.3,11),(12+s*4,14.6),k=.55);etch(A,c,(12+s*4.6,6.6),(12+s*6.4,8.2),(12+s*8.8,8.6),k=.7)          # わきと肩の つぎ目
+        studs(A,mixc(c,WHITE,.25),(12+s*7,8.9),(12+s*8.7,8.2),r=.24);etch(A,arm,(12+s*6.2,11.6),(12+s*9.2,11.4),k=.6)
+        stitch(A,mixc(c,WHITE,.35),(12+s*1.4,20),(12+s*5.8,20.9),6);etch(A,dk(c,.78),(12+s*3,16.6),(12+s*3.6,20.4),k=.5)
+    etch(A,c,(10,5.9),(12,7),(14,5.9),k=.6)
+def belt(A,c=LEA,b=GOLD,y=15.4): A.t(c,(7.4,y,.9),(16.6,y,.9),rad=.7,drop=.4);A.t(b,(12,y,1.2),rad=.7);A.glow(dk(b,.25),(12,y,.45),k=.9,blur=.06);fine(A,WHITE,(7.6,y-.55),(16.4,y-.55),r=.09,k=.35);studs(A,b,(9,y),(15,y),r=.2)
 def curve(A,c,y,h=1.2,w=5.2,r=.3,k=.85,blur=.15): A.glow(c,(12-w,y,r),(12,y+h,r),(12+w,y,r),k=k,blur=blur)
 def scales(A,c,l,y0,y1,x0=7.4,x1=16.6):
     y=y0;j=0
@@ -190,6 +200,9 @@ def robe(A,c,d,trim,**k):
     A.g(c,(8.4,3.4),(15.6,3.4),(17,9),(16.4,13),(19.4,22),(12,22.6),(4.6,22),(7.6,13),(7,9),rad=2.4,**k)
     for x,e in ((9.4,7.4),(14.6,16.6),(12,12)): A.glow(d,(x,13.6,.25),(e,21.6,.55),k=.75,blur=.3)
     A.g((24,18,28),(9.8,3.2),(14.2,3.2),(12,7),rad=.4,drop=0);A.t(trim,(9.4,3.6,.45),(12,7.4,.45),(14.6,3.6,.45),rad=.4);A.t(trim,(5,21.4,.5),(12,22,.5),(19,21.4,.5),rad=.4)
+    for i in range(9): x=5.6+i*1.6;studs(A,mixc(trim,WHITE,.4),(x,20.4+.5*(1-abs(x-12)/6.6)),r=.17)      # すその ししゅう
+    for s in (-1,1): stitch(A,mixc(trim,WHITE,.3),(12+s*6.4,15.2),(12+s*9.4,13.8),4);[fine(A,dk(d,.7),(12+s*a,9+a*.4),(12+s*(a+b),20),r=.1,k=.45) for a,b in ((1.4,1),(2.8,1.8),(3.8,2.6))];fine(A,mixc(c,WHITE,.5),(12+s*3.4,6),(12+s*3.6,12),r=.1,k=.4)
+    etch(A,c,(8.4,12.6),(12,13.4),(15.6,12.6),k=.7)
 def silk_robe(A):
     robe(A,SILK,(128,120,158),(250,250,255));A.t((120,96,150),(7.6,12.8,.7),(16.4,12.8,.7),rad=.6);x,y=12,17
     for a in range(6): A.glow((250,250,255),(x,y,.12),(x+3.4*sn(a*1.05),y+3.4*cs(a*1.05),.12),k=.8,blur=.08)
@@ -211,7 +224,8 @@ def mist_robe(A):
 HEAT=[(12,2.6),(18.6,4.4),(19.4,10.4),(17,16.6),(12,21.8),(7,16.6),(4.6,10.4),(5.4,4.4)]
 def kite(A,c,d,rim,pts=HEAT,**k):
     m=(sum(p[0] for p in pts)/len(pts),sum(p[1] for p in pts)/len(pts));A.g(rim,*pts,rad=1.2,blot=.3,blotc=dk(rim,.5));A.g(c,*[(m[0]+(x-m[0])*.8,m[1]+(y-m[1])*.8) for x,y in pts],**dict(dict(rad=2,blot=.35,blotc=d,drop=.3),**k));A.hl((6.4,5.4,.3),(11.6,3.7,.3),k=.8)
-def disc(A,c,d,rim,r=9,**k): A.t(rim,(12,12,r),rad=1.3,blot=.3,blotc=dk(rim,.5));A.t(c,(12,12,r-1.8),**dict(dict(rad=3,blot=.35,blotc=d,drop=.3),**k));A.hl(*[(12+(r-.7)*sn(a),12+(r-.7)*cs(a),.3) for a in np.linspace(3,4.6,8)],k=.8)
+    z=lambda k:[(m[0]+(x-m[0])*k,m[1]+(y-m[1])*k) for x,y in pts];etch(A,c,*z(.68),z(.68)[0],k=.6);studs(A,mixc(rim,WHITE,.3),*z(.9),r=.27);nick(A,len(pts)+c[0],8,8,6,16,17,dk(c,.35),1.8,None,.45)
+def disc(A,c,d,rim,r=9,**k): A.t(rim,(12,12,r),rad=1.3,blot=.3,blotc=dk(rim,.5));A.t(c,(12,12,r-1.8),**dict(dict(rad=3,blot=.35,blotc=d,drop=.3),**k));A.hl(*[(12+(r-.7)*sn(a),12+(r-.7)*cs(a),.3) for a in np.linspace(3,4.6,8)],k=.8);etch(A,c,*[(12+(r-2.8)*sn(a),12+(r-2.8)*cs(a)) for a in np.linspace(0,6.3,24)],k=.6);studs(A,mixc(rim,WHITE,.3),*[(12+(r-.9)*sn(a+.26),12+(r-.9)*cs(a+.26)) for a in np.arange(12)*.5236],r=.25);nick(A,c[0],9,7,7,17,17,dk(c,.35),1.8,None,.45)
 def bone_shield(A):
     disc(A,(92,66,52),(44,30,28),BONE);[A.t(BONE,(12+8*sn(a),12+8*cs(a),1),(12+3.6*sn(a),12+3.6*cs(a),.6),rad=.8,blot=.3,blotc=BONED) for a in np.arange(8)*.785]
     A.t(BONE,(12,11,3.8),rad=2.6,blot=.3,blotc=BONED);A.g(BONE,(9.8,13),(14.2,13),(13.6,16.6),(10.4,16.6),rad=.8);[A.glow((30,18,20),(x,11.2,1),k=1,blur=.15) for x in (10.4,13.6)];A.glow((30,18,20),(12,13.4,.4),k=1,blur=.1);[A.glow((60,40,34),(x,15,.15),(x,16.6,.15),k=1,blur=.08) for x in (11.2,12.8)]
@@ -253,13 +267,14 @@ def heartwood_shield(A):
     for x,y,a,b in ((5,7,2.4,3.6),(7,5,6.6,1.4),(18.4,17.6,21.6,20)): A.t(LEAF,(x,y,.5),((x+a)/2,(y+b)/2,1.3),(a,b,.2),rad=.8);A.hl((x,y,.12),(a,b,.1),k=.5)
 # ================================================================ かぶと（少し右を向いている）
 def dome(A,c,d,**k):
-    k=dict(dict(blot=.35,blotc=d),**k);A.t(dk(c,.72),(8,19.6,1.6),(12,21,1.7),(17,19.8,1.5),rad=1.2,**k);A.g(c,(5,11),(6.6,5.8),(11.4,3.4),(16.6,5),(19.4,9.6),(19.4,15),(17,20),(9.4,20.4),(5.4,16),rad=4,**k);A.hl((8,7,.7),(11.4,4.8,.6),k=.7,blur=.35)
+    k=dict(dict(blot=.35,blotc=d),**k);A.t(dk(c,.72),(8,19.6,1.6),(12,21,1.7),(17,19.8,1.5),rad=1.2,**k);A.g(c,(5,11),(6.6,5.8),(11.4,3.4),(16.6,5),(19.4,9.6),(19.4,15),(17,20),(9.4,20.4),(5.4,16),rad=4,**k);A.hl((8,7,.7),(11.4,4.8,.6),k=.7,blur=.35);etch(A,c,(5.8,9.4),(8.4,8),(13,7.4),(18.6,8),k=.45);studs(A,mixc(c,WHITE,.2),(7,18),(8.8,19.2),(6,15.8),r=.24);etch(A,dk(c,.72),(7.4,20.4),(12,21.8),(17,20.6),k=.6);nick(A,c[1],8,6.4,5.4,17,18,dk(c,.35),1.6,None,.4)
 def slit(A,y=11.4,x0=11,x1=19.4,r=.8,eye=None): A.g((16,10,18),(x0,y-r),(x1,y-r*.8),(x1,y+r),(x0,y+r),rad=.3,drop=0);(A.glow(eye,(16,y,.5),k=1,blur=.25) if eye else None)
 def bone_helm(A):
     dome(A,BONE,BONED);[A.glow((28,18,20),(x,11.6,r),k=1,blur=.2) for x,r in ((11.6,2),(17.2,1.6))];A.glow((28,18,20),(15,15,.7),k=1,blur=.12);[A.glow((70,46,38),(x,17.6,.2),(x,20,.2),k=1,blur=.08) for x in (11.4,13.2,15,16.6)]
     A.t(BONE,(6.4,7.4,1.6),(3.4,5,1.2),(3.4,1,.2),rad=1.2,blot=.4,blotc=BONED);A.t(BONE,(16.6,5.4,1.5),(19.6,3.4,1.1),(20.4,.6,.2),rad=1.2,blot=.4,blotc=BONED);A.glow((110,76,54),(12,4.4,.2),(11,7,.25),(12.4,8.4,.15),k=.8,blur=.1)
 def hood_(A,c,d,face=(24,16,22),**k):
     k=dict(dict(blot=.4,blotc=d),**k);A.g(c,(11,1.8),(17,5.4),(20,11.4),(19.4,18),(20.6,22),(4,22),(5,17),(4,11.4),(6.4,5.4),rad=3.4,**k);A.g(face,(13,7),(17.4,10.4),(17.4,16),(14.4,19),(10.6,17),(9.6,11),rad=1,drop=0);A.t(dk(c,1.15),(13,6.6,.6),(9.4,10.6,.6),(10.2,17,.6),(14,19.6,.6),rad=.6,drop=.3)
+    stitch(A,mixc(c,WHITE,.45),(12.2,5.6),(8.2,10.2),6);stitch(A,mixc(c,WHITE,.45),(8.2,10.8),(9.2,17.2),6);[fine(A,dk(d,.7),*q,r=.13,k=.5) for q in (((8,5),(6,11),(6.4,16)),((7,18),(6,21.4)),((12,20.6),(12.4,21.8)),((17,19.6),(17.6,21.6)),((13.4,3.6),(17,7),(18.6,11)))];stitch(A,mixc(c,WHITE,.35),(5,21.2),(19.6,21.2),12)
 def hide_hood(A):
     hood_(A,LEA,LEAD,grit=.25);[A.t((200,160,120),(x,y,.5),(x-1,y+1,.15),rad=.4) for x,y in ((12,6),(10,8.4),(8.8,11.4),(9,14.6),(10.4,17.6))];A.t((206,176,120),(12,20,.4),(15,21.4,.4),rad=.3);[A.glow((255,214,140),(x,12.6,.5),k=.9,blur=.2) for x in (12.8,15.6)]
 def iron_helm(A):
@@ -271,7 +286,7 @@ def steel_helm(A):
 def crown_(A,c,d,l,gem,gl,n=5):
     A.g(dk(c,.5),(5,13),(19,13),(18,15.4),(6,15.4),rad=.5,drop=0)
     for i in range(n): x=4+16*i/(n-1);h=(6.4,8,3,8,6.4)[i];b=6.6+10.8*i/(n-1);A.g(c,(b-2,14.6),(x,h),(b+2,14.6),rad=.8,blot=.3,blotc=d);A.t(gem,(x,h,1.1 if i!=2 else 1.5),rad=1);A.hl((x-.3,h-.4,.3),k=1)
-    A.g(c,(4.8,13.4),(12,15),(19.2,13.4),(18.6,18.6),(12,20.4),(5.4,18.6),rad=1.4,blot=.3,blotc=d);A.hl((5.6,14.2,.25),(12,15.6,.3),(18.4,14.2,.2),c=l,k=.9);A.t(gem,(12,17.6,1.5),rad=1.2);A.hl((11.5,17,.4),k=1);[A.t(gl,(x,16.8,.8),rad=.6) for x in (8,16)]
+    A.g(c,(4.8,13.4),(12,15),(19.2,13.4),(18.6,18.6),(12,20.4),(5.4,18.6),rad=1.4,blot=.3,blotc=d);A.hl((5.6,14.2,.25),(12,15.6,.3),(18.4,14.2,.2),c=l,k=.9);A.t(gem,(12,17.6,1.5),rad=1.2);A.hl((11.5,17,.4),k=1);[A.t(gl,(x,16.8,.8),rad=.6) for x in (8,16)];etch(A,c,(5.8,17.6),(12,19.3),(18.2,17.6),k=.7);studs(A,mixc(c,WHITE,.3),(6.2,16.2),(9.9,17.4),(14.1,17.4),(17.8,16.2),r=.22);[etch(A,c,(6.6+10.8*i/(n-1),13.4),((4+16*i/(n-1))*.8+(6.6+10.8*i/(n-1))*.2,10.6),k=.5) for i in range(n)]
 def magic_crown(A): crown_(A,GOLD,GOLDD,GOLDL,MAG,(190,140,240));A.glow(MAGL,(12,3,.7),k=.9,blur=.6)
 def pearl_crown(A): crown_(A,SILV,(100,110,150),WHITE,PEA,(236,190,204))
 def amber_crown(A):
@@ -302,9 +317,11 @@ def boots_(A,c,d,top=3.6,w=1.,sole=LEAD,**k):
     for dx,dy,m in ((-4.4,-1.6,.62),(1.4,.8,1.)):
         q=lambda x,y:(x+dx,y+dy);A.g(dk(sole,m),q(6.4,19),q(20.4,18.4),q(20.4,20.8),q(6.4,20.8),rad=.6);A.g(dk(c,m),q(7,top),q(13.6*w+(1-w)*10,top),q(13.4,12.4),q(17.4,14.4),q(20.2,17.4),q(20,19.4),q(6.4,19.4),q(7.4,13),rad=2,**k)
         if m==1: A.hl((*q(8.2,top+1),.4),(*q(8.4,12),.3),k=.45,blur=.25);A.hl((*q(15,14.4),.4),(*q(18,16.4),.3),k=.6,blur=.2)
-def cuff(A,c,y=4.4,r=1.2,**k): A.t(c,(8.4,y+.8,r),(15,y+.8,r),rad=r*.9,**dict(dict(blot=.3,blotc=dk(c,.5)),**k));A.t(dk(c,.65),(3.4,y-1.6,r*.8),(6.4,y-1.6,r*.8),rad=r*.7)
+        for a,b in (((8,12.6),(11,13.2)),((8,14),(11.6,14.6)),((13.8,13.4),(13,15.4)),((8.4,10.6),(10.4,11.2))): etch(A,dk(c,m),q(*a),q(*b),k=.4 if m<1 else .55)     # 足首の しわ
+        stitch(A,mixc(dk(c,m),WHITE,.35),q(7,18.7),q(19.6,18.5),11);fine(A,mixc(dk(sole,m),WHITE,.3),q(6.8,19.8),q(20,19.4),r=.1,k=.6);etch(A,dk(c,m),q(16.6,14.4),q(15.8,16.4),q(16.6,18.8),k=.5)
+def cuff(A,c,y=4.4,r=1.2,**k): A.t(c,(8.4,y+.8,r),(15,y+.8,r),rad=r*.9,**dict(dict(blot=.3,blotc=dk(c,.5)),**k));A.t(dk(c,.65),(3.4,y-1.6,r*.8),(6.4,y-1.6,r*.8),rad=r*.7);stitch(A,mixc(c,WHITE,.45),(8,y+.8+r*.5),(15.4,y+.8+r*.5),7)
 def strap(A,c,*ys,b=None):
-    for y in ys: A.t(c,(8.4,y,.55),(14.6,y+.4,.55),rad=.5,drop=.4);(A.t(b,(13.6,y+.3,.8),rad=.5) if b else None)
+    for y in ys: A.t(c,(8.4,y,.55),(14.6,y+.4,.55),rad=.5,drop=.4);fine(A,mixc(c,WHITE,.5),(8.6,y-.3),(14.4,y+.1),r=.09,k=.5);((A.t(b,(13.6,y+.3,.8),rad=.5),A.glow(dk(b,.25),(13.6,y+.3,.32),k=.9,blur=.05)) if b else None)
 def hide_shoes(A): boots_(A,LEA,LEAD,8,grit=.2);cuff(A,dk(LEA,1.25),8.2,1);[A.t((214,184,130),(12.4+i,13.2+i*.9,.3),(15+i,12.6+i*1.1,.3),rad=.3) for i in range(3)]
 def wolf_shoes(A):
     boots_(A,(112,102,94),(60,52,50),6,grit=.2);f=(196,186,170);r=np.random.RandomState(1);cuff(A,f,5.4,1.8)
@@ -341,7 +358,7 @@ def chain(A,c=GOLD,y=11.6,links=True):
     p=[(12+8*sn(a),y-8.6*0-7+ (1-abs(sn(a)))*0,0) for a in ()];pts=[(4.4,1.4),(5,5.4),(7.6,9),(12,y-.6),(16.4,9),(19,5.4),(19.6,1.4)];A.t(c,*[(x,q,.5) for x,q in pts],rad=.5,blot=.3,blotc=dk(c,.5))
     if links:
         for (x,q),(u,v) in zip(pts,pts[1:]):
-            for t in (.25,.7): A.glow(dk(c,.3),(x+(u-x)*t,q+(v-q)*t,.28),k=.9,blur=.08)
+            for t in (.25,.7): A.glow(dk(c,.3),(x+(u-x)*t,q+(v-q)*t,.28),k=.9,blur=.08);A.hl((x+(u-x)*(t-.2)-.1,q+(v-q)*(t-.2)-.15,.14),k=.8,blur=.04)
 def fang_necklace(A):
     chain(A,CORD);[(A.t(FANG,(x,y,1.1*k),(x+.2,y+2.6*k,.9*k),(x+(12-x)*.1,y+5.6*k,.15),rad=.9,blot=.3,blotc=BONED),A.t(RED,(x-.6,y-.4,.6),(x+.6,y-.4,.6),rad=.5)) for x,y,k in ((6.6,8.6,.75),(17.4,8.6,.75),(9.2,11,.95),(14.8,11,.95),(12,12.4,1.35))]
 def bone_charm(A):
@@ -353,6 +370,9 @@ def cape_(A,c,d,clasp,**k):
     k=dict(dict(blot=.35,blotc=d),**k);A.g(c,(8,3.6),(16,3.6),(18,9),(20.8,20.6),(17.6,19.6),(15.4,22),(12,20),(9,22.4),(6.8,19.8),(3.2,20.8),(6,9),rad=2.6,**k)
     for x,e in ((9.4,7),(12,11.6),(14.6,17)): A.glow(d,(x,6,.3),(e,20,.7),k=.8,blur=.35);A.hl((x+.8,7,.15),((x+e)/2+1.2,14,.35),k=.25,blur=.4)
     A.t(dk(c,1.1),(7.6,4.4,1.5),(12,5.6,1.5),(16.4,4.4,1.5),rad=1.3,**k);A.t(clasp,(12,5.6,1.4),rad=1.1);A.hl((11.6,5.2,.4),k=.9)
+    for x,e in ((8.4,4.8),(10.8,9.2),(13.4,14.2),(15.6,19)): fine(A,dk(d,.6),(x,7),((x+e)/2,13),(e,19.6),r=.12,k=.5);fine(A,mixc(c,WHITE,.4),(x+.6,7.6),((x+e)/2+.6,13),(e+.6,18.6),r=.09,k=.3)
+    for a,b in (((4,19.8),(6.8,18.8)),((7,18.9),(9,21.2)),((9.2,21.2),(12,19)),((12.2,19),(15.2,20.8)),((15.6,20.8),(17.6,18.6)),((17.8,18.6),(20.2,19.6))): stitch(A,mixc(c,WHITE,.45),a,b,4)
+    etch(A,clasp,*[(12+.8*sn(a),5.6+.8*cs(a)) for a in np.linspace(0,6.3,10)],k=.6)
 def ash_cape(A): cape_(A,(104,102,112),(50,48,58),HOT,grit=.3);[A.glow(HOT,(x,y,.4),k=1,blur=.2) for x,y in ((5,19.4),(9.4,20.6),(15.6,20.4),(19,18.6),(12.6,18.4),(8,16))]
 def silk_cape(A):
     cape_(A,SILK,(128,120,158),(130,100,170));[A.glow((255,255,255),*q,k=.7,blur=.08) for q in ([(7,12,.12),(12,14.4,.12),(17,12,.12)],[(6,16,.12),(12,18.4,.12),(18.4,16,.12)],[(9,8,.12),(6.4,18.6,.12)],[(12,8,.12),(12,19,.12)],[(15,8,.12),(18,18.6,.12)])]
@@ -360,9 +380,11 @@ def petal_cape(A):
     cape_(A,PET,(126,26,84),(240,200,80));[(A.t(mixc(PET,(255,190,216),.35+.1*(i%3)),(x,y,.7),(x,y+2,1.5),(x+.4,y+3.8,.4),rad=1.2,drop=.5)) for i,(x,y) in enumerate(((8,9),(12,9.6),(16,9),(6.6,13),(10,13.6),(14,13.6),(17.6,13),(5.6,17),(9,17.6),(12.4,17),(15.6,17.6),(18.8,16.8)))]
 def band(A,c,d,y=14.4,r=6.4,w=1.35):
     A.t(dk(c,.55),*[(12+(r-.4)*sn(a),y+(r-.8)*cs(a)-.6,w*.8) for a in np.linspace(1.9,4.4,12)],rad=.8);A.t(c,*[(12+r*sn(a),y+r*cs(a),w) for a in np.linspace(-2.5,2.5,24)],rad=1.1,blot=.3,blotc=d);A.hl(*[(12+(r+.3)*sn(a),y+(r+.3)*cs(a),.28) for a in np.linspace(-2.1,-.6,9)],k=.85,blur=.15)
+    etch(A,c,*[(12+(r-.35)*sn(a),y+(r-.35)*cs(a)) for a in np.linspace(-2.3,2.3,24)],k=.5);[fine(A,dk(c,.4),(12+(r-.2)*sn(a),y+(r-.2)*cs(a)),(12+(r+w*.7)*sn(a+.1),y+(r+w*.7)*cs(a+.1)),r=.1,k=.55) for a in np.linspace(-1.3,1.3,11)]
 def gem(A,c,l,x=12,y=6,r=3.2,claw=GOLD):
     if claw: [A.t(claw,(x+s*r*.75,y+r*.6,.6),(x+s*r*.7,y-r*.35,.3),rad=.5) for s in (-1,1)];A.t(claw,(x-r*.7,y+r*.8,.7),(x+r*.7,y+r*.8,.7),rad=.6)
     p=[(x,y-r),(x+r*.86,y-r*.3),(x+r*.6,y+r*.7),(x,y+r),(x-r*.6,y+r*.7),(x-r*.86,y-r*.3)];A.g(c,*p,rad=.5,drop=.3,grit=.02);A.g(dk(c,.62),p[1],p[2],p[3],(x,y),rad=.3,drop=0,grit=.02);A.glow(l,(x-r*.2,y+r*.1,r*.26),k=.85,blur=.4);A.hl((x-r*.5,y-r*.4,.28),(x-.1,y-r*.75,.25),k=1)
+    [fine(A,l,(x,y),q,r=.09,k=.55) for q in p];fine(A,l,*[(x+(a-x)*.52,y+(b-y)*.52) for a,b in p+p[:1]],r=.09,k=.6);A.hl((x+r*.35,y+r*.45,.16),k=.8,blur=.04)
 def gold_ring(A): band(A,GOLD,GOLDD);gem(A,(214,232,250),WHITE)
 def finder_ring(A):
     band(A,BONE,BONED,w=1.5);A.t(BONE,(12,6.4,3.6),rad=2.6,blot=.3,blotc=BONED);A.g(BONE,(10.2,8.6),(13.8,8.6),(13.2,11.4),(10.8,11.4),rad=.6);[A.glow((255,190,70),(x,6.8,.8),k=1,blur=.2) for x in (10.6,13.4)];[A.t(BONE,(12+s*3.8,8,.9),(12+s*6.4,6.6,.9),rad=.8) for s in (-1,1)]
@@ -380,7 +402,7 @@ def pearl_ring(A): band(A,SILV,(100,112,140));pearl_(A,PEA,12,6,3.8);[A.t(SILV,(
 def deeplight_ring(A): band(A,(60,68,112),(28,28,60),w=1.5);A.t((60,68,112),(8,9,1),(8,3.6,.8),(12,1.4,.6),(14.6,3,.5),rad=.8);A.glow((255,230,130),(14,7,4),k=.35,blur=1.6);A.t((240,200,80),(14,7,2.8),rad=2.4,grit=0);A.glow((255,255,226),(13.6,6.8,1.5),k=1,blur=.6);[A.t((236,240,250),(12+x,10.4,.5),(12+x,8.6,.12),rad=.4) for x in (-4,5)]
 def amber_ring(A): band(A,(128,84,50),(66,40,28),w=1.6,);A.t(AMB,(12,6,3.9),rad=3,grit=.02);A.glow(AMBL,(12.8,7.4,1.3),k=.9,blur=.8);A.glow((60,24,8),(11.6,5.8,.55),(12.8,6.6,.4),k=1,blur=.1);[A.glow((60,24,8),(12.2,6.2,.12),(12.2+a,6.2+b,.1),k=.9,blur=.06) for a,b in ((-1.6,-1.4),(1.6,-1.2),(-1.2,1.6),(1.4,1.8))];A.hl((10.4,4.4,.6),k=1);[A.t((128,84,50),(12+s*2.6,10.4,1),(12+s*4.2,7,.4),rad=.8) for s in (-1,1)]
 def magic_amulet(A): chain(A);A.t(GOLD,(12,11.4,1.4),rad=1);facets(A,MAG,[(1.25,((12,12),(8.6,15),(12,22.6))),(.7,((12,12),(15.4,15),(12,22.6))),(1.6,((12,12),(10.6,15.4),(12,22.6),(13.2,15.4)))]);A.t(GOLD,(8.6,14.6,.6),(8,17.4,.3),rad=.5);A.t(GOLD,(15.4,14.6,.6),(16,17.4,.3),rad=.5);A.glow(MAGL,(12,16.4,.9),k=.9,blur=.6);A.hl((11.6,13,.2),(9.4,15.2,.25),k=1)
-def disk(A,c=GOLD,d=GOLDD,y=16,r=5.2): A.t(c,(12,y,r),rad=1.4,blot=.3,blotc=d);A.glow(d,*[(12+(r-1.3)*sn(a),y+(r-1.3)*cs(a),.25) for a in np.linspace(0,6.3,20)],k=.9,blur=.12)
+def disk(A,c=GOLD,d=GOLDD,y=16,r=5.2): A.t(c,(12,y,r),rad=1.4,blot=.3,blotc=d);A.glow(d,*[(12+(r-1.3)*sn(a),y+(r-1.3)*cs(a),.25) for a in np.linspace(0,6.3,20)],k=.9,blur=.12);studs(A,mixc(c,WHITE,.3),*[(12+(r-.65)*sn(a),y+(r-.65)*cs(a)) for a in np.arange(12)*.5236],r=.2)
 def dragon_charm(A):
     chain(A);[A.t(FANG,(12+s*4,13,1.1),(12+s*7,15.4,.8),(12+s*6,20.4,.15),rad=.8,blot=.3,blotc=BONED) for s in (-1,1)];scale_(A,DRA,DRAL,dy=4,k=.52);A.t((236,160,40),(12,15,1.6),rad=1.2);A.glow(BLK,(12,13.8,.3),(12,16.2,.3),k=1,blur=.08)
 def jelly_charm(A):

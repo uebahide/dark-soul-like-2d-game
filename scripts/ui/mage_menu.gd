@@ -33,6 +33,7 @@ func _ready() -> void:
 
 func _icon(pos: Vector2, s: float) -> TextureRect:
 	var ic := TextureRect.new()
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE      # 絵は2倍の細かさ。大きさは size で決める
 	ic.position = pos
 	ic.size = Vector2(24, 24)
 	ic.scale = Vector2(s, s)
