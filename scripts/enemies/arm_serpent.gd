@@ -27,6 +27,8 @@ var _born := false
 func _physics_process(delta: float) -> void:
 	_dive_wait = maxf(0.0, _dive_wait - delta)
 	super._physics_process(delta)
+	# どろの中・手だけ出している間・つき出しの間は、体で止めない（足もとの つき出しが外れないように）
+	solid_body = not (state == State.SPECIAL and _mode in ["bait", "dive", "under", "warn", "erupt"])
 	if not _born and is_on_floor():
 		_born = true
 		if state in [State.IDLE, State.CHASE] and not elite:
