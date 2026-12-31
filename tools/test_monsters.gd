@@ -9490,3 +9490,51 @@ func spot_look() -> void:
 	await wait(2.0)
 	await shot("cr_%s" % a[2])
 	get_tree().quit()
+
+
+## 斬られるたびに、ひるまない敵の体も小さくゆれて、もとの場所へもどる。敵の位置と攻撃は変わらない
+func hit_jolt() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/dev_room.tscn"
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(4.6)
+	var p := player()
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	p._invincible = 9999.0
+	var ok := 0
+	var all := 0
+	for f in ["wolf", "crow", "spider", "skeleton", "archer", "orc", "troll", "crawler", "skeleton_fiend", "hand", "soldier", "mage", "w2_serpent", "boss_grave_wolf", "boss_bishop", "boss_first_king"]:
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % f).instantiate()
+		e.position = Vector2(p.global_position.x + 90.0, p.global_position.y - 4.0)
+		get_tree().current_scene.add_child(e)
+		await wait(0.5)
+		if e is Boss:
+			e.active = true
+		if f == "skeleton_fiend":      # 地面から出てくるのを待つ
+			e.global_position.x = p.global_position.x + 50.0
+			await wait(2.5)
+		e._steady = 99.0      # ひるまない時
+		e.poise_max = 9999.0
+		var x0 := e.sprite.position.x
+		var most := 0.0
+		var right := true
+		for k in 3:
+			e._down = false
+			e.take_hit(e.max_hp * 0.0125, e.global_position.x - 30.0, 1.0)
+			for i in 14:
+				await get_tree().physics_frame
+				var gap := (e.sprite.position.x - x0) * e.visuals.scale.x
+				most = maxf(most, absf(gap))
+				right = right and gap > -0.1
+		await wait(0.3)
+		var back := absf(e.sprite.position.x - x0) < 0.01
+		all += 1
+		var good := most > 0.8 and most < 6.0 and right and back      # 守りで ほとんど効かない時は 小さくゆれる（魔術師）
+		ok += 1 if good else 0
+		if not good:
+			print("FIEND NG %s ゆれ=%.2f 向き=%s もどる=%s" % [f, most, right, back])
+		e.queue_free()
+	print("FIEND hit_jolt %d/%d" % [ok, all])
+	get_tree().quit()

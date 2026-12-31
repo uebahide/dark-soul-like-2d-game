@@ -66,6 +66,8 @@ const WITS := {
 	"w3_1_swamp": 0.75, "w3_2_roots": 0.78, "w3_3_canopy": 0.8, "w3_4_hollow": 0.84, "w3_5_mush": 0.88, "w3_6_crown": 0.92,
 	"dev_room": 0.6,
 }
+const JOLT := 3.0           ## 斬られたとき、体がずれるドット
+const JOLT_TIME := 0.13     ## もとの場所へ もどるまでの秒数
 static var wits_on := true  ## false にすると、どの敵も かけひきをしない（1つずつ動きをたしかめるテスト用）
 
 ## いま主人公をつかんでいる敵（同時に1体だけ。這いずる屍・つかむ手）
@@ -91,6 +93,9 @@ var _attack: AttackData = null
 var _hit_done := false
 var _shot := false
 var _flash := 0.0
+var _jolt := 0.0            # 斬られて、体が小さくゆれている残り（1→0）
+var _jolt_by := 0.0         # ゆれの大きさ（ドット。＋なら右へ）
+var _jolt_now := 0.0        # いま sprite に足している ずれ
 var _steady := 0.0          # 残りの「弱い攻撃では ひるまない」時間
 var _told := false          # いまの攻撃の合図の音を鳴らしたか
 var _bar_time := 0.0
@@ -175,6 +180,7 @@ func _physics_process(delta: float) -> void:
 	_bar_time = maxf(0.0, _bar_time - delta)
 	_bar_lag = maxf(hp / max_hp, move_toward(_bar_lag, hp / max_hp, delta * 0.55))
 	_update_flash(delta)
+	_update_jolt(delta)
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Player
 
@@ -677,6 +683,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	hp_changed.emit()
 	_spawn_spark()
 	var dir := 1.0 if global_position.x >= from_x else -1.0
+	_jolt = 1.0
+	_jolt_by = dir * (JOLT * 1.6 if poise_damage >= 2.5 else JOLT) * (0.4 if damage < max_hp * 0.004 else 1.0)
 	if hp <= 0.0:
 		_die(dir)
 		return true
@@ -862,6 +870,18 @@ func _spawn_spark() -> void:
 	var s := scene.instantiate()
 	get_parent().add_child(s)
 	s.global_position = global_position + Vector2(0, -minf(_bar_height(), 44.0) * 0.5)
+
+
+## 当たるたびに、体だけ 斬られた向きへ小さくずれて、すぐもどる（ひるまない時も「斬った感じ」が出るように）。
+## 見た目だけ：当たり判定も、敵の攻撃も、そのまま。visuals は ほかの動きが使うので、sprite のほうを動かす
+func _update_jolt(delta: float) -> void:
+	if _jolt <= 0.0 and _jolt_now == 0.0:
+		return
+	_jolt = maxf(0.0, _jolt - delta / JOLT_TIME)
+	var side := signf(visuals.scale.x) if visuals.scale.x != 0.0 else 1.0
+	var now := _jolt_by * _jolt * _jolt * side / look
+	sprite.position.x += now - _jolt_now
+	_jolt_now = now
 
 
 func _update_flash(delta: float) -> void:
