@@ -4002,3 +4002,125 @@ func air_look() -> void:
 	Air.enabled = true
 	print("AIR_LOOK NG=", ng)
 	get_tree().quit()
+
+
+## 敵の体：歩いては すり抜けられない／転がりは抜けられる／ジャンプでこえられる／危ない体に触れるとダメージ
+func body_block() -> void:
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 330.0
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf((e as Node2D).global_position.x - p.global_position.x) < 500.0:
+			e.queue_free()
+	await wait(0.1)
+	var wolf: Enemy = load("res://scenes/enemies/wolf.tscn").instantiate()
+	get_tree().current_scene.add_child(wolf)
+	wolf.global_position = p.global_position + Vector2(70, -4)
+	await wait(0.4)
+	wolf.set_physics_process(false)        # 動かない的にする
+	wolf.set_process(false)
+	var wx := wolf.global_position.x
+	# 1) 歩いて ぶつかる：敵の手前で止まる
+	Input.action_press("move_right")
+	await wait(1.6)
+	Input.action_release("move_right")
+	await wait(0.2)
+	print("BODY walk: p=%.1f wolf=%.1f" % [p.global_position.x, wx])
+	if p.global_position.x > wx - 14.0:
+		ng.append("歩いて すり抜けた（p=%.1f 敵=%.1f）" % [p.global_position.x, wx])
+	if p.hp < Game.max_hp():
+		ng.append("ふつうの敵に触れただけで ダメージを受けた")
+	await still("body_1_stop")
+	# 2) 転がり：抜けられる
+	await tap("roll")
+	await wait(0.9)
+	print("BODY roll: p=%.1f" % p.global_position.x)
+	if p.global_position.x < wx + 10.0:
+		ng.append("転がりで 抜けられない（p=%.1f）" % p.global_position.x)
+	await still("body_2_rolled")
+	# 3) もどり：反対がわからも止まる
+	Input.action_press("move_left")
+	await wait(1.6)
+	Input.action_release("move_left")
+	await wait(0.2)
+	if p.global_position.x < wx + 14.0:
+		ng.append("反対がわから すり抜けた（p=%.1f）" % p.global_position.x)
+	# 4) ジャンプでこえる
+	Input.action_press("move_left")
+	await tap("jump", 0.3)
+	await wait(0.25)
+	await tap("jump", 0.3)
+	await wait(1.2)
+	Input.action_release("move_left")
+	await wait(0.3)
+	print("BODY jump: p=%.1f" % p.global_position.x)
+	if p.global_position.x > wx - 10.0:
+		ng.append("ジャンプで こえられない（p=%.1f）" % p.global_position.x)
+	# 5) 重なった所に置く：そっと押し出される（はさまらない）
+	p.global_position.x = wx + 3.0
+	await wait(0.8)
+	if absf(p.global_position.x - wx) < 14.0:
+		ng.append("重なったまま 押し出されない（p=%.1f）" % p.global_position.x)
+	# 6) 危ない体：触れるとダメージ
+	wolf.touch_damage = 10.0
+	var hp0 := p.hp
+	Input.action_press("move_left" if p.global_position.x > wx else "move_right")
+	await wait(1.0)
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	print("BODY touch: hp %.1f -> %.1f" % [hp0, p.hp])
+	if p.hp >= hp0:
+		ng.append("危ない体に触れても ダメージが無い")
+	wolf.touch_damage = 0.0
+	# 7) すり抜けられる敵
+	await wait(1.0)
+	wolf.solid_body = false
+	var side := 1.0 if p.global_position.x < wx else -1.0
+	Input.action_press("move_right" if side > 0.0 else "move_left")
+	await wait(1.8)
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	if (p.global_position.x - wx) * side < 10.0:
+		ng.append("solid_body=false でも 止められた（p=%.1f）" % p.global_position.x)
+	# 8) 生きている敵：体で止められていても、敵は ちゃんと攻撃してくる（歩いて押しつけ続けても）
+	wolf.queue_free()
+	var x0 := wx - 40.0
+	for kind in ["wolf", "skeleton", "orc"]:
+		p.global_position.x = x0
+		p.velocity = Vector2.ZERO
+		p.hp = Game.max_hp()
+		p._invincible = 0.0
+		await wait(0.3)
+		var foe: Enemy = load("res://scenes/enemies/%s.tscn" % kind).instantiate()
+		get_tree().current_scene.add_child(foe)
+		foe.global_position = p.global_position + Vector2(-80, -4)
+		var hits := 0
+		var hp1 := p.hp
+		var near := 999.0
+		Input.action_press("move_left")
+		for i in 420:
+			await get_tree().physics_frame
+			if p.hp < hp1:
+				hits += 1
+			hp1 = p.hp
+			if p.hp < 40.0:
+				p.hp = Game.max_hp()
+				hp1 = p.hp
+			if is_instance_valid(foe) and p.state == Player.State.FREE:
+				near = minf(near, absf(p.global_position.x - foe.global_position.x))
+		Input.action_release("move_left")
+		print("BODY live %s: hits=%d near=%.1f state=%d" % [kind, hits, near, p.state])
+		if hits == 0:
+			ng.append("%s が 攻撃してこない（体で止まったまま）" % kind)
+		if is_instance_valid(foe):
+			foe.queue_free()
+		if p.state == Player.State.DEAD:
+			ng.append("%s で倒れた" % kind)
+			break
+		await wait(1.2)
+	print("BODY_BLOCK NG=", ng)
+	get_tree().quit()

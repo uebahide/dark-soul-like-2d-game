@@ -219,6 +219,7 @@ func _physics_process(delta: float) -> void:
 		State.DEAD: velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
 		State.REST: velocity.x = 0.0
 
+	_body_block()
 	var fall_speed := velocity.y
 	move_and_slide()
 
@@ -526,6 +527,67 @@ func _state_roll(_delta: float) -> void:
 	velocity.x = facing * roll_speed * (1.0 if k < 0.7 else 0.55)
 	if _t >= roll_time:
 		_enter(State.FREE)
+
+
+## 敵の体は すり抜けられない（転がりと空中ダッシュだけは抜けられる）。
+## 重なったら 横へそっと押し出し、敵の方へは進めなくする。かたい壁にはしないので、はさまって動けなくなることは無い。
+## 体そのものが危ない敵（enemy.gd の touch_damage が 0 より大きい間）に触れると、ダメージを受ける。
+const BODY_PUSH := 160.0        # 押し出す速さの上限
+const BODY_PAD := 7.0           # 体の当たりより、これだけ手前で止まる（見た目の体は 当たりより大きいので）
+const BODY_FRONT := 5.0         # 敵の正面にいるときは、さらに これだけ手前
+func _body_block() -> void:
+	if state == State.DEAD or state == State.REST:
+		return
+	var mine := _body_rect(self)
+	if mine.size.x <= 0.0:
+		return
+	var through := state == State.ROLL or _dash_t > 0.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or e.state == Enemy.State.DEAD or absf(e.global_position.x - global_position.x) > 260.0:
+			continue
+		var body := _body_rect(e)
+		if body.size.x <= 0.0 or not body.intersects(mine):
+			continue
+		if e.touch_damage > 0.0:
+			take_hit(e.touch_damage * e.power * (1.4 if e.elite else 1.0), e.global_position.x, 150.0)
+		if through or not e.solid_body or e.flying or e.ghost:
+			continue
+		var top := maxf(body.position.y, mine.position.y)
+		var bottom := minf(body.end.y, mine.end.y)
+		if bottom - top < 6.0:
+			continue                       # 頭の上をこえている・足の下にいる
+		var dx := mine.get_center().x - body.get_center().x
+		# 止まる距離：体の はばの半分ずつ＋少し。ただし、敵のいちばん短い攻撃が とどく距離よりは近くまで寄れる
+		var stop := (mine.size.x + body.size.x) * 0.5 + BODY_PAD
+		if dx * e.facing > 0.0:
+			stop += BODY_FRONT             # 敵の正面は、頭や武器のぶんだけ 手前で止まる
+		stop = minf(stop, maxf(12.0, e._shortest_range() - 5.0))
+		var depth := stop - absf(dx)
+		if depth <= 0.0:
+			continue
+		var dir := signf(dx) if absf(dx) > 0.5 else float(-facing)
+		if velocity.x * dir < 0.0:
+			velocity.x = 0.0               # 敵の方へは進めない
+		velocity.x = maxf(velocity.x * dir, minf(depth * 14.0, BODY_PUSH)) * dir
+
+
+## 体の当たりの四角（世界の位置）。形が無ければ 大きさ0
+func _body_rect(who: Node2D) -> Rect2:
+	var shape: CollisionShape2D = null
+	if who.has_meta("_body_shape"):
+		shape = who.get_meta("_body_shape") as CollisionShape2D
+	else:
+		for c in who.get_children():
+			if c is CollisionShape2D:
+				shape = c
+				break
+		who.set_meta("_body_shape", shape)
+	if shape == null or shape.shape == null or shape.disabled:
+		return Rect2()
+	var r := shape.shape.get_rect()
+	var sc := shape.global_scale.abs()
+	return Rect2(shape.global_position + r.position * sc, r.size * sc)
 
 
 func is_roll_invincible() -> bool:

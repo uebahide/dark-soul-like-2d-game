@@ -75,6 +75,8 @@ var state := State.IDLE
 var home := Vector2.ZERO
 var _home_set := false
 var player: Player = null
+var touch_damage := 0.0      ## 0より大きい間、体に触れた主人公が このダメージを受ける（突進の最中・炎やトゲをまとった体）。危ない間だけ入れて、終わったら 0 に戻す
+var solid_body := true       ## false なら、主人公が体をすり抜けられる（小さな虫・地面から出る手 など）。空を飛ぶ敵と亡霊は、もともと すり抜けられる
 var gravity := 780.0
 
 var _t := 0.0
