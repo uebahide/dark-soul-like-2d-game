@@ -141,7 +141,7 @@ func _build_status() -> void:
 	add_child(frame)
 	_status_nodes.append(frame)
 	_portrait_tex = AtlasTexture.new()
-	_portrait_tex.atlas = load("res://assets/sprites/player.png")
+	_portrait_tex.atlas = Game.hero_texture()
 	_portrait_tex.region = Rect2(0, 0, 128, 96)      # 主人公の1コマの大きさ（tools/art/hero.py の W, H）
 	_portrait = TextureRect.new()
 	_portrait.texture = _portrait_tex

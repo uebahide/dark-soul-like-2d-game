@@ -9,7 +9,8 @@ sys.path.insert(0, here)
 root = os.path.join(here, '..', '..')
 src = open(os.path.join(here, 'chars.py')).read().split('\n')
 g = {'__file__': os.path.join(here, 'chars.py')}
-exec('\n'.join(src[:67]), g); exec('\n'.join(l for l in src[67:140] if l.startswith("pl['")), g)
+cut = next(i for i, l in enumerate(src) if l.startswith('nosword=dict(PL)')); end = next(i for i, l in enumerate(src) if '追加：新しい敵' in l)     # 主人公の分だけを読む（行の番号で決めない）
+exec('\n'.join(src[:cut]), g); exec('\n'.join(l for l in src[cut:end] if l.startswith("pl['")), g)
 PL, pl, sheet = g['PL'], g['pl'], g['sheet']
 W, H, GROUND = 128, 96, 88          # 1コマの大きさと、足もとの高さ（parts.py・hero_parts.py・build_project.gd の build_player と合わせる）
 meta = sheet(PL, pl, W, H, GROUND, os.path.join(root, 'assets', 'sprites', 'player.png'))

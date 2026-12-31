@@ -65,7 +65,7 @@ func _ready() -> void:
 		add_child(back)
 	# かがり火のそばで ひざをつく主人公（今の装備の姿）
 	_hero_tex = AtlasTexture.new()
-	_hero_tex.atlas = load("res://assets/sprites/player.png")
+	_hero_tex.atlas = Game.hero_texture()
 	_hero_tex.region = Rect2(0, 0, 128, 96)
 	_hero = TextureRect.new()
 	_hero.texture = _hero_tex

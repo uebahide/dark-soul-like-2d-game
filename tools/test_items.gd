@@ -1529,7 +1529,7 @@ func gear_look() -> void:
 		if not (Game.TINTS.has(it["tint"])):
 			ng.append("色がない " + id)
 		if it.has("form"):
-			if not (ResourceLoader.exists("res://assets/sprites/hero/%s.png" % it["form"]) and ResourceLoader.exists("res://assets/sprites/hero/%s_m.png" % it["form"])):
+			if not ResourceLoader.exists("res://assets/sprites/hero/%s.png" % it["form"]):      # 重ね絵は1枚になった（_m.png は無くなった。本体 2026-12-31）
 				ng.append("形の絵がない " + id)
 		else:
 			if not (it["slot"] == "accessory"):

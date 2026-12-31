@@ -1519,8 +1519,11 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 # ---------------------------------------------------------------- 装備の形
 ## 形を重ねる順（あとの物ほど手前）。絵は assets/sprites/hero/（描くプログラムは tools/art/hero_parts.py）
 const SHAPE_ORDER := ["accessory3", "accessory2", "accessory", "armor", "shoes", "helmet", "shield", "weapon"]
+const HERO_SHEET_W := 1024         ## 主人公の絵（全コマ）の、ゲームでの横はば。絵のファイルは これの2倍の細かさ（tools/art/hero_rig.py の D）
 var _hero_tex: ImageTexture = null
 var _hero_key := "?"
+var _hero_rects := {}              ## 装備の形ごとの「変わる所の四角」
+var _hero_old := {}                ## ひとつ前に作った絵（錬成所の「作ったあとの姿」と今の姿を 行き来しても、作り直さないように）
 
 
 ## いまの装備の形を重ねた、主人公の絵（全コマが入った1枚）
@@ -1530,6 +1533,16 @@ func hero_texture(equip_set: Dictionary = equipped) -> Texture2D:
 		key += str(EQUIPMENT.get(equip_set.get(slot, ""), {}).get("form", "")) + "/"
 	if key == _hero_key and _hero_tex != null:
 		return _hero_tex
+	if _hero_old.get("key", "?") == key:
+		var back: ImageTexture = _hero_old["tex"]
+		_hero_old = {"key": _hero_key, "tex": _hero_tex}
+		_hero_tex = back
+		_hero_key = key
+		return _hero_tex
+	if _hero_rects.is_empty():
+		var f := FileAccess.open("res://assets/sprites/hero/rects.json", FileAccess.READ)
+		if f != null:
+			_hero_rects = JSON.parse_string(f.get_as_text())
 	var base_tex: Texture2D = load("res://assets/sprites/player.png")
 	var img: Image = base_tex.get_image()
 	img.convert(Image.FORMAT_RGBA8)
@@ -1540,10 +1553,18 @@ func hero_texture(equip_set: Dictionary = equipped) -> Texture2D:
 		if not ResourceLoader.exists(path):
 			continue
 		var patch: Image = (load(path) as Texture2D).get_image()
-		var mask: Image = (load(path.replace(".png", "_m.png")) as Texture2D).get_image()
 		patch.convert(Image.FORMAT_RGBA8)
-		mask.convert(Image.FORMAT_RGBA8)
-		img.blit_rect_mask(patch, mask, rect, Vector2i.ZERO)     # mask のある所だけ、絵を置きかえる
+		# すきとおっていない所だけ、絵を置きかえる（消すだけの所は、ほぼ透明な黒が入っている）。
+		# 全部をなめると重いので、コマごとの「変わる所の四角」（rects.json。tools/art/hero_parts.py が書く）だけを重ねる
+		var rects: Array = _hero_rects.get(str(item.get("form", "")), [[0, 0, rect.size.x, rect.size.y]])
+		for r in rects:
+			var rr := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+			img.blit_rect_mask(patch, patch, rr, rr.position)
+	if _hero_tex != null:
+		_hero_old = {"key": _hero_key, "tex": _hero_tex}
 	_hero_tex = ImageTexture.create_from_image(img)
+	# 絵は2倍の細かさ。「見かけの大きさ」を もとの大きさにしておくと、コマの切り出し（128×96）も 置く場所も そのままで、細かく出る
+	if img.get_width() != HERO_SHEET_W:
+		_hero_tex.set_size_override(Vector2i(HERO_SHEET_W, img.get_height() * HERO_SHEET_W / img.get_width()))
 	_hero_key = key
 	return _hero_tex
