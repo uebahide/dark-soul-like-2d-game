@@ -1308,6 +1308,18 @@ func fy(x: float) -> int:
 	return floor_y.get(int(x), 30)
 
 
+## カラスの止まり木。x＝幹の列、fl＝地面の行。枝は左へ のびて、上に乗れる（枝の高さは 地面から6マス）
+func perch_tree(x: float, fl: int) -> void:
+	sprite(props_group, "perch_tree", Vector2(x * T - 26, fl * T - 74), -6, "PerchTree")
+	var b := StaticBody2D.new()
+	b.name = "Perch"
+	b.position = Vector2(x * T - 26 - 36, fl * T - 74 - 78 + 60)
+	b.collision_layer = 1
+	b.collision_mask = 0
+	col(b, rect_shape(Vector2(44, 6)), Vector2(0, 3)).one_way_collision = true
+	props_group.add_child(b, true)
+
+
 ## 床の上（x の列）にものを置く
 func deco(scene: String, xs: Array, dy := 0.0) -> void:
 	for x in xs:
@@ -2180,15 +2192,21 @@ func build_level_forest() -> void:
 
 	# ---- 2 くずれる橋の谷（70〜95）。落ちても死なない。谷底には宝物と蜘蛛、トゲ
 	plat(70, 74, S)
-	for k in [75, 77, 79]:
-		crumble(k + 0.5, S)
-	plat(81, 84, S)          # 橋のまん中の、くずれない足場
-	for k in [85, 87, 89]:
-		crumble(k + 0.5, S)
+	plat(81, 84, S)          # 橋のまん中の、くずれない所
 	plat(91, 95, S)
-	for c in [[75, S], [77, S], [79, S], [85, S], [87, S], [89, S]]:
-		stand_extra[Vector2i(c[0], c[1] - 1)] = true
-		stand_extra[Vector2i(c[0] + 1, c[1] - 1)] = true
+	for k in [75, 79, 85, 89]:      # 割れた板（乗ると落ちる）。77 と 87 は 穴
+		crumble(k + 1, S)
+		hazards_group.get_child(-1).set("look", "bridge_plank")
+		stand_extra[Vector2i(k, S - 1)] = true
+		stand_extra[Vector2i(k + 1, S - 1)] = true
+	for d in [["l", 72.5], ["m", 83.0], ["r", 93.5]]:
+		sprite(props_group, "bridge_trestle", Vector2(d[1] * T, S * T + 80), -7, "Bridge")
+		sprite(props_group, "bridge_rail_" + d[0], Vector2(d[1] * T, S * T - 22), -4, "Bridge")
+		sprite(props_group, "bridge_" + d[0], Vector2(d[1] * T, S * T + 8), 1, "Bridge")
+	for x in [78.0, 88.0]:
+		sprite(props_group, "bridge_rope", Vector2(x * T, S * T + 11), -5, "Bridge")
+	for x in [77.2, 78.9, 87.1, 88.8]:
+		sprite(props_group, "bridge_dangle", Vector2(x * T, S * T + 32), -5, "Bridge")
 	plat(72, 73, S + 6)      # 西のはしご
 	plat(70, 71, S + 3)
 	plat(91, 92, S + 6)      # 東のはしご
@@ -2250,8 +2268,9 @@ func build_level_forest() -> void:
 	foes("wolf", [54])                      # はじめての狼（よけることを学ぶ）
 	foes("skeleton", [66])                  # 狼は1頭だけ（ユーザー「二匹は手にあまる。一匹でいい」）。狼を倒してから会う
 	# 2 谷：橋の上はカラス、谷底は蜘蛛
-	fliers("crow", [[78, 32], [88, 31]])
-	foes_at("spider", [[80, S + 8], [85, S + 8], [93, S + 8]])
+	perch_tree(98, S - 2)                   # 橋の先の枯れ木。枝にカラスが1羽（ユーザー「地面から木を生やして その上に止まらせて」）
+	fliers("crow", [[95, S - 9]])
+	foes_at("spider", [[86, S + 8]])
 	# 3 分かれ道：地上は弓にねらわれ、強いオークが道をふさぐ。木の上は足場がせまいが、敵は少ない
 	foes("skeleton", [106, 114])
 	foes_at("archer", [[110, 31]])
@@ -2293,7 +2312,7 @@ func build_level_forest() -> void:
 	hint(26.0, S - 7, "緑のバー（スタミナ）が\n切れると 攻撃できない")
 	hint(36.5, S - 7, "W：防御\nQ：回復")
 	hint(46.0, S - 8, "敵は 攻撃の前に光る\n光ったら D でよけよう\nぎりぎりでよけると「見切り」\nすぐ斬れば 大ダメージ")
-	hint(71.0, S - 5, "橋は くずれる\n止まらずに わたろう")
+	hint(71.0, S - 5, "橋は こわれている\n穴は ジャンプで とびこえ\n割れた板では 止まらない")
 	hint(97.0, S - 9, "木の上にも 道がある")
 	hint(126.0, S - 9, "強い敵は\n木の上の道で よけられる")
 	hint(196.0, S - 5, "うすい足場は\n↓ 長押しで 降りられる")

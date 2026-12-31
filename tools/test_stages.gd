@@ -1464,3 +1464,31 @@ func waterworks() -> void:
 		await wait(20.0)
 		print("WATER もとへもどる ", "OK" if absf(w.level / 16.0 - 116.0) < 0.1 else "NG", " ", w.level / 16.0)
 	get_tree().quit()
+
+
+## 森の こわれた橋：走って 穴をとびこえれば渡れるか、割れた板で止まると落ちるか、カラスが枝に止まっているか
+func bridge_play() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	p._invincible = 9999.0
+	Game.skills = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is FaceCrow and absf(e.global_position.x / 16.0 - 95.0) < 2.0:
+			print("BRIDGE カラスは枝の上 ", "OK" if absf(e.global_position.y + 27.0 - 38.0 * 16.0) > 60.0 else "NG", " ", e.global_position / 16.0)
+	await tele(72, 39.9)
+	Input.action_press("move_right")
+	var jumped := 0
+	for i in 400:
+		await get_tree().physics_frame
+		var x := p.global_position.x / 16.0
+		if p.is_on_floor() and (jumped == 0 and x > 76.2 or jumped == 1 and x > 86.2):
+			jumped += 1
+			tap("jump", 0.12)
+		if x > 93.0 or p.global_position.y / 16.0 > 43.0:
+			break
+	Input.action_release("move_right")
+	print("BRIDGE 走って渡る ", "OK" if p.global_position.x / 16.0 > 92.0 and p.global_position.y / 16.0 < 41.0 else "NG", " ", p.global_position / 16.0)
+	await tele(76, 39.9)
+	await wait(2.0)
+	print("BRIDGE 止まると落ちる ", "OK" if p.global_position.y / 16.0 > 48.0 else "NG", " ", p.global_position / 16.0)
+	get_tree().quit()

@@ -726,6 +726,69 @@ def siege():        # お城攻めの仕かけ：攻城やぐら・車輪・大�
     p.put((120,78,48),polys=[[(c+math.cos(a)*15,c+math.sin(a)*15) for a in np.linspace(0,math.tau,30)]],rad=8,grit=.16,blot=.4,blotc=(40,28,24))
     for y in(8,13,19,24): p.put((74,48,34),[[(c-math.sqrt(max(0,196-(y-c)**2)),y,.6),(c+math.sqrt(max(0,196-(y-c)**2)),y,.6)]],drop=.3)
     p.put(IRON,[ring(c,c,13.6,13.6,1.6,30)],rad=1.5,**k);p.put(DARKIRON,polys=[box(14,2,18,30)],rad=1);p.tint((255,170,70),.7,[[(8,9,1.6),(12,6,1.8)],[(22,23,1.8),(25,19,1.5)]],blur=1.6);out(p,'barrel_roll')
+def bridge():       # 森の こわれた木の橋：板の道（左・中・右）・手すり・割れた板・橋げた・たれた板
+    R=np.random.RandomState(21);k=dict(blot=.45,blotc=(58,70,46));G=(118,98,80);D=(80,64,54);RO=(150,128,92)
+    def jag(x,y0,y1,d): return [(x+d*R.uniform(1,7),y0+(y1-y0)*t) for t in(.12,.34,.5,.7,.9)]
+    def planks(p,x0,x1,y,skip=()):
+        x=x0;i=0
+        while x<x1-3:
+            w=min(R.uniform(7,10.5),x1-x)
+            if i not in skip:
+                t,b=y+R.uniform(-.5,.7),y+6.2+R.uniform(-.6,1.4);sl=R.uniform(-.6,.6);c=tuple(int(v*R.uniform(.82,1.12)) for v in G)
+                p.put(c,polys=[[(x+.5,t),(x+w-.7,t+sl),(x+w-.7,b+sl),(x+w*.6,b+R.uniform(0,1.6)),(x+.5,b)]],rad=2.4,grit=.2,**k)
+                p.tint((226,206,170),.35,[[(x+1.4,t+.9,.6),(x+w-1.6,t+sl+.9,.6)]],blur=.5);p.put((46,42,44),[[(x+w/2,t+2.4,.7)]*2],drop=.2)
+            x+=w;i+=1
+    for name,W,l,r,skip in(('bridge_l',80,0,1,(6,)),('bridge_m',64,1,1,(3,)),('bridge_r',80,1,0,(2,))):
+        p=Parts(W+20,24);a,b=10,10+W
+        L=[(a,9)]+([(x,y) for x,y in jag(a,9,17,-1)] if l else [])+[(a,17),(b,17)]+([(x,y) for x,y in reversed(jag(b,9,17,1))] if r else [])+[(b,9)]
+        p.put(D,polys=[L],rad=4,grit=.2,**k);p.put(tuple(int(v*.7) for v in D),polys=[box(a+1,14.5,b-1,17.5)],rad=1,**k)
+        planks(p,a,b,4,skip)
+        for e,d in((a,-1),(b,1)):                 # 折れた はしの とがった木ぎれ
+            if (d<0 and l) or (d>0 and r):
+                for q in range(3): y=5+q*2.4;n=R.uniform(3,8);p.put(G,polys=[[(e-d*2,y-1),(e+d*n,y+R.uniform(-.8,1.6)),(e-d*2,y+1.6)]],rad=1,**k)
+        for x in(a+7,b-7): p.put(RO,[[(x-2,3.4,1.1),(x-1.4,17.6,1.1)],[(x+1,3.4,1.1),(x+1.4,17.6,1.1)]],drop=.4)
+        p.put((92,112,58),[[(a+W*.3,4.2,1.),(a+W*.44,3.8,1.2)],[(a+W*.7,4.4,.9),(a+W*.78,4.,1.)]],rad=1,drop=.2);out(p,name)
+        p=Parts(W+20,48);posts=[a+6,b-6] if W<70 else [a+6,a+W/2,b-6]      # 手すり（床の上の面は y=46）
+        for i,x in enumerate(posts): h=R.uniform(12,18);t=R.uniform(-2,2);p.put(D,polys=[[(x-2.6,47),(x-2.2+t,h+2),(x+t,h-1.5),(x+2.2+t,h+2),(x+2.6,47)]],rad=3,grit=.2,**k);posts[i]=(x,t)
+        for yy in(21,33):
+            for (x,t),(X,T2) in zip(posts,posts[1:]): p.put(RO,[[(x+t*.6+(X+T2*.6-x-t*.6)*u,yy+math.sin(u*math.pi)*7,1.) for u in np.linspace(0,1,12)]],rad=1,drop=.4)
+        for (x,t),d,on in((posts[0],-1,l),(posts[-1],1,r)):
+            if on:
+                p.put(RO,[[(x+t*.6,21,1.),(x+d*4,27,1.),(x+d*7,38,.9),(x+d*6.4,45,.6)]],rad=1,drop=.4)
+        for x,t in posts: p.put(RO,[[(x-2.8+t*.6,21,1.2),(x+2.8+t*.6,21.8,1.2)],[(x-2.8+t*.4,33,1.2),(x+2.8+t*.4,33.8,1.2)]],drop=.4)
+        out(p,name.replace('bridge','bridge_rail'))
+    p=Parts(36,18);planks(p,2,34,3)                                       # 割れた板（乗ると落ちる）
+    p.put(RO,[[(4,2.6,1.),(5,10.4,1.)],[(31,2.6,1.),(30.4,10.4,1.)]],drop=.4);p.tint((14,10,12),.95,[[(10,3,.5),(13,5.6,.8),(11.6,8,.5),(14,10,.4)],[(22,3.4,.5),(20,6,.8),(23,8.6,.5)]],blur=.3)
+    p.put(D,polys=[[(9,10),(16,9.6),(14,14.6),(12,11.6)],[(22,10),(27,10),(25.6,13.4)]],rad=1.4,**k);out(p,'bridge_plank')
+    p=Parts(52,150)                                                       # 橋げた
+    for x,t in((12,-5),(40,5)): p.put(D,[[(x,0,4.),(x+t*.5,70,4.3),(x+t,150,4.8)]],rad=5,grit=.22,**k);p.tint((210,190,156),.25,[[(x-1.6,4,.8),(x+t-1.8,146,.9)]],blur=1)
+    for y in(18,62,106): p.put(tuple(int(v*.85) for v in D),[[(9,y+36,2.),(43,y,2.)]] if y!=62 else [[(9,y,2.),(26,y+18,2.)],[(35,y+28,1.8),(44,y+37,2.)]],rad=2,grit=.2,**k)
+    for y in(14,58,102): p.put(G,polys=[box(3,y,49,y+5)],rad=2,grit=.2,**k);[p.put(RO,[[(x-4,y-1,1.),(x+4,y+6,1.)],[(x+4,y-1,1.),(x-4,y+6,1.)]],drop=.4) for x in(11,41)]
+    for x in(6,45): p.put((92,112,58),[[(x-3,148,2.),(x+3,140,1.4),(x+1,132,.8)]],rad=2,drop=.2)
+    out(p,'bridge_trestle')
+    p=Parts(100,18)                                                       # 穴の上に のこった つり綱
+    for y,sag in((3,5),(9,7)): p.put(RO,[[(100*u,y+math.sin(u*math.pi)*sag,1.) for u in np.linspace(0,1,20)]],rad=1,drop=.4)
+    out(p,'bridge_rope')
+    p=Parts(20,52);p.put(RO,[[(10,0,1.),(9,16,1.),(11,30,1.)]],rad=1);p.put(G,polys=[[(3,26),(15,30),(13.6,37),(9,35.4),(7,38),(1.6,33)]],rad=2.4,grit=.2,**k);p.put(RO,[[(10,30,.9),(12,42,.8),(11,50,.5)]],drop=.3);out(p,'bridge_dangle')
+def perch_tree():   # カラスの止まり木：左へ のびた太い枝（枝の上の面は y=60、x=24〜64）
+    R=np.random.RandomState(33);p=Parts(160,156);C=(92,78,70)
+    k=dict(blot=.4,blotc=(62,72,48))
+    def limb(q,rad=4): p.put(C,[q],rad=rad,grit=.26,**k);p.tint((208,178,150),.28,[[(x-r*.45,y-r*.3,max(.3,r*.16)) for x,y,r in q]],blur=.8)
+    def twig(x,y,a,L,r,d):
+        n=5;q=[(x,y,r)]
+        for i in range(n): a+=R.uniform(-.22,.22);x+=math.cos(a)*L/n;y+=math.sin(a)*L/n;q.append((x,y,r*(1-.55*(i+1)/n)))
+        limb(q,max(.8,r))
+        if d>0:
+            for s in(-1,1):
+                if R.rand()<.9: twig(x,y,a+s*R.uniform(.25,.75),L*R.uniform(.55,.8),r*.45,d-1)
+            m=q[3];twig(m[0],m[1],a+R.choice([-1,1])*R.uniform(.5,.9),L*.5,r*.35,d-1)
+    twig(92,50,-2.0,34,3.6,3);twig(102,58,-1.0,38,4.2,3);twig(98,62,-1.5,40,3.4,3)
+    limb([(98,82,6.2),(84,72,5),(66,65,4.2),(46,63.6,3.6),(28,63,3),(14,58,1.8),(5,50,.7)],5)
+    twig(16,58,2.5,14,1.2,1);twig(70,66,1.9,16,1.4,1);twig(40,65,1.4,11,1.,0)
+    limb([(108,156,12),(105,138,9),(102,116,8),(99,94,7.8),(99,74,7),(98,56,5)],7)
+    for q in([(104,146,6),(90,152,4.4),(78,156,2)],[(110,146,6),(124,151,4.2),(138,156,2)],[(108,150,5),(108,157,4)]): limb(q,4)
+    p.put((34,28,30),[[(103,112,1.6),(102,118,2.8),(103,124,1.4)]],drop=.2)
+    p.tint((30,24,28),.7,[[(100,138,.6),(98,120,.5),(96,100,.5)],[(108,140,.6),(106,122,.5),(103,98,.5)]],blur=.5);out(p,'perch_tree')
 def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
     W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
     def stone(p,x,y,rx,ry,sd,warm):
@@ -847,6 +910,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','siege','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','siege','bridge','perch_tree','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()
