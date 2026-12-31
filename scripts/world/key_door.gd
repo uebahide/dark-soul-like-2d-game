@@ -11,6 +11,7 @@ extends Interactable
 @onready var wall: CollisionShape2D = $Wall/Shape
 @onready var leaf: Sprite2D = $Leaf
 @onready var lock: Sprite2D = $Leaf/Lock
+@onready var chain: Sprite2D = $Leaf/Chain
 
 var opened := false
 var _say := 0.0
@@ -23,6 +24,7 @@ func _ready() -> void:
 	leaf.position.x = -16.0 * from_side
 	leaf.offset.x = 16.0 * from_side
 	lock.position.x = 16.0 * from_side
+	chain.position.x = 16.0 * from_side
 	if Game.collected.has(open_id()) or Game.defeated_bosses.has(boss_id):
 		_set_open()
 
@@ -81,6 +83,8 @@ func interact(_player: Player) -> void:
 	var t := create_tween()
 	t.tween_property(lock, "position:y", lock.position.y + 26.0, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	t.parallel().tween_property(lock, "modulate:a", 0.0, 0.3)
+	t.parallel().tween_property(chain, "position:y", chain.position.y + 18.0, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.parallel().tween_property(chain, "modulate:a", 0.0, 0.3)
 	t.tween_callback(func() -> void:
 		Game.sfx("slam", -8.0)
 		wall.set_deferred("disabled", true))
@@ -93,6 +97,7 @@ func _set_open() -> void:
 	opened = true
 	release()
 	lock.visible = false
+	chain.visible = false
 	leaf.scale.x = 0.2
 	leaf.modulate = Color(0.6, 0.6, 0.64)
 	wall.set_deferred("disabled", true)

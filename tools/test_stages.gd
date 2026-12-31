@@ -945,6 +945,8 @@ func hd_look() -> void:
 	await open_stage("res://scenes/levels/%s.tscn" % a[1], "x")
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.process_mode = Node.PROCESS_MODE_DISABLED
+	if OS.get_environment("DOOR_OPEN") != "":      # 鍵の扉が開いたところを写す
+		get_tree().get_first_node_in_group("key_doors")._set_open()
 	var i := 2
 	while i + 1 < a.size():
 		await tele(float(a[i]) + 0.5, float(a[i + 1]) + 0.5)

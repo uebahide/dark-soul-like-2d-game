@@ -588,10 +588,10 @@ def gates():      # 門と扉：戻る門・錬成所の扉・ボスの先の大
     strip(fs,'fog_gate')
 def keydoor():      # 鍵のかかった扉：石のわく・鉄おびの一枚とびら・大きな錠前とくさり。口は 32×64（とびらの下は y=78）
     R=np.random.RandomState(77);OAK=(92,58,38);RU=(98,58,38);S1=(124,120,128)
-    p=Parts(56,80)
-    p.put((14,13,18),polys=[box(11,10,45,79)],rad=.6,drop=0)
-    for k in range(5): p.put(tuple(int(v*(.42-.05*k)) for v in S1),polys=[box(20+k*.6,76-k*3.4,36-k*.6,79-k*3.4)],rad=.8,grit=.1,drop=0)
-    out(p,'keydoor_hole')
+    # 口の中：横へ通りぬける門なので、まん中は すけていて 向こうの景色が見える。上と両わきに、門の厚みの影だけ
+    H,W=80*Z,56*Z;yy,xx=(np.mgrid[0:H,0:W].astype('f')+.5)/Z
+    side=np.clip(1-np.minimum(xx-11,45-xx)/7,0,1);top=np.clip(1-(yy-10)/16,0,1);a=np.clip(.16+.55*top**1.4+.5*side**1.6,0,.8)*((xx>11)&(xx<45)&(yy>10)&(yy<79))
+    store(np.dstack([np.full((H,W),14.),np.full((H,W),12.),np.full((H,W),20.),a*255]),'keydoor_hole')
     p=Parts(56,80)
     for sd in(-1,1):
         y=79;j=0
@@ -609,11 +609,12 @@ def keydoor():      # 鍵のかかった扉：石のわく・鉄おびの一枚�
     for y in(9,33,57):
         p.put(DARKIRON,polys=[box(2,y-2.6,34,y+2.6)],blot=.6,blotc=RU,drop=.6)
         for x in(5,12,24,31): p.put((140,142,156),[[(x,y-.2,.8)]*2],drop=.3)
+    out(p,'keydoor_leaf');p=Parts(36,68)      # くさりは別の絵（開けると、錠前といっしょに落ちる）
     for sd in(-1,1):      # ななめの くさり
         for i in range(15):
             t=i/14;x=18+sd*(-15+30*t);y=17+32*t
             p.put((150,150,164),[ring(x,y,1.5 if i%2 else .7,1.3,.45,10)],drop=.5)
-    out(p,'keydoor_leaf')
+    out(p,'keydoor_chain')
     p=Parts(20,24)      # 錠前
     p.put((168,170,184),[[(5,11,1.5),(5,6,1.5),(7,2.8,1.5),(10,1.9,1.5),(13,2.8,1.5),(15,6,1.5),(15,11,1.5)]],rad=1.3)
     p.put((196,148,66),polys=[[(2,10),(18,10),(18.4,19),(15.6,23),(4.4,23),(1.6,19)]],rad=2.4,blot=.35,blotc=(104,70,34),grit=.08)
