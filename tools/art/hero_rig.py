@@ -10,8 +10,10 @@ from PIL import Image, ImageDraw, ImageFilter
 from rig import Canvas, V, add, lerp, OUT
 
 HK = 6                                                  # 何倍で描くか
+D = 2                                                   # 出す絵の細かさ。2＝ゲームの1ドットを 縦横2つに分けた絵（HK÷D 倍から縮める）。ゲームは 半分の大きさで置く（game.gd の hero_texture）
 LIGHT = (0.50, -0.72, 0.48)                             # 光の向き（右上の前から）
 BRIGHT = 0.13                                           # 全体の明るさの底上げ（ゲームでは色が暗く出るので、明るめに描く）
+ETCH = 1.4                                              # 細かい描きこみ（継ぎ目・びょう・ひだ）の濃さ。0 で描きこみ無し
 LEVELS = (0.06, 0.20, 0.35, 0.50, 0.64, 0.80, 0.96)     # 明るさの段。0.2=暗・0.5=中・0.8=明（ramp の3色）
 
 
@@ -50,12 +52,10 @@ class HDCanvas(Canvas):
             s.ramps.append(ramp)
         return s.ramps.index(ramp)
 
-    # bias：その部品だけ明るさを足し引きする（奥の手足を暗くする など）。round：丸みの強さ
-    def part(s, shapes, ramp, shade=True, cut=0.45, bias=0.0, round=1.0):
+    def _raster(s, shapes, grow=0):
         K = HK
         m = Image.new('L', (s.w * K, s.h * K), 0)
         d = ImageDraw.Draw(m)
-        grow = (0.45 - cut) * K * 1.2 if cut < 0.45 else 0   # 細い線は少し太らせて、縮めても消えないようにする
         for sh in shapes:
             k = sh[0]
             if k == 'limb':
@@ -69,6 +69,39 @@ class HDCanvas(Canvas):
             elif k == 'ell':
                 _, c, rx, ry = sh
                 d.ellipse([(c[0] - rx) * K - grow, (c[1] - ry) * K - grow, (c[0] + rx) * K + grow, (c[1] + ry) * K + grow], fill=255)
+        return m
+
+    # 細かい描きこみ：もう描いた所の「明るさ」だけを変える（よろいの継ぎ目・板のふち・びょう・布のひだ）。
+    # 形も色の部分も変えないので、りんかくは くずれず、装備の色がえも そのまま動く。
+    # amount：足す明るさ（マイナスで暗い線）。only：この色の部分だけに描く（ほかの部品へ はみ出さない）
+    def etch(s, shapes, amount, only=None):
+        if s.flat or D < 2:
+            return
+        m = s._raster(shapes); box = m.getbbox()
+        if box is None:
+            return
+        x0, y0, x1, y1 = box
+        M = np.asarray(m.crop(box)) > 127
+        rid = s.rid[y0:y1, x0:x1]
+        M &= (rid == s._ramp(only)) if only is not None else (rid > 0)
+        sub = s.val[y0:y1, x0:x1]; sub[M] = np.clip(sub[M] + amount * ETCH, 0.03, 1.0)
+
+    def line(s, p, q, w, amount, only=None):          # 細い線（w＝太さ。0.5 で 絵の1ドット）
+        s.etch([('limb', p, q, w, w)], amount, only)
+
+    def ring(s, p, q, t, half, amount, only=None, w=.5):   # 手足（p→q）を横切る輪。t＝p から q への場所（0〜1）、half＝輪の半分の長さ
+        dx, dy = q[0] - p[0], q[1] - p[1]; L = math.hypot(dx, dy) or 1; n = (-dy / L * half, dx / L * half)
+        c = (p[0] + dx * t, p[1] + dy * t)
+        s.line((c[0] - n[0], c[1] - n[1]), (c[0] + n[0], c[1] + n[1]), w, amount, only)
+
+    def stud(s, p, r=.34, amount=.30, only=None):      # びょう（小さな光る点）
+        s.etch([('ell', p, r, r)], amount, only)
+
+    # bias：その部品だけ明るさを足し引きする（奥の手足を暗くする など）。round：丸みの強さ
+    def part(s, shapes, ramp, shade=True, cut=0.45, bias=0.0, round=1.0):
+        K = HK
+        grow = (0.45 - cut) * K * 1.2 if cut < 0.45 else 0   # 細い線は少し太らせて、縮めても消えないようにする
+        m = s._raster(shapes, grow)
         box = m.getbbox()
         if box is None:
             return
@@ -96,17 +129,21 @@ class HDCanvas(Canvas):
         s.rid[y0:y1, x0:x1][M] = i; s.val[y0:y1, x0:x1][M] = v[M]
 
     def px(s, x, y, c):
-        if s.flat:
-            return super().px(x, y, c)
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < s.w and 0 <= y < s.h:
+        if s.flat:                                        # 縮めたあと：細かい絵に じかに打つ
+            x, y = int(round(x * D)), int(round(y * D))
+            if 0 <= x < s.w and 0 <= y < s.h:
+                s.a[y:y + D, x:x + D] = (*c, 255)
+            return
+        k = HK // D; x, y = int(round(x * D)) * k, int(round(y * D)) * k      # 点は ゲームの1ドットの大きさ。置く場所は 絵の1ドット（半ドット）きざみ
+        if 0 <= x < s.w * HK and 0 <= y < s.h * HK:
             i = s._ramp((c, c, c))
-            s.rid[y * HK:(y + 1) * HK, x * HK:(x + 1) * HK] = i; s.val[y * HK:(y + 1) * HK, x * HK:(x + 1) * HK] = 0.5
+            s.rid[y:y + HK, x:x + HK] = i; s.val[y:y + HK, x:x + HK] = 0.5
 
     def flatten(s):                 # ドットの大きさに縮める。1マスごとに、いちばん広い部分の色と、その明るさの平均を使う
         if s.flat:
             return
-        s.flat = True; K = HK; h, w = s.h, s.w
+        s.flat = True; K = HK // D; h, w = s.h * D, s.w * D
+        s.a = np.zeros((h, w, 4), np.uint8); s.w, s.h = w, h           # ここから先（ふち取り・剣のあと）は、細かい絵の大きさで描く
         rid = s.rid.reshape(h, K, w, K); val = s.val.reshape(h, K, w, K)
         best = np.zeros((h, w), np.int32); bestn = np.zeros((h, w), np.float32); tot = np.zeros((h, w), np.float32); bv = np.zeros((h, w), np.float32)
         for i in range(1, len(s.ramps)):
@@ -126,6 +163,9 @@ class HDCanvas(Canvas):
             else:
                 s.a[sel, :3] = np.array(ramp_levels(r), np.uint8)[np.clip(q[sel], 1, 5) if r in s.mid else q[sel]]
             s.a[sel, 3] = 255
+
+    def slash(s, c, a0, a1, r0, r1, col):
+        s.flatten(); super().slash((c[0] * D, c[1] * D), a0, a1, r0 * D, r1 * D, col)
 
     def img(s):
         s.flatten(); return super().img()
@@ -174,6 +214,11 @@ def draw_real(ch, p, W, H, ground):
             pts = [(lerp(m[0], (f if k > 0 else bk)[0], abs(k) * 1.5), m[1]) for m, f, bk in zip(mid, front, back)]
             for i in range(1, n):
                 c.part([('limb', pts[i], pts[i + 1], lerp(1.6 * s, cw * .42, i / n), lerp(1.6 * s, cw * .42, (i + 1) / n))], R['cape'], bias=bi)
+        for k, amt in ((-.78, -.13), (-.05, -.10), (.62, .10)):  # 細いひだ（暗い谷と、明るい山）
+            pts = [(lerp(m[0], (f if k > 0 else bk)[0], abs(k)), m[1]) for m, f, bk in zip(mid, front, back)]
+            for i in range(1, n):
+                c.line(pts[i], pts[i + 1], .5 * s, amt, R['cape'])
+        c.line(add(back[-1], (0, -.9 * s)), add(front[-1], (0, -.9 * s)), .6 * s, -.14, R['cape'])   # すその ぬい目
         fx('capefn', mid, back, front, ground)
 
     def shield(at, front):
@@ -189,12 +234,24 @@ def draw_real(ch, p, W, H, ground):
         c.part([('poly', [(cx + (q[0] - cx) * .84, cy + (q[1] - cy) * .88) for q in pts])], R['shield'], bias=0 if front else -.15)
         c.part([('limb', (x + w * .15, y - h * .55), (x + w * .1, y + h * .5), 1 * s, 1 * s)], R['trim'], bias=-.02)
         c.part([('limb', (x - w * .45, y - h * .15), (x + w * .75, y - h * .15), 1 * s, 1 * s)], R['trim'], bias=-.02)
+        inner = [(cx + (q[0] - cx) * .84, cy + (q[1] - cy) * .88) for q in pts]
+        for i in range(len(inner)):                                                                        # 板の ふちの影（内がわを一周）
+            c.line(inner[i], inner[(i + 1) % len(inner)], .5 * s, -.16, R['shield'])
+        for q in pts:                                                                                      # ふちの びょう
+            c.stud((cx + (q[0] - cx) * .93, cy + (q[1] - cy) * .95), .36 * s, .26, R['trim'])
+        if front:
+            c.line((x - w * .35, y - h * .62), (x + w * .5, y - h * .74), .5 * s, .12, R['shield'])          # 板の てり
 
     def arm(S, E, Ha, bias):
         c.part([('limb', S, E, 3.5 * b, 3.0 * b)], armor, bias=bias)                                         # 上腕
         c.part([('limb', E, Ha, 3.0 * b, 2.5 * b)], armor, bias=bias + .03)                                  # こて
         c.part([('ell', E, 1.85 * b, 1.85 * b)], armor, bias=bias + .08)                                      # ひじ当て
         c.part([('ell', Ha, 1.65 * b, 1.65 * b)], boot, bias=bias)                                            # 手
+        c.ring(S, E, .62, 2.0 * b, -.18, armor)                                                               # 上腕の板の ふち
+        c.ring(E, Ha, .34, 1.8 * b, -.20, armor); c.ring(E, Ha, .80, 1.6 * b, -.24, armor)                    # こての ふち と 手首
+        c.ring(E, Ha, .44, 1.5 * b, .12, armor)                                                               # こての板の てり
+        c.stud(E, .40 * s, .24, armor)                                                                        # ひじ当ての びょう
+        c.ring(E, Ha, .98, 1.3 * b, -.16, boot)                                                               # 手ぶくろの 口
 
     def dleg(kn, ft, bias, plate):
         Kp = add(hip, kn); F = add(hip, ft)
@@ -207,6 +264,15 @@ def draw_real(ch, p, W, H, ground):
         c.part([('limb', Kp, F, 3.5 * b, 2.8 * b)], boot, bias=bias)                                         # すね当て
         c.part([('poly', [add(F, (-1.6 * s, -1.4 * s)), add(F, (1.4 * s, -1.6 * s)), add(F, (3.7 * s, .3 * s)), add(F, (3.7 * s, 1.5 * s)), add(F, (-1.8 * s, 1.5 * s))])], boot, bias=bias - .03)
         c.part([('ell', (Kp[0] + n[0] * .6 * b, Kp[1] + n[1] * .6 * b), 2.2 * b, 2.2 * b)], armor, bias=bias + .06)   # ひざ当て
+        if plate:
+            c.ring(hip, Kp, .40, 2.3 * b, -.18, armor); c.ring(hip, Kp, .88, 2.0 * b, -.20, armor)           # もも当ての 上と下のふち
+            c.line((lerp(hip[0], Kp[0], .46) + n[0] * 1.5 * b, lerp(hip[1], Kp[1], .46) + n[1] * 1.5 * b), (lerp(hip[0], Kp[0], .84) + n[0] * 1.1 * b, lerp(hip[1], Kp[1], .84) + n[1] * 1.1 * b), .5 * s, .13, armor)   # 板の てり
+        c.ring(Kp, F, .20, 2.0 * b, -.20, boot); c.ring(Kp, F, .50, 1.8 * b, -.12, boot); c.ring(Kp, F, .80, 1.7 * b, -.22, boot)   # すね当ての 板の重なり
+        sx, sy = F[0] - Kp[0], F[1] - Kp[1]; sl = math.hypot(sx, sy) or 1; sn = (sy / sl, -sx / sl)          # すねの前の向き
+        c.line((lerp(Kp[0], F[0], .26) + sn[0] * .9 * b, lerp(Kp[1], F[1], .26) + sn[1] * .9 * b), (lerp(Kp[0], F[0], .74) + sn[0] * .7 * b, lerp(Kp[1], F[1], .74) + sn[1] * .7 * b), .5 * s, .12, boot)          # すねの てり
+        c.line(add(F, (-1.6 * s, 1.15 * s)), add(F, (3.5 * s, 1.15 * s)), .55 * s, -.22, boot)                # くつ底
+        c.line(add(F, (1.5 * s, -1.3 * s)), add(F, (2.0 * s, .6 * s)), .5 * s, -.16, boot)                    # つま先の板
+        c.stud((Kp[0] + n[0] * .6 * b, Kp[1] + n[1] * .6 * b), .42 * s, .22, armor)                          # ひざ当ての びょう
         fx('bootfn', Kp, F, n, bias)
 
     # ---- 奥の腕と盾、足
@@ -220,12 +286,27 @@ def draw_real(ch, p, W, H, ground):
     elif ch.get('skirt', 1):
         k = ch.get('skirt', 1)
         c.part([('poly', [add(hip, (-2.9 * b, -1.6 * s)), add(hip, (2.9 * b, -1.6 * s)), add(hip, (3.7 * b, 3.6 * s * k)), add(hip, (1.3 * b, 5.2 * s * k)), add(hip, (-.5 * b, 3.8 * s * k)), add(hip, (-3.6 * b, 4.8 * s * k))])], cloth, round=.7)
+    if 'skirtfn' not in ch and ch.get('skirt', 1):
+        k = ch.get('skirt', 1)
+        for x0, x1, l, amt in ((-1.9, -2.3, 4.2, -.15), (-.2, -.1, 3.6, -.12), (1.5, 2.0, 3.4, -.15), (.7, .9, 4.4, .09)):   # 布のひだ
+            c.line(add(hip, (x0 * b, -.6 * s)), add(hip, (x1 * b, l * s * k)), .5 * s, amt, cloth)
+        c.line(add(hip, (-3.4 * b, 4.2 * s * k)), add(hip, (-.6 * b, 3.3 * s * k)), .5 * s, -.14, cloth)        # すそ
     # ---- 胴：腰のよろい、胸当て、ベルト、首
     c.part([('limb', add(hip, up(.2 * s)), add(hip, up(3.0 * s)), 5.2 * b, 4.6 * b)], armor, bias=-.10)
     ch1 = add(add(hip, up(to * .63)), fw(.5 * s))
     c.part([('limb', add(hip, up(2.8 * s)), ch1, 4.5 * b, 6.7 * b), ('limb', ch1, add(hip, up(to * .88)), 6.7 * b, 5.3 * b)], armor)
     c.part([('limb', add(add(hip, up(2.6 * s)), (-2.5 * b, 0)), add(add(hip, up(2.6 * s)), (2.6 * b, 0)), 1.35 * s, 1.35 * s)], R['trim'])
     c.part([('limb', add(hip, up(to * .9)), add(neck, up(1.2 * hs)), 3.3 * b, 2.9 * b)], armor, bias=-.14)
+    cross = lambda l, f0, f1: (add(add(hip, up(l)), fw(f0)), add(add(hip, up(l)), fw(f1)))                 # 胴を横切る線（l＝腰から上へ）
+    for l, amt in ((1.05 * s, -.20), (1.95 * s, -.17)):                                                    # 腰の板の重なり（2段）
+        c.line(*cross(l, -2.7 * b, 2.7 * b), .5 * s, amt, armor)
+    c.line(*cross(to * .37, -2.4 * b, 3.3 * b), .55 * s, -.22, armor)                                      # 胸当ての 下のふち
+    c.line(*cross(to * .40, -1.6 * b, 3.0 * b), .45 * s, .10, armor)                                       # その上の てり
+    c.line(add(add(hip, up(to * .42)), fw(-1.5 * b)), add(add(hip, up(to * .84)), fw(-1.2 * b)), .5 * s, -.15, armor)   # わきの継ぎ目
+    for l in (to * .50, to * .64, to * .78):                                                               # 継ぎ目の びょう
+        c.stud(add(add(hip, up(l)), fw(-.5 * b)), .34 * s, .22, armor)
+    c.line(add(add(hip, up(to * .46)), fw(2.5 * b)), add(add(hip, up(to * .76)), fw(2.9 * b)), .5 * s, .12, armor)      # 胸の前の 山の てり
+    c.line(*cross(to * .94, -2.3 * b, 2.3 * b), .55 * s, -.22, armor)                                      # のど当て
     at = lambda l, f: add(hip, add(up(l * s), fw(f * s)))      # 胴の上の場所（l＝腰から上へ 0〜10、f＝前へ -3〜3）
     fx('chestfn', at)
     # ---- 頭
@@ -241,6 +322,9 @@ def draw_real(ch, p, W, H, ground):
             c.part([('ell', add(haF, V(a, -3.1 * s)), 1.05 * s, 1.05 * s)], R['trim'])                                 # つか頭
             g = add(haF, V(a, 1.7 * s)); e = add(haF, V(a, L * .84)); h = wd / 2
             c.part([('poly', [add(g, (sd[0] * h, sd[1] * h)), add(e, (sd[0] * h * .8, sd[1] * h * .8)), tip, add(e, (-sd[0] * h * .8, -sd[1] * h * .8)), add(g, (-sd[0] * h, -sd[1] * h))])], R['blade'], True, .36)
+            c.line(add(haF, V(a, 3.0 * s)), add(haF, V(a, L * .66)), .45 * s, -.20, R['blade'])                        # 刃の みぞ
+            for t in (-1.9, -.9, .1):                                                                                  # にぎりの 巻き
+                c.ring(add(haF, V(a, -2.6 * s)), add(haF, V(a, 1.2 * s)), (t + 2.6) / 3.8, .7 * s, -.20, R['wood'])
             gg = w.get('guard', 2.6) * s
             c.part([('limb', add(g, (sd[0] * gg, sd[1] * gg)), add(g, (-sd[0] * gg, -sd[1] * gg)), 1.35 * s, 1.35 * s)], R['trim'])
             if ch.get('fuller'):
@@ -251,22 +335,25 @@ def draw_real(ch, p, W, H, ground):
     pr = ch.get('pauldron', 2.8)
     c.part([('ell', add(sh, V(p['armF'], 2.0 * s)), pr * .78 * b, pr * .66 * b)], pauld, bias=-.08)                     # 肩当て（下の板）
     c.part([('ell', add(sh, (-.3 * s, -.5 * s)), pr * b, pr * .86 * b)], pauld, bias=.04)                               # 肩当て
+    pc = add(sh, (-.3 * s, -.5 * s))                                                                         # 肩当ての ふち（下がわの影と、びょう）
+    c.etch([('ell', pc, pr * b, pr * .86 * b)], -.18, pauld); c.etch([('ell', add(pc, (.22 * s, -.30 * s)), pr * .84 * b, pr * .70 * b)], .18, pauld)
+    c.stud(add(pc, (-.1 * s, .1 * s)), .40 * s, .22, pauld)
     fx('pauldfn', lambda x, y: add(sh, (x * s, y * s)))
     if p['shield'] >= .5:
         shield(add(haB, (1.5 * s, 0)), True)
     if p.get('flask'):
         f = add(haF, (1 * s, -2 * s)); c.part([('ell', f, 2 * s, 2.4 * s)], ((150, 70, 20), (235, 140, 40), (255, 215, 120)))
     if p['rot']:
-        im = c.img().rotate(-p['rot'], Image.NEAREST, center=(W / 2, ground - 11 * s)); c.a = np.array(im)
+        im = c.img().rotate(-p['rot'], Image.NEAREST, center=(W / 2 * D, (ground - 11 * s) * D)); c.a = np.array(im)
     c.outline()
     if p['slash'] and ch.get('weapon') and not p.get('nowep'):
         L = ch['weapon']['len'] * s; a0, a1 = p['slash']; cen = add(sh, V(p['wep'], 2 * s))
         c.slash(cen, a0, a1, (L + ar) * .55, L + ar * 1.5, ch['slashcol'])
     if p['trail']:
-        y = int(haF[1]); x = int(haF[0] + ch['weapon']['len'] * s)
-        for k in range(int(p['trail'] * s)):
-            for dy, al in ((-2, 70), (-1, 140), (0, 200), (1, 120)):
+        y = int(haF[1] * D); x = int((haF[0] + ch['weapon']['len'] * s) * D)
+        for k in range(int(p['trail'] * s * D)):
+            for dy, al in ((-4, 50), (-3, 90), (-2, 130), (-1, 170), (0, 205), (1, 200), (2, 140), (3, 90)) if D == 2 else ((-2, 70), (-1, 140), (0, 200), (1, 120)):
                 yy, xx = y + dy, x - k
-                if 0 <= xx < W and 0 <= yy < H and c.a[yy, xx, 3] == 0:
-                    c.a[yy, xx] = (*ch['slashcol'][1 if dy == 0 else 0], al)
+                if 0 <= xx < W * D and 0 <= yy < H * D and c.a[yy, xx, 3] == 0:
+                    c.a[yy, xx] = (*ch['slashcol'][1 if dy in (0, 1) else 0], al)
     return c.img()

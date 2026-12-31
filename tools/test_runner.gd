@@ -1225,6 +1225,71 @@ func look() -> void:
 	get_tree().quit()
 
 
+## 主人公の2倍細かい絵：見かけの大きさは もとのまま（1024×1632）、中身は2倍。装備を変えても同じ。写真で コマのずれが無いかを見る
+func hero_hd() -> void:
+	var ng := []
+	Air.enabled = false            # 写真を速くとるため（光の演出は、ここでは見ない）
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var tex := Game.hero_texture()
+	var im := tex.get_image()
+	print("HERO_HD size=", tex.get_size(), " image=", im.get_size())
+	if tex.get_size() != Vector2(1024, 1632):
+		ng.append("見かけの大きさが 1024×1632 でない：%s" % tex.get_size())
+	if im.get_size() != Vector2i(2048, 3264):
+		ng.append("絵が2倍でない：%s" % im.get_size())
+	var at := p.sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
+	if at == null or at.atlas != tex or at.region.size != Vector2(128, 96):
+		ng.append("コマの切り出しが変わっている")
+	# 装備を変えても、絵がそろっている（重ね絵も2倍）
+	var t0 := Time.get_ticks_msec()
+	var sets := [{"weapon": "steel_sword", "armor": "steel_armor", "helmet": "steel_helm", "shield": "steel_shield", "shoes": "steel_boots"}, {"weapon": "bone_sword", "armor": "hide_armor", "helmet": "hide_hood", "shield": "wood_shield", "shoes": "hide_boots"}]
+	var n := 0
+	for st in sets:
+		for k in st:
+			if Game.EQUIPMENT.has(st[k]):
+				Game.equipped[k] = st[k]
+		Game.equipment_changed.emit()
+		await wait(0.3)
+		var t := Game.hero_texture()
+		if t.get_size() != Vector2(1024, 1632) or t.get_image().get_size() != Vector2i(2048, 3264):
+			ng.append("装備を変えると 大きさが変わる")
+		Input.action_press("move_right")
+		await wait(0.35)
+		await shot("hero_hd_%d_run" % n)
+		Input.action_release("move_right")
+		await tap("attack")
+		await wait(0.16)
+		await shot("hero_hd_%d_attack" % n)
+		await wait(0.6)
+		Input.action_press("guard")
+		await wait(0.3)
+		await shot("hero_hd_%d_guard" % n)
+		Input.action_release("guard")
+		await tap("roll")
+		await wait(0.2)
+		await shot("hero_hd_%d_roll" % n)
+		await wait(0.6)
+		n += 1
+	# 作り直しの速さ（装備を1つ変えたときの、絵の重ね直し）
+	t0 = Time.get_ticks_msec()
+	Game.equipped["weapon"] = "iron_sword"
+	Game._hero_old = {}
+	Game.hero_texture()
+	print("HERO_HD compose ms=", Time.get_ticks_msec() - t0)
+	await tap("inventory")
+	await wait(0.4)
+	await shot("hero_hd_inv")
+	await tap("inventory")
+	await wait(0.3)
+	print("HERO_HD NG=", ng)
+	get_tree().quit()
+
+
 ## サブ武器と魔法：開発者の部屋で全部を1回ずつ使い、敵のHPがへるか・絵が出るかを見る
 func tools() -> void:
 	Game.new_game()

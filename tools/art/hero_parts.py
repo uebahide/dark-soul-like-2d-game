@@ -1,14 +1,17 @@
 # 装備ごとの「形」を描く。主人公の絵（player.png）と、その装備を着けた絵をくらべて、
-# ちがう所だけを assets/sprites/hero/<装備の名前>.png（絵）と <名前>_m.png（どこを置きかえるか）に書く。
+# ちがう所だけを assets/sprites/hero/<装備の名前>.png に書く（すきとおっていない所が「置きかえる所」）。コマごとの「変わる所の四角」は rects.json。
 # ゲームは、これを主人公の絵に重ねて使う（scripts/core/game.gd の hero_texture）。
 # 新しい形を足す：下の SHAPES に1行足して、 python3 tools/art/hero_parts.py
 import os, sys, json
 import numpy as np
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, here)
+from hero_pack import pack
 src = open(os.path.join(here, 'chars.py')).read().split('\n')
 g = {'__file__': os.path.join(here, 'chars.py')}
-exec('\n'.join(src[:67]), g); exec('\n'.join(l for l in src[67:140] if l.startswith("pl['")), g)
+cut = next(i for i, l in enumerate(src) if l.startswith('nosword=dict(PL)')); end = next(i for i, l in enumerate(src) if '追加：新しい敵' in l)     # 主人公の分だけを読む（行の番号で決めない）
+exec('\n'.join(src[:cut]), g); exec('\n'.join(l for l in src[cut:end] if l.startswith("pl['")), g)
 PL, pl, sheet, knight = g['PL'], g['pl'], g['sheet'], g['knight']
 OUT = os.path.join(here, '..', '..', 'assets', 'sprites', 'hero', '')
 if not os.path.isdir(os.path.join(here, '..', '..', 'assets')): OUT = os.path.expanduser('~/dark-castle-game/assets/sprites/hero/')
@@ -114,12 +117,15 @@ def make(name):
     f = '/tmp/hero_v_%s.png' % name
     sheet(SHAPES[name], poses(name), 128, 96, 88, f); v = np.array(Image.open(f).convert('RGBA')); os.remove(f)
     diff = (v != base).any(axis=2)
-    patch = np.zeros_like(v); patch[diff] = v[diff]
-    mask = np.zeros_like(v); mask[diff] = (255, 255, 255, 255)
-    Image.fromarray(patch, 'RGBA').save(OUT + name + '.png'); Image.fromarray(mask, 'RGBA').save(OUT + name + '_m.png')
-    return '%s %d px' % (name, int(diff.sum()))
+    out, rects = pack(v, diff)                  # 1枚にまとめる（hero_pack.py）。変わる所の四角は rects.json へ
+    Image.fromarray(out, 'RGBA').save(OUT + name + '.png')
+    return name, rects, int(diff.sum())
 if __name__ == '__main__':
     from multiprocessing import Pool
     for n, c in vars(hero_gear).items():        # 決まった色が、装備で変わる色と ぶつかっていないか
         if n.isupper() and isinstance(c, tuple) and len(c) == 3: assert not {tuple(q) for q in c} & known, n
-    with Pool(max(1, (os.cpu_count() or 2) - 1)) as pool: [print(r, flush=True) for r in pool.imap_unordered(make, sys.argv[1:] or list(SHAPES))]
+    rp = OUT + 'rects.json'; rects = json.load(open(rp)) if os.path.exists(rp) else {}
+    with Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+        for name, rc, n in pool.imap_unordered(make, sys.argv[1:] or list(SHAPES)):
+            rects[name] = rc; print('%s %d px' % (name, n), flush=True)
+    json.dump({k: rects[k] for k in sorted(rects) if k in SHAPES}, open(rp, 'w'), separators=(',', ':'))

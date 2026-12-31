@@ -34,6 +34,11 @@ class Canvas:
     def px(s,x,y,c):
         x,y=int(round(x)),int(round(y))
         if 0<=x<s.w and 0<=y<s.h: s.a[y,x]=(*c,255)
+    # 細かい描きこみ（主人公の hero_rig.py の HDCanvas だけが描く。ふつうの絵では何もしない）
+    def etch(s,*a,**k): pass
+    def line(s,*a,**k): pass
+    def ring(s,*a,**k): pass
+    def stud(s,*a,**k): pass
     def outline(s,c=OUT):
         M=s.a[...,3]>0;P=np.pad(M,1)
         o=(P[:-2,1:-1]|P[2:,1:-1]|P[1:-1,:-2]|P[1:-1,2:])&~M
@@ -181,6 +186,7 @@ def sheet(ch,anims,W,H,ground,path,cols=8):
     fr=[];idx={}
     for n,(fps,loop,ps) in anims.items():
         idx[n]=dict(start=len(fr),n=len(ps),fps=fps,loop=loop);fr+=[draw(ch,p,W,H,ground) for p in ps]
-    rows=(len(fr)+cols-1)//cols;im=Image.new('RGBA',(W*cols,H*rows))
-    for i,f in enumerate(fr): im.paste(f,(i%cols*W,i//cols*H))
+    cw,chh=fr[0].size          # 主人公は 2倍の細かさで出てくる（hero_rig.py の D）。w・h は ゲームでの大きさのまま
+    rows=(len(fr)+cols-1)//cols;im=Image.new('RGBA',(cw*cols,chh*rows))
+    for i,f in enumerate(fr): im.paste(f,(i%cols*cw,i//cols*chh))
     im.save(path);return dict(w=W,h=H,cols=cols,anims=idx)
