@@ -7,7 +7,8 @@ G="$1"; OUT="$2"; cd "$(dirname "$0")/../.."
 python3 tools/list_travel.py   # かがり火の移動の一覧を、いまのステージに合わせる
 python3 tools/art/travel_art.py   # 移動の画面の、敵の顔絵とステージの景色を、いまの絵に合わせる
 python3 tools/power_table.py   # 敵とボスの強さの表を、いまの敵とステージに合わせる
-timeout 250 "$G" --headless --path . --import > /tmp/web_import.log 2>&1 || true
+timeout 600 "$G" --headless --path . --import > /tmp/web_import.log 2>&1 || true
+python3 tools/web/squeeze_tex.py   # 読みこんだ絵を、強く圧縮し直す（絵は変わらない。データが2〜3割へる。新しい絵が多いと数分かかる）
 timeout 300 "$G" --headless --path . --export-release Web build/web/index.html > /tmp/web_export.log 2>&1
 grep -i "SCRIPT ERROR\|Parse Error" /tmp/web_import.log /tmp/web_export.log && { echo "スクリプトのエラーあり"; exit 1; }
 python3 tools/web/add_touch.py "$OUT/index.html"
