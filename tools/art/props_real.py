@@ -677,6 +677,21 @@ def waterworks():   # 水路の仕かけ：いかだ・水門の鉄ごうし
     for x in(4,10,16,22): p.put(IRON,[[(x,2,1.7),(x,62,1.7)]],rad=1.4,**k);p.put(IRON,polys=[[(x-1.8,61),(x+1.8,61),(x,67)]],**k)
     for y in(8,28,48): p.put(DARKIRON,polys=[box(1,y,25,y+4.6)],rad=1.4,**k);[p.put((112,114,126),[[(x,y+2.3,.9)]*2],drop=.3) for x in(4,10,16,22)]
     out(p,'water_gate')
+def belfry():       # 大聖堂の仕かけ：ゆれる刃・大きな鐘・祭壇の台
+    k=dict(blot=.35,blotc=(96,58,38));p=Parts(58,40)
+    p.put(DARKIRON,polys=[box(25,0,33,14)],rad=2,**k)
+    q=[(29+math.cos(a)*27,6+math.sin(a)*29) for a in np.linspace(.18,math.pi-.18,26)];p.put((150,154,170),polys=[q+[(12,14),(29,10),(46,14)]],rad=5,grit=.1,blot=.2,blotc=(120,60,48))
+    p.tint((240,246,255),.85,[[(x,y,.8) for x,y in q]],blur=.5);p.put(IRON,polys=[[(14,13),(29,9),(44,13),(40,19),(29,22),(18,19)]],rad=3,**k)
+    for x in(20,29,38): p.put(BRASS,[[(x,15,1.5)]*2],drop=.4)
+    out(p,'pendulum')
+    p=Parts(66,72);k=dict(blot=.4,blotc=(70,104,84));p.put(DARKIRON,polys=[box(29,0,37,10)],rad=2);p.put(BRASS,[ring(33,8,5,5,1.8,18)])
+    L=[(33,10),(22,13),(16,20),(14,32),(12,44),(7,54),(3,60),(63,60),(59,54),(54,44),(52,32),(50,20),(44,13)];p.put((178,130,58),polys=[L],rad=13,grit=.1,**k)
+    for y,a,b in((22,16,50),(46,12,54),(56,6,60)): p.put((212,168,84),[[(a,y,1.1),(33,y+1.6,1.1),(b,y,1.1)]],rad=1.2,**k)
+    for i in range(5): p.put((214,170,88),[ring(20+i*6.6,34,2.6,4.4,.8,14)],drop=.4)
+    p.put(DARKIRON,[[(33,58,2.2),(33,65,3.6)]],rad=3);p.tint((255,232,160),.5,[[(21,20,1.6),(18,40,1.8)]],blur=2);out(p,'great_bell')
+    p=Parts(98,26);S=(150,146,156);k=dict(blot=.25,blotc=(96,92,108));p.put(S,polys=[box(1,1,97,8)],rad=2,grit=.12,**k);p.put((126,122,134),polys=[[(6,8),(92,8),(84,18),(14,18)]],rad=3,grit=.14,**k);p.put((104,100,112),polys=[box(20,17,78,25)],rad=2,grit=.14,**k)
+    for x in(32,66): p.put(BRASS,[ring(x,13,4,3.6,.9,18)],drop=.4)
+    p.put(BRASS,[[(3,4.6,.6),(95,4.6,.6)]],drop=.2);out(p,'altar_slab')
 def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
     W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
     def stone(p,x,y,rx,ry,sd,warm):
@@ -798,6 +813,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()

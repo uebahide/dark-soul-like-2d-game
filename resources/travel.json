@@ -281,18 +281,18 @@
     }
    ],
    "foes": [
+    "soldier",
     "skeleton",
     "nurse",
-    "priest",
     "paladin",
+    "priest",
     "bat",
     "summoner",
+    "headless",
     "mage",
     "assassin",
     "gazer",
-    "soldier",
-    "archer",
-    "headless"
+    "archer"
    ],
    "boss": "bell_bishop",
    "finds": [
@@ -313,7 +313,7 @@
      "what": "loot"
     },
     {
-     "id": "cathedral_souls_42_95",
+     "id": "cathedral_souls_36_98",
      "kind": "souls",
      "what": "souls"
     },
@@ -323,12 +323,12 @@
      "what": "souls"
     },
     {
-     "id": "cathedral_souls_4_55",
+     "id": "cathedral_souls_195_100",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "cathedral_souls_63_78",
+     "id": "cathedral_souls_181_55",
      "kind": "souls",
      "what": "souls"
     }

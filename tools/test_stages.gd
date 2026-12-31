@@ -219,42 +219,82 @@ func den_chest() -> void:
 	get_tree().quit()
 
 
-const CATHEDRAL_SPOTS := [["court", 20, 111], ["nave", 45, 111], ["nave2", 78, 111], ["altar", 91, 108], ["crypt", 80, 119], ["etower", 105, 96], ["choir", 88, 84], ["organ", 50, 84],
-	["wall1", 28, 84], ["wall2", 16, 70], ["wall3", 16, 52], ["belfry", 44, 49], ["bellup", 43, 31], ["roof", 64, 30], ["boss", 92, 30], ["boss2", 112, 30]]
+const CATHEDRAL_SPOTS := [["court", 20, 111], ["nave", 72, 111], ["altar", 100, 109], ["crypt", 80, 119], ["clock", 40, 75], ["westbell", 40, 49], ["wall", 175, 90], ["eastbell", 157, 51], ["roof", 112, 25], ["boss", 170, 25]]
 
 
 func cathedral_look() -> void:
 	await _look("res://scenes/levels/stage4_cathedral.tscn", "cathedral", CATHEDRAL_SPOTS)
 
 
-## 大聖堂の仕かけ：歯車に乗れるか、レバーでとびらが開くか、出口の位置、敵の立つ場所
+## 大聖堂：出口の位置と敵の立つ場所
 func cathedral_play() -> void:
-	var path := "res://scenes/levels/stage4_cathedral.tscn"
-	var p := await open_stage(path, "cathedral")
+	await _gate_play("res://scenes/levels/stage4_cathedral.tscn", "cathedral", [], ["back", ""])
+
+
+## 大聖堂の仕かけ：belfry [blade|bolt|bell|lift]
+func belfry() -> void:
+	RenderingServer.render_loop_enabled = false
+	var only: String = OS.get_cmdline_user_args()[1]
+	Game.new_game()
+	var p := await open_stage("res://scenes/levels/stage4_cathedral.tscn", "cathedral")
+	Game.collected = Game.collected.filter(func(c): return not str(c).begins_with("cathedral_bell"))
+	Game.vitality = 80
+	p.hp = Game.max_hp()
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	var gates := get_tree().get_nodes_in_group("switch_gates").size()
-	await tele(35.6, 35.9)
-	await tap("attack", 0.1)
-	await wait(1.0)
-	print("LEVER ", "OK" if get_tree().get_nodes_in_group("switch_gates").size() < gates else "NG")
-	await tele(60, 118)
-	await wait(2.5)
-	p = player()
-	print("PIT ", "OK" if p.state == Player.State.DEAD or p.global_position.y < 112 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	for d in ["back", ""]:
-		Game.new_game()
-		Game.arrive_door = d
-		get_tree().change_scene_to_file(path)
+	if only != "bell":
+		p._invincible = 0.0
+	if only == "blade":
+		await tele(52, 87.9)
+		var full: float = p.hp
+		for i in 60:
+			await wait(0.1)
+			if p.hp < full:
+				break
+		print("BELFRY 刃に当たる ", "OK" if p.hp < full else "NG", " ", full - p.hp)
+		await tele(48.2, 87.9)
+		full = p.hp
+		await wait(5.0)
+		print("BELFRY 段のはしは安全 ", "OK" if p.hp >= full else "NG")
+	if only == "bolt":
+		await tele(174, 111.9)
+		var full: float = p.hp
+		await wait(9.0)
+		print("BELFRY 立ち止まると雷 ", "OK" if p.hp < full else "NG", " ", full - p.hp)
+		p.hp = Game.max_hp()
+		full = p.hp
+		await tele(156, 111.9)
+		await wait(8.0)
+		print("BELFRY 塔の中は安全 ", "OK" if p.hp >= full else "NG")
+	if only == "bell":
+		var lift := get_tree().get_first_node_in_group("altar_lift")
+		await tele(100, 109.9)
+		await wait(2.0)
+		print("BELFRY 鐘の前は動かない ", "OK" if p.global_position.y / 16.0 > 109.0 else "NG")
+		for b in [[38.6, 49.9, -1], [159.0, 51.9, 1]]:
+			var n := GreatBell.count("cathedral_bell_")
+			await tele(b[0], b[1])
+			await wait(0.4)
+			await tap("move_left" if b[2] < 0 else "move_right", 0.05)
+			await tap("attack", 0.1)
+			await wait(0.8)
+			print("BELFRY 鐘 ", "OK" if GreatBell.count("cathedral_bell_") == n + 1 else "NG", " ", p.global_position / 16.0)
+			await _one_shot("belfry_bell%d" % n)
+		await tele(100, 109.9)
+		var t := 0.0
+		while t < 20.0 and p.global_position.y / 16.0 > 26.2:
+			await wait(0.1)
+			t += 0.1
+			if t > 5.0 and t < 5.1:
+				await _one_shot("belfry_lift")
+		print("BELFRY 祭壇で屋根へ ", "OK" if p.global_position.y / 16.0 < 26.4 else "NG", " 秒=%.1f %s" % [t, p.global_position / 16.0])
+		Input.action_press("move_right")
 		await wait(1.0)
-		p = player()
-		print("DOOR '%s' -> %s %s" % [d, p.global_position / 16.0, "OK" if p.is_on_floor() else "NG"])
-	await wait(2.0)
-	var left := []
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Enemy and not e.is_on_floor():
-			left.append("%s%s" % [e.name, Vector2i(e.global_position / 16.0)])
-	print("ENEMIES ", get_tree().get_nodes_in_group("enemies").size(), " not on floor: ", left)
+		Input.action_release("move_right")
+		print("BELFRY 屋根に降りる ", "OK" if p.is_on_floor() and p.global_position.y / 16.0 < 26.4 and p.global_position.x / 16.0 > 103.5 else "NG", " ", p.global_position / 16.0)
+		await tele(108, 109.9)
+		await wait(12.0)
+		print("BELFRY 祭壇が むかえに来る ", "OK" if absf(lift.global_position.y / 16.0 - 110.0) < 0.2 else "NG", " ", lift.global_position.y / 16.0)
 	get_tree().quit()
 
 
@@ -1032,8 +1072,7 @@ func lever_wall() -> void:
 	RenderingServer.render_loop_enabled = false
 	var ng := []
 	# [ステージ, 反対側に立つ所, 向き, レバーの側に立つ所, 向き]
-	for s in [["stage5_forge", Vector2(141.4, 28), 1, Vector2(153.4, 28), 1], ["stage5_forge", Vector2(138, 28), 1, Vector2(157.5, 28), -1],
-		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1]]:
+	for s in [["stage5_forge", Vector2(141.4, 28), 1, Vector2(153.4, 28), 1], ["stage5_forge", Vector2(138, 28), 1, Vector2(157.5, 28), -1]]:
 		var p := await open_stage("res://scenes/levels/%s.tscn" % s[0], s[0])
 		p._invincible = 9999.0
 		for e in get_tree().get_nodes_in_group("enemies"):

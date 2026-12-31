@@ -2691,177 +2691,187 @@ func build_level_dungeon() -> void:
 
 # ================================================================ 第4ステージ：灰の大聖堂
 func build_level_cathedral() -> void:
-	# 作りの考え方：雷雨の前庭から入り、大聖堂を内がわで登って、いちど外の壁へ出て、また鐘楼に入り、屋根へ出る。
-	#  1 前庭 → 2 身廊（ばら窓・シャンデリア・大穴）→ 3 東の塔 → 4 聖歌隊の回廊（床がぬけている）
-	#  → 5 雷雨の外壁を登る（落ちると前庭に戻る）→ 6 鐘楼の歯車とレバー → 7 屋根の上 → ボス。寄り道：地下墓所
+	# 作りの考え方：まん中の大広間から、左右の塔へ。両方の鐘を鳴らすと 祭壇が動き、屋根の上のボスへ運んでくれる。塔はどちらから登ってもよい。
+	#  1 前庭（外）→ 2 時計塔の足もとを通って 大広間（ばら窓・シャンデリア・大穴・祭壇）
+	#  → 左：3 時計塔（歯車・ゆれる刃 → 鐘）／右：4 雷の外壁を登る（雷・せまい張り出し → 鐘 → 塔の中を おりて戻る）
+	#  → 5 祭壇で屋根へ → 6 屋根の上（鍵の番人）→ ボス。寄り道：地下墓所
 	begin_level("Stage4Cathedral", "cathedral", "cathedral", stage_title("cathedral"), "灰の大聖堂", "music_cathedral", Color(0.70, 0.68, 0.84))
 	level_bottom = 125
-	fill(0, 0, 129, level_bottom)
-	# 1 前庭と、外の壁（空が見える）
-	carve(2, 20, 33, 111)
-	for f in [[25, 85, 33], [14, 81, 19], [3, 76, 8], [14, 71, 19], [25, 67, 33], [13, 62, 18], [3, 57, 8], [13, 53, 19], [26, 50, 33]]:      # 外の壁の石の張り出し [左, 行, 右]
-		fill(f[0], f[1], f[2], f[1] + 1)
-	# 2 身廊
-	room(34, 106, 35, 111)
-	room(36, 90, 100, 111)
-	room(56, 112, 65, level_bottom)      # 底なしの穴（落ちると やられる）
-	fill(92, 109, 100, 111)              # 祭壇の段
-	# 寄り道：地下墓所（ひびの床の下）：王墓への出口
+	fill(0, 0, 205, level_bottom)
+	# 1 前庭（外）
+	carve(2, 30, 31, 111)
+	room(32, 104, 33, 111)
+	# 3 時計塔
+	room(34, 38, 56, 111)
+	fill(34, 50, 44, 51)
+	fill(48, 62, 56, 63)
+	fill(34, 76, 43, 77)
+	fill(48, 88, 56, 89)
+	# 2 大広間
+	room(57, 92, 144, 111)
+	doorway(58, 92, 112)
+	room(118, 112, 127, level_bottom)      # 底なしの穴（落ちると やられる）
+	fill(94, 110, 105, 111)              # 祭壇の段
+	# 祭壇の通り道
+	room(97, 26, 102, 91)
+	# 寄り道：地下墓所（ひびの床の下）
 	room(68, 114, 94, 119)
 	room(76, 112, 78, 113)
-	# 3 東の塔
-	room(101, 72, 109, 111)
-	# 4 聖歌隊の回廊（右 → 左）
-	room(36, 72, 100, 84)
-	room(74, 85, 81, 89)
-	room(34, 80, 35, 84)
-	# 6 鐘楼
-	room(34, 26, 54, 49)
-	# 7 屋根の上
-	carve(55, 6, 125, 30)
-	fill(55, 6, 56, 27)
-	fill(57, 6, 57, 26)
-	key_wall(58, 6, 31)
+	# 4 右の塔と、雷の外壁
+	room(145, 106, 166, 111)
+	room(148, 38, 164, 105)
+	room(165, 43, 166, 51)
+	fill(152, 52, 166, 53)
+	carve(167, 30, 197, 111)
+	for f in [[180, 106, 186], [190, 101, 197], [178, 96, 184], [167, 91, 172], [177, 86, 183], [189, 81, 197], [178, 76, 183], [167, 71, 172], [178, 66, 184], [189, 61, 197], [176, 56, 182], [167, 52, 171]]:      # 石の張り出し
+		fill(f[0], f[1], f[2], f[1] + 1)
+	# 6 屋根の上（外）
+	carve(62, 2, 203, 25)
+	key_wall(146, 0, 26)
 	finish_terrain()
 
-	# ---- 足場
-	zigzag(101, 109, 72, 112, 4)
-	plat(40, 46, 107)
-	plat(49, 53, 102)
-	plat(40, 45, 97)
-	plat(68, 74, 107)
-	plat(82, 89, 106)
+	# ---- 足場と仕かけ
+	# 時計塔：歯車 → 刃の下を通る石の段 → 歯車 → 鐘
+	for s in [[34, 39, 107], [47, 53, 103], [36, 43, 99], [45, 50, 95], [42, 46, 91]]:
+		plat(s[0], s[1], s[2])
+	plat(34, 40, 84)
+	plat(44, 47, 80)
+	wheel("gear_big", 51.5, 69.5, 50.0, 4, 11.0)
+	for y in range(64, 77, 3):
+		stand_extra[Vector2i(48, y)] = true
+		stand_extra[Vector2i(54, y)] = true
+	plat(45, 47, 72)
+	plat(45, 47, 67)
+	plat(34, 38, 58)
+	plat(41, 47, 55)
+	for w in [[40.5, 53, 0.0, 112.0], [52.0, 78, 0.0, 128.0], [38.5, 63, 0.35, 190.0], [40.0, 40, 0.5, 134.0]]:
+		if w[0] != 40.5:
+			gadget("pendulum", w[0], w[1], {"length": w[3], "phase": w[2]})
+	hint(35.0, 102.4, "ゆれる刃は 通りすぎてから\n下を ぬける")
+	var b1 := gadget("great_bell", 36.5, 48, {"bell_id": "cathedral_bell_west", "group": "cathedral_bell_"})
+	b1.z_index = 1
+	# 大広間
+	plat(62, 67, 107)
+	plat(84, 89, 106)
 	plat(90, 94, 116)
 	plat(76, 78, 116)
 	cracked(76, 112)
-	for c in [[75, 85], [79, 85]]:
-		crumble(c[0] + 0.5, c[1])
-		for k in 2:
-			stand_extra[Vector2i(c[0] + k, c[1])] = true
-	plat(60, 66, 80)
-	# 鐘楼：歯車で登る
-	wheel("gear_big", 44.5, 41.0, 62.0, 4, 13.0)
-	for y in range(37, 47, 2):
-		stand_extra[Vector2i(41, y)] = true
-		stand_extra[Vector2i(48, y)] = true
-	plat(34, 38, 36)
-	plat(41, 44, 32)
-	plat(48, 54, 31)
-	lever(35, 36, "belfry")
-	switch_gate(55, 30, "belfry")
-	# シャンデリア [中心の列, 天井, つるす行, 落ちる床, 止め具の列, 止め具を探す行]
-	chandelier(47, 90, 95, 112, 38, 110)
-	chandelier(84, 90, 95, 112, 73, 105)
+	chandelier(71, 92, 97, 112, 64, 105)
+	chandelier(135, 92, 97, 112, 141, 110)
+	gadget("altar_lift", 100, 110, {"travel": 84.0 * T, "group": "cathedral_bell_"})
+	for y in range(26, 112, 4):
+		for x in range(97, 103):
+			stand_extra[Vector2i(x, y)] = true
+	# 右の塔（鐘のある上の間から、中を おりて戻る）
+	gadget("great_bell", 161, 50, {"bell_id": "cathedral_bell_east", "group": "cathedral_bell_"})
+	for y in [62, 74, 86, 97]:
+		plat(148, 153, y)
+	for y in [68, 80, 92]:
+		plat(159, 164, y)
+	gadget("lightning", 167, 30, {"size": Vector2(31 * T, 82 * T)})
 
 	# ---- 窓（外は雷雨）
-	opening("rose", 76, 93)
-	opening("stained_tall", 94, 92)
-	for x in [38, 50, 67]:
-		opening("stained_tall", x, 92)
-	for x in [40, 53, 67, 85, 94]:
-		opening("stained_tall", x, 73)
-	for y in [76, 88, 100]:
-		opening("window_tall", 104, y)
-	opening("wall_hole", 60, 72)
-	opening("window_tall", 36, 27)
-	opening("window_clock", 40, 27)
-	opening("window_tall", 51, 38)
+	opening("rose", 80, 94)
+	for x in [60, 74, 90, 108, 130]:
+		opening("stained_tall", x, 94)
+	opening("window_clock", 46, 39)
+	for o in [["window_tall", 36, 86], ["window_tall", 50, 78], ["window_tall", 39, 64], ["window_tall", 53, 53], ["window_tall", 154, 98], ["window_tall", 154, 84], ["window_tall", 154, 70], ["window_tall", 154, 56], ["window_tall", 153, 40]]:
+		opening(o[0], o[1], o[2])
 
 	# ---- 柱
-	for x in [37, 44, 55, 66, 73, 90, 100]:
-		column(x, 90, 112 if x < 91 else 109)
-	for x in [38, 51, 72, 83, 91, 99]:
-		column(x, 72, 85)
+	for x in [61, 70, 79, 88, 107, 116, 129, 138]:
+		column(x, 92, 112)
 	for x in [70, 82]:
 		column(x, 114, 120)
+	column(94, 92, 110)
+	column(105, 92, 110)
+	column(151, 38, 52)
+	for r in [[57, 66], [68, 76], [78, 86], [88, 96], [98, 106], [108, 112]]:      # 外壁の ささえ柱
+		column(179, r[0], r[1])
+		column(182, r[0], r[1])
 
 	# ---- 飾り
-	sprite(props_group, "organ", Vector2(49.5 * T, 85 * T - 72), -11, "Organ")
-	for x in [40, 47, 51, 69, 80, 85]:
+	sprite(props_group, "organ", Vector2(100 * T, 110 * T - 72), -14, "Organ")
+	for x in [66, 73, 90, 132]:
 		sprite(props_group, "pew", Vector2(x * T, 112 * T - 14), -5, "Pew")
-	for c in [[32, 85], [4, 76], [18, 71], [32, 67], [4, 57], [32, 50], [58, 31], [68, 31], [100, 31], [120, 31], [6, 112]]:
-		sprite(props_group, "gargoyle", Vector2(c[0] * T, c[1] * T - 22), -5, "Gargoyle").flip_h = c[0] < 10 or c[0] == 58
-	for x in [48, 58, 70, 88]:
-		put(props_group, "props/banner", x, 73 if x != 58 else 91)
-	put(props_group, "props/bell", 105, 72)
-	put(props_group, "props/bell", 44, 26)
-	put(props_group, "props/bell", 38, 26)
-	for x in [102, 108]:
-		put(props_group, "props/chain", x, 72)
-	for x in [56, 62]:
-		put(props_group, "props/chain", x, 90)
-	deco_at("statue", [[68, 110], [93, 107], [99, 107], [58, 83], [90, 83]])
-	deco_at("candle", [[42, 105], [51, 100], [95, 107], [97, 107], [71, 105], [66, 83], [56, 83], [40, 83], [86, 104], [72, 118], [80, 118], [92, 118], [84, 118], [110, 30], [82, 30]])
-	deco_at("rubble", [[12, 111], [26, 111], [73, 83], [82, 83], [30, 84], [16, 80], [53, 48], [64, 30], [94, 30], [118, 30]])
-	deco_at("skulls", [[20, 111], [74, 118], [86, 118], [54, 110], [6, 75], [28, 66]])
-	put(props_group, "props/throne", 114, 31)
-	for x in range(57, 126, 3):
-		put(props_group, "props/merlon", x + 0.5, 31)
-	torches([[33, 108], [48, 108], [64, 108], [76, 109], [88, 108], [103, 109], [107, 98], [103, 86], [107, 77], [98, 82], [78, 78], [64, 82], [44, 82], [37, 82], [76, 117], [88, 117], [36, 46], [52, 46], [40, 34], [50, 28]])
+	for c in [[6, 112], [32, 112], [196, 101], [182, 96], [195, 81], [168, 71], [193, 61], [180, 56], [70, 26], [88, 26], [116, 26], [138, 26], [200, 26]]:
+		sprite(props_group, "gargoyle", Vector2(c[0] * T, c[1] * T - 22), -5, "Gargoyle").flip_h = c[0] % 4 == 0
+	for x in [66, 84, 112, 134]:
+		put(props_group, "props/banner", x, 93)
+	for c in [[36, 38], [54, 38], [58, 92], [120, 92], [126, 92], [164, 38], [149, 54], [97, 27], [102, 27]]:
+		put(props_group, "props/chain", c[0], c[1])
+	deco_at("statue", [[92, 110], [108, 110], [140, 110], [147, 110], [164, 110], [156, 50]])
+	deco_at("candle", [[64, 105], [86, 104], [95, 108], [104, 108], [72, 118], [80, 118], [92, 118], [84, 118], [130, 110], [144, 110], [158, 50], [110, 24], [130, 24]])
+	deco_at("rubble", [[12, 111], [26, 111], [68, 110], [130, 110], [161, 110], [172, 110], [196, 110], [84, 24], [124, 24]])
+	deco_at("skulls", [[20, 111], [74, 118], [86, 118], [180, 110], [52, 87], [36, 75]])
+	put(props_group, "props/throne", 194, 26)
+	for x in range(63, 145, 3):
+		if x < 94 or x > 104:
+			put(props_group, "props/merlon", x + 0.5, 26)
+	for x in range(150, 203, 3):
+		put(props_group, "props/merlon", x + 0.5, 26)
+	torches([[31, 108], [45, 108], [55, 108], [55, 100], [35, 95], [55, 85], [35, 80], [44, 73], [55, 59], [35, 55], [44, 47], [54, 45], [60, 108], [76, 108], [92, 108], [107, 108], [116, 108], [129, 108], [143, 108], [76, 117], [88, 117], [150, 109], [163, 109], [163, 94], [149, 88], [163, 76], [149, 64], [150, 48], [163, 47], [97, 78], [102, 64], [97, 50], [102, 36], [144, 23], [148, 23]])
 
 	# ---- かがり火・宝物・出口
-	bonfire_at(28, 110, "cathedral_1", true)
-	bonfire_at(96, 82, "cathedral_2")
-	bonfire_at(38, 48, "cathedral_3")
-	boss_room(74, 31, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
-	treasure("souls", 42, 95, 1000)
-	chest(42, 95, "sub:torch")
-	treasure("souls", 93, 114, 700)       # 墓所の木の足場の上（前は天井の石の中に うまっていた）
-	treasure("souls", 4, 55, 600)
-	treasure("souls", 63, 78, 400)
+	bonfire_at(26, 110, "cathedral_1", true)
+	bonfire_at(110, 110, "cathedral_2")
+	bonfire_at(149, 24, "cathedral_3")
+	boss_room(152, 26, "boss_bishop", "bell_bishop", "cathedral", next_path("cathedral"), false)
+	treasure("souls", 36, 98, 600)
+	chest(37, 75, "sub:torch")
+	treasure("souls", 93, 114, 700)
+	treasure("souls", 195, 100, 600)
+	treasure("souls", 181, 55, 1000)
 	passage(4, 110, "back", "dungeon", "boss_exit", "地下牢へ戻る", Color(0.6, 1.0, 0.6))
 	chest(69, 118, "loot:1200:spirit:2:ember:1")
 
 	# ---- 敵（場面ごとに役目をもたせる）
-	# 2 身廊：祈る骸骨の上にシャンデリア。大穴の向こうに祈祷師
-	foes_at("skeleton", [[45, 110], [50, 110]])
-	foes_at("nurse", [[54, 110]])
-	foes_at("priest", [[70, 105]])
-	foes_at("skeleton", [[82, 110], [86, 110]])
-	foes_at("paladin", [[95, 107]])
-	fliers("bat", [[60, 98]])
-	ambush(86, 100, 92, 111, [["skeleton", 80, 110], ["skeleton", 90, 110]], "祈りが 止まった……")
+	foes_at("soldier", [[16, 110]])
+	# 2 大広間：祈る骸骨の上にシャンデリア
+	foes_at("skeleton", [[70, 110], [73, 110]])
+	foes_at("nurse", [[82, 110]])
+	foes_at("paladin", [[90, 110]])
+	foes_at("skeleton", [[133, 110], [136, 110]])
+	foes_at("priest", [[131, 110]])
+	fliers("bat", [[122, 100]])
 	# 寄り道の墓所
-	foes_at("summoner", [[80, 118]])       # 宝箱の前の広間に1体だけ（影を2体まで呼ぶ）
-	# 3 東の塔
-	fliers("bat", [[105, 96], [105, 84]])
-	# 4 回廊：床のぬけた向こうから祈祷師。オルガンの前に聖騎士
-	foes_at("priest", [[70, 83]])
-	foes_at("mage", [[36, 83]])            # 聖騎士のうしろ
-	foes_at("assassin", [[84, 83]])
-	key_foe("paladin", 54, 83, true)      # 鍵を持つ敵
-	fliers("gazer", [[78, 77]])
-	# 5 外の壁：せまい張り出しを 目玉とこうもりがじゃまする
-	fliers("gazer", [[11, 68]])
-	fliers("bat", [[22, 76], [10, 60], [24, 57]])
-	foes_at("soldier", [[29, 65]])
-	foes_at("archer", [[17, 51]])
-	# 6 鐘楼
-	foes_at("headless", [[50, 48]])
-	# 7 屋根
-	foes_at("soldier", [[64, 30]])
-	fliers("gazer", [[69, 24]])
+	foes_at("summoner", [[80, 118]])
+	# 3 時計塔
+	fliers("bat", [[45, 96], [46, 70]])
+	foes_at("skeleton", [[52, 87]])
+	foes_at("headless", [[40, 75]])
+	foes_at("mage", [[52, 61]])
+	foes_at("assassin", [[41, 49]])
+	# 4 右の塔と外壁
+	foes_at("soldier", [[158, 110]])
+	fliers("gazer", [[174, 92], [186, 70]])
+	fliers("bat", [[176, 80], [184, 58]])
+	foes_at("archer", [[193, 80]])
+	foes_at("paladin", [[157, 51]])
+	# 6 屋根
+	foes_at("priest", [[122, 24]])
+	fliers("gazer", [[112, 18]])
+	foes_at("archer", [[80, 24]])
+	key_foe("paladin", 132, 24, true)      # 鍵を持つ敵
 
 	dark_zone(68, 113, 95, 121, Vector4(16, 16, 60, 40), [[75, 118, true], [71, 118, false], [91, 118, false]])
 	hint(81.0, 114.6, "真っ暗な所は 松明で照らす\n灯す間は MPがへる")
-
-	hint(54.0, 101.6, "大穴は 二段ジャンプのあと\n空中でD（空中ダッシュ）")
-	hint(36.8, 107.2, "止め具で\nシャンデリア")
-	hint(84.0, 105.6, "盾の騎士は 正面に強い\n強攻撃（S）か 背後から")
-	hint(20.0, 78.4, "外の壁を 登る\n落ちると 前庭へ")
-	hint(38.0, 44.6, "歯車で 上へ。左のレバーで\n右上の とびらが 開く")
+	hint(112.5, 104.4, "大穴は 二段ジャンプのあと\n空中でD（空中ダッシュ）")
+	hint(60.0, 104.4, "左右の塔の 鐘を2つ鳴らすと\nまん中の祭壇が 動きだす")
+	hint(79.5, 104.4, "盾の騎士は 正面に強い\n強攻撃（S）か 背後から")
+	hint(170.0, 104.4, "地面が 青白く光ったら\nそこに 雷が落ちる")
+	hint(43.0, 103.4, "上の鐘まで 登って\n剣で 鳴らす")
 
 	# ---- 天気：外は雷雨
-	weather("rain", [[0, 0, 33, 112], [55, 0, 129, 31]], Color(0.80, 0.84, 1.0), -120.0, 300, true)
+	weather("rain", [[0, 0, 33, 112], [167, 27, 198, 112], [57, 0, 205, 26]], Color(0.80, 0.84, 1.0), -120.0, 300, true)
 
 	print("cathedral:")
-	check_route(Vector2i(5, 111), {"altar": Vector2i(94, 108), "bonfire2": Vector2i(96, 84), "west door": Vector2i(34, 84), "bonfire3": Vector2i(38, 49), "lever": Vector2i(35, 35), "roof gate": Vector2i(70, 30),
-		"torch": Vector2i(42, 96), "crypt door": Vector2i(69, 119)}, 6, 11)
+	check_route(Vector2i(5, 111), {"altar": Vector2i(95, 109), "bonfire2": Vector2i(112, 111), "west bell": Vector2i(38, 49), "torch": Vector2i(37, 75), "east base": Vector2i(160, 111), "east bell": Vector2i(161, 51), "roof": Vector2i(120, 25),
+		"crypt": Vector2i(69, 119)}, 6, 11)
 	check_route(Vector2i(72, 119), {"back up from crypt": Vector2i(82, 111)}, 6, 7)
-	check_route(Vector2i(5, 111), {"!altar": Vector2i(94, 108)}, 6, 8)
-	check_route(Vector2i(6, 111), {"!wall climb": Vector2i(28, 49)}, 6, 7)
+	check_route(Vector2i(161, 51), {"down from east bell": Vector2i(150, 111)}, 6, 7)
 	key_door(-1)
-	end_level("stage4_cathedral", 26, 110)
+	end_level("stage4_cathedral", 24, 110)
 
 
 # ================================================================ 第5ステージ：溶鉱の鍛冶場
