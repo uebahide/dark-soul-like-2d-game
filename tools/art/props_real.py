@@ -762,14 +762,60 @@ def bridge():       # 森の こわれた木の橋：板の道（左・中・右
     p.put(D,polys=[[(9,10),(16,9.6),(14,14.6),(12,11.6)],[(22,10),(27,10),(25.6,13.4)]],rad=1.4,**k);out(p,'bridge_plank')
     p=Parts(52,150)                                                       # 橋げた
     for x,t in((12,-5),(40,5)): p.put(D,[[(x,0,4.),(x+t*.5,70,4.3),(x+t,150,4.8)]],rad=5,grit=.22,**k);p.tint((210,190,156),.25,[[(x-1.6,4,.8),(x+t-1.8,146,.9)]],blur=1)
-    for y in(18,62,106): p.put(tuple(int(v*.85) for v in D),[[(9,y+36,2.),(43,y,2.)]] if y!=62 else [[(9,y,2.),(26,y+18,2.)],[(35,y+28,1.8),(44,y+37,2.)]],rad=2,grit=.2,**k)
-    for y in(14,58,102): p.put(G,polys=[box(3,y,49,y+5)],rad=2,grit=.2,**k);[p.put(RO,[[(x-4,y-1,1.),(x+4,y+6,1.)],[(x+4,y-1,1.),(x-4,y+6,1.)]],drop=.4) for x in(11,41)]
+    for y in(14,49,97): p.put(tuple(int(v*.85) for v in D),[[(9,y+(28 if y<49 else 36),2.),(43,y,2.)]] if y!=49 else [[(9,y,2.),(26,y+18,2.)],[(35,y+28,1.8),(44,y+37,2.)]],rad=2,grit=.2,**k)
+    for y in(9,43,91): p.put(G,polys=[box(2,y,50,y+5)],rad=2,grit=.2,**k);[p.put(RO,[[(x-4,y-1,1.),(x+4,y+6,1.)],[(x+4,y-1,1.),(x-4,y+6,1.)]],drop=.4) for x in(11,41)]
     for x in(6,45): p.put((92,112,58),[[(x-3,148,2.),(x+3,140,1.4),(x+1,132,.8)]],rad=2,drop=.2)
     out(p,'bridge_trestle')
     p=Parts(100,18)                                                       # 穴の上に のこった つり綱
     for y,sag in((3,5),(9,7)): p.put(RO,[[(100*u,y+math.sin(u*math.pi)*sag,1.) for u in np.linspace(0,1,20)]],rad=1,drop=.4)
     out(p,'bridge_rope')
     p=Parts(20,52);p.put(RO,[[(10,0,1.),(9,16,1.),(11,30,1.)]],rad=1);p.put(G,polys=[[(3,26),(15,30),(13.6,37),(9,35.4),(7,38),(1.6,33)]],rad=2.4,grit=.2,**k);p.put(RO,[[(10,30,.9),(12,42,.8),(11,50,.5)]],drop=.3);out(p,'bridge_dangle')
+BARKC=(92,78,70)
+def _limb(p,q,rad=4,col=BARKC):
+    p.put(col,[q],rad=rad,grit=.26,blot=.4,blotc=(62,72,48));p.tint((208,178,150),.28,[[(x-r*.35,y-r*.45,max(.3,r*.16)) for x,y,r in q]],blur=.8)
+def _twig(p,R,x,y,a,L,r,d,gn=0.):
+    n=5;q=[(x,y,r)]
+    for i in range(n): a+=R.uniform(-.22,.22)+gn;x+=math.cos(a)*L/n;y+=math.sin(a)*L/n;q.append((x,y,r*(1-.55*(i+1)/n)))
+    _limb(p,q,max(.8,r))
+    if d>0:
+        for s in(-1,1):
+            if R.rand()<.9: _twig(p,R,x,y,a+s*R.uniform(.25,.75),L*R.uniform(.55,.8),r*.45,d-1,gn)
+        m=q[3];_twig(p,R,m[0],m[1],a+R.choice([-1,1])*R.uniform(.5,.9),L*.5,r*.35,d-1,gn)
+def boughs():       # 乗れる枝。bough_長さ_すきま×2：左の幹から右へ。絵の左はし＝幹の中心、上の面は y=22、右に16のあき
+    for n,g in((5,3),(6,3),(7,2),(9,4),(9,3),(7,1),(6,4),(9,1),(7,4),(8,3),(7,3)):
+        R=np.random.RandomState(n*17+g);G=g*8;L=n*16;W=G+L+18;p=Parts(W,66);r0=5.4+L*.018;m=9;q=[]
+        def rr(t): return r0*(1-.62*t)
+        for i in range(m*2+1):
+            t=i/(m*2);x=t*(G+L+2);r=rr(t);c=max(0.,1-x/(G+10))**1.6*17        # 幹のつけねは 下から はえる
+            q.append((x,22+r+c+R.uniform(-.5,.5)*(x>G),r))
+        for i in range(max(2,n-3)):                                          # 下がる小枝
+            x=G+L*(.12+.8*(i+R.uniform(.1,.7))/max(2,n-3));t=x/(G+L);_twig(p,R,x,22+rr(t)*1.3,R.uniform(.7,2.1),R.uniform(12,20),1.5,1)
+        for x in(G+L*.45,G+L*.86): _twig(p,R,x,24,-R.uniform(.5,1.1),R.uniform(9,14),1.1,1)
+        e=q[-1];_twig(p,R,e[0]-2,e[1],-.25,15,e[2]*.7,1);_twig(p,R,e[0]-3,e[1]+1,.5,13,e[2]*.6,1)
+        _limb(p,q,5)
+        for i in range(n): x=G+R.uniform(4,L-4);p.put((80,86,58),[[(x-5,22.4,.9),(x,21.8,1.3),(x+R.uniform(3,7),22.5,.8)]],rad=1,drop=.2)
+        for i in range(2): x=G+R.uniform(8,L-8);p.put((52,42,40),[[(x,27,1.5),(x+2,27.6,1.2)]],drop=.2)
+        out(p,'bough_%d_%d'%(n,g))
+def climb_trees():  # 登れる枝の はえる大木（根もとは 絵の下から4）。高さ 220・290・370
+    for k,(H,w) in enumerate(((220,9),(290,11),(370,12.5))):
+        R=np.random.RandomState(50+k);W=230;p=Parts(W,H);cx=W/2;b=H-4;top=78+k*10
+        for a in(-2.35,-1.95,-1.55,-1.15,-.8): _twig(p,R,cx+R.uniform(-3,3),top+R.uniform(-6,12),a,R.uniform(38,48),w*.42,3)
+        for s,y in((-1,top+34),(1,top+58)): _twig(p,R,cx,y,-1.57+s*1.05,36,w*.3,2)
+        n=14;_limb(p,[(cx+math.sin(i*.55+k)*3.4*(i/n),b-(b-top)*i/n,w*(1.25-.35*min(1,i/3)-.45*i/n)) for i in range(n+1)],8)
+        for s,l,r in((-1,3.4,.62),(1,3.,.58),(-1,1.9,.5),(1,1.7,.5)): _limb(p,[(cx+s*w*.5,b-w*1.6,w*r),(cx+s*w*l*.6,b-w*.45,w*r*.7),(cx+s*w*l,b+3,w*r*.35)],4)
+        for i in range(4): y=R.uniform(top+30,b-30);x=cx+R.uniform(-w*.4,w*.4);p.tint((28,22,26),.75,[[(x,y-9,.4),(x+1,y,.7),(x-.5,y+10,.4)]],blur=.5)
+        y=top+(b-top)*.55;p.put((34,28,30),[[(cx+1,y-7,1.8),(cx+2,y,3.2),(cx+1,y+7,1.6)]],drop=.2);p.put((80,86,58),[[(cx-w*.9,b-10,2.4),(cx-w*.7,b-34,1.4)],[(cx+w*.8,b-6,2.2),(cx+w*.6,b-24,1.2)]],rad=1.5,drop=.2)
+        out(p,'climb_tree%d'%(k+1))
+def root_steps():   # 土の かべから はえた根の足場（左の かべから右へ。左に10は かべの中。上の面は y=6）。lid は 両がわの かべに わたる
+    C=(104,80,60)
+    for n in(2,3,4,5):
+        for lid in((0,) if n<4 else (1,)):
+            R=np.random.RandomState(n*7);L=n*16;W=L+20;p=Parts(W,34)
+            for j,(yy,r) in enumerate(((12,3.),(9.6,3.6))):
+                e=W if lid else 10+L-j*2;_limb(p,[(e*t,yy+math.sin(t*5+j*2)*1.4+(0 if lid else t*0),r*(1-(0 if lid else .5)*t)) for t in np.linspace(0,1,12)],3,C)
+            for i in range(n+1): x=R.uniform(12,8+L);_twig(p,R,x,13,1.57+R.uniform(-.5,.5),R.uniform(7,15),1.1,1)
+            for i in range(n): x=R.uniform(12,6+L);p.put((80,86,58),[[(x-4,6.6,.8),(x+3,6.4,1.1)]],rad=1,drop=.2)
+            out(p,'root_%s%d'%('lid' if lid else 'step',n))
 def perch_tree():   # カラスの止まり木：左へ のびた太い枝（枝の上の面は y=60、x=24〜64）
     R=np.random.RandomState(33);p=Parts(160,156);C=(92,78,70)
     k=dict(blot=.4,blotc=(62,72,48))
@@ -910,6 +956,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','siege','bridge','perch_tree','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','siege','bridge','perch_tree','boughs','climb_trees','root_steps','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()

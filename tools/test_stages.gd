@@ -1492,3 +1492,34 @@ func bridge_play() -> void:
 	await wait(2.0)
 	print("BRIDGE 止まると落ちる ", "OK" if p.global_position.y / 16.0 > 48.0 else "NG", " ", p.global_position / 16.0)
 	get_tree().quit()
+
+
+## 森の枝：木の上の道を 枝から枝へ とんで行けるか（二段ジャンプなし）。↓ で枝から降りられるか
+func bough_play() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	p._invincible = 9999.0
+	Game.skills = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	for b in [[102.6, 34.9, 108, 114, 33], [112.6, 32.9, 118, 124, 31], [122.6, 30.9, 128, 136, 29], [134.6, 28.9, 140, 148, 27], [146.6, 26.9, 152, 160, 27], [158.6, 26.9, 162, 168, 25], [338.6, 34.9, 344, 349, 33]]:
+		await tele(b[0], b[1])
+		var on := p.is_on_floor()
+		Input.action_press("move_right")
+		var up := false
+		for i in 160:
+			await get_tree().physics_frame
+			if not up and p.global_position.x / 16.0 > b[0] + 1.6:
+				up = true
+				tap("jump", 0.35)
+			if up and p.is_on_floor() and p.global_position.x / 16.0 > b[2]:
+				break
+		Input.action_release("move_right")
+		await wait(0.2)
+		print("BOUGH ", b, " ", "OK" if on and absf(p.global_position.y / 16.0 - b[4]) < 0.6 else "NG", " ", p.global_position / 16.0)
+	await tele(154, 26.9)
+	Input.action_press("ui_down")
+	await wait(1.4)
+	Input.action_release("ui_down")
+	print("BOUGH 下に降りる ", "OK" if p.global_position.y / 16.0 > 33.0 else "NG", " ", p.global_position / 16.0)
+	get_tree().quit()

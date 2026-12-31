@@ -536,13 +536,54 @@ func carve(x0: int, y0: int, x1: int, y1: int) -> void:
 var plat_cells := {}
 
 
+## うすい足場。plat_look が "root" の間は、板のかわりに 土のかべから はえた根になる（森）
+var plat_look := ""
 func plat(x0: int, x1: int, y: int) -> void:
+	if plat_look != "":
+		thin_floor(x0, x1, y)
+		if plat_look == "root":
+			var n := x1 - x0 + 1
+			var l := solid.has(Vector2i(x0 - 1, y))
+			var w := solid.has(Vector2i(x1 + 1, y)) or solid.has(Vector2i(x1 + 2, y))
+			var s := sprite(props_group, "root_lid%d" % n if n > 3 else "root_step%d" % n, Vector2((x0 + x1 + 1) * T / 2.0, y * T + 11), 0, "Root")
+			s.flip_h = w and not l
+		return
 	for x in range(x0, x1 + 1):
 		plat_cells[Vector2i(x, y)] = true
 		var t := 5
 		if x == x0: t = 4
 		elif x == x1: t = 6
 		ground_layer.set_cell(Vector2i(x, y), 0, Vector2i(t, 0))
+
+
+## 絵のない うすい足場（下からは通りぬけ、↓ で降りられる）。上に枝や橋げたの絵を重ねる
+func thin_floor(x0: int, x1: int, y: int) -> void:
+	for x in range(x0, x1 + 1):
+		plat_cells[Vector2i(x, y)] = true
+	var b := StaticBody2D.new()
+	b.name = "ThinFloor"
+	b.position = Vector2((x0 + x1 + 1) * T / 2.0, y * T)
+	b.collision_layer = 8
+	b.collision_mask = 0
+	col(b, rect_shape(Vector2((x1 - x0 + 1) * T, 6)), Vector2(0, 3)).one_way_collision = true
+	props_group.add_child(b, true)
+
+
+## 大木と、乗れる枝。x＝幹の列、boughs＝[[左の列, 右の列, 行], …]。枝は幹から のびる（絵は props_real.py の boughs・climb_trees）
+func climb_tree(x: float, fl: int, boughs: Array) -> void:
+	var high := 0
+	for b in boughs:
+		high = maxi(high, (fl - b[2]) * T)
+		thin_floor(b[0], b[1], b[2])
+		var n: int = b[1] - b[0] + 1
+		var right: bool = b[0] > x
+		var gap := roundi(((b[0] - x) if right else (x - b[1] - 1)) * 2.0)
+		var tex: Texture2D = Art.tex("props/bough_%d_%d" % [n, gap])
+		var w := tex.get_width()
+		sprite(props_group, "bough_%d_%d" % [n, gap], Vector2(x * T + (w / 2.0 if right else -w / 2.0), b[2] * T - 22 + 33), -1, "Bough").flip_h = not right
+	var k := 1 if high < 110 else (2 if high < 185 else 3)
+	var h: int = [220, 290, 370][k - 1]
+	sprite(props_group, "climb_tree%d" % k, Vector2(x * T, fl * T + 4 - h / 2.0), -2, "ClimbTree")
 
 
 func back(x0: int, y0: int, x1: int, y1: int) -> void:
@@ -2184,16 +2225,18 @@ func build_level_forest() -> void:
 	key_cliff(464, S - 2, 2)
 	fill(464, 0, 471, S - 12)            # 霧の門の上まで つながった崖
 	finish_terrain()
+	plat_look = "root"
 	plat(291, 295, S)   # 出口のふた（下からは通りぬけられる）
 	zigzag(291, 295, S, S + 15)
 	plat(196, 199, S)   # たて穴のふた（上からは ↓ 長押しで降りる）
 	zigzag(196, 199, S, S + 15)
+	plat_look = ""
 	shortcut(201, S + 12, 1)   # 東（地下道）側からだけ開く
 
 	# ---- 2 くずれる橋の谷（70〜95）。落ちても死なない。谷底には宝物と蜘蛛、トゲ
-	plat(70, 74, S)
-	plat(81, 84, S)          # 橋のまん中の、くずれない所
-	plat(91, 95, S)
+	thin_floor(70, 74, S)
+	thin_floor(81, 84, S)          # 橋のまん中の、くずれない所
+	thin_floor(91, 95, S)
 	for k in [75, 79, 85, 89]:      # 割れた板（乗ると落ちる）。77 と 87 は 穴
 		crumble(k + 1, S)
 		hazards_group.get_child(-1).set("look", "bridge_plank")
@@ -2207,36 +2250,30 @@ func build_level_forest() -> void:
 		sprite(props_group, "bridge_rope", Vector2(x * T, S * T + 11), -5, "Bridge")
 	for x in [77.2, 78.9, 87.1, 88.8]:
 		sprite(props_group, "bridge_dangle", Vector2(x * T, S * T + 32), -5, "Bridge")
-	plat(72, 73, S + 6)      # 西のはしご
-	plat(70, 71, S + 3)
-	plat(91, 92, S + 6)      # 東のはしご
-	plat(94, 95, S + 3)
+	for x in [71, 92]:       # 橋げたの横木を 登って、橋の上へもどれる
+		thin_floor(x, x + 2, S + 6)
+		thin_floor(x, x + 2, S + 3)
 	spikes(75, S + 9)
 	spikes(87, S + 9)
 	treasure("souls", 82, S + 8, 300)
 
 	# ---- 3 木の上の道
-	plat(100, 104, 35)
-	plat(108, 113, 32)
-	plat(118, 124, 29)
-	plat(128, 136, 27)
-	plat(140, 148, 26)
-	plat(152, 160, 27)
-	plat(162, 168, 25)
+	# 足場は板でなく、大木の枝（ユーザー「空中に浮いている木の板は カッコ悪いので、木の枝にしよう」）
+	climb_tree(106.5, fy(106), [[100, 104, 35], [108, 114, 33]])
+	climb_tree(126, fy(126), [[118, 124, 31], [128, 136, 29]])
+	climb_tree(150.5, fy(150), [[140, 148, 27], [152, 160, 27]])
+	climb_tree(169.5, fy(169), [[162, 168, 25]])
 	# 後半の足場
-	plat(334, 340, 35)
-	plat(344, 349, 32)
-	plat(358, 364, 32)
-	plat(400, 408, 30)
-	plat(430, 436, 32)
-	# 空への道（二段ジャンプがないと登れない高さ）
-	plat(440, 446, 27)
-	plat(450, 457, 22)
+	climb_tree(342, fy(342), [[334, 340, 35], [344, 349, 33]])
+	climb_tree(357, fy(357), [[358, 364, 33]])
+	climb_tree(409.5, fy(409), [[400, 408, 30]])
+	climb_tree(438, fy(438), [[430, 436, 32], [440, 446, 27]])      # 右は 空への道（二段ジャンプがないと登れない高さ）
+	climb_tree(448.5, fy(448) + 1, [[450, 457, 22]])
 
 	deco("dead_tree", [6, 24, 47, 60, 108, 123, 134, 150, 160, 180, 308, 322, 338, 362, 372, 384, 398, 414, 432, 444, 458, 480, 500, 516])
 	for t in [[2, 0], [38, 1], [54, 0], [103, 1], [128, 0], [153, 1], [176, 0], [188, 1], [234, 0], [256, 1], [285, 0], [318, 1], [328, 0], [346, 1], [367, 0], [388, 1], [408, 0], [418, 1], [438, 0], [449, 1], [486, 0], [512, 1]]:
 		sprite(props_group, ["big_tree", "big_tree2"][t[1]], Vector2(t[0] * T, fy(t[0]) * T - 92), -13, "BigTree")
-	for c in [[216, 48, 55], [240, 48, 55], [256, 48, 55], [282, 48, 55]]:
+	for c in [[289, 48, 55], [216, 48, 55], [240, 48, 55], [256, 48, 55], [282, 48, 55]]:
 		column(c[0], c[1], c[2])
 	weather("leaves", [[0, 0, 522, S + 5]], Color(1.0, 0.96, 0.94), 55.0, 46)
 	deco("gravestone", [206, 212, 218, 224, 236, 242, 248, 262, 268, 276, 284, 490, 508])
@@ -2276,7 +2313,7 @@ func build_level_forest() -> void:
 	# 3 分かれ道：地上は強いオークが1体で道をふさぐ。木の上は蜘蛛が1匹
 	foes("skeleton", [112])
 	foes("orc", [134])
-	foes_at("spider", [[143, 25]])
+	foes_at("spider", [[143, 26]])
 	foes("wolf", [158])
 	# 4 墓地（地上）：手が地面からつかむ。まん中の宝物に近づくと、骸骨が2体出てくる
 	foes("hand", [211, 274])
