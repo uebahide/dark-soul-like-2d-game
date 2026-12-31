@@ -687,7 +687,7 @@ func add_accessory_slot(show := false) -> bool:
 	if accessory_slots >= 3:
 		return false
 	accessory_slots += 1
-	show_get(show, "力が広がった", "アクセサリーを %dつ 付けられる" % accessory_slots, "持ち物（I）の「アクセサリー」で装備する", "res://assets/ui/find_chest.png", Color(1.0, 0.85, 0.5))
+	show_get(show, "力が広がった", "アクセサリーを %dつ 付けられる" % accessory_slots, "持ち物（I）の「アクセサリー」で装備する", Art.path("ui/find_chest"), Color(1.0, 0.85, 0.5))
 	sfx("skill", -2.0)
 	stats_changed.emit()
 	save_game()
@@ -1042,7 +1042,7 @@ func learn_skill(id: String, delay := 0.0, show := false) -> void:
 		await get_tree().create_timer(delay).timeout
 	sfx("bonfire", -4.0, 0.0)
 	skill_learned.emit(id)
-	show_get(show, "技を覚えた", SKILLS[id]["name"], SKILLS[id]["how"], "res://assets/ui/find_stone_big.png", Color(0.6, 0.95, 1.0))
+	show_get(show, "技を覚えた", SKILLS[id]["name"], SKILLS[id]["how"], Art.path("ui/find_stone_big"), Color(0.6, 0.95, 1.0))
 
 
 ## 何かを手に入れた／覚えた知らせ。show が true で、画面（hud.gd）がつながっていれば、時間を止める演出（get_show.gd）。

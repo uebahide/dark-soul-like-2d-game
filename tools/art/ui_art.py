@@ -1,8 +1,10 @@
 # 画面の部品の絵（メニューの枠・バーの枠・回復びん・印）を描く。
 #   python3 tools/art/ui_art.py  →  assets/ui/*.png と assets/props/flask_item.png
 # 小さな絵は、下の「文字の地図」をそのまま点にしている。文字を書きかえれば形が変わる。
-import os, math
+import os, math, sys
 from PIL import Image, ImageDraw
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hd, ui_hd
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'assets', 'ui', '')
 PROPS = os.path.join(HERE, '..', '..', 'assets', 'props', '')
@@ -32,8 +34,19 @@ def from_map(rows, pal):
     return img
 
 
-def save(img, name, folder=None):
-    img.save((folder or OUT) + name + '.png')
+# 2倍の細かさの絵の作り方（ui_hd.py）。ここに無い名前は smooth（なめらかに2倍）だけ
+FRAMES = ('panel', 'plate', 'bar_frame', 'boss_frame', 'slot', 'slot_sel', 'slot_on', 'tool_slot', 'band', 'emblem')    # 枠：細い光と影を足す
+BARS = ('bar_hp', 'bar_lag', 'bar_st', 'bar_mp')                                                                  # バーの中身：なめらかな ぼかし
+
+
+def save(img, name, folder=None, big=None):           # big：2倍の絵を自分で描いたとき（無ければ img から作る）
+    img.save((folder or OUT) + name + '.png')         # もとの細かさの絵も残す（.png を じかに読む所のため）
+    if folder is None:                                # ゲームは、あれば 2倍の絵（.tres／.ctex）を使う（scripts/ui/ui_skin.gd の tex → Art.tex）
+        if big is None:
+            big = ui_hd.grade(img) if name in BARS else ui_hd.soft(img) if name == 'menu_back' else ui_hd.smooth(img)
+            if name in FRAMES:
+                big = ui_hd.bevel(big)
+        hd.save(big, 'ui/' + name)
 
 
 # ---------- メニューの枠（9つに切って のばす。はしの12ドットは のびない）----------
@@ -442,19 +455,19 @@ def find_sub():
     return small
 
 
-def find_mini(src):
-    """16×16 に小さくする。ふちはにじませない"""
+def find_mini(src, S=16):
+    """16×16（S=32 なら 2倍の細かさ）に小さくする。ふちはにじませない"""
     src = src.convert('RGBA')
     src = src.crop(src.getbbox())
-    k = min(16 / src.width, 16 / src.height, 1.0)
+    k = min(S / src.width, S / src.height, 1.0)
     src = src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.LANCZOS) if k < 1.0 else src
     px = src.load()
     for y in range(src.height):
         for x in range(src.width):
             r, g, b, a = px[x, y]
             px[x, y] = (r, g, b, 255) if a > 110 else (0, 0, 0, 0)
-    img = new(16, 16)
-    img.alpha_composite(src, ((16 - src.width) // 2, 16 - src.height))
+    img = new(S, S)
+    img.alpha_composite(src, ((S - src.width) // 2, S - src.height))
     return img
 
 
@@ -472,27 +485,29 @@ CHECK = [                          # 取ったしるし
 CHECK_PAL = {'o': INK, 'G': (150, 245, 140, 255), 'g': (72, 178, 84, 255)}
 
 
-def find_stone():
-    """技の石碑（24×24）。assets/props/skill_stone.png を小さくした物"""
-    src = Image.open(PROPS + 'skill_stone.png').convert('RGBA')
+def find_stone(S=24):
+    """技の石碑（24×24。S=48 なら 2倍の細かさ）。assets/props/skill_stone を小さくした物"""
+    src = hd.load('props/skill_stone').convert('RGBA')
     src = src.crop(src.getbbox())
-    k = min(22 / src.width, 23 / src.height, 1.0)
+    k = min((S - 2) / src.width, (S - 1) / src.height, 1.0)
     src = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
-    img = new(24, 24)
-    img.alpha_composite(src, ((24 - src.width) // 2, 24 - src.height))
+    img = new(S, S)
+    img.alpha_composite(src, ((S - src.width) // 2, S - src.height))
     return img
 
 
 if __name__ == '__main__':
     save(find_sub(), 'find_sub_big')
     save(from_map(CHECK, CHECK_PAL), 'find_check')
-    save(find_stone(), 'find_stone_big')
-    save(find_mini(find_sub()), 'find_sub')                # 16×16（かがり火へ移動の画面の、上の1行に ならべる）
-    save(find_mini(find_stone()), 'find_stone')
-    save(find_mini(Image.open(OUT + '../icons/chest.png')), 'find_chest')
-    save(find_mini(Image.open(OUT + '../icons/book.png')), 'find_spell')
-    save(find_mini(from_map(FLASK, FLASK_PAL)), 'find_flask')
-    save(find_mini(from_map(EMBER, EMBER_PAL)), 'find_souls')
+    save(find_stone(), 'find_stone_big', big=find_stone(48))
+    _chest = Image.open(OUT + '../icons/chest.png'); _book = Image.open(OUT + '../icons/book.png')
+    _up = ui_hd.smooth
+    save(find_mini(find_sub()), 'find_sub', big=find_mini(_up(find_sub()), 32))                # 16×16（かがり火へ移動の画面の、上の1行に ならべる）
+    save(find_mini(find_stone()), 'find_stone', big=find_mini(find_stone(48), 32))
+    save(find_mini(_chest), 'find_chest', big=find_mini(_chest, 32))
+    save(find_mini(_book), 'find_spell', big=find_mini(_book, 32))
+    save(find_mini(from_map(FLASK, FLASK_PAL)), 'find_flask', big=find_mini(_up(from_map(FLASK, FLASK_PAL)), 32))
+    save(find_mini(from_map(EMBER, EMBER_PAL)), 'find_souls', big=find_mini(_up(from_map(EMBER, EMBER_PAL)), 32))
     for _name, (_rows, _color) in STAT_ICONS.items():
         save(stat_icon(_rows, _color), 'stat_' + _name)
     save(panel(), 'panel')
@@ -516,6 +531,6 @@ if __name__ == '__main__':
     save(slot(True), 'slot_sel')
     save(slot(False, True), 'slot_on')
     save(tool_slot(), 'tool_slot')
-    if os.path.isdir(PROPS):
+    if os.path.isdir(PROPS) and not os.path.exists(PROPS + 'flask_item.ctex'):      # 置いてある回復びんは、ステージ担当が2倍の絵（.ctex）にした → そちらがあれば書かない
         save(flask_item(), 'flask_item', PROPS)
     print('ui art ok')

@@ -22,7 +22,7 @@ static var _kept := {}     # 一度読んだ絵は持っておく（描くたび
 
 static func tex(name: String) -> Texture2D:
 	if not _kept.has(name):
-		_kept[name] = load(DIR + name + ".png")
+		_kept[name] = Art.tex("ui/" + name)      # 2倍の細かさの絵（.tres／.ctex。tools/art/ui_art.py が書く）があれば それを使う。見かけの大きさは同じ
 	return _kept[name]
 
 
