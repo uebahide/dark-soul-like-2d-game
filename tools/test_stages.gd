@@ -355,12 +355,12 @@ func tomb_play() -> void:
 	await open_stage("res://scenes/levels/stage6_tomb.tscn", "tomb")
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	await tele(29.5, 54.9)
+	await tele(67.5, 137.9)
 	player()._invincible = 0.0      # つららが当たるかを見る
 	var hp := player().hp
 	await wait(1.6)
 	print("ICICLE ", "OK" if player().hp < hp else "NG")
-	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [[3.6, 96.9]], ["back", ""])
+	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [], ["back", ""])
 
 
 const FOREST_SPOTS := [["start", 12, 39], ["wolf", 55, 39], ["bridge", 73, 39], ["ravine", 84, 48], ["fork", 106, 37], ["orc", 133, 35], ["tree", 145, 25], ["fire2", 192, 39],
@@ -1067,7 +1067,7 @@ func lever_wall() -> void:
 	var ng := []
 	# [ステージ, 反対側に立つ所, 向き, レバーの側に立つ所, 向き]
 	for s in [["stage5_forge", Vector2(141.4, 28), 1, Vector2(153.4, 28), 1], ["stage5_forge", Vector2(138, 28), 1, Vector2(157.5, 28), -1],
-		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1], ["stage3_dungeon", Vector2(99.6, 31), 1, Vector2(105, 30), -1], ["stage6_tomb", Vector2(8, 76), -1, Vector2(5, 97), -1]]:
+		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1], ["stage3_dungeon", Vector2(99.6, 31), 1, Vector2(105, 30), -1]]:
 		var p := await open_stage("res://scenes/levels/%s.tscn" % s[0], s[0])
 		p._invincible = 9999.0
 		for e in get_tree().get_nodes_in_group("enemies"):
@@ -1250,4 +1250,75 @@ func foundry() -> void:
 		p._invincible = 0.0
 		await wait(6.0)
 		print("RISE 立っていると やられる ", "OK" if p.hp < Game.max_hp() else "NG")
+	get_tree().quit()
+
+
+## 第6ステージの仕かけ：雪玉・うすい氷と冷たい水・吹き上げる風・横風。引数で場面を1つだけ
+func snowmount() -> void:
+	RenderingServer.render_loop_enabled = false
+	var only: String = OS.get_cmdline_user_args()[1]
+	var p := await open_stage("res://scenes/levels/stage6_tomb.tscn", "tomb")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.vitality = 80
+	p.hp = Game.max_hp()
+	if only == "ball":
+		await tele(30, 143.9)
+		p._invincible = 0.0
+		for i in 90:
+			await wait(0.1)
+			var near := false
+			for b in (get_tree().get_first_node_in_group("snowballs") as Snowball)._balls:
+				near = near or b.global_position.x - p.global_position.x < 60.0
+			if near:
+				break
+		await _one_shot("snow_ball")
+		await wait(5.0)
+		print("BALL 当たる ", "OK" if p.hp < Game.max_hp() else "NG")
+		p._invincible = 9999.0
+		await tele(9, 149.9)
+		await wait(4.0)
+		var ball := get_tree().get_first_node_in_group("snowballs") as Snowball
+		var far := 9999.0
+		for i in 100:
+			await wait(0.1)
+			for b in ball._balls:
+				far = minf(far, b.global_position.x / 16.0)
+				if b.gone <= 0.0 and i == 60:
+					b.take_hit(1.0, 0.0)
+		print("BALL ころがる ", "OK" if far < 25.0 and far > 14.5 else "NG", " いちばん左=", far)
+	if only == "ice":
+		await tele(78, 137.5)
+		p._invincible = 0.0
+		await wait(1.0)
+		await _one_shot("snow_ice")
+		await wait(4.0)
+		print("ICE われて 冷たい ", "OK" if p.hp < Game.max_hp() and p.is_swimming() else "NG")
+	if only == "wind":
+		var way := [[124, 137.9, "move_right", 130.0, 118.0], [131, 117.9, "move_left", 125.0, 102.0], [123, 101.9, "move_left", 117.0, 84.0], [63, 83.9, "move_right", 70.0, 58.0]]
+		for w in way:
+			await tele(w[0], w[1])
+			p._invincible = 9999.0
+			await wait(3.6)
+			await _one_shot("snow_wind%d" % way.find(w))
+			Input.action_press(w[2])
+			for i in 40:
+				await wait(0.05)
+				if absf(p.global_position.x / 16.0 - w[3]) < 0.6:
+					break
+			Input.action_release(w[2])
+			await wait(1.0)
+			print("WIND ", w[0], " ", "OK" if p.global_position.y / 16.0 < w[4] + 0.6 else "NG", " ", p.global_position / 16.0)
+	if only == "gust":
+		for c in [[107.4, true], [113.6, false]]:
+			await tele(c[0], 83.9)
+			await wait(0.3)
+			var x := p.global_position.x
+			var far := 0.0
+			for i in 70:
+				await wait(0.1)
+				far = maxf(far, p.global_position.x - x)
+				if i == 35 and c[1]:
+					await _one_shot("snow_gust")
+			print("GUST ", "岩の手前" if c[1] else "岩のかげ", " ", "OK" if (far > 20.0) == c[1] else "NG", " 動いた=", far)
 	get_tree().quit()

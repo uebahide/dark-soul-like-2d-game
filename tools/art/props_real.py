@@ -658,6 +658,14 @@ def foundry():      # 鍛冶場の仕かけ：動く床・つぶす機械・つ�
     lip=np.clip(1-(yy-3)/3,0,1);c+=lip[...,None]*np.array((60,54,56));hot=np.clip(1-edge/1.5,0,1)*np.clip((yy-7)/14,0,1)*np.clip(1.15-yy/90,0,1)*np.clip(n*1.8-.25,0,1);c=c*(1-hot[...,None])+np.array((255,118,34))*hot[...,None]
     top=3+1.6*np.sin(xx/W*2*math.pi*2)+1.*np.sin(xx/W*2*math.pi*5+1);store(np.dstack([c.clip(0,255),(yy>top)*255.]),'basalt')
     p=Parts(20,20);q=[(10+math.cos(a)*8*R.uniform(.82,1.08),10+math.sin(a)*8*R.uniform(.82,1.08)) for a in np.linspace(0,6.28,12)[:-1]];p.put((74,56,54),polys=[q],rad=4,grit=.2);p.tint((255,120,30),1.,[[(6,6,.7),(10,10,.9),(9,15,.6)],[(10,10,.8),(15,8,.6)],[(5,12,.6),(10,10,.6)]],blur=.6);p.tint((255,190,90),.8,[[(10,16,3),(13,15,2)]],blur=1.6);out(p,'meteor')
+def snow():         # 雪山の仕かけ：ころがる雪玉
+    R=np.random.RandomState(9);p=Parts(34,34);p.put((206,220,238),[[(17,17,15.4)]*2],rad=9,grit=.06)
+    for _ in range(16):
+        a,r=R.uniform(0,6.28),R.uniform(2,12);p.tint((132,160,204),.5,[[(17+math.cos(a)*r,17+math.sin(a)*r,R.uniform(.8,2.2)),(17+math.cos(a+.3)*r,17+math.sin(a+.3)*r,.8)]],blur=1.)
+    for x,y in((10,9),(24,22),(12,25)): p.put((92,96,110),[[(x,y,1.3)]*2],drop=.3)
+    out(p,'snowball')
+    p=Parts(34,14);q=[(1,3),(9,1.6),(20,2.4),(33,1.8),(32,7),(26,9.6),(21,8.6),(15,12),(9,9),(4,9.8)];p.put((150,196,226),polys=[q],rad=3,grit=.05);p.tint((236,248,255),.95,polys=[[(1,3),(9,1.6),(20,2.4),(33,1.8),(32.4,4),(20,4.6),(9,3.8),(1.4,5)]],blur=.6)
+    p.tint((70,120,170),.8,[[(12,3,.4),(14,6,.5),(12,9,.4)],[(14,6,.4),(20,7,.4)],[(24,2.6,.4),(23,6,.5),(26,9,.4)]]);out(p,'ice_floe')
 def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
     W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
     def stone(p,x,y,rx,ry,sd,warm):
@@ -779,6 +787,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()

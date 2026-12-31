@@ -436,33 +436,32 @@
    ],
    "foes": [
     "spearman",
-    "nurse",
     "archer",
     "ghost",
-    "ice_knight",
     "priest",
+    "ice_knight",
     "gazer",
+    "nurse",
     "headless",
     "reaper",
     "assassin",
-    "mage",
-    "ice_dragon",
-    "summoner"
+    "summoner",
+    "ice_dragon"
    ],
    "boss": "first_king",
    "finds": [
     {
-     "id": "tomb_souls_65_20",
+     "id": "tomb_souls_71_82",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "tomb_souls_88_71",
+     "id": "tomb_souls_131_116",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "tomb_souls_7_95",
+     "id": "tomb_souls_100_63",
      "kind": "souls",
      "what": "souls"
     },

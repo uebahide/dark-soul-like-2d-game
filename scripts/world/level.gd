@@ -100,6 +100,13 @@ func _spawn_dropped_souls() -> void:
 		var drop: Node2D = load("res://scenes/props/soul_drop.tscn").instantiate()
 		add_child(drop)
 		drop.global_position = Game.drop_pos + Vector2(0, -12)
+		# 地形を作り直したあとの古いセーブ：石の中にうまる時は、いまのかがり火の横に置く
+		await get_tree().physics_frame
+		var q := PhysicsPointQueryParameters2D.new()
+		q.position = drop.global_position
+		q.collision_mask = 1
+		if not get_world_2d().direct_space_state.intersect_point(q).is_empty() or not _bounds.has_point(q.position):
+			drop.global_position = player.last_safe_pos + Vector2(30, -12)
 
 
 func _on_player_died() -> void:

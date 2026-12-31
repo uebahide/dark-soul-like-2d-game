@@ -3,13 +3,19 @@ extends StaticBody2D
 
 @export var delay := 0.55        ## 乗ってから落ちるまでの秒数
 @export var respawn_time := 4.0  ## 元にもどるまでの秒数
+@export var look := ""            ## 絵の名前（空なら 石）
 
 var _state := 0   # 0=待ち、1=ふるえている、2=落ちた
 var _t := 0.0
 
-@onready var sprite: Node2D = $Sprite
+@onready var sprite: Sprite2D = $Sprite
 @onready var shape: CollisionShape2D = $Shape
 @onready var sensor: Area2D = $Sensor
+
+
+func _ready() -> void:
+	if look != "":
+		sprite.texture = Art.tex("props/" + look)
 
 
 func _physics_process(delta: float) -> void:
