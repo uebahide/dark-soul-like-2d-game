@@ -41,42 +41,8 @@ func open_stage(path: String, id: String) -> Player:
 	return p
 
 
-## 地下牢の仕かけ：ひびの床、水車、レバーと床のとびら、出口の位置
 func dungeon_play() -> void:
-	var path := "res://scenes/levels/stage3_dungeon.tscn"
-	var p := await open_stage(path, "dungeon")
-	for e in get_tree().get_nodes_in_group("enemies"):
-		e.queue_free()
-	await tele(114, 68)
-	await wait(1.0)
-	print("TRAPDOOR closed ", "OK" if p.global_position.y < 70 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	await tele(122, 20)
-	await tap("jump", 0.3)
-	await wait(0.2)
-	await tap("heavy", 0.1)
-	await wait(2.0)
-	print("CRACK ", "OK" if p.global_position.y > 23 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	for n in get_tree().get_nodes_in_group("player"):
-		p = n
-	await tele(103.6, 29.9)
-	await tap("attack", 0.1)
-	await wait(1.5)
-	await tele(114, 68)
-	await wait(2.5)
-	print("LEVER ", "OK" if p.global_position.y > 80 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	for d in ["back"]:
-		Game.arrive_door = d
-		get_tree().change_scene_to_file(path)
-		await wait(1.0)
-		p = player()
-		print("DOOR '%s' -> %s %s" % [d, p.global_position / 16.0, "OK" if p.is_on_floor() else "NG"])
-	var left := []
-	await wait(2.0)
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is Enemy and not e.is_on_floor():
-			left.append("%s%s" % [e.name, Vector2i(e.global_position / 16.0)])
-	print("ENEMIES ", get_tree().get_nodes_in_group("enemies").size(), " not on floor: ", left)
-	get_tree().quit()
+	await _gate_play("res://scenes/levels/stage3_dungeon.tscn", "dungeon", [[10.6, 58.9]], ["back", ""])
 
 
 func open_castle() -> Player:
@@ -1067,7 +1033,7 @@ func lever_wall() -> void:
 	var ng := []
 	# [ステージ, 反対側に立つ所, 向き, レバーの側に立つ所, 向き]
 	for s in [["stage5_forge", Vector2(141.4, 28), 1, Vector2(153.4, 28), 1], ["stage5_forge", Vector2(138, 28), 1, Vector2(157.5, 28), -1],
-		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1], ["stage3_dungeon", Vector2(99.6, 31), 1, Vector2(105, 30), -1]]:
+		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1]]:
 		var p := await open_stage("res://scenes/levels/%s.tscn" % s[0], s[0])
 		p._invincible = 9999.0
 		for e in get_tree().get_nodes_in_group("enemies"):
@@ -1321,4 +1287,110 @@ func snowmount() -> void:
 				if i == 35 and c[1]:
 					await _one_shot("snow_gust")
 			print("GUST ", "岩の手前" if c[1] else "岩のかげ", " ", "OK" if (far > 20.0) == c[1] else "NG", " 動いた=", far)
+	get_tree().quit()
+
+
+## 第3ステージの水の仕かけ：水がへる・水門が開く・いかだで てっぺんへ・セーブに残る。引数 swim／drain／raft
+func waterworks() -> void:
+	RenderingServer.render_loop_enabled = false
+	var only: String = OS.get_cmdline_user_args()[1]
+	var path := "res://scenes/levels/stage3_dungeon.tscn"
+	if only == "raft":
+		Game.new_game()
+	var p := await open_stage(path, "dungeon")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var w := get_tree().get_first_node_in_group("water_level") as WaterLevel
+	if only == "swim":
+		await tele(57, 50.9)
+		Input.action_press("move_right")
+		var t := 0.0
+		var low := 0.0
+		while t < 40.0 and p.global_position.x / 16.0 < 121.0:
+			await tap("jump", 0.1)
+			await wait(0.25)
+			t += 0.35
+			low = maxf(low, p.global_position.y / 16.0)
+			if t > 9.0 and t < 9.4:
+				await _one_shot("water_swim")
+		Input.action_release("move_right")
+		await wait(0.5)
+		print("WATER 泳いで東へ ", "OK" if p.global_position.x / 16.0 > 120.5 and absf(p.global_position.y / 16.0 - 51.0) < 0.6 else "NG", " 秒=%.1f 深さ=%.1f %s" % [t, low, p.global_position / 16.0])
+		await tele(30, 84.0)
+		await wait(0.3)
+		await tele(61.5, 85.0)
+		Input.action_press("move_left")
+		await wait(1.5)
+		Input.action_release("move_left")
+		print("WATER 水の下の門は とじている ", "OK" if p.global_position.x / 16.0 > 59.9 else "NG")
+	if only == "drain":
+		await tele(155.2, 50.9)
+		p.facing = 1
+		await tap("attack", 0.1)
+		await wait(6.0)
+		print("WATER レバー1 ", "OK" if absf(w.level / 16.0 - 88.0) < 0.1 else "NG", " ", w.level / 16.0)
+		await tele(64, 88.6)
+		await _one_shot("water_low")
+		Input.action_press("move_left")
+		for i in 12:
+			await tap("jump", 0.1)
+			await wait(0.25)
+		Input.action_release("move_left")
+		await wait(0.5)
+		print("WATER 西の広間へ ", "OK" if p.global_position.x / 16.0 < 59.0 and absf(p.global_position.y / 16.0 - 86.0) < 0.6 else "NG", " ", p.global_position / 16.0)
+		await tele(8.9, 85.9)
+		p.facing = -1
+		await tap("attack", 0.1)
+		await wait(5.0)
+		print("WATER レバー2 ", "OK" if absf(w.level / 16.0 - 116.0) < 0.1 else "NG", " ", w.level / 16.0)
+		await tele(13.5, 50.9)
+		await wait(0.5)
+		print("WATER 近道は まだ ", "OK" if p.global_position.y / 16.0 < 51.5 else "NG")
+		await tele(10.6, 58.9)
+		p.facing = 1
+		await tap("attack", 0.1)
+		await wait(1.0)
+		await tele(13.5, 50.5)
+		await wait(1.0)
+		print("WATER 近道が開く ", "OK" if p.global_position.y / 16.0 > 52.0 else "NG")
+		get_tree().change_scene_to_file(path)
+		await wait(0.8)
+		w = get_tree().get_first_node_in_group("water_level") as WaterLevel
+		print("WATER セーブに残る ", "OK" if absf(w.level / 16.0 - 116.0) < 0.1 else "NG")
+	if only == "raft":
+		Game.collected.append_array(["dungeon_water_1", "dungeon_water_2"])
+		get_tree().change_scene_to_file(path)
+		await wait(0.8)
+		p = player()
+		p._invincible = 9999.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		w = get_tree().get_first_node_in_group("water_level") as WaterLevel
+		await tele(80.8, 113.9)
+		p.facing = -1
+		await _one_shot("water_raft0")
+		await tap("attack", 0.1)
+		await wait(0.4)
+		Input.action_press("move_right")
+		await tap("jump", 0.3)
+		await wait(0.5)
+		Input.action_release("move_right")
+		var t := 0.0
+		while w.level > w.raised + 1.0 and t < 60.0:
+			await wait(0.5)
+			t += 0.5
+			if t in [6.0, 14.0]:
+				await _one_shot("water_raft%d" % int(t))
+		print("WATER いかだ ", "OK" if absf(p.global_position.y - (w.level - 5.0)) < 3.0 and p.is_on_floor() else "NG", " 秒=", t, " ", p.global_position / 16.0)
+		Input.action_press("move_right")
+		for i in 40:
+			await tap("jump", 0.1)
+			await wait(0.25)
+			if p.global_position.x / 16.0 > 121.0:
+				break
+		Input.action_release("move_right")
+		await wait(0.5)
+		print("WATER てっぺんへ ", "OK" if p.global_position.x / 16.0 > 120.5 and absf(p.global_position.y / 16.0 - 24.0) < 0.6 else "NG", " ", p.global_position / 16.0)
+		await wait(20.0)
+		print("WATER もとへもどる ", "OK" if absf(w.level / 16.0 - 116.0) < 0.1 else "NG", " ", w.level / 16.0)
 	get_tree().quit()

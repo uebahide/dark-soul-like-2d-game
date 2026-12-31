@@ -181,6 +181,11 @@
      "start": false
     },
     {
+     "id": "dungeon_4",
+     "boss": false,
+     "start": false
+    },
+    {
      "id": "dungeon_boss",
      "boss": true,
      "start": false
@@ -189,15 +194,15 @@
    "foes": [
     "crawler",
     "soldier",
+    "bat",
     "archer",
     "gazer",
-    "bat",
-    "mage",
-    "jailer",
     "nurse",
+    "jailer",
     "bloated",
-    "fishman",
     "hand",
+    "fishman",
+    "mage",
     "troll",
     "reaper"
    ],
@@ -219,32 +224,32 @@
      "what": "loot"
     },
     {
-     "id": "dungeon_souls_7_43",
+     "id": "dungeon_souls_30_46",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "dungeon_souls_87_39",
+     "id": "dungeon_souls_70_68",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "dungeon_souls_68_38",
+     "id": "dungeon_souls_104_63",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "dungeon_souls_30_15",
+     "id": "dungeon_souls_32_81",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "dungeon_souls_77_87",
+     "id": "dungeon_souls_145_60",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "dungeon_souls_108_99",
+     "id": "dungeon_souls_76_95",
      "kind": "souls",
      "what": "souls"
     }

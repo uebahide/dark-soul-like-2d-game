@@ -666,6 +666,17 @@ def snow():         # 雪山の仕かけ：ころがる雪玉
     out(p,'snowball')
     p=Parts(34,14);q=[(1,3),(9,1.6),(20,2.4),(33,1.8),(32,7),(26,9.6),(21,8.6),(15,12),(9,9),(4,9.8)];p.put((150,196,226),polys=[q],rad=3,grit=.05);p.tint((236,248,255),.95,polys=[[(1,3),(9,1.6),(20,2.4),(33,1.8),(32.4,4),(20,4.6),(9,3.8),(1.4,5)]],blur=.6)
     p.tint((70,120,170),.8,[[(12,3,.4),(14,6,.5),(12,9,.4)],[(14,6,.4),(20,7,.4)],[(24,2.6,.4),(23,6,.5),(26,9,.4)]]);out(p,'ice_floe')
+def waterworks():   # 水路の仕かけ：いかだ・水門の鉄ごうし
+    p=Parts(148,24);k=dict(blot=.4,blotc=(52,66,44))
+    for i,c in enumerate((WOOD,DWOOD,WOOD,DWOOD,WOOD,DWOOD,WOOD,WOOD,DWOOD)):
+        x=2+i*16;p.put(c,polys=[box(x,3,x+16.4,15)],rad=5,grit=.12,**k);p.tint((235,208,160),.35,[[(x+2,4.6,.8),(x+14,4.6,.8)]],blur=.7)
+    p.put(DWOOD,polys=[box(6,13,142,18)],rad=2,**k)
+    for x in(12,72,134): p.put((150,132,96),[[(x,2.6,1.5),(x+1,18,1.5)],[(x+4,2.6,1.5),(x+3,18,1.5)]],drop=.4)
+    out(p,'raft')
+    p=Parts(26,68);k=dict(blot=.45,blotc=(96,58,38))
+    for x in(4,10,16,22): p.put(IRON,[[(x,2,1.7),(x,62,1.7)]],rad=1.4,**k);p.put(IRON,polys=[[(x-1.8,61),(x+1.8,61),(x,67)]],**k)
+    for y in(8,28,48): p.put(DARKIRON,polys=[box(1,y,25,y+4.6)],rad=1.4,**k);[p.put((112,114,126),[[(x,y+2.3,.9)]*2],drop=.3) for x in(4,10,16,22)]
+    out(p,'water_gate')
 def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
     W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
     def stone(p,x,y,rx,ry,sd,warm):
@@ -787,6 +798,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()
