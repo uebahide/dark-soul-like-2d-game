@@ -961,6 +961,7 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 	if OS.has_environment("DUMP_ALL"):       # 調べる用：どのステージでも /tmp/maps に文字の地図を書く
 		dump_map(file, ground_layer.get_used_rect().end.x)
 	check_items(file, Vector2i(start_x, (fy(start_x) if start_y < 0 else floor_at(start_x, start_y)) - 1))
+	check_gate_tops(file)
 	if points_group.has_node("FogGate"):
 		check_key(file, Vector2i(start_x, (fy(start_x) if start_y < 0 else floor_at(start_x, start_y)) - 1))
 	place_signs(file)
@@ -1644,6 +1645,19 @@ func key_door(from_side: int) -> void:
 		d.set("boss_id", out_door.get("boss_id"))
 
 
+## 高さ3マスのとびら（水晶・レバー・近道・かくし部屋のかべ）の上に、通れるすき間が無いか。あれば GATE NG と出る
+func check_gate_tops(file: String) -> void:
+	for g in points_group.get_children() + hazards_group.get_children():
+		var n := String(g.name)
+		if not (n.begins_with("SwitchGate") or n.begins_with("ShortcutGate") or n.begins_with("Barrier")):
+			continue
+		var c := Vector2i(floori(g.position.x / T), roundi(g.position.y / T) - 1)
+		var h := 0
+		while not solid.has(c + Vector2i(0, -h)) and h < 40:
+			h += 1
+		print("GATE %s %s %s %s 口の高さ=%d" % ["ok" if h <= 3 else "NG", file, n, c, h])
+
+
 ## 扉をとじたままでは、ジャンプ・壁のぼり・泳ぎ・ひびの床など何を使っても ボスの門へ行けないこと、鍵の敵へは行けることを調べる
 func check_key(file: String, start: Vector2i) -> void:
 	if _key.is_empty():
@@ -2152,7 +2166,7 @@ func build_level_forest() -> void:
 	back(291, S, 295, S + 7)
 	# 近道のたて穴：かがり火（192）のすぐ東。地下道の西のはしから とびらを開けると、かがり火から地下へすぐ行ける
 	carve(196, S, 199, S + 14)
-	carve(200, S + 11, 203, S + 14)
+	carve(200, S + 12, 203, S + 14)
 	back(196, S, 199, S + 14)
 	back(200, S + 11, 203, S + 14)
 	key_cliff(464, S - 2, 2)
@@ -2740,7 +2754,7 @@ func build_level_cathedral() -> void:
 	room(34, 26, 54, 49)
 	# 7 屋根の上
 	carve(55, 6, 125, 30)
-	fill(55, 6, 56, 26)
+	fill(55, 6, 56, 27)
 	fill(57, 6, 57, 26)
 	key_wall(58, 6, 31)
 	finish_terrain()
@@ -2769,7 +2783,7 @@ func build_level_cathedral() -> void:
 	plat(41, 44, 32)
 	plat(48, 54, 31)
 	lever(35, 36, "belfry")
-	switch_gate(54, 30, "belfry")
+	switch_gate(55, 30, "belfry")
 	# シャンデリア [中心の列, 天井, つるす行, 落ちる床, 止め具の列, 止め具を探す行]
 	chandelier(47, 90, 95, 112, 38, 110)
 	chandelier(84, 90, 95, 112, 73, 105)
@@ -2905,6 +2919,7 @@ func build_level_forge() -> void:
 	room(25, 14, 50, 27)
 	doorway(38, 14, 28)
 	room(51, 24, 53, 27)
+	doorway(52, 24, 28)
 	# たて穴A → 3 炉の通路
 	room(42, 28, 50, 55)
 	room(4, 46, 41, 55)
@@ -2921,6 +2936,7 @@ func build_level_forge() -> void:
 	# 6 火竜の火口（外）
 	carve(66, 32, 103, 46)
 	room(63, 38, 65, 46)
+	doorway(64, 38, 47)
 	# 7 たて穴 → ボスの前
 	room(54, 8, 62, 46)
 	room(63, 13, 73, 21)
