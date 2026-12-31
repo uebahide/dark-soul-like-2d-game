@@ -237,118 +237,118 @@
  },
  "bosses": {
   "grave_wolf": {
-   "hp": 1360,
-   "atk": 1.59,
+   "hp": 2150,
+   "atk": 1.88,
    "souls": 1.1,
    "stage": "stage1_forest"
   },
   "ash_king": {
-   "hp": 1710,
-   "atk": 1.73,
+   "hp": 3150,
+   "atk": 2.23,
    "souls": 1.22,
    "stage": "stage2_castle"
   },
   "drowned_warden": {
-   "hp": 2500,
-   "atk": 2.38,
+   "hp": 5270,
+   "atk": 3.35,
    "souls": 1.34,
    "stage": "stage3_dungeon"
   },
   "bell_bishop": {
-   "hp": 3220,
-   "atk": 3.33,
+   "hp": 6770,
+   "atk": 4.69,
    "souls": 1.46,
    "stage": "stage4_cathedral"
   },
   "forge_giant": {
-   "hp": 4010,
-   "atk": 3.19,
+   "hp": 8430,
+   "atk": 4.49,
    "souls": 1.61,
    "stage": "stage5_forge"
   },
   "first_king": {
-   "hp": 4970,
-   "atk": 4.46,
+   "hp": 10450,
+   "atk": 6.28,
    "souls": 1.76,
    "stage": "stage6_tomb"
   },
   "ghost_captain": {
-   "hp": 5960,
-   "atk": 6.8,
+   "hp": 12560,
+   "atk": 9.56,
    "souls": 1.28,
    "stage": "w2_1_beach"
   },
   "great_octopus": {
-   "hp": 6760,
-   "atk": 8.73,
+   "hp": 14230,
+   "atk": 12.28,
    "souls": 1.34,
    "stage": "w2_2_coral"
   },
   "mermaid_witch": {
-   "hp": 7650,
-   "atk": 10.35,
+   "hp": 16100,
+   "atk": 14.55,
    "souls": 1.4,
    "stage": "w2_3_town"
   },
   "sea_idol": {
-   "hp": 8330,
-   "atk": 11.33,
+   "hp": 17540,
+   "atk": 15.94,
    "souls": 1.46,
    "stage": "w2_4_temple"
   },
   "lantern_fish": {
-   "hp": 9260,
-   "atk": 13.12,
+   "hp": 19490,
+   "atk": 18.45,
    "souls": 1.52,
    "stage": "w2_5_abyss"
   },
   "sea_king": {
-   "hp": 10000,
-   "atk": 14.35,
+   "hp": 21050,
+   "atk": 20.18,
    "souls": 1.58,
    "stage": "w2_6_seathrone"
   },
   "swamp_toad": {
-   "hp": 11040,
-   "atk": 14.42,
+   "hp": 23230,
+   "atk": 20.27,
    "souls": 1.34,
    "stage": "w3_1_swamp"
   },
   "root_worm": {
-   "hp": 11570,
-   "atk": 14.04,
+   "hp": 24360,
+   "atk": 19.74,
    "souls": 1.4,
    "stage": "w3_2_roots"
   },
   "forest_witch": {
-   "hp": 12800,
-   "atk": 16.89,
+   "hp": 26940,
+   "atk": 23.75,
    "souls": 1.46,
    "stage": "w3_3_canopy"
   },
   "hollow_knight": {
-   "hp": 13930,
-   "atk": 20.9,
+   "hp": 29330,
+   "atk": 29.39,
    "souls": 1.52,
    "stage": "w3_4_hollow"
   },
   "spore_queen": {
-   "hp": 15100,
-   "atk": 19.19,
+   "hp": 31800,
+   "atk": 26.99,
    "souls": 1.61,
    "stage": "w3_5_mush"
   },
   "heart_of_tree": {
-   "hp": 16640,
-   "atk": 26.32,
+   "hp": 35040,
+   "atk": 37.01,
    "souls": 1.7,
    "stage": "w3_6_crown"
   }
  },
  "elites": {
   "w2_den_boss": {
-   "hp": 9060,
-   "atk": 11.93,
+   "hp": 14090,
+   "atk": 14.04,
    "souls": 1.25
   }
  }

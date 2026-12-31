@@ -14,8 +14,11 @@
 import json, os, re, statistics, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-BOSS_HITS = 38.0     # 目安どおりなら、弱攻撃 何回ぶんで ボスを倒せるか
-BOSS_KILL = 4.5      # 目安どおりなら、ボスの攻撃 何発で負けるか（回復なし）
+# 2026-12-31 ユーザー「ボスの実際の防御力や攻撃力が思ったほど大したことない。目安に到達していなくても第五ステージは余裕で勝ててしまった」
+# → 前は 38回・4.5発。弱攻撃の3連は 1.2秒で 3.4回ぶん入るので、38回ぶんは 斬りつづけて14秒。強攻撃・魔法・サブ武器・盾返しもある。
+#   受けるほうも、回復びん4本・回復の魔法・防御力のステータス・盾があるので、4.5発どころか 10発以上たえられた。
+BOSS_HITS = 80.0     # 目安どおりなら、弱攻撃 何回ぶんで ボスを倒せるか（斬りつづけて約30秒。よけながらで 1分半〜2分の戦い）
+BOSS_KILL = 3.2      # 目安どおりなら、ボスの攻撃 何発で負けるか（回復なし。びんを使えば 8発くらい）
 BASE_DAMAGE = 20.0   # 主人公の弱攻撃のもとの値（player.gd の base_damage）
 LEVEL_STEP = 2       # ステータスを何回上げると、レベルが1上がるか（game.gd の LEVEL_STEP と同じ）
 # 目安の主人公の ステータスの振り方。ステータスは5つ（生命力・持久力・筋力・防御力・魔力）なので、ふつうに振ると 筋力は4割くらい。
@@ -55,12 +58,15 @@ GOALS = {
 # 道中の敵を、前のボスの目安と このボスの目安の どのあたりに合わせるか（0.5＝まん中、1.0＝このボスの目安）。
 # 2026-12-30 ユーザー「第二ステージをクリアしたレベルでは、第三ステージが簡単すぎる」→ 第3ステージから先は、
 # このボスの目安に近い強さ（0.8）にして、倒すまでの回数 hits を＋1、負けるまでの回数 kill を−2 した（下限 5）。
+# 最初の2つのボスは、少しだけ やさしく（ステージ → [倒すまでの回数, 負けるまでの回数]）。ほかは BOSS_HITS・BOSS_KILL
+BOSS_EASY = {"stage1_forest": [60.0, 3.8], "stage2_castle": [70.0, 3.5]}
+
 LEAD = {"stage1_forest": 0.5, "stage2_castle": 0.5}
 LEAD_LATER = 0.8
 
 # とても強い中ボス（ボスの部屋ではない所にいる）：敵のファイル名 → 倒すまでの回数・負けるまでの回数
 ELITES = {
-    "w2_den_boss": {"hits": 45.0, "kill": 4.0},
+    "w2_den_boss": {"hits": 70.0, "kill": 3.4},
 }
 
 # もらえる残り火の倍率は、前の表（2026-12-30 の STAGE_POWER）のまま。強さを変えても、育つ速さは変えないため
@@ -147,8 +153,8 @@ def main():
             if b["boss"] == "" or not n.startswith("boss_"):
                 continue
             bosses[b["boss"]] = {
-                "hp": round(BOSS_HITS * attack / 10.0) * 10,
-                "atk": round(hp / (BOSS_KILL * statistics.mean(b["hits"]) * (1.0 - g["def"])), 2),
+                "hp": round(BOSS_EASY.get(key, [BOSS_HITS])[0] * attack / 10.0) * 10,
+                "atk": round(hp / (BOSS_EASY.get(key, [0, BOSS_KILL])[1] * statistics.mean(b["hits"]) * (1.0 - g["def"])), 2),
                 "souls": round(1.0 + (OLD_HP[key] * 1.2 - 1.0) * 0.5, 2),
                 "stage": key,
             }
