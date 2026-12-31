@@ -6,7 +6,7 @@
 [ext_resource type="SpriteFrames" path="res://resources/face_crow_frames.tres" id="4_v5ss0"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_elv0u"]
-size = Vector2(22, 18)
+size = Vector2(18, 14)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_6be65"]
 resource_local_to_scene = true
@@ -18,7 +18,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Crow" type="CharacterBody2D" unique_id=1671642593]
+[node name="Crow" type="CharacterBody2D" unique_id=378241457]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -35,34 +35,35 @@ attack_cooldown = 1.6
 projectile = ExtResource("2_wscv2")
 flying = true
 bar_height = 30.0
+look = 0.8
 dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=411353204]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1708738070]
 shape = SubResource("RectangleShape2D_elv0u")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=359344884]
+[node name="Visuals" type="Node2D" parent="." unique_id=1205446126]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1831458399]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=720649725]
 material = SubResource("ShaderMaterial_6be65")
-scale = Vector2(0.5, 0.5)
+scale = Vector2(0.625, 0.625)
 sprite_frames = ExtResource("4_v5ss0")
 animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -2)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=790662449]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=463035600]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=460422042]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1730369668]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_jhk0t")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1586528647]
-position = Vector2(19, -4)
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1627815076]
+position = Vector2(17, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=772666960]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1588512197]
 position = Vector2(0, -10)
-target_position = Vector2(19, 0)
+target_position = Vector2(17, 0)
