@@ -743,6 +743,7 @@ func _finish_death(dir: float) -> void:
 			var carried := Game.carry_loot(2 if elite else 1)      # 前のステージ・前のワールドの素材
 			for m in carried:
 				Game.drop_loot(global_position, m, carried[m], 0)
+		FoeReward.give(self)      # 強い敵のごほうび（foe_reward.gd）
 	died.emit(self)
 
 

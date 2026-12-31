@@ -9186,3 +9186,59 @@ func body_danger() -> void:
 	ok += 1 if not h.solid_body else 0
 	print("FIEND body_danger %d/%d" % [ok, all])
 	get_tree().quit()
+
+
+## 強い敵のごほうび：はじめては残り火2倍と宝、2回目は1.5倍。騎士は回復びん、魔法使いは魔力、獣は体力。ふつうの敵には出ない
+func foe_reward() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/dev_room.tscn"
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(4.6)
+	var p := player()
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	Game.level_path = "res://scenes/levels/stage3_dungeon.tscn"      # 宝の表を見るためだけ
+	Game.collected = []
+	var ok := 0
+	var all := 0
+	for row in [["paladin", 2.5, "alloy", 2], ["paladin", 1.75, "", 0], ["mage", 2.0, "crystal", 1], ["troll", 2.5, "leather", 2], ["soldier", 1.0, "-", 0]]:
+		p._invincible = 9999.0
+		p.hp = 20.0
+		Game.flasks = 1
+		Game.mp = 0.0
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % row[0]).instantiate()
+		e.position = Vector2(p.global_position.x + 75.0, p.global_position.y - 4.0)
+		get_tree().current_scene.add_child(e)
+		await wait(0.3)
+		e.home = Vector2(400, 0)
+		var was := Game.souls
+		var base := e.souls
+		var had := int(Game.materials.get(row[2], 0))
+		e._finish_death(1.0)
+		await wait(0.35)
+		await shot("fr_%s_%d_a" % [row[0], all])
+		await wait(0.35)
+		await shot("fr_%s_%d_b" % [row[0], all])
+		await wait(0.5)
+		await shot("fr_%s_%d_c" % [row[0], all])
+		await wait(2.0)
+		var got := Game.souls - was
+		var good := absi(got - roundi(base * row[1])) <= 1
+		if str(row[2]).length() > 1:
+			good = good and int(Game.materials.get(row[2], 0)) == had + row[3]
+		match row[0]:
+			"paladin": good = good and Game.flasks == 2
+			"mage": good = good and Game.mp >= 59.0
+			"troll": good = good and p.hp > 21.0
+			"soldier": good = good and Game.flasks == 1 and p.hp < 21.0 and Game.mp < 20.0
+		all += 1
+		ok += 1 if good else 0
+		if not good:
+			print("FIEND NG %s 残り火 %d/%d びん%d 魔力%.0f 体力%.0f %s" % [row[0], got, base, Game.flasks, Game.mp, p.hp, Game.materials])
+		if is_instance_valid(e):
+			e.queue_free()
+		for d in get_tree().get_nodes_in_group("loot"):
+			d.queue_free()
+	print("FIEND foe_reward %d/%d" % [ok, all])
+	get_tree().quit()
