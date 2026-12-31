@@ -2,7 +2,7 @@ class_name SporeCap
 extends CharacterBody2D
 ## 菌にのられた兵の頭から はずれた きのこ。走ってきて、はじける。その前に斬れば、しぼんで消える
 
-const TEX := preload("res://assets/sprites/spore_cap.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/spore_cap.png"))
 
 var damage := 14.0
 var fuse := 2.6

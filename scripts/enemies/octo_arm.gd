@@ -3,7 +3,7 @@ extends Node2D
 ## 大ダコの のびる足。4つの点（根もと・まげ1・まげ2・先）を動かすと、皮の絵がその形にそってのびる。
 ## ボスの子どもにして使うほか、床から突き出す足（burst）や、斬り落とされた足（severed）にもなる
 
-const SKIN := preload("res://assets/sprites/octo_skin.png")
+static var SKIN: Texture2D = HdTex.of(preload("res://assets/sprites/octo_skin.png"))
 const N := 18
 
 var pts: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]

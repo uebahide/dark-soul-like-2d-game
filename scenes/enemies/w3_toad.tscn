@@ -17,7 +17,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W3Toad" type="CharacterBody2D" unique_id=1589652953]
+[node name="W3Toad" type="CharacterBody2D" unique_id=399040540]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -33,33 +33,35 @@ combo_chance = 0.3
 bar_height = 82.0
 power = 1.8
 look = 0.8
+dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=250054843]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1962534910]
 position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_7w56c")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=719676220]
+[node name="Visuals" type="Node2D" parent="." unique_id=1563214876]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=187540756]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=738157551]
 material = SubResource("ShaderMaterial_eriv0")
+scale = Vector2(0.625, 0.625)
 sprite_frames = ExtResource("3_fkv14")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(24, -46)
+offset = Vector2(48, -92)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=375638155]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=430073372]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=788528775]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=539612338]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_fegfb")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=375783333]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=69812598]
 position = Vector2(29.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1297599723]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1523649364]
 position = Vector2(0, -10)
 target_position = Vector2(29.5, 0)

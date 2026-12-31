@@ -2,7 +2,7 @@ class_name ThrownCorpse
 extends Node2D
 ## 大ダコが投げつける、おぼれた水夫。回りながら飛んで、床に落ちるとしばらくして くずれる。盾で受けられる
 
-const TEX := preload("res://assets/sprites/octo_corpse.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/octo_corpse.png"))
 
 var damage := 16.0
 var velocity := Vector2.ZERO

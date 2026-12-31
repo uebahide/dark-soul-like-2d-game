@@ -30,7 +30,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W2Fishman" type="CharacterBody2D" unique_id=1795996113]
+[node name="W2Fishman" type="CharacterBody2D" unique_id=331708765]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -48,33 +48,35 @@ combo_chance = 0.3
 bar_height = 80.0
 power = 1.5
 look = 0.8
+dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=540726715]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=1843957161]
 position = Vector2(0, -18.5)
 shape = SubResource("RectangleShape2D_i0tmb")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=512439586]
+[node name="Visuals" type="Node2D" parent="." unique_id=1730040390]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=210025150]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1974889587]
 material = SubResource("ShaderMaterial_6en2t")
+scale = Vector2(0.625, 0.625)
 sprite_frames = ExtResource("4_cpi7k")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(8, -42)
+offset = Vector2(16, -84)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=136856356]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=668349916]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=98021967]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1431234234]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_m7b4d")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1500581166]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1734726758]
 position = Vector2(17.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1551066708]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1281397361]
 position = Vector2(0, -10)
 target_position = Vector2(17.5, 0)

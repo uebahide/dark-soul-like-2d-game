@@ -2,7 +2,7 @@ class_name IdolRock
 extends Node2D
 ## 石の海神像の部屋に落ちてくる石のかけら。床に影が出てから落ちる。盾で受けられる
 
-const TEX := preload("res://assets/sprites/idol_rock.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/idol_rock.png"))
 
 var damage := 14.0
 var warn := 0.55

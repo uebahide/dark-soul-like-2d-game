@@ -2,7 +2,7 @@ class_name HeartKnot
 extends AnimatableBody2D
 ## 大樹の心臓に 樹液をおくる「根のこぶ」。何回か斬ると つぶれる（強い武器でも 回数は同じ）
 
-const TEX := preload("res://assets/sprites/heart_knot.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/heart_knot.png"))
 
 static var _dark: ShaderMaterial
 

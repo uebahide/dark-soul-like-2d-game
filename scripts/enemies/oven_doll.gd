@@ -2,7 +2,7 @@ class_name OvenDoll
 extends CharacterBody2D
 ## 大魔女のかまどから出てくる、焼けた わら人形。走ってきて とびつく。斬れば くずれて消える。こわれた所に少しだけ火がのこる
 
-const TEX := preload("res://assets/sprites/oven_doll.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/oven_doll.png"))
 
 var damage := 9.0
 var life := 6.0

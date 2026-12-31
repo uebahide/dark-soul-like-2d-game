@@ -4,7 +4,7 @@ extends CharacterBody2D
 ##   toad  … 背卵のひきがえるの背中から出る、人の顔の子ガエル。ぴょんぴょん とんでくる
 ##   larva … 首巣のはちが はき出す幼虫。地面をはってくる
 
-const TOAD := preload("res://assets/sprites/toadling.png")
+static var TOAD: Texture2D = HdTex.of(preload("res://assets/sprites/toadling.png"))
 
 var kind := "toad"
 var damage := 8.0

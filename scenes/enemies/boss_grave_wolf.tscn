@@ -73,7 +73,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="BossGraveWolf" type="CharacterBody2D" unique_id=536731079]
+[node name="BossGraveWolf" type="CharacterBody2D" unique_id=326934547]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -99,13 +99,13 @@ combo_chance = 0.3
 look = 0.8
 dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=438682711]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=2105407646]
 position = Vector2(0, -22.5)
 shape = SubResource("RectangleShape2D_kcukp")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1541073008]
+[node name="Visuals" type="Node2D" parent="." unique_id=1063691009]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=926704501]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1433263845]
 material = SubResource("ShaderMaterial_abyx1")
 scale = Vector2(0.625, 0.625)
 sprite_frames = ExtResource("6_ex7rh")
@@ -113,19 +113,19 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(18, -122)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1834117264]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1794294569]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=254548283]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1653078153]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_j8lmk")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1804427697]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1967959452]
 position = Vector2(41.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1186806510]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=830464804]
 position = Vector2(0, -10)
 target_position = Vector2(41.5, 0)

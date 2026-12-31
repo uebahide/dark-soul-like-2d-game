@@ -30,7 +30,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W3Witch" type="CharacterBody2D" unique_id=1698320636]
+[node name="W3Witch" type="CharacterBody2D" unique_id=100279858]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -47,33 +47,35 @@ combo_chance = 0.3
 bar_height = 134.0
 power = 1.8
 look = 0.64
+dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1856033425]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=297551623]
 position = Vector2(0, -14.5)
 shape = SubResource("RectangleShape2D_326oq")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=797893872]
+[node name="Visuals" type="Node2D" parent="." unique_id=155543082]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=250707603]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1116124059]
 material = SubResource("ShaderMaterial_kd738")
+scale = Vector2(0.78125, 0.78125)
 sprite_frames = ExtResource("4_hfbb7")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(4, -41)
+offset = Vector2(8, -82)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1044537467]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1196659316]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1335150473]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1255552309]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_ehn4x")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=650444531]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=75008054]
 position = Vector2(17, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=181602560]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2106485201]
 position = Vector2(0, -10)
 target_position = Vector2(17, 0)

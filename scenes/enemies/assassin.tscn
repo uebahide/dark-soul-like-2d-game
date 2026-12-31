@@ -17,7 +17,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="Assassin" type="CharacterBody2D" unique_id=1635407403]
+[node name="Assassin" type="CharacterBody2D" unique_id=2012334765]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -35,13 +35,13 @@ combo_chance = 0.3
 bar_height = 62.0
 dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=661068152]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=178676851]
 position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_qow2d")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=2116141310]
+[node name="Visuals" type="Node2D" parent="." unique_id=1293662391]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1894101317]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=477484054]
 material = SubResource("ShaderMaterial_cxlrv")
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("3_a5soe")
@@ -49,19 +49,19 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(12, -68)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=977596642]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=982190327]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=455452493]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=145418708]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_s6w5t")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=444457501]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=52205767]
 position = Vector2(15, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=634384056]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=2143672973]
 position = Vector2(0, -10)
 target_position = Vector2(15, 0)

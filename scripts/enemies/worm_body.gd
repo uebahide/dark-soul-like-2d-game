@@ -4,7 +4,7 @@ extends Node2D
 ## 動き（mode）：arc＝とびこえる／plow＝地面をはう／stand＝床から立ちあがる（goal へ頭を動かす）／dead＝くずれ落ちる／""＝地面の下
 ## 使うのは root_worm.gd。絵は tools/art/monsters/root_worm.py
 
-const TEX := preload("res://assets/sprites/root_worm_seg.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/root_worm_seg.png"))
 const GAP := 25.0
 const KINDS := [0, 1, 0, 2, 3, 0, 1, 2, 0, 3, 0]
 const CODE := "shader_type canvas_item;

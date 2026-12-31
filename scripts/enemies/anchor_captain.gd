@@ -17,7 +17,7 @@ extends Boss
 @export var stuck_time := 1.7
 @export var open_bonus := 1.35
 
-const ANCHOR := preload("res://assets/sprites/captain_anchor.png")
+static var ANCHOR: Texture2D = HdTex.of(preload("res://assets/sprites/captain_anchor.png"))
 const THROW_AT := 0.44
 const REACH := 235.0
 const SHOT_AT := 0.44

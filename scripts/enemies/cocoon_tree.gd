@@ -16,7 +16,7 @@ extends Enemy
 @export var tired_bonus := 1.5
 @export var asleep_bonus := 1.5
 
-const DROP := preload("res://assets/sprites/cocoon_drop.png")
+static var DROP: Texture2D = HdTex.of(preload("res://assets/sprites/cocoon_drop.png"))
 const SHAKE_AT := 0.5
 
 var _mode := ""             # wake / shake / tired

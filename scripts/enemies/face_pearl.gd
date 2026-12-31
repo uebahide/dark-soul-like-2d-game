@@ -3,7 +3,7 @@ extends AnimatableBody2D
 ## 大貝がはき出す、人の顔の真珠。床をはねながら転がってくる。
 ## 斬ると打ち返せる。打ち返した真珠が貝に当たると、貝は気をうしなう
 
-const TEX := preload("res://assets/sprites/face_pearl.png")
+static var TEX: Texture2D = HdTex.of(preload("res://assets/sprites/face_pearl.png"))
 const R := 7.0
 
 var damage := 14.0

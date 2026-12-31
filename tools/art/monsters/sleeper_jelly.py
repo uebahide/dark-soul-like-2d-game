@@ -33,7 +33,7 @@ def fig(p):
     for u in(-.72,-.38,0,.38,.72): B.tint(BELLD,.6,[[P(T(bw*u*.45,-bh*.98),.5),P(T(bw*u*.95,-bh*.4),.7),P(T(bw*u*1.02,4),.6)]],blur=.4)
     B.tint(WHT,.75,[[P(T(-bw*.55,-bh*.55),1.4),P(T(-bw*.2,-bh*.86),1.2)]],blur=.7)
     if ch: B.tint(ZAP,min(1,ch*.75),polys=[dome],blur=2)
-    g=B.finish((1,1,1.03),lift=.42).copy();yy,xx=np.mgrid[0:H,0:W];d=np.hypot((xx-c[0])/bw,(yy-c[1]-2)/(bh*1.1));al=np.clip(.24+.62*np.clip((d-.62)/.36,0,1),0,1)*(1-p['ruin']*.5);g[...,3]=(g[...,3]*al).astype('uint8');im=Image.alpha_composite(im,Image.fromarray(g,'RGBA'))
+    g=B.finish((1,1,1.03),lift=.42).copy();yy,xx=np.mgrid[0:H*HD,0:W*HD]/HD;d=np.hypot((xx-c[0])/bw,(yy-c[1]-2)/(bh*1.1));al=np.clip(.24+.62*np.clip((d-.62)/.36,0,1),0,1)*(1-p['ruin']*.5);g[...,3]=(g[...,3]*al).astype('uint8');im=Image.alpha_composite(im,Image.fromarray(g,'RGBA'))
     R=Parts(W,H);fr=[P(T(bw*u,(8 if i%2 else 5.6)+math.sin(ph*6.28+i)*.7),1.5) for i,u in enumerate([-1,-.75,-.5,-.25,0,.25,.5,.75,1])];R.put(RIM,[fr],rad=1.2,blot=.4,blotc=FLESH,drop=0)
     for i,u in enumerate([-.9,-.62,-.35,-.1,.15,.4,.65,.9]): R.put(RIM,[[P(T(bw*u,7),.8),P(T(bw*u+math.sin(ph*6.28+i),13),.4)]],rad=.6,drop=0,shade=.9)
     if ch:
