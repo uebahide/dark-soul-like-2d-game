@@ -4485,3 +4485,56 @@ func _slay(n: int) -> Array:
 			marks.append(str(lv.get_path_to(e)))
 	await wait(0.4)
 	return marks
+
+
+## 戦いの見た目を写す（手ざわりを直すための写真）：かまえ・弱攻撃が当たった瞬間・敵の合図・くらった瞬間・3段目・強攻撃
+func fight_look() -> void:
+	Air.enabled = false
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 330.0
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf((e as Node2D).global_position.x - p.global_position.x) < 500.0:
+			e.queue_free()
+	await wait(0.1)
+	var fargs := OS.get_cmdline_user_args()
+	var foe_name: String = fargs[1] if fargs.size() > 1 else "wolf"
+	var wolf: Enemy = load("res://scenes/enemies/%s.tscn" % foe_name).instantiate()
+	get_tree().current_scene.add_child(wolf)
+	wolf.global_position = p.global_position + Vector2(42, -4)
+	wolf.max_hp = 400.0
+	wolf.hp = 400.0
+	await wait(0.3)
+	wolf.set_physics_process(false)
+	await still("fight_1_ready")
+	await tap("attack")
+	await wait(0.13)
+	await still("fight_2_hit1")
+	await wait(0.5)
+	await tap("attack"); await wait(0.36); await tap("attack"); await wait(0.36); await tap("attack")
+	await wait(0.21)
+	await still("fight_3_hit3")
+	await wait(0.6)
+	await tap("heavy")
+	await wait(0.36)
+	await still("fight_4_heavy")
+	await wait(0.6)
+	# 敵の番：合図が光った瞬間と、当たった瞬間
+	wolf.set_physics_process(true)
+	var t := 0.0
+	while t < 6.0 and wolf._tell() < 0.5:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+	await still("fight_5_tell")
+	var hp0 := p.hp
+	t = 0.0
+	while t < 2.0 and p.hp >= hp0:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+	await wait(0.05)
+	await still("fight_6_hurt")
+	print("FIGHT_LOOK done tell_wait=%.2f hp %.0f → %.0f" % [t, hp0, p.hp])
+	get_tree().quit()
