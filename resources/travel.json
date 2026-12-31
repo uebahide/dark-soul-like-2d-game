@@ -35,11 +35,11 @@
     "wolf",
     "crow",
     "spider",
-    "archer",
     "orc",
     "hand",
     "crawler",
     "skeleton_fiend",
+    "archer",
     "troll"
    ],
    "boss": "grave_wolf",
