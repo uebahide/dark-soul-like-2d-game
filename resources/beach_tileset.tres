@@ -1,9 +1,10 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/tiles/beach_tiles.png" id="1_v8r4v"]
+[ext_resource type="Texture2D" path="res://assets/tiles/beach_tiles.tres" id="1_v8r4v"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0m4iu"]
 texture = ExtResource("1_v8r4v")
+use_texture_padding = false
 0:0/0 = 0
 0:0/0/terrain_set = 0
 0:0/0/terrain = 0

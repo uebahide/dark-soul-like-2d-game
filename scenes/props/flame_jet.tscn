@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/flame_jet.gd" id="1_dmk7c"]
 [ext_resource type="SpriteFrames" path="res://resources/flame_frames.tres" id="2_ojph8"]
-[ext_resource type="Texture2D" path="res://assets/props/nozzle.png" id="3_fqsbx"]
+[ext_resource type="Texture2D" path="res://assets/props/nozzle.tres" id="3_fqsbx"]
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="4_qjatf"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_clin3"]

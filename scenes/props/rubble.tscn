@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/rubble.png" id="1_qpvft"]
+[ext_resource type="Texture2D" path="res://assets/props/rubble.tres" id="1_qpvft"]
 
 [node name="Rubble" type="Sprite2D" unique_id=1087543236]
 z_index = -4

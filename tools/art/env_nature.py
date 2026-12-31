@@ -3,7 +3,7 @@
 import sys,math,numpy as np
 from PIL import Image,ImageDraw
 import env_real as E
-from env_real import fbm,blur,smooth,light,down,save,mixc,grad,bg_save,clouds,Big,ridge,town,tower,spire,peak,K,VW,VH,R,stonewall,rowset,cap
+from env_real import grid,nz,up,fbm,blur,smooth,light,down,save,mixc,grad,bg_save,clouds,Big,ridge,town,tower,spire,K,VW,VH,R,stonewall,rowset,cap
 from env_real import masonry
 W2=960
 def soil(name,base,seed,stones=26,stone=((96,94,92),(132,128,120)),root=(70,50,36),roots=9,bright=1.,layer=.5,size=(5,15),speck=None,W=512,H=512):
@@ -52,7 +52,7 @@ class Lay:       # 遠景の重ね紙
     def __init__(s,W=W2): z=s.z=E.D;s.W=W;s.C=np.zeros((VH*z,W*z,3),'f');s.A=np.zeros((VH*z,W*z),'f');s.y,s.x=np.mgrid[0:VH*z,0:W*z].astype('f')/z;s.one=np.ones((VH*z,W*z,1),'f')
     def n(s,seed,beta,**k): return fbm(VH*s.z,s.W*s.z,seed,beta,**k)
     def over(s,col,al): al=np.clip(al,0,1);s.C=s.C*(1-al[...,None])+np.array(col,'f')*al[...,None];s.A=s.A+(1-s.A)*al
-    def flat(s,col,al,seed=1,rough=3.): s.over(np.array(col,'f')*s.one+(s.n(seed,1.8)*rough)[...,None],al)
+    def flat(s,col,al,seed=1,rough=3.): s.over(np.array(col,'f')*s.one+(s.n(seed,1.8)*rough+E.brk(al)*(3+max(col)*.06))[...,None],al)
     def fog(s,col,y,h,k,seed=1,only=True): s.over(np.array(col,'f')*s.one,np.clip(np.exp(-((s.y-y)/h)**2)*k*np.clip(1+.5*s.n(seed,2.6,sx=.4,sy=2.),0,1.6),0,.95)*(s.A if only else 1))
     def rim(s,al,col,k=1.,dx=-2,dy=0): e=np.clip(al-np.roll(np.roll(al,dx*s.z,1),dy*s.z,0),0,1);s.over(np.array(col,'f')*s.one,e*k*al)
     def dots(s,pts,col,w=1,h=2):
@@ -92,7 +92,7 @@ def trunks(l,seed,xs,base,hw,col,rim=None,dep=3,rough=3.):
     if rim is not None: l.rim(al,rim,.5)
     return al
 def rays(c,col,seed,slope=.45,k=.25,y1=230,width=1.):      # 木もれ日・海の中の光のすじ
-    yy,xx=np.mgrid[0:c.shape[0],0:c.shape[1]].astype('f');n=fbm(4,c.shape[1],seed,1.5)[0];u=((xx+yy*slope)*1.)%c.shape[1];v=np.interp(u.ravel(),np.arange(c.shape[1]),n).reshape(u.shape);m=smooth(.2,1.7,v)*np.clip(1-yy/y1,0,1)*k
+    yy,xx=np.mgrid[0:c.shape[0],0:c.shape[1]].astype('f')/E.D;W=c.shape[1]/E.D;n=fbm(4,c.shape[1],seed,1.5)[0];u=(xx+yy*slope)%W;v=np.interp(u.ravel(),np.arange(c.shape[1])/E.D,n).reshape(u.shape);m=smooth(.2,1.7,v)*np.clip(1-yy/y1,0,1)*k
     return c+np.array(col,'f')*m[...,None]
 # ================= 1 枯れ森と墓地 =================
 def forest_tiles():
@@ -257,7 +257,7 @@ def windows(l,win,col,k=1.):
     for x,y,w,h in win: b.rect(x,y,x+w,y+h);b.poly([(x,y),(x+w/2,y-w*.6),(x+w,y)])
     l.over(np.array(col,'f')*l.one,b.out()*k)
 def sea(top,mid,bot,seed,ray,rk=.35,slope=.5,name=None):      # 水の中の空
-    c=grad([(0,top),(.45,mid),(1,bot)]).repeat(VW,1);n=fbm(VH,VW,seed,2.6,sx=.5)[...,None];c*=1+n*.05;c=rays(c,ray,seed+1,slope,rk,250);c=rays(c,ray,seed+2,slope*.8,rk*.6,200)
+    c=grad([(0,top),(.45,mid),(1,bot)]).repeat(VW*E.D,1);n=nz(VW,seed,2.6,sx=.5)[...,None];c*=1+n*.05;c=rays(c,ray,seed+1,slope,rk,250);c=rays(c,ray,seed+2,slope*.8,rk*.6,200)
     if name: bg_save(c,None,name)
     return c
 def ground(l,base,amp,seed,col,rim=None):
@@ -269,9 +269,9 @@ def beach_tiles():
     planks('tiles/real/beach_wall',((58,46,38),(92,74,58)),611,.82,moss=(52,70,58));soil('tiles/real/beach_rock',((122,100,74),(176,150,112)),621,stones=60,stone=((110,112,114),(150,148,140)),root=(120,104,80),roots=2,size=(3,10),speck=(226,214,190));cap('beach',631,(206,184,142));cap_grass('beach',631,(196,172,128),((186,162,118),(214,194,150)),(236,222,186),depth=7,blade=1.6)
 def beach_bg():
     """あらしのあとの浜。雲のすき間から光がさし、海の上に しずんだ都の塔"""
-    c=grad([(0,(70,96,122)),(.3,(118,146,162)),(.5,(190,202,196)),(.585,(232,226,204)),(.59,(92,140,150)),(.75,(58,112,130)),(1,(40,84,104))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f');hz=int(VH*.588)
+    c=grad([(0,(70,96,122)),(.3,(118,146,162)),(.5,(190,202,196)),(.585,(232,226,204)),(.59,(92,140,150)),(.75,(58,112,130)),(1,(40,84,104))]).repeat(VW*E.D,1);yy,xx=grid(VW);hz=int(VH*.588)*E.D
     q=clouds(c,611,-.12,.5,(236,234,222),(74,92,112),(300,120),.5,1.8);q=clouds(q,617,.2,.62,(250,240,214),(120,140,152),(300,140),.1,4.);c[:hz]=q[:hz];s=c[:hz].copy();s=rays(np.concatenate([s,s]),(255,240,200),619,-.55,.42,170)[:hz];c[:hz]=s
-    w=fbm(VH,VW,623,1.5,sx=3.,sy=.35);t=np.clip((yy-hz)/90,0,1);gl=np.exp(-((xx-300)/(34+110*t))**2);c[hz:]+=(w*(4+12*t)+gl*(26+w*34)*(1-t*.5))[hz:][...,None]*np.array((1.,.98,.86));bg_save(c,None,'beach_sky')
+    w=nz(VW,623,1.5,sx=3.,sy=.35);t=np.clip((yy-hz/E.D)/90,0,1);gl=np.exp(-((xx-300)/(34+110*t))**2);c[hz:]+=(w*(4+12*t)+gl*(26+w*34)*(1-t*.5))[hz:][...,None]*np.array((1.,.98,.86));bg_save(c,None,'beach_sky')
     l=Lay();b=Big(W2);r=np.random.RandomState(3)
     for x,h,w,rf in((180,40,9,16),(196,62,13,24),(216,48,10,18),(236,30,9,12),(640,52,12,20),(662,34,9,14)): spire(b,x,164,w,h,rf,False)
     for x,h in((160,14),(254,18),(610,16),(690,20)): b.rect(x,160-h,x+13,164)
@@ -329,7 +329,7 @@ def temple_tiles():
     c,_=stonewall('temple',rowset(73,512,26,36),44,92,711,((56,78,112),(88,114,144)),.18,moss=(60,108,112),bright=.80,cracks=.5);save(c,'tiles/real/temple_wall');c,_=stonewall('temple',rowset(75,512,24,40),44,100,721,((104,128,156),(152,174,190)),.2,moss=(96,146,140),bright=.96,cracks=.7);save(c,'tiles/real/temple_rock');cap('temple',731,(190,206,210))
 def temple_bg():
     """海の神の大神殿。金の光と、大きな像"""
-    c=sea((10,36,86),(24,82,140),(12,40,84),711,(200,236,255),.45,.4);yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot((xx-240)/150,(yy-150)/110);c+=np.array((190,170,110),'f')*np.exp(-d*d)[...,None]*.42;bg_save(c,None,'temple_sky');l=Lay();r=np.random.RandomState(13)
+    c=sea((10,36,86),(24,82,140),(12,40,84),711,(200,236,255),.45,.4);yy,xx=grid(VW);d=np.hypot((xx-240)/150,(yy-150)/110);c+=np.array((190,170,110),'f')*np.exp(-d*d)[...,None]*.42;bg_save(c,None,'temple_sky');l=Lay();r=np.random.RandomState(13)
     def temple(b,x,base,s,n=7):
         b.rect(x-4*s,base-4*s,x+(n*13+4)*s,base+30);b.rect(x-8*s,base,x+(n*13+8)*s,base+30)
         for i in range(n+1): colon(b,x+(i*13)*s,base-4*s,52*s,5*s)
@@ -342,19 +342,19 @@ def temple_bg():
     l=Lay();b=Big(W2)
     for x,q in((60,0),(300,1),(560,0),(800,0)): colon(b,x,262,150 if q else 230,26,q)
     for x in(180,440,690,900): h=r.uniform(14,28);b.poly([(x-40,264),(x-34,264-h),(x+20,262-h*1.3),(x+44,264)])
-    al=b.out();fl=np.cos(l.x*2*math.pi/5.2)*5;l.over(np.array((14,34,68),'f')*l.one+(fl+fbm(VH,W2,719,1.8)*3)[...,None],al);l.rim(al,(90,140,180),.5,-2);l.rim(al,(100,150,180),.5,0,2);ground(l,262,8,720,(12,30,58),(70,120,150));b=Big(W2);kelp(b,(96,110,350,520,640,740,860),268,(50,110),r,2.);l.flat((10,44,62),b.out(),722);l.save('temple_near')
+    al=b.out();fl=np.cos(l.x*2*math.pi/5.2)*5;l.over(np.array((14,34,68),'f')*l.one+(fl+nz(W2,719,1.8)*3)[...,None],al);l.rim(al,(90,140,180),.5,-2);l.rim(al,(100,150,180),.5,0,2);ground(l,262,8,720,(12,30,58),(70,120,150));b=Big(W2);kelp(b,(96,110,350,520,640,740,860),268,(50,110),r,2.);l.flat((10,44,62),b.out(),722);l.save('temple_near')
 def abyss_tiles():
     rockface('tiles/real/abyss_wall',((22,28,48),(44,54,78)),741,.8,moss=(30,50,70));rockface('tiles/real/abyss_rock',((44,52,76),(80,92,116)),751,1.,moss=(40,84,104),speck=(90,230,230));cap_grass('abyss',761,(70,82,104),((40,60,84),(80,130,150)),(120,250,240),depth=6,blade=2.4)
 def abyss_bg():
     """光のとどかない海の底。熱水の煙突、光るクラゲ、くじらの骨"""
-    c=grad([(0,(4,10,26)),(.5,(6,22,44)),(1,(10,34,56))]).repeat(VW,1);r=np.random.RandomState(17)
-    for _ in range(120): x,y=r.randint(VW),r.randint(VH);c[y,x]+=np.array((60,170,190))*r.uniform(.3,1.)
+    c=grad([(0,(4,10,26)),(.5,(6,22,44)),(1,(10,34,56))]).repeat(VW*E.D,1);r=np.random.RandomState(17)
+    for _ in range(120): x,y=r.randint(VW),r.randint(VH);c[y*E.D,x*E.D]+=np.array((60,170,190))*r.uniform(.3,1.)
     bg_save(c,None,'abyss_sky');l=Lay();b=Big(W2);rg=ridge(W2,190,90,743,2.);b.poly([(x,rg[x]) for x in range(W2)]+[(W2,VH),(0,VH)]);al=b.out();l.flat((14,36,60),al,744);l.rim(al,(30,80,104),.5,0,2);l.fog((20,54,80),230,30,.6,745)
     b=Big(W2);ch=[(90,64),(130,40),(470,76),(505,46),(545,60),(820,70),(860,38)]
     for x,h in ch: b.poly([(x-14,246),(x-6,246-h*.6),(x-7,246-h),(x+6,246-h-3),(x+7,246-h*.5),(x+14,246)])
     al=b.out();l.flat((14,26,42),al,746,4)
     for x,h in ch:
-        l.glow(x,244-h,20,(230,110,50),.75);k=np.clip((244-h-l.y)/110,0,1);q=np.exp(-((l.x-x-np.sin(l.y*.06+x)*7*k)/(5+22*k))**2)*(l.y<244-h)*(1-k)*.5*np.clip(1+.4*fbm(VH,W2,747,2.2),0,1.6);l.over(np.array((40,50,70),'f')*l.one+(1-k[...,None])*np.array((110,46,16)),q)
+        l.glow(x,244-h,20,(230,110,50),.75);k=np.clip((244-h-l.y)/110,0,1);q=np.exp(-((l.x-x-np.sin(l.y*.06+x)*7*k)/(5+22*k))**2)*(l.y<244-h)*(1-k)*.5*np.clip(1+.4*nz(W2,747,2.2),0,1.6);l.over(np.array((40,50,70),'f')*l.one+(1-k[...,None])*np.array((110,46,16)),q)
     for _ in range(16):       # クラゲ
         x,y,s=r.uniform(0,W2),r.uniform(30,190),r.uniform(4,10);col=((70,200,220),(170,90,220),(90,230,180))[r.randint(3)];b=Big(W2);b.poly([(x+math.cos(a)*s,y-math.sin(a)*s*.9) for a in np.linspace(0,math.pi,12)])
         for q in range(-2,3): b.poly([(x+q*s*.36-.4,y),(x+q*s*.36+math.sin(y+q)*2-.2,y+s*2.4),(x+q*s*.36+math.sin(y+q)*2+.2,y+s*2.4),(x+q*s*.36+.4,y)])
@@ -373,18 +373,18 @@ def seathrone_tiles():
     c,_=stonewall('seathrone',rowset(83,512,28,40),48,100,811,((50,62,112),(82,98,152)),.16,moss=(74,120,160),bright=.82,cracks=.3);save(c,'tiles/real/seathrone_wall');c,_=stonewall('seathrone',rowset(85,512,26,40),48,104,821,((96,112,160),(148,162,200)),.18,moss=(170,160,190),bright=.96,cracks=.4);save(c,'tiles/real/seathrone_rock');cap('seathrone',831,(214,204,170))
 def seathrone_bg():
     """海の王の宮殿。貝の大屋根と、真珠の塔。上から月の光"""
-    c=sea((22,30,92),(48,80,160),(24,38,96),811,(210,220,255),.55,.32);yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot((xx-240)/120,(yy+10)/120);c+=np.array((190,200,255),'f')*np.exp(-d*d)[...,None]*.6;bg_save(c,None,'seathrone_sky');l=Lay();r=np.random.RandomState(19)
+    c=sea((22,30,92),(48,80,160),(24,38,96),811,(210,220,255),.55,.32);yy,xx=grid(VW);d=np.hypot((xx-240)/120,(yy+10)/120);c+=np.array((190,200,255),'f')*np.exp(-d*d)[...,None]*.6;bg_save(c,None,'seathrone_sky');l=Lay();r=np.random.RandomState(19)
     def palace(b,x,base,s,win):
         for i in range(9): a=math.pi*(i/8);q=math.pi/17;R0=74*s;b.poly([(x,base-50*s)]+[(x+math.cos(a+u)*R0*(1.05-abs(u/q)*.08),base-50*s-math.sin(a+u)*R0*(1.05-abs(u/q)*.08)) for u in np.linspace(-q,q,7)])
         b.rect(x-60*s,base-56*s,x+60*s,base+30)
         for dx,h,w in((-92,84,18),(-60,112,16),(46,112,16),(76,84,18)): b.rect(x+dx*s,base-h*s,x+(dx+w)*s,base+30);b.poly([(x+(dx+w/2+math.cos(t)*w*.72)*s,base-(h+math.sin(t)*w*.8)*s) for t in np.linspace(-.3,math.pi+.3,16)]);b.rect(x+(dx+w/2-.6)*s,base-(h+w*1.5)*s,x+(dx+w/2+.6)*s,base-h*s);win+=[(x+(dx+w/2-1.5)*s,base-(h-14-k*18)*s,3*s,7*s) for k in range(3)]
         win+=[(x+(k*13-3)*s,base-40*s,5*s,16*s) for k in range(-4,5)]
-    b=Big(W2);win=[];palace(b,240,226,1.05,win);palace(b,720,228,.75,win);al=b.out();rad=np.arctan2(l.y-170,l.x-240);l.over(np.array((70,96,172),'f')*l.one+(np.cos(rad*16)*6*(l.y<175)+fbm(VH,W2,813,1.8)*3)[...,None],al);l.rim(al,(200,210,250),.5,0,2);windows(l,win,(255,226,160),.9)
+    b=Big(W2);win=[];palace(b,240,226,1.05,win);palace(b,720,228,.75,win);al=b.out();rad=np.arctan2(l.y-170,l.x-240);l.over(np.array((70,96,172),'f')*l.one+(np.cos(rad*16)*6*(l.y<175)+nz(W2,813,1.8)*3)[...,None],al);l.rim(al,(200,210,250),.5,0,2);windows(l,win,(255,226,160),.9)
     for x,y,w,h in win: l.glow(x+w/2,y+h/2,8,(150,120,70),.35)
     l.fog((60,84,164),236,24,.6,814);fish(l,816,10,30,150,(180,200,240),.55);b=Big(W2);corals(b,range(0,960,52),252,(20,46),r,3);al=b.out();l.flat((76,62,130),al,817);l.rim(al,(200,170,220),.4,0,1);ground(l,250,8,818,(40,50,108),(130,140,200));l.save('seathrone_far')
     l=Lay();b=Big(W2)
     for x in(40,280,520,760): colon(b,x,262,236,24);b.poly([(x+12,20),(x+60,-4),(x+108,-20),(x+12,-20)]);b.poly([(x-12,20),(x-60,-4),(x-108,-20),(x-12,-20)])
-    al=b.out();tw=np.cos((l.x+l.y*.9)*2*math.pi/14)*7;l.over(np.array((26,32,78),'f')*l.one+(tw+fbm(VH,W2,819,1.8)*2)[...,None],al);l.rim(al,(140,150,220),.5,-2);b=Big(W2)
+    al=b.out();tw=np.cos((l.x+l.y*.9)*2*math.pi/14)*7;l.over(np.array((26,32,78),'f')*l.one+(tw+nz(W2,819,1.8)*2)[...,None],al);l.rim(al,(140,150,220),.5,-2);b=Big(W2)
     for x in(40,280,520,760): b.rect(x-20,24,x+20,28);b.rect(x-18,252,x+18,255)
     l.over(np.array((190,160,96),'f')*l.one,b.out()*.8);ground(l,264,8,820,(20,26,64),(120,120,170));b=Big(W2);corals(b,(150,170,400,640,660,880),266,(30,64),r,3);al=b.out();l.flat((92,44,90),al,821);l.rim(al,(230,170,200),.5,0,1);l.save('seathrone_near')
 # ================= 第3ワールド =================
@@ -428,21 +428,21 @@ def swamp_tiles():
     rockface('tiles/real/swamp_wall',((38,48,36),(62,74,50)),911,.85,moss=(60,84,40));soil('tiles/real/swamp_rock',((44,42,28),(84,80,50)),921,stones=26,stone=((74,82,66),(112,118,92)),root=(66,60,36),roots=18,bright=.98,speck=(150,190,80));cap_grass('swamp',931,(56,58,34),((40,66,28),(104,136,48)),(176,196,80),depth=7,blade=6)
 def swamp_bg():
     """緑の霧の沼。ねじれた木と、しずんだ祠"""
-    c=grad([(0,(38,54,46)),(.4,(92,116,76)),(.62,(160,176,104)),(.78,(120,140,84)),(1,(52,70,48))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot((xx-150),(yy-96)*1.1);c+=np.array((190,200,110),'f')*(np.exp(-d/54)*.6)[...,None];m=smooth(17,15,d);c=c*(1-m[...,None])+np.array((232,236,176),'f')*m[...,None];c=clouds(c,911,-.1,.6,(168,182,112),(56,74,54),(150,100),.3,2.6);bg_save(c,None,'swamp_sky')
+    c=grad([(0,(38,54,46)),(.4,(92,116,76)),(.62,(160,176,104)),(.78,(120,140,84)),(1,(52,70,48))]).repeat(VW*E.D,1);yy,xx=grid(VW);d=np.hypot((xx-150),(yy-96)*1.1);c+=np.array((190,200,110),'f')*(np.exp(-d/54)*.6)[...,None];m=smooth(17,15,d);c=c*(1-m[...,None])+np.array((232,236,176),'f')*m[...,None];c=clouds(c,911,-.1,.6,(168,182,112),(56,74,54),(150,100),.3,2.6);bg_save(c,None,'swamp_sky')
     l=Lay();trunks(l,913,range(0,960,30),236,((70,130),(1.6,3.2)),(112,134,86),dep=3);l.fog((150,170,102),220,36,.8,914);b=Big(W2);b.rect(500,190,560,250);b.poly([(494,190),(530,166),(566,190)]);b.rect(520,206,540,250);b.rect(470,214,480,250);b.rect(582,204,592,250);al=b.out();l.flat((74,94,62),al,915);trunks(l,917,range(20,960,74),246,((120,190),(4,7)),(70,92,56),(150,170,96),dep=4);l.fog((124,148,84),240,28,.75,918);l.save('swamp_far')
     l=Lay();b=Big(W2);r=np.random.RandomState(23)
     for x in(70,280,470,650,860):
         for q in(-1.3,-.6,.5,1.2): limb(b,x+q*24,272,-q*.5,70,5,r,0,.05)
         tree(b,x,218,r.uniform(190,230),r.uniform(8,12),r,4,.18,False)
     al=b.out();barkover(l,al,(28,38,26),919,1.,(98,124,62));b=Big(W2);vines(b,920,60,0,(20,110));l.flat((36,58,30),b.out(),921)
-    w=smooth(244,248,l.y+np.sin(l.x*.05)*1.);l.over(np.array((58,74,38),'f')*(1+fbm(VH,W2,922,1.5,sx=3.,sy=.3)*.12)[...,None],w);b=Big(W2)
+    w=smooth(244,248,l.y+np.sin(l.x*.05)*1.);l.over(np.array((58,74,38),'f')*(1+nz(W2,922,1.5,sx=3.,sy=.3)*.12)[...,None],w);b=Big(W2)
     for _ in range(260): x=r.uniform(0,W2);h=r.uniform(8,34);b.poly([(x-.8,262),(x+r.uniform(-5,5),256-h),(x+.8,262)])
     l.flat((44,62,30),b.out(),923);l.fog((132,160,80),246,14,.45,924);l.save('swamp_near')
 def roots_tiles():
     woodface('tiles/real/roots_wall',((48,36,28),(84,64,46)),931,.84,moss=(58,72,40));soil('tiles/real/roots_rock',((56,40,28),(100,74,50)),941,stones=30,stone=((92,82,70),(126,114,96)),root=(122,92,60),roots=34,size=(4,11));cap_grass('roots',951,(70,52,36),((52,76,36),(108,140,62)),(160,220,130),depth=7,blade=4)
 def roots_bg():
     """大樹の根の下の大空洞。根のあいだに、小さな人の村の明かり"""
-    c=grad([(0,(62,50,34)),(.4,(94,74,46)),(.7,(64,48,34)),(1,(26,20,18))]).repeat(VW,1);c=rays(c,(230,200,130),941,.35,.75,230);c*=1+fbm(VH,VW,942,2.4)[...,None]*.08;bg_save(c,None,'roots_sky');l=Lay();r=np.random.RandomState(29)
+    c=grad([(0,(62,50,34)),(.4,(94,74,46)),(.7,(64,48,34)),(1,(26,20,18))]).repeat(VW*E.D,1);c=rays(c,(230,200,130),941,.35,.75,230);c*=1+nz(VW,942,2.4)[...,None]*.08;bg_save(c,None,'roots_sky');l=Lay();r=np.random.RandomState(29)
     def rootset(n,w,col,lit,sd,dep=2,sp=.22):
         b=Big(W2)
         for i in range(n): limb(b,(i+.5)*960/n+r.uniform(-30,30),-12,math.pi+r.uniform(-.5,.5),r.uniform(240,340),w*r.uniform(.7,1.3),r,dep,.12,sp)
@@ -459,7 +459,7 @@ def canopy_tiles():
     woodface('tiles/real/canopy_wall',((70,54,36),(112,88,58)),961,.86,moss=(74,104,46));woodface('tiles/real/canopy_rock',((86,64,42),(140,108,70)),971,1.,moss=(92,130,56),flat=True);cap_grass('canopy',981,(84,64,42),((56,108,40),(134,190,70)),(214,238,120),depth=8,blade=6)
 def canopy_bg():
     """こずえの上の明るい昼。木から木へ、つり橋と木の上の家"""
-    c=grad([(0,(96,164,206)),(.4,(158,206,212)),(.65,(214,232,196)),(1,(132,178,130))]).repeat(VW,1);c=clouds(c,961,.02,.6,(255,255,246),(150,190,204),(120,20),.1,2.4);c=rays(c,(255,250,200),963,-.6,.4,220);bg_save(c,None,'canopy_sky');l=Lay();r=np.random.RandomState(31)
+    c=grad([(0,(96,164,206)),(.4,(158,206,212)),(.65,(214,232,196)),(1,(132,178,130))]).repeat(VW*E.D,1);c=clouds(c,961,.02,.6,(255,255,246),(150,190,204),(120,20),.1,2.4);c=rays(c,(255,250,200),963,-.6,.4,220);bg_save(c,None,'canopy_sky');l=Lay();r=np.random.RandomState(31)
     b=Big(W2);[bigtrunk(b,x,r.uniform(10,18),r) for x in range(20,960,56)];al=b.out();barkover(l,al,(136,172,150),964,.4);leaves(l,965,[(r.uniform(0,960),r.uniform(0,60),r.uniform(24,50),r.uniform(12,24)) for _ in range(46)]+[(x,r.uniform(236,268),46,22) for x in range(0,960,38)],(112,166,120),(178,216,150),.8);l.fog((186,216,180),170,80,.5,966)
     b=Big(W2);xs=(90,300,520,740,910);[bigtrunk(b,x,26,r) for x in xs];al=b.out();barkover(l,al,(92,100,72),967,1.,(170,176,120));b=Big(W2);win=[]
     for x,y in((300,150),(740,130)): b.rect(x-34,y,x+34,y+4);b.rect(x-22,y-24,x+22,y);b.poly([(x-30,y-22),(x,y-46),(x+30,y-22)]);b.poly([(x-30,y+4),(x-12,y+26),(x-8,y+26),(x-24,y+4)]);b.poly([(x+30,y+4),(x+12,y+26),(x+8,y+26),(x+24,y+4)]);win+=[(x-14,y-16,6,8),(x+8,y-16,6,8)]
@@ -471,7 +471,7 @@ def hollow_tiles():
     woodface('tiles/real/hollow_wall',((78,50,28),(128,86,46)),981,.84,deep=1.2);woodface('tiles/real/hollow_rock',((96,66,38),(152,108,62)),991,1.,moss=(120,110,50));cap_grass('hollow',1001,(104,72,42),((92,84,36),(160,144,62)),(236,204,110),depth=6,blade=3)
 def hollow_bg():
     """大樹のうろの中。はるか上のあなから光がさし、こはくがかがやく"""
-    c=grad([(0,(196,140,66)),(.35,(136,88,42)),(.7,(80,50,28)),(1,(40,24,18))]).repeat(VW,1);n=fbm(VH,VW,981,1.8,sx=.2,sy=2.4);c*=(1+n*.13)[...,None];yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot((xx-240)/110,(yy+6)/90);c+=np.array((255,220,130),'f')*np.exp(-d*d)[...,None]*.8;c=rays(c,(255,220,140),983,.3,.5,250);bg_save(c,None,'hollow_sky');l=Lay();r=np.random.RandomState(37)
+    c=grad([(0,(196,140,66)),(.35,(136,88,42)),(.7,(80,50,28)),(1,(40,24,18))]).repeat(VW*E.D,1);n=nz(VW,981,1.8,sx=.2,sy=2.4);c*=(1+n*.13)[...,None];yy,xx=grid(VW);d=np.hypot((xx-240)/110,(yy+6)/90);c+=np.array((255,220,130),'f')*np.exp(-d*d)[...,None]*.8;c=rays(c,(255,220,140),983,.3,.5,250);bg_save(c,None,'hollow_sky');l=Lay();r=np.random.RandomState(37)
     b=Big(W2);b2=Big(W2)
     for x in range(0,960,120):      # アーチの年輪のかべ
         for k in range(20): t0,t1=math.pi*k/20,math.pi*(k+1)/20;f=lambda t,R:(x+60+math.cos(t)*R*.8,250-math.sin(t)*R*2.1);b.poly([f(t0,72),f(t1,72),f(t1,60),f(t0,60)])
@@ -490,9 +490,9 @@ def mush_tiles():
     rockface('tiles/real/mush_wall',((44,34,66),(74,58,100)),1011,.85,moss=(40,84,96));soil('tiles/real/mush_rock',((50,36,68),(92,70,114)),1021,stones=34,stone=((84,78,116),(120,112,150)),root=(110,96,150),roots=16,speck=(110,240,220));cap_grass('mush',1031,(70,52,92),((36,96,104),(80,176,164)),(170,255,220),depth=7,blade=3)
 def mush_bg():
     """夜の谷。山のように大きな、光るきのこ"""
-    c=grad([(0,(14,10,38)),(.45,(40,28,82)),(.75,(76,60,130)),(1,(36,30,72))]).repeat(VW,1);r=np.random.RandomState(41)
-    for _ in range(150): x,y=r.randint(VW),r.randint(170);c[y,x]+=r.uniform(40,150)
-    yy,xx=np.mgrid[0:VH,0:VW].astype('f');n=fbm(VH,VW,1011,2.4,sx=.7);band=np.exp(-((yy-70-(xx-240)*.18*np.cos(xx*2*math.pi/480))/34.)**2);c+=(band*np.clip(.5+n*.5,0,2))[...,None]*np.array((70,56,120));bg_save(c,None,'mush_sky');l=Lay()
+    c=grad([(0,(14,10,38)),(.45,(40,28,82)),(.75,(76,60,130)),(1,(36,30,72))]).repeat(VW*E.D,1);r=np.random.RandomState(41)
+    for _ in range(150): x,y=r.randint(VW),r.randint(170);c[y*E.D,x*E.D]+=r.uniform(40,150)
+    yy,xx=grid(VW);n=nz(VW,1011,2.4,sx=.7);band=np.exp(-((yy-70-(xx-240)*.18*np.cos(xx*2*math.pi/480))/34.)**2);c+=(band*np.clip(.5+n*.5,0,2))[...,None]*np.array((70,56,120));bg_save(c,None,'mush_sky');l=Lay()
     for x,h,w in((60,96,110),(210,140,150),(400,90,100),(560,130,140),(730,100,110),(890,126,130)): mushroom(l,x,250,h,w,(74,62,140),(66,58,120),(110,130,230),x)
     l.fog((74,62,136),216,44,.7,1014)
     for x,h,w in((130,80,80),(310,112,104),(480,70,74),(650,96,90),(820,74,76),(950,60,60)): mushroom(l,x,254,h,w,(60,96,150),(74,74,130),(110,230,230),x)
@@ -505,18 +505,18 @@ def crown_tiles():
     woodface('tiles/real/crown_wall',((112,96,78),(160,140,112)),1041,.88,moss=(110,130,70));woodface('tiles/real/crown_rock',((120,100,78),(176,152,118)),1051,1.,moss=(120,150,76),flat=True);cap_grass('crown',1061,(110,90,66),((90,140,56),(178,214,96)),(255,226,190),depth=8,blade=6)
 def crown_bg():
     """雲の上の朝。世界樹の枝と花、雲の海にうかぶ島"""
-    c=grad([(0,(84,122,196)),(.3,(150,170,218)),(.52,(244,198,190)),(.64,(255,226,186)),(.8,(240,190,190)),(1,(196,160,196))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f');d=np.hypot((xx-330),(yy-158)*1.1);c+=np.array((255,230,170),'f')*(np.exp(-d/60)*.5)[...,None];m=smooth(16,14.4,d);c=c*(1-m[...,None])+np.array((255,252,232),'f')*m[...,None];c=clouds(c,1041,.02,.5,(255,232,214),(160,160,206),(330,158),.05,2.6);bg_save(c,None,'crown_sky');l=Lay();r=np.random.RandomState(43)
+    c=grad([(0,(84,122,196)),(.3,(150,170,218)),(.52,(244,198,190)),(.64,(255,226,186)),(.8,(240,190,190)),(1,(196,160,196))]).repeat(VW*E.D,1);yy,xx=grid(VW);d=np.hypot((xx-330),(yy-158)*1.1);c+=np.array((255,230,170),'f')*(np.exp(-d/60)*.5)[...,None];m=smooth(16,14.4,d);c=c*(1-m[...,None])+np.array((255,252,232),'f')*m[...,None];c=clouds(c,1041,.02,.5,(255,232,214),(160,160,206),(330,158),.05,2.6);bg_save(c,None,'crown_sky');l=Lay();r=np.random.RandomState(43)
     def cloudsea(y,col,lit,sd,amp):
-        im=np.zeros((VH,W2),'f');spots=[(r.uniform(0,W2),y+r.uniform(-amp*.4,amp),r.uniform(14,40),r.uniform(8,18)) for _ in range(90)];z=np.full((VH,W2),0.,'f');A=smooth(y+amp*.5,y+amp*.9,l.y)
+        im=np.zeros((VH*E.D,W2*E.D),'f');spots=[(r.uniform(0,W2),y+r.uniform(-amp*.4,amp),r.uniform(14,40),r.uniform(8,18)) for _ in range(90)];z=np.full((VH*E.D,W2*E.D),0.,'f');A=smooth(y+amp*.5,y+amp*.9,l.y)
         for x,yc,rx,ry in spots: dx=(l.x-x+W2/2)%W2-W2/2;q=1-np.hypot(dx/rx,(l.y-yc)/ry);m=smooth(0,.12,q);v=np.clip(.62-(l.y-yc)/ry*.42-dx/rx*.2,0,1);z=z*(1-m)+v*m;A=A+(1-A)*m
-        z=np.clip(z+fbm(VH,W2,sd,2.)*.07,0,1)[...,None];l.over(np.array(col,'f')*(1-z)+np.array(lit,'f')*z,A)
+        z=np.clip(z+nz(W2,sd,2.)*.07,0,1)[...,None];l.over(np.array(col,'f')*(1-z)+np.array(lit,'f')*z,A)
     for x,y,s in((210,150,1.),(720,132,.8)):        # うかぶ島と城
         b=Big(W2);b.poly([(x-50*s,y),(x+52*s,y-2),(x+30*s,y+18*s),(x+8*s,y+50*s),(x-14*s,y+30*s),(x-34*s,y+14*s)]);tower(b,x-20*s,y,10*s,26*s,14*s);tower(b,x,y,14*s,42*s,20*s);tower(b,x+22*s,y,9*s,22*s,12*s);al=b.out()*(l.y<y+52*s);l.flat((150,140,184),al,1043);l.rim(al,(255,226,206),.6,-2)
     cloudsea(206,(188,166,206),(255,232,220),1044,20);cloudsea(236,(170,152,204),(255,240,228),1045,20);l.save('crown_far');l=Lay();b=Big(W2);limb(b,-10,235,.95,300,15,r,2,.06,.28);limb(b,560,-14,2.3,190,11,r,2,.07,.3);limb(b,970,120,-1.3,230,12,r,2,.06,.28);al=b.out();barkover(l,al,(104,84,80),1047,1.,(236,196,166))
-    ys,xs=np.where(al>.9);p=[(xs[i],ys[i]) for i in r.randint(0,len(xs),70)];leaves(l,1048,[(x,y-6,r.uniform(12,26),r.uniform(8,15)) for x,y in p[:44]],(74,122,70),(196,220,120));leaves(l,1049,[(x,y-8,r.uniform(9,18),r.uniform(6,11)) for x,y in p[44:]],(206,120,150),(255,222,226),size=(1.6,3.));cloudsea(256,(206,184,214),(255,246,238),1050,12);l.save('crown_near')
-HD=('forest',)      # 2倍の細かさで描くステージ（.ctex になる）
+    ys,xs=np.where(al>.9);p=[(xs[i]/E.D,ys[i]/E.D) for i in r.randint(0,len(xs),70)];leaves(l,1048,[(x,y-6,r.uniform(12,26),r.uniform(8,15)) for x,y in p[:44]],(74,122,70),(196,220,120));leaves(l,1049,[(x,y-8,r.uniform(9,18),r.uniform(6,11)) for x,y in p[44:]],(206,120,150),(255,222,226),size=(1.6,3.));cloudsea(256,(206,184,214),(255,246,238),1050,12);l.save('crown_near')
+HD=None      # None＝ぜんぶ      # 2倍の細かさで描くステージ（.ctex になる）
 def hd(on):
     global K
     E.fine(2 if on else 1);K=E.K
 if __name__=='__main__':
-    for n in sys.argv[1:]: hd(n.split('_')[0] in HD);globals()[n]()
+    for n in sys.argv[1:]: hd(HD is None or n.split('_')[0] in HD);globals()[n]()

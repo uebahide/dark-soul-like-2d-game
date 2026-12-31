@@ -36,7 +36,7 @@ func _ready() -> void:
 	var sky := get_parent().get_node_or_null("Background/Sky")
 	if thunder and sky != null:
 		_bolt = Sprite2D.new()
-		_bolt.texture = load("res://assets/background/bolt.png")
+		_bolt.texture = load("res://assets/background/bolt.tres")
 		_bolt.centered = false
 		_bolt.visible = false
 		var um := CanvasItemMaterial.new()

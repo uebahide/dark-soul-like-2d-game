@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/cage.png" id="1_og1uy"]
+[ext_resource type="Texture2D" path="res://assets/props/cage.tres" id="1_og1uy"]
 
 [node name="Cage" type="Sprite2D" unique_id=1291300102]
 z_index = -5

@@ -6,7 +6,7 @@ extends StaticBody2D
 @export var stand_id := ""           ## ゲーム全体で重ならない名前
 @export var start_lit := false       ## はじめから燃えているか
 
-const TEX := preload("res://assets/props/fire_stand.png")
+const TEX := preload("res://assets/props/fire_stand.tres")
 const REACH := 26.0
 
 var lit := false

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/projectile.gd" id="1_coq1b"]
-[ext_resource type="Texture2D" path="res://assets/props/arrow.png" id="2_icyut"]
+[ext_resource type="Texture2D" path="res://assets/props/arrow.tres" id="2_icyut"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vt5hd"]
 size = Vector2(10, 3)

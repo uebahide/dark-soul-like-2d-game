@@ -10,7 +10,7 @@ import env_real as E
 P=E.R+'/props/'
 IRON=(92,94,108);DARKIRON=(58,60,72);WOOD=(112,76,48);DWOOD=(78,52,36);STONE=(126,122,132);GOLD=(196,150,70);BONE=(190,180,156);BRASS=(176,132,64)
 Z=1     # 出す絵の細かさ。HD にある物は2（assets/props/◯◯.ctex。ゲームの中の大きさは同じ）
-HD=['signs','gates','graves','torch','candle','chain','skulls','gate','platforms','column','bonfire','soul','spikes']
+HD=None      # None＝ぜんぶ
 def hi(on):
     global Z
     Z=RL.HD=2 if on else 1;E.fine(Z)
@@ -52,14 +52,15 @@ def chain():
     for y in range(-4,68,8): p.put(IRON,[ring(4,y+4,1.9,3.2,.55,14)],blot=.5,blotc=(96,52,34));p.put(DARKIRON,[[(4,y+7,.6),(4,y+9.5,.6)]])
     out(p,'chain')
 def banner():
-    W,H=28,72;yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;fold=np.sin((xx+np.sin(yy*.07)*1.6)*.95)+.4*np.sin(xx*2.1+yy*.03);L=.78+.24*fold-.004*yy
-    c=np.array((138,30,38),'f')*L[...,None];n=E.fbm(H*4,W*4,5,1.6);c*=(1+n*.05)[...,None]
+    W,H=28,72;q=4*Z;yy,xx=np.mgrid[0:H*q,0:W*q].astype('f')/q;fold=np.sin((xx+np.sin(yy*.07)*1.6)*.95)+.4*np.sin(xx*2.1+yy*.03);L=.78+.24*fold-.004*yy
+    c=np.array((138,30,38),'f')*L[...,None];n=E.fbm(H*q,W*q,5,1.6);c*=(1+n*.05)[...,None]
+    if Z>1: wv=np.sin(yy*2*math.pi/1.1)*np.sin(xx*2*math.pi/1.1);c*=(1+wv*.05)[...,None];st=E.smooth(.9,2.,E.fbm(H*q,W*q,15,2.2));c*=(1-st*.3)[...,None]      # 布目と しみ
     d=np.abs(xx-14)/7+np.abs(yy-27)/11;g=((d<1)&(d>.72))|(np.abs(xx-14)<.9)&(yy>14)&(yy<52)|(np.abs(yy-27)<.9)&(np.abs(xx-14)<8)|((np.abs(xx-14)>9.6)&(np.abs(xx-14)<10.6))
     c=np.where(g[...,None],np.array(GOLD,'f')*L[...,None]*1.05,c)
-    edge=62+np.where(np.abs(xx-14)<11,-np.abs(((xx-3)%7.4)-3.7)*1.8,0)+n*1.2;m=(np.abs(xx-14)<11.4)&(yy>3)&(yy<edge);hole=(E.fbm(H*4,W*4,9,2.6)>1.9)&(yy>40);m&=~hole
-    a=m.astype('f');c=(c*a[...,None]).reshape(H,4,W,4,3).mean((1,3));al=a.reshape(H,4,W,4).mean((1,3));c=c/np.maximum(al,.01)[...,None]
+    edge=62+np.where(np.abs(xx-14)<11,-np.abs(((xx-3)%7.4)-3.7)*1.8,0)+n*1.2;m=(np.abs(xx-14)<11.4)&(yy>3)&(yy<edge);hole=(E.fbm(H*q,W*q,9,2.6)>1.9)&(yy>40);m&=~hole
+    a=m.astype('f');c=(c*a[...,None]).reshape(H*Z,4,W*Z,4,3).mean((1,3));al=a.reshape(H*Z,4,W*Z,4).mean((1,3));c=c/np.maximum(al,.01)[...,None]
     im=np.dstack([np.round(np.clip(c,0,255)/7)*7,(al>.45)*255]).clip(0,255).astype('uint8');im=Image.fromarray(im)
-    p=Parts(28,72);p.put(BRASS,[[(1.5,2.5,1.1),(26.5,2.5,1.1)]]);im.alpha_composite(out(p,None));im.save(P+'banner.png',optimize=True)
+    p=Parts(28,72);p.put(BRASS,[[(1.5,2.5,1.1),(26.5,2.5,1.1)]]);im.alpha_composite(out(p,None));store(im,'banner')
 def statue():
     p=Parts(48,88);S=STONE;k=dict(grit=.10,blot=.35,blotc=(70,84,70))
     p.put(S,polys=[box(5,78,43,87)],**k);p.put(S,polys=[box(9,71,39,78)],**k)
@@ -184,10 +185,11 @@ def column():
         store(np.dstack([np.round(cc/6)*6,(al>.5)*255]),n)
 def frame(name,W,H,sd,bars,seed,ring_w=7,ragged=0.):
     """窓わく。sd(x,y)＝あなの内がわが負。ピンク＝奥の壁（シェーダーが石の絵にかえる）、すき通る所＝外の景色"""
-    k=3;yy,xx=np.mgrid[0:H*k,0:W*k].astype('f')/k;n=E.fbm(H*k,W*k,seed,2.0);d=sd(xx,yy)+n*ragged;n1=E.fbm(H*k,W*k,seed+1,1.5)
-    gy,gx=np.gradient(d,1/k);c=np.zeros((H*k,W*k,3),'f');c[:]=(255,0,255);al=np.ones((H*k,W*k),'f')
+    k=3;z=k*Z;yy,xx=np.mgrid[0:H*z,0:W*z].astype('f')/z;n=E.fbm(H*z,W*z,seed,3. if ragged and Z>1 else 2.0);d=sd(xx,yy)+n*ragged;n1=E.fbm(H*z,W*z,seed+1,1.5)
+    gy,gx=np.gradient(d,1/z);c=np.zeros((H*z,W*z,3),'f');c[:]=(255,0,255);al=np.ones((H*z,W*z),'f')
     inr=(d>0)&(d<ring_w+(n1*1.6 if ragged else 0));ang=np.arctan2(yy-H*.42,xx-W/2);j=np.abs(((ang*W*.5/11)%1)-.5) if not ragged else .3+0*ang
     L=(.62+.42*(-gx*.4-gy*.75))*np.clip(1.15-np.abs(d/ring_w-.45)*.55,0,2)*np.where(j>.46,.5,1)*(1+n1*.09)
+    if Z>1: ck=1-E.smooth(0,.05,np.abs(E.fbm(H*z,W*z,seed+7,2.1)));pt=E.smooth(1.5,2.4,E.fbm(H*z,W*z,seed+8,1.2,lo=14));L=L*(1-ck*.4-pt*.25)      # ひびと欠け
     c[inr]=(np.array((132,122,128),'f')*L[...,None])[inr]
     rev=(d<=0)&(d>-4.5);Lr=np.clip(.35+gx*-.55+gy*.1+.12,.2,1.25)          # 石の厚み：夕日が当たる内がわ
     c[rev]=(np.array((206,128,92),'f')*Lr[...,None]*(1+n1[...,None]*.06))[rev];hole=d<=-4.5;al[hole]=0
@@ -195,8 +197,8 @@ def frame(name,W,H,sd,bars,seed,ring_w=7,ragged=0.):
         b=bars(xx,yy)&hole;c[b]=(np.array((44,34,44),'f')*(1+n1*.1)[...,None])[b];al[b]=1
     pink=(d>=ring_w+(n1*1.6 if ragged else 0));sh=(d>=ring_w)&(d<ring_w+1.2)
     c[sh&~inr]=(26,22,30);pink&=~sh
-    a4=al.reshape(H,k,W,k).mean((1,3));pk=pink.reshape(H,k,W,k).mean((1,3))>.5;w=(al*(~pink))[...,None];cc=(c*w).reshape(H,k,W,k,3).sum((1,3))/np.maximum(w.reshape(H,k,W,k,1).sum((1,3)),.01)
-    cc=np.round(cc/6)*6;cc[pk]=(255,0,255);Image.fromarray(np.dstack([cc,(a4>.5)*255]).clip(0,255).astype('uint8')).save(P+name+'.png',optimize=True)
+    a4=al.reshape(H*Z,k,W*Z,k).mean((1,3));pk=pink.reshape(H*Z,k,W*Z,k).mean((1,3))>.5;w=(al*(~pink))[...,None];cc=(c*w).reshape(H*Z,k,W*Z,k,3).sum((1,3))/np.maximum(w.reshape(H*Z,k,W*Z,k,1).sum((1,3)),.01)
+    cc=np.round(cc/6)*6;cc[pk]=(255,0,255);store(np.dstack([cc,(a4>.5)*255]),name)
 def windows():
     def arch(W,H,m,point=1.25):       # とがりアーチ
         cx=W/2;hw=cx-m;R=hw*point*1.0;oy=m+math.sqrt(max(1,(R)**2-(R-hw)**2))
@@ -208,7 +210,7 @@ def windows():
     frame('window_tall',48,112,arch(48,112,9),bars(48,30,26),5,6)
     def hole(x,y):      # 石が1つずつ ぬけたような、ぎざぎざの穴
         r=np.random.RandomState(6);row=np.floor(y/11).astype(int);L=r.uniform(-9,9,40)[row];Rr=r.uniform(-9,9,40)[row];q=np.sqrt(np.clip(1-((np.floor(y/11)*11+5-62)/54)**2,0,1))*62
-        d=np.maximum(np.maximum((88-q+L)-x,x-(88+q+Rr)),np.maximum(11-y,y-110));return E.blur(np.where(q<5,20,d).astype('f'),3.2)
+        d=np.maximum(np.maximum((88-q+L)-x,x-(88+q+Rr)),np.maximum(11-y,y-110));return E.blur(np.where(q<5,20,d).astype('f'),3.2*Z)
     frame('wall_hole',176,128,hole,None,8,6,ragged=.7)
     a30=math.radians(30)
     def hands(x,y):
@@ -217,20 +219,9 @@ def windows():
         return tick|(np.abs(d-46)<.9)|(d<5)|hand(-62,52,3)|hand(38,34,3.6)
     frame('window_clock',160,160,lambda x,y:np.hypot(x-80,y-80)-68,hands,9,8)
     # 窓からさす光（足して明るくする絵）
-    yy,xx=np.mgrid[0:150,0:150].astype('f');t=yy/150;l=60-t*58;m=np.clip((xx-l)/9,0,1)*np.clip((l+72-xx)/9,0,1)*(1-t)**1.1*np.clip(t*7,0,1)*(.8+.2*np.sin((xx+yy*.39)*.42));a=np.clip(m*105,0,255)
-    Image.fromarray(np.dstack([np.full_like(a,255),np.full_like(a,176),np.full_like(a,110),a]).astype('uint8')).save(P+'sunbeam.png',optimize=True)
+    yy,xx=np.mgrid[0:150*Z,0:150*Z].astype('f')/Z;t=yy/150;l=60-t*58;m=np.clip((xx-l)/9,0,1)*np.clip((l+72-xx)/9,0,1)*(1-t)**1.1*np.clip(t*7,0,1)*(.8+.2*np.sin((xx+yy*.39)*.42));a=np.clip(m*105,0,255)
+    store(np.dstack([np.full_like(a,255),np.full_like(a,176),np.full_like(a,110),a]),'sunbeam')
     Image.fromarray(np.dstack([np.full((9,1),255)]*3+[np.linspace(40,220,9)[:,None]]).astype('uint8')).save(P+'rain.png')
-def atlas():     # 木の足場ととげ（タイルの絵の中）
-    p=Parts(48,16);p.put(WOOD,polys=[box(-2,0,50,5)],lines=.28,ang=0)
-    for x in(13,27,38): p.put((40,28,22),[[(x,0,.4),(x+.4,5,.4)]],drop=0)
-    im=np.array(out(p,None))
-    b=Parts(48,16);b.put(WOOD,polys=[box(-2,0,50,5)],lines=.28,ang=0)
-    for x in(13,27,38): b.put((40,28,22),[[(x,0,.4),(x+.4,5,.4)]],drop=0)
-    b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.2)
-    s=Parts(16,16)
-    for k in range(4): s.put((150,152,166),polys=[[(k*4+.3,16),(k*4+2,3+k%2*1.5),(k*4+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9)
-    for th in('castle','dungeon','cathedral','forge'):
-        t=E.R+'/tiles/%s_tiles.png'%th;A=Image.open(t).convert('RGBA');A.paste(out(b,None),(64,0));A.paste(out(s,None),(112,0));A.save(t)
 def cage():      # つるした おり。中に がいこつ
     p=Parts(26,48);R=(98,54,36)
     p.put(IRON,[[(13,0,.8),(13,9,.8)]],blot=.6,blotc=R);p.put(IRON,[ring(13,20,8.4,1.6,.7)],blot=.6,blotc=R)
@@ -253,12 +244,15 @@ def cave():       # 岩のつらら（天井に）と、水にたれるコケ
     for x in np.arange(1,48,1.9): h=r.uniform(6,28)*(.5+.5*math.sin(x*.35)**2);p.put((52+r.randint(16),92+r.randint(24),56),[[(x,-1,1.1),(x+r.uniform(-1,1),h*.6,.8),(x+r.uniform(-1.6,1.6),h,.35)]],drop=0)
     out(p,'moss')
 def waterfall():  # たてに くり返せる滝（64×128）。動きは assets/shaders/waterfall.gdshader
-    W,H=64,128;n=E.fbm(H,W,4,1.5,sx=.16,sy=2.4)+.5*E.fbm(H,W,5,1.2,sx=.1,sy=1.2);v=np.clip(.5+n*.24,0,1)[...,None]
-    c=np.array((58,120,136),'f')*(1-v)+np.array((206,240,238),'f')*v;Image.fromarray(np.round(np.clip(c,0,255)/6).astype('uint8')*6).save(P+'waterfall.png',optimize=True)
+    W,H=64*Z,128*Z;n=E.fbm(H,W,4,1.5,sx=.16,sy=2.4)+.5*E.fbm(H,W,5,1.2,sx=.1,sy=1.2)+(.35*E.fbm(H,W,6,1.,sx=.2,sy=1.6,lo=10) if Z>1 else 0);v=np.clip(.5+n*.24,0,1)[...,None]
+    c=np.array((58,120,136),'f')*(1-v)+np.array((206,240,238),'f')*v;store(np.round(np.clip(c,0,255)/6)*6,'waterfall')
 def glass(name,seed,panes,lead):      # ステンドグラス：わくの あなに、色ガラスを入れる（半分すける）
-    im=np.array(Image.open(P+name+'.png').convert('RGBA')).astype('f');H,W=im.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype('f');m=im[...,3]<10
-    col=panes(xx,yy);n=E.fbm(H,W,seed,1.2);l=lead(xx,yy);c=col*(1+n*.14)[...,None];c[l]=(26,24,34)
-    im[...,:3][m]=np.clip(c,0,255)[m];im[...,3][m]=np.where(l,255,190)[m];Image.fromarray(np.clip(im,0,255).astype('uint8')).save(P+name+'.png',optimize=True)
+    import hd
+    im=np.array(hd.load('props/'+name).convert('RGBA')).astype('f');H,W=im.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype('f')/Z;m=im[...,3]<10
+    col=panes(xx,yy);n=E.fbm(H,W,seed,1.2);l=lead(xx,yy);c=col*(1+n*.14)[...,None]
+    if Z>1: e=np.minimum(E.blur(l.astype('f'),1.6*Z)*2,1);c=c*(1.16-.5*e+.10*np.clip(E.fbm(H,W,seed+9,2.2),-2,2))[...,None]      # ガラスのむらと、わくぎわの かげ
+    c[l]=(26,24,34)
+    im[...,:3][m]=np.clip(c,0,255)[m];im[...,3][m]=np.where(l,255,190)[m];store(im,name)
 def stained():
     PAL=np.array([(170,34,48),(38,70,176),(216,156,52),(36,132,104),(120,56,160),(60,132,206)],'f')
     def arch(W,H,m,pt=1.3):
@@ -295,25 +289,32 @@ def church():
     for x in range(48,114,5): p.put((24,20,28),polys=[box(x,116,x+2,118.6)],drop=0)
     out(p,'organ')
 def bell():
-    im=Image.open(P+'bell.png');W,H=im.size;k=W/28.;q=H/28.
+    W,H=34,44;k=W/28.;q=H/28.
     p=Parts(W,H);f=lambda a:[(x*k,y*q) for x,y in a]
     p.put(IRON,[[(14*k,0,.9),(14*k,5*q,.9)]]);p.put(BRASS,polys=[f([(11,4),(17,4),(20,8),(21,17),(25,23),(3,23),(7,17),(8,8)])],blot=.5,blotc=(70,120,104),rad=2.2)
     p.put((120,86,42),polys=[f([(2.4,22),(25.6,22),(26,24.6),(2,24.6)])]);p.put(DARKIRON,[[(14*k,24.6*q,1.6),(14*k,26*q,1.5)]]);out(p,'bell')
 def forge():      # 炉・るつぼ・金床・炎の吹き出し
     p=Parts(26,18);p.put(DARKIRON,polys=[[(5,18),(7,13),(10,10),(10,7),(18,7),(18,10),(20,13),(22,18)]],blot=.3);p.put(IRON,polys=[[(0,3),(6,2),(25,2),(25,7),(8,7),(4,6)]],blot=.3);out(p,'anvil')
     p=Parts(96,112);p.put((92,66,58),polys=[[(4,112),(6,40),(20,18),(76,18),(90,40),(92,112)]],grit=.12,rad=3);p.put((78,56,52),polys=[box(30,-2,66,22)],grit=.12)
+    rr=np.random.RandomState(3)
+    for j,y in enumerate(range(38,112,9)):      # れんが
+        x=5-(j%2)*7
+        while x<91:
+            w=rr.uniform(11,16);kk=rr.uniform(.78,1.14);a,b_=max(5,x),min(91,x+w)
+            if b_-a>2: p.put(tuple(int(v*kk) for v in(104,70,58)),polys=[box(a+.4,y+.4,b_-.4,y+8.6)],grit=.13,rad=1.4,blot=.35,blotc=(50,34,34),drop=.2)
+            x+=w
     for y in(34,96): p.put(DARKIRON,polys=[box(3,y,93,y+4)],blot=.5,blotc=(98,54,36))
-    p.put(DARKIRON,[ring(48,72,25,25,2.4,36)],blot=.5,blotc=(98,54,36));im=np.array(out(p,None)).astype('f');yy,xx=np.mgrid[0:112,0:96].astype('f');d=np.hypot(xx-48,yy-72);m=d<23;n=E.fbm(112,96,8,1.8);k=np.clip(1.15-d/26+n*.16+(yy-72)/60,0,1)[...,None]
+    p.put(DARKIRON,[ring(48,72,25,25,2.4,36)],blot=.5,blotc=(98,54,36));im=np.array(out(p,None)).astype('f');yy,xx=np.mgrid[0:112*Z,0:96*Z].astype('f')/Z;d=np.hypot(xx-48,yy-72);m=d<23;n=E.fbm(112*Z,96*Z,8,1.8);k=np.clip(1.15-d/26+n*.16+(yy-72)/60,0,1)[...,None]
     im[...,:3]=np.where(m[...,None],np.array((70,14,8))*(1-k)+np.array((255,206,104))*k,im[...,:3])
     for x in range(30,70,7): c=(np.abs(xx-x)<1.2)&m;im[c]=(34,24,26,255)
-    im[...,:3]=np.round(im[...,:3]/6)*6;Image.fromarray(im.clip(0,255).astype('uint8')).save(P+'furnace.png',optimize=True)
+    im[...,:3]=np.round(im[...,:3]/6)*6;store(im,'furnace')
     p=Parts(88,48);p.put(DARKIRON,[[(44,0,1.2),(44,8,1.2)],[(44,8,1),(20,18,1)],[(44,8,1),(68,18,1)]]);p.put((74,68,74),polys=[[(16,16),(72,16),(66,38),(54,46),(34,46),(22,38)]],blot=.6,blotc=(110,52,30),rad=3);p.put(IRON,polys=[box(13,14,75,19)],blot=.4,blotc=(98,54,36));b=out(p,None);fs=[]
     for f in range(4):
         q=b
         for i,x in enumerate((24,36,48,60,68)): q=flame(q,x,15,7+2*math.sin(i*2),4,f,4,i*1.3)
         fs.append(q)
     strip(fs+[b],'crucible')
-    e=Image.new('RGBA',(16,48));strip([flame(e,8,47,44,5.4,f,4,3) for f in range(4)],'flame')
+    e=Image.new('RGBA',(16*Z,48*Z));strip([flame(e,8,47,44,5.4,f,4,3) for f in range(4)],'flame')
 def smithy():      # 鍛冶屋の部屋の道具
     LEA=(116,72,46);LEAD=(60,36,28);ST=(168,172,184);RU=(98,58,38);R=np.random.RandomState(5)
     # 石の炉：アーチの口に火。上は けむりを集める おおい。左に ふいご
@@ -389,27 +390,27 @@ def smithy():      # 鍛冶屋の部屋の道具
 ICE=(150,192,226)
 def ice():      # 氷：つらら・結晶・氷の壁・凍った石棺
     def shard(im,pts,seed,dark=(48,92,146),lit=(222,240,252)):      # 面で光る氷。pts＝(先x,先y,根x,根y,太さ)
-        a=np.array(im).astype('f');H,W=a.shape[:2];K=4;yy,xx=np.mgrid[0:H*K,0:W*K].astype('f')/K;C=np.zeros((H*K,W*K,3),'f');A=np.zeros((H*K,W*K),'f')
+        a=np.array(im).astype('f');H,W=a.shape[:2];K=4;yy,xx=np.mgrid[0:H*K,0:W*K].astype('f')/K/Z;C=np.zeros((H*K,W*K,3),'f');A=np.zeros((H*K,W*K),'f')
         for i,(tx,ty,bx,by,w) in enumerate(pts):
             L=math.hypot(bx-tx,by-ty);dx,dy=(bx-tx)/L,(by-ty)/L;t=((xx-tx)*dx+(yy-ty)*dy)/L;u=(xx-tx)*-dy+(yy-ty)*dx;hw=w*np.clip(t*2.2,0,1)**.8*(1-.12*t);m=(t>0)&(t<1)&(np.abs(u)<hw)
-            f=u/np.maximum(hw,.1);k=np.where(f<-.25,.86,np.where(f<.35,.52,.22))+.16*(1-t)+.10*np.sin(t*9+i*2+seed);k=np.where(np.abs(np.abs(f)-.98)<.07,.95,k);k=np.clip(k,0,1)[...,None]
+            f=u/np.maximum(hw,.1);k=np.where(f<-.25,.86,np.where(f<.35,.52,.22))+.16*(1-t)+.10*np.sin(t*9+i*2+seed);k=np.where(np.abs(np.abs(f)-.98)<.07,.95,k);k=k if Z==1 else k+.09*np.clip(E.fbm(H*K,W*K,seed*9+i,2.2),-2,2)-.22*(1-E.smooth(0,.05,np.abs(E.fbm(H*K,W*K,seed*9+i+50,2.))));k=np.clip(k,0,1)[...,None]
             C=np.where(m[...,None],np.array(dark,'f')*(1-k)+np.array(lit,'f')*k,C);A=np.where(m,1,A)
         c=(C*A[...,None]).reshape(H,K,W,K,3).mean((1,3));al=A.reshape(H,K,W,K).mean((1,3));c=c/np.maximum(al,.01)[...,None];q=al>.4
         a[q]=np.dstack([np.round(c/7)*7,np.full(al.shape,238.)])[q];return Image.fromarray(a.clip(0,255).astype('uint8'))
-    e=lambda w,h:Image.new('RGBA',(w,h))
-    shard(e(18,28),[(3,10,7,28,2.6),(15,8,11,28,2.8),(9,0,9,28,4),(6,16,8,28,2)],1).save(P+'crystal.png')
-    shard(e(56,48),[(x,y,x+(x-28)*.05,-2,w) for x,y,w in((5,18,3),(12,34,4),(20,22,3.4),(29,46,5),(37,26,3.6),(45,38,4.2),(52,15,3))],3).save(P+'icicle.png');Image.open(P+'icicle.png').crop((22,0,37,48)).save(P+'icicle_one.png')
-    shard(e(30,20),[(x,y,x,-2,w) for x,y,w in((4,9,2.2),(10,19,2.8),(17,11,2.4),(23,16,2.6),(28,7,1.8))],5).save(P+'icicle_s.png')
-    shard(e(40,56),[(6,30,14,57,4),(34,24,26,57,5),(20,0,20,57,8),(12,18,17,57,5),(28,38,24,57,4)],7).save(P+'ice_spire.png')
-    W,H=16,48;n=E.fbm(H*4,W*4,71,2.2);yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;cr=np.abs(E.fbm(H*4,W*4,73,2.));L=.62+n*.12+.3*np.exp(-((xx-3.5)/1.6)**2)+.45*(cr<.05)-.25*(xx>13)
+    e=lambda w,h:Image.new('RGBA',(w*Z,h*Z))
+    store(shard(e(18,28),[(3,10,7,28,2.6),(15,8,11,28,2.8),(9,0,9,28,4),(6,16,8,28,2)],1),'crystal')
+    store(shard(e(56,48),[(x,y,x+(x-28)*.05,-2,w) for x,y,w in((5,18,3),(12,34,4),(20,22,3.4),(29,46,5),(37,26,3.6),(45,38,4.2),(52,15,3))],3),'icicle');import hd;store(hd.load('props/icicle').crop((22*Z,0,37*Z,48*Z)),'icicle_one')
+    store(shard(e(30,20),[(x,y,x,-2,w) for x,y,w in((4,9,2.2),(10,19,2.8),(17,11,2.4),(23,16,2.6),(28,7,1.8))],5),'icicle_s')
+    store(shard(e(40,56),[(6,30,14,57,4),(34,24,26,57,5),(20,0,20,57,8),(12,18,17,57,5),(28,38,24,57,4)],7),'ice_spire')
+    W,H=16*Z,48*Z;n=E.fbm(H*4,W*4,71,2.2);yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4/Z;cr=np.abs(E.fbm(H*4,W*4,73,2.));L=.62+n*.12+.3*np.exp(-((xx-3.5)/1.6)**2)+.45*(cr<.05)-.25*(xx>13)
     c=(np.array((60,110,166),'f')*(1-L.clip(0,1))[...,None]+np.array((224,242,252),'f')*L.clip(0,1)[...,None]).reshape(H,4,W,4,3).mean((1,3))
-    Image.fromarray(np.dstack([np.round(c/7)*7,np.full((H,W),240.)]).clip(0,255).astype('uint8')).save(P+'ice_wall.png')
+    store(np.dstack([np.round(c/7)*7,np.full((H,W),240.)]),'ice_wall')
     p=Parts(44,22);k=dict(grit=.08,blot=.4,blotc=(196,216,234));p.put((104,126,154),polys=[box(3,9,41,22)],**k);p.put((126,150,178),polys=[[(1,9),(5,4),(39,4),(43,9)]],**k);p.put((146,168,194),[[(9,4,2.2),(33,4,1.8)]],**k);p.put((84,104,132),polys=[box(7,12,17,19)]);p.put((84,104,132),polys=[box(20,12,30,19)]);p.put((84,104,132),polys=[box(33,12,38,19)]);im=out(p,None)
-    shard(im,[(x,15+(x%5),x,8,1.6) for x in(4,11,19,28,36,40)],9).save(P+'sarcophagus.png')
+    store(shard(im,[(x,15+(x%5),x,8,1.6) for x in(4,11,19,28,36,40)],9),'sarcophagus')
     p=Parts(26,36);p.put((96,116,146),polys=[[(3,36),(5,8),(13,1),(21,8),(23,36)]],**k);im=np.array(out(p,None))
     for a,b in(((13,8),(13,28)),((13,14),(8,10)),((13,14),(18,10)),((13,21),(8,17)),((13,21),(18,17)),((9,28),(17,28))):
-        for i in range(24): t=i/23;im[int(round(a[1]+(b[1]-a[1])*t)),int(round(a[0]+(b[0]-a[0])*t))]=(150,240,255,255)
-    Image.fromarray(im).save(P+'skill_stone.png')
+        for i in range(24*Z): t=i/(24*Z-1);im[int(round((a[1]+(b[1]-a[1])*t)*Z)),int(round((a[0]+(b[0]-a[0])*t)*Z))]=(150,240,255,255)
+    store(im,'skill_stone')
 def bark(name,w,h,seed,tw,dep,col=(84,70,64),lit=(196,170,148),lean=.12,th=.93,leaf=None):      # 立ち木（枝は env_nature.py の tree）
     import env_nature as N;K=4*Z;r=np.random.RandomState(seed);b=E.Big(w*3,h,K);N.tree(b,w*1.5,h-1,h*th,tw,r,dep,lean);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255
     H,W=a.shape;q=2*Z;d=E.blur(a,3.*Z);gx=np.roll(d,-q,1)-np.roll(d,q,1);gy=np.roll(d,-q,0)-np.roll(d,q,0);n=E.fbm(H,W,seed+1,1.5,sx=2.2,sy=.4) if Z==1 else E.fbm(H,W,seed+1,1.5,sx=.45,sy=1.8);L=np.clip(.55+gx*2.2+gy*1.2+n*.13,.12,1.25)
@@ -424,13 +425,13 @@ def graves():
     p=Parts(18,30);p.put(S,polys=[box(3,26,15,30)],**k);p.put(S,polys=[[(7,27),(7.4,3),(10.6,3),(11,27)]],**k);p.put(S,polys=[[(2,9),(16,8.4),(16,12),(2,12.6)]],**k);out(p,'cross')
 def paint(size,layers,name=None,seed=1):      # 影絵に、光と むらを つけて1枚の飾りにする。layers＝[(描く関数, 色, 明るい色)]
     import env_nature as N
-    w,h=size;K=4;A=np.zeros((h,w),'f');C=np.zeros((h,w,3),'f')
+    w,h=size;K=4*Z;A=np.zeros((h*Z,w*Z),'f');C=np.zeros((h*Z,w*Z,3),'f')
     for i,(fn,col,lit) in enumerate(layers):
-        b=E.Big(w*3,h,K);r=np.random.RandomState(seed+i);fn(b,w*1.0,r,N);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255;d=E.blur(a,3.);gx=np.roll(d,-2,1)-np.roll(d,2,1);gy=np.roll(d,-2,0)-np.roll(d,2,0)
-        n=E.fbm(h*K,w*K,seed+40+i,1.6);L=np.clip(.45+gx*1.9+gy*1.5+n*.10,.05,1.1);c=np.array(col,'f')*(1-np.clip(L,0,1))[...,None]*1.1+np.array(lit,'f')*np.clip(L,0,1)[...,None]
-        c=(c*a[...,None]).reshape(h,K,w,K,3).mean((1,3));al=a.reshape(h,K,w,K).mean((1,3));c=c/np.maximum(al,.01)[...,None];m=(al>.4)[...,None];C=np.where(m,c,C);A=np.maximum(A,m[...,0])
+        b=E.Big(w*3,h,K);r=np.random.RandomState(seed+i);fn(b,w*1.0,r,N);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255;q=2*Z;d=E.blur(a,3.*Z);gx=np.roll(d,-q,1)-np.roll(d,q,1);gy=np.roll(d,-q,0)-np.roll(d,q,0)
+        n=E.fbm(h*K,w*K,seed+40+i,1.6);L=np.clip(.45+gx*1.9+gy*1.5+n*.10+(.10*np.clip(E.fbm(h*K,w*K,seed+60+i,1.2,lo=8),-2,2) if Z>1 else 0),.05,1.1);c=np.array(col,'f')*(1-np.clip(L,0,1))[...,None]*1.1+np.array(lit,'f')*np.clip(L,0,1)[...,None]
+        c=(c*a[...,None]).reshape(h*Z,4,w*Z,4,3).mean((1,3));al=a.reshape(h*Z,4,w*Z,4).mean((1,3));c=c/np.maximum(al,.01)[...,None];m=(al>.4)[...,None];C=np.where(m,c,C);A=np.maximum(A,m[...,0])
     im=Image.fromarray(np.dstack([np.round(C/6)*6,A*255]).clip(0,255).astype('uint8'))
-    if name: im.save(P+name+'.png',optimize=True)
+    if name: store(im,name)
     return im
 def nature():      # 第2・第3ワールドの飾り
     m=math
@@ -473,10 +474,12 @@ def nature():      # 第2・第3ワールドの飾り
     def stem(xs): return lambda b,x0,r,N:[b.poly([(x0+x-q*.16,h0),(x0+x-q*.11,h0-h),(x0+x+q*.11,h0-h),(x0+x+q*.18,h0)]) for x,h,q,h0 in xs]
     def capm(xs): return lambda b,x0,r,N:[b.poly([(x0+x+m.cos(t)*q*.5,h0-h+q*.05-m.sin(t)*q*.42) for t in np.linspace(0,m.pi,24)]+[(x0+x-q*.22,h0-h-q*.03),(x0+x+q*.22,h0-h-q*.03)]) for x,h,q,h0 in xs]
     def gill(xs): return lambda b,x0,r,N:[b.poly([(x0+x+m.cos(t)*q*.47,h0-h+m.sin(t)*q*.085) for t in np.linspace(0,6.28,24)]) for x,h,q,h0 in xs]
+    def ribs_(xs): return lambda b,x0,r,N:[b.poly([(x0+x+u*q*.10,h0-h),(x0+x+u*q*.10+.5,h0-h),(x0+x+u*q*.46+.5,h0-h+q*.075*m.sqrt(max(0,1-u*u*.9))),(x0+x+u*q*.46,h0-h+q*.075*m.sqrt(max(0,1-u*u*.9)))]) for x,h,q,h0 in xs for u in np.linspace(-.97,.97,max(5,int(q*.3)))]
+    def fib(xs): return lambda b,x0,r,N:[b.poly([(x0+x+u*q*.11,h0-h),(x0+x+u*q*.11+.45,h0-h),(x0+x+u*q*.16+.45,h0),(x0+x+u*q*.16,h0)]) for x,h,q,h0 in xs for u in(-.6,-.15,.3,.7)]
     def dotm(xs): return lambda b,x0,r,N:[b.poly([(x0+x+u*q+m.cos(a)*q*.045,h0-h-v*q+m.sin(a)*q*.03) for a in np.linspace(0,6.28,8)]) for x,h,q,h0 in xs for u,v in((-.3,.12),(-.12,.27),(.1,.18),(.26,.1),(.02,.35),(-.2,.05))]
     for n,xs,sz,st,cp,gl in(('mush_blue',[(14,14,18,44),(30,26,26,44),(44,10,13,44)],(54,46),((70,70,110),(170,180,220)),((20,60,96),(96,190,220)),((90,220,220),(190,255,250))),('mush_pink',[(13,18,20,44),(32,11,16,44),(43,22,18,44)],(54,46),((90,60,100),(200,160,210)),((84,20,70),(226,110,180)),((230,120,210),(255,210,245))),
         ('mush_brown',[(14,14,18,44),(30,24,24,44),(43,9,13,44)],(54,46),((120,100,76),(220,204,170)),((70,34,20),(196,116,66)),((130,104,76),(214,190,150))),('mush_giant',[(52,88,96,130)],(104,132),((66,58,110),(176,170,226)),((36,40,110),(132,150,240)),((100,220,230),(200,255,250)))):
-        paint(sz,[(stem(xs),*st),(gill(xs),*gl),(capm(xs),*cp),(dotm(xs),*gl)],n,16)
+        paint(sz,[(stem(xs),*st),(gill(xs),*gl),(ribs_(xs),tuple(int(v*.5) for v in gl[0]),tuple(int(v*.7) for v in gl[0])),(fib(xs),tuple(int(v*.7) for v in st[0]),tuple(int(v*.7) for v in st[1])),(capm(xs),*cp),(dotm(xs),*gl)],n,16)
     def petal(b,x0,r,N): [b.poly([(x0+x,y),(x0+x+m.cos(a-.35)*5,y+m.sin(a-.35)*5),(x0+x+m.cos(a)*7,y+m.sin(a)*7),(x0+x+m.cos(a+.35)*5,y+m.sin(a+.35)*5)]) for x,y in((10,16),(22,9),(33,18)) for a in np.arange(0,6.28,1.05)]
     def stalk(b,x0,r,N):
         for x,y in((10,16),(22,9),(33,18)): b.poly([(x0+21,38),(x0+x,y),(x0+x+1,y),(x0+23,38)]);b.poly([(x0+21,34),(x0+x*.6+6,26),(x0+22,30)])
@@ -640,14 +643,70 @@ def soul():      # ソウル（落とし物）：ゆらぐ青緑の火の玉。1
     strip(fs,'soul')
 def spikes():     # 森のタイルの絵の中の、とげと木の足場（128×128 → 2倍）
     import hd
-    t=E.R+'/tiles/forest_tiles';im=Image.open(t+'.png').convert('RGBA').resize((256,256),0) if os.path.exists(t+'.png') else hd.load('tiles/forest_tiles').convert('RGBA');s=Parts(16,16)
+    global WOOD,DWOOD
+    w0=(WOOD,DWOOD)
+    for th in sorted({os.path.basename(f).split('_tiles')[0] for f in __import__('glob').glob(E.R+'/tiles/*_tiles.*')}):      # 海は しめった木、大樹は 明るい木
+        k=(.80,.95,1.02) if th in SEA else (1.12,1.1,1.) if th in('canopy','hollow','crown') else (.9,.9,1.) if th in('dungeon','cathedral','tomb','abyss') else (1,1,1)
+        WOOD,DWOOD=[tuple(int(a*b) for a,b in zip(c,k)) for c in w0];sheet(th)
+    WOOD,DWOOD=w0
+def small():     # 小さな物：矢・火の玉・氷のとげ・手の松明・火台 など
+    p=Parts(18,5);p.put((150,104,62),[[(3,2.5,.65),(14,2.5,.65)]]);p.put((186,48,40),polys=[[(0,.3),(4,1.6),(4,3.4),(0,4.7),(1.4,2.5)]]);p.put((198,202,214),polys=[[(13.4,.2),(18,2.5),(13.4,4.8),(14.4,2.5)]]);out(p,'arrow')
+    def ball(name,cols,n=14):
+        K=4*Z;yy,xx=np.mgrid[0:n*K,0:n*K].astype('f')/K;u,v=xx-n/2,yy-n/2;q=np.hypot(u,v)/(n/2);w=q+E.fbm(n*K,n*K,5,2.1)*.05+.05*np.sin(np.arctan2(v,u)*3+q*7);k=np.clip((1-w)*4.4,0,4);c=np.stack([np.interp(k,range(5),[a[i] for a in cols]) for i in range(3)],-1);a=np.clip((1-w)*4.5,0,1)*(q<1)
+        f=lambda z:z.reshape(n*Z,4,n*Z,4,-1).mean((1,3));al=f(a[...,None]);store(np.dstack([f(c*a[...,None])/np.maximum(al,.01),np.round(al*8)/8*255]),name)
+    ball('fireball',[(120,30,16),(214,76,26),(250,150,44),(255,214,110),(255,250,220)]);ball('orb',[(62,28,120),(124,64,214),(186,120,255),(226,190,255),(255,250,255)])
+    p=Parts(18,7);p.put((120,184,230),polys=[[(0,3.5),(4,1.4),(9,.3),(18,3.5),(9,6.7),(4,5.6)]],rad=2);p.put((214,240,252),polys=[[(3,3),(9,1.2),(16,3.4),(9,3.4)]],rad=.6,drop=0);out(p,'ice_shard')
+    W,H=22,26;K=4*Z;yy,xx=np.mgrid[0:H*K,0:W*K].astype('f')/K;d=np.hypot((xx-6),(yy-13)*.96);e=np.hypot(xx-1.6,(yy-13)*.86);a=np.clip((12.6-d)*2,0,1)*np.clip((e-11.6)*1.2,0,1)*(xx>5);k=np.clip((12.6-d)/2.4,0,1)[...,None];c=np.array((86,160,214),'f')*(1-k)+np.array((250,255,255),'f')*k;f=lambda z:z.reshape(H*Z,4,W*Z,4,-1).mean((1,3));al=f(a[...,None]);store(np.dstack([f(c*a[...,None])/np.maximum(al,.01),np.round(al*8)/8*255]),'light_blade')
+    p=Parts(16,8);p.put(DARKIRON,polys=[[(.6,8),(.6,2.6),(3,.6),(13,.6),(15.4,2.6),(15.4,8)]],blot=.6,blotc=(98,54,36),rad=1.4);p.put((16,12,16),polys=[box(4,-.5,12,2.6)],drop=0);p.put(IRON,[[(3,5.4,.7)]*2,[(13,5.4,.7)]*2,[(8,5.4,.7)]*2]);out(p,'nozzle')
+    p=Parts(48,16);R=np.random.RandomState(4);p.put((112,106,114),polys=[box(0,0,48,16)],grit=.13,blot=.4,blotc=(74,72,76),rad=1.6);p.put((146,140,146),polys=[box(0,0,48,2)],grit=.1,rad=.8,drop=0)
+    for x0 in(8,24,40):
+        x,y=x0,0;pts=[(x,y,.5)]
+        while y<16: x+=R.uniform(-3.4,3.4);y+=R.uniform(1.6,3.4);pts.append((x,y,R.uniform(.25,.5)))
+        p.put((30,26,34),[pts,[(pts[2][0],pts[2][1],.4),(pts[2][0]+R.uniform(3,6),pts[2][1]+2,.3),(pts[2][0]+R.uniform(6,9),pts[2][1]+1,.15)],[(pts[4][0],pts[4][1],.4),(pts[4][0]-R.uniform(3,6),pts[4][1]+1.6,.2)]],drop=0)
+    out(p,'cracked_floor')
+    p=Parts(16,20);p.put((196,214,226),polys=[[(6.4,5),(9.6,5),(9.6,8.4),(13,11),(14,14.6),(12.4,18),(9,19.4),(7,19.4),(3.6,18),(2,14.6),(3,11),(6.4,8.4)]],rad=3);p.put((240,140,44),polys=[[(3.2,12.4),(12.8,12.4),(13,14.8),(11.6,17.4),(8.8,18.6),(7.2,18.6),(4.4,17.4),(3,14.8)]],rad=3,drop=0);p.tint((255,226,130),.95,[[(6,15,1.4),(8,16,1.6)]],blur=.8);p.tint((255,255,255),.9,[[(4.4,11.4,.5),(4,14,.5)]],blur=.2)
+    p.put(WOOD,polys=[box(6.2,1,9.8,4.6)],rad=.8);p.put(BRASS,[[(5.8,5,.6),(10.2,5,.6)]]);out(p,'flask_item')
+    def sparks(im,f,n,cx,by,w,h,sd):
+        r=np.random.RandomState(sd);a=np.array(im)
+        for s in range(5):
+            t=((f+s*n/5)%n)/n;x=int((cx+r.uniform(-w,w)*.7+math.sin(t*6+s)*1.4)*Z);y=int((by-h*(.6+.55*t))*Z)
+            if 0<=y<a.shape[0] and 0<=x<a.shape[1]: a[y,x]=(255,int(210-110*t),int(110-70*t),255)
+        return Image.fromarray(a)
+    p=Parts(16,36);p.put(WOOD,[[(8,35,1.1),(8,18,1.5)]],lines=.3,ang=90);p.put((84,58,42),[[(5,16.4,1.4),(11,15.8,1.4)],[(5.2,18.2,1.3),(10.8,17.6,1.3)]],lines=.3,blot=.4,blotc=(40,28,24));p.put(IRON,[[(5.4,19.8,.8),(10.6,19.8,.8)],[(4.6,14.4,.7),(11.4,14.4,.7)]],blot=.4,blotc=(98,54,36));b=out(p,None)
+    strip([sparks(flame(flame(b,8,16.4,15,4.8,f,8,1),8,16.4,9,3,f,8,3,1.25),f,8,8,16,4,15,2) for f in range(8)],'hand_torch')
+    def stand(lit):
+        p=Parts(32,48);k=dict(blot=.45,blotc=(98,54,36))
+        for sd in(-1,1): p.put(IRON,[[(16+sd*2,30,1.1),(16+sd*3,38,1),(16+sd*9.5,46.6,1.2)]],**k)
+        p.put(IRON,[[(16,30,1.2),(16,47,1.2)]],**k);p.put(DARKIRON,[[(11,39,.7),(21,39,.7)]],**k);p.put(DARKIRON,polys=[[(4.6,23),(27.4,23),(25,28),(20.6,31.6),(11.4,31.6),(7,28)]],rad=3,grit=.1,**k);p.put(IRON,[[(4,22.8,1),(28,22.8,1)]],**k)
+        r=np.random.RandomState(4)
+        for _ in range(26): x=16+r.uniform(-10,10);p.put((46,40,44),[[(x,21.4-r.uniform(0,3)*(1-abs(x-16)/12),r.uniform(1,1.8))]*2],rad=.8,drop=.2)
+        if lit:
+            for x in(8,12,16,20,24): p.tint((255,130,40),.95,[[(x,26.6,.5),(x,28,.4)]],blur=.3)
+            p.tint((255,170,70),.7,[[(6,22,.8),(26,22,.8)]],blur=.6)
+        return out(p,None)
+    a,b=stand(False),stand(True);fs=[a]
+    for f in range(8):
+        q=b
+        for x,h,w,sd in((10.5,15,4,2),(21.5,16,4,5),(16,24,7.4,1),(16,14,4.6,4)): q=flame(q,x,22.6,h,w,f,8,sd,1.25 if sd==4 else 1.)
+        fs.append(sparks(q,f,8,16,22,9,22,6))
+    strip(fs,'fire_stand')
+    fs=[]
+    for f in range(3):
+        q=Image.new('RGBA',(24*Z,32*Z))
+        for i,(x,h,w) in enumerate(((4.5,19,4.4),(19.5,20,4.4),(12,29,6),(12,17,8))): q=flame(q,x,31.6,h*(1+.12*math.sin(f*2.1+i*2)),w,f,3,i*1.7,1.3 if i==3 else 1.1)
+        fs.append(q)
+    strip(fs,'shockwave')
+SEA=('beach','coral','town','temple','seathrone')
+def sheet(th):
+    import hd
+    t=E.R+'/tiles/%s_tiles'%th;im=Image.open(t+'.png').convert('RGBA').resize((256,256),0) if os.path.exists(t+'.png') else hd.load('tiles/%s_tiles'%th).convert('RGBA');s=Parts(16,16)
     s.put((70,58,50),polys=[box(-1,14.6,17,17)],grit=.14,rad=.8)
     for k in range(4): x=k*4;t=3+k%2*1.6;s.put((150,152,166),polys=[[(x+.3,16),(x+1.7,t),(x+2.2,t-.8),(x+2.6,t),(x+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9);s.put((214,218,230),[[(x+1.7,t+1.4,.2),(x+1.2,12,.25)]],drop=0)
     b=Parts(48,16);b.put(WOOD,polys=[box(-2,0,50,5)],lines=.3,ang=0,blot=.3,blotc=(70,60,44))
     for x in(13,27,38): b.put((40,28,22),[[(x,0,.35),(x+.4,5,.35)]],drop=0)
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
-    q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/forest_tiles')
-ALL=['bonfire','soul','spikes','signs','gates','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+    q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
+ALL=['small','bonfire','soul','spikes','signs','gates','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
-    for n in sys.argv[1:] or ALL: hi(n in HD);globals()[n]()
+    for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()

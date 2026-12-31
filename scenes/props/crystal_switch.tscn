@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/crystal_switch.gd" id="1_20olt"]
-[ext_resource type="Texture2D" path="res://assets/props/crystal.png" id="2_1xtge"]
+[ext_resource type="Texture2D" path="res://assets/props/crystal.tres" id="2_1xtge"]
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="3_p73np"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7kcoj"]
