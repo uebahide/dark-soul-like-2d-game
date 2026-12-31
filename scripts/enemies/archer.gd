@@ -218,6 +218,7 @@ func _fire(aim: Vector2) -> void:
 	var s := p.get_node_or_null("Sprite") as Sprite2D
 	if s != null:
 		s.texture = ARROW
+		s.scale = Vector2(0.5, 0.5)      # 2倍細かい絵
 	p.launch(aim, arrow_damage * power * (1.4 if elite else 1.0))
 	Game.sfx("arrow", -4.0)
 

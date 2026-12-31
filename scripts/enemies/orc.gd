@@ -230,7 +230,7 @@ func _draw_chain() -> void:
 		var at := a.lerp(b, i / float(maxi(n, 1))) + Vector2(0, sin(i / float(maxi(n, 1)) * PI) * 5.0)
 		_chain.draw_rect(Rect2(at - Vector2(2, 1), Vector2(4, 2) if i % 2 == 0 else Vector2(2, 3)), Color(0.36, 0.33, 0.34) if i % 2 == 0 else Color(0.22, 0.2, 0.22))
 	_chain.draw_set_transform(b, 0.0, Vector2(facing, 1))
-	_chain.draw_texture(HOOK, Vector2(-8, -8))
+	_chain.draw_texture_rect(HOOK, Rect2(Vector2(-8, -8), HOOK.get_size() * 0.5), false)      # 2倍細かい絵
 
 
 # ---------- ダメージ・合図 ----------

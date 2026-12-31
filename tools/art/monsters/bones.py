@@ -107,16 +107,16 @@ class Body:
         s.A.rgb=np.nan_to_num(s.A.rgb)
         if bury: s.A.a[int((s.G+1)*S):]=0
         im=s.A.finish(s.st['tone'],s.st['lift'])
-        if bury: im[s.G+1:]=0
+        if bury: im[(s.G+1)*HD:]=0
         for q,c in s.dots:
-            if (q[1]<s.G or not bury) and 0<=int(q[0])<s.W and 0<=int(q[1])<s.H and im[int(q[1]),int(q[0]),3]: px(im,q,c)
+            if (q[1]<s.G or not bury) and 0<=int(q[0])<s.W and 0<=int(q[1])<s.H and im[int(q[1])*HD,int(q[0])*HD,3]: px(im,q,c)
         e0,e1,e2=s.st['eye']
         for e in s.eyes:
             if e[1]<s.G or not bury:
                 px(im,add(e,(-1,0)),tuple(v//2 for v in e0));px(im,e,e1)
                 if s.st['claw']: px(im,add(e,(1,0)),e2);px(im,add(e,(0,1)),e0)
         o=Image.fromarray(im,'RGBA')
-        if slash: c=Canvas(s.W,s.H);c.slash(*slash,s.st['slash']);o.alpha_composite(c.img())
+        if slash: o_,a0,a1,r0,r1=slash;c=Canvas(s.W*HD,s.H*HD);c.slash((o_[0]*HD,o_[1]*HD),a0,a1,r0*HD,r1*HD,s.st['slash']);o.alpha_composite(c.img())
         return o
 def fig(st,p):
     B=Body(st);A=B.A;g=B.G;fi=st['claw'];le=p['lean'];L=st['leg'];TL=st['torso'];a1,a2=st['arm']
@@ -206,7 +206,7 @@ def shards(st,k):
         if q[1]<G: B.b(polys=[[add(q,V(i*50+k*40+j,2.8)) for j in(0,130,220)]],rad=1)
     o=B.done()
     if k<3:
-        for i in range(6): x,y=add((72,G-12),V(i*60+k*20,5+k*5));o.putpixel((int(x),int(y)),(*st['link'],255))
+        for i in range(6): x,y=add((72,G-12),V(i*60+k*20,5+k*5));o.paste((*st['link'],255),(int(x)*HD,int(y)*HD,int(x)*HD+HD,int(y)*HD+HD))
     im.alpha_composite(o);return im
 def head(st,size,x,y,jaw):
     B=Body(st,size,size);B.skull(x,y,0,jaw,1,0);return B.done()

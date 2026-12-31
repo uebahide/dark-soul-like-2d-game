@@ -37,6 +37,7 @@ func throw(body: SkeletonDigger, dir: Vector2, damage: float, size: float) -> vo
 	_out = body.skull_time
 	_chase = body.skull_chase
 	_sprite.texture = body.skull_texture
+	_sprite.scale = Vector2.ONE / body.dens
 	scale = Vector2.ONE * size
 	_sprite.material = body.sprite.material      # 体と同じ色あいに見せる
 	modulate = body.modulate

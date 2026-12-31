@@ -167,7 +167,7 @@ func _echo(color: Color, every := 0.0, time := 0.3) -> void:
 	var g := Sprite2D.new()
 	g.texture = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 	g.offset = sprite.offset
-	g.scale = Vector2(facing, 1.0) * _size / look
+	g.scale = Vector2(facing, 1.0) * _size / (look * dens)
 	g.modulate = color
 	g.z_index = z_index - 1
 	get_parent().add_child(g)

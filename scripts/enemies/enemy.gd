@@ -54,6 +54,7 @@ const SMALL := preload("res://assets/fonts/small.fnt")     # 敵の名前の小�
 @export var aura := 0.0                 ## 0より大きいと、近づいた相手に 体のまわりで はじける攻撃をする（くらげ・鬼火）。数字はダメージ
 @export var spike_attack := false       ## true なら、遠くからの攻撃が「足もとから とげを出す」になる（古木・ゴーレム）
 @export var look := 1.0                 ## 見た目の大きさ（tools/enemy_look.json の数字が入る）。絵は もう この大きさで描いてある。当たる場所や間合いも いっしょに変わる
+@export var dens := 1.0                 ## 絵の細かさ（sprite_meta.json の dens が入る）。2 なら、2倍細かく描いた絵を 半分の大きさで置く
 @export var wits := -1.0                ## かけひきの うまさ（0〜1）。-1 なら、ステージの表 WITS から自動で決まる。0 なら かけひきをしない
 @export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
 
@@ -132,7 +133,7 @@ func _ready() -> void:
 	sprite.play("idle")
 	sprite.frame = randi() % 3
 	_size = look
-	sprite.scale = Vector2.ONE / look        # visuals が look 倍になるので、絵は もとの細かさのまま出る
+	sprite.scale = Vector2.ONE / (look * dens)        # visuals が look 倍になるので、絵は もとの細かさのまま出る
 	_set_facing(facing)
 	modulate = tint
 	if elite:

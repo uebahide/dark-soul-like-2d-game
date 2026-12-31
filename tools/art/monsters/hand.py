@@ -16,7 +16,7 @@ def soil(A,up=0,wob=0):
         for i in range(5): x=CX-13+i*6.6;y=G-5-up*.9-((i*5+wob*3)%7);A.put(SOIL,[[P((x,y),1.0),P((x+.8,y+.4),.8)]],drop=0,rad=1)
 def fig(p):
     A=Parts(W,H)
-    if not p['arm']: soil(A,p['mound'],p['wob']);im=A.finish((.98,1.0,.98),.6);im[G+1:]=0;return Image.fromarray(im,'RGBA')
+    if not p['arm']: soil(A,p['mound'],p['wob']);im=A.finish((.98,1.0,.98),.6);im[(G+1)*HD:]=0;return Image.fromarray(im,'RGBA')
     T=lambda q:(CX+q[0],G-q[1]+p['sink']);b=T((0,-6));e1,e2,w=T(p['e1']),T(p['e2']),T(p['w'])
     S_=lambda t,sh=1,**k:A.put(SKIN,t,shade=sh,**dict(dict(rad=2.6,blot=.65,blotc=ROT,grit=.12),**k))
     mid=lambda a,c,t,o=0:(a[0]+(c[0]-a[0])*t+o,a[1]+(c[1]-a[1])*t)
@@ -27,6 +27,11 @@ def fig(p):
     for q,r in((e1,2.6),(e2,2.2)): A.tint((224,214,186),.55,[[P((q[0]-1,q[1]-.6),r*.7)]*2],blur=.6);A.tint((60,44,48),.5,[[P((q[0]-r,q[1]+r*1.3),.5),P((q[0]+r,q[1]+r*1.4),.5)]],blur=.3)
     for s,o in((-1,0),(1,.3)):
         A.tint(VEIN,.75,[[P(mid(b,e1,.1,3*s),.5),P(mid(b,e1,.5,1.4*s+2),.55),P(mid(b,e1,.95,1.2*s),.4)],[P(mid(e1,e2,.1,s),.4),P(mid(e1,e2,.5,-1.6*s),.5),P(mid(e1,e2,.95,s*.6),.35)]],blur=.25)
+    if HD>1:      # 細かい絵の描きこみ：ひじと手首のしわ、うでの すじ、しみ
+        for q0,q1,r in((b,e1,5.6),(e1,e2,4.4),(e2,w,3.6)):
+            for t in(.84,.9,.96): m=mid(q0,q1,t);A.tint((58,48,50),.6,[[P((m[0]-r*.6,m[1]+.3),.2),P((m[0],m[1]+1.0),.24),P((m[0]+r*.6,m[1]+.2),.18)]],blur=.1)
+            for o_ in(-.45,.15,.5): A.tint((216,208,182),.35,[[P(mid(q0,q1,.2,o_*r),.3),P(mid(q0,q1,.55,o_*r*.9),.4),P(mid(q0,q1,.8,o_*r*.7),.2)]],blur=.25)
+            for i in range(5): A.tint((66,70,52),.7,[[P(mid(q0,q1,.15+i*.17,(i*7%5-2)*r*.26),.45+i%2*.35)]*2],blur=.2)
     # 破れた傷（中の骨が見える）と、手首の くさり
     c=mid(b,e1,.62);A.tint(MEAT,.95,polys=[[(c[0]-1,c[1]-5),(c[0]+3.6,c[1]-1),(c[0]+2.4,c[1]+6),(c[0]-1.4,c[1]+4)]],blur=.5);A.put(WHITE,[[P((c[0]+.8,c[1]-3),.7),P((c[0]+1.2,c[1]+3.6),.8)]],drop=.6)
     for k in range(5): q=mid(e2,w,.72,(k-2)*1.5);A.put((104,92,88),[[P((q[0]-.7,q[1]+abs(k-2)*-.4+1.4),.62),P((q[0]+.7,q[1]+abs(k-2)*-.4+1.8),.62)]],drop=.7,rad=.8)
@@ -53,7 +58,7 @@ def fig(p):
         else: A.tint(BLK,.9,[[P(R(8,-4),.4),P(R(8,4),.4)]],blur=.15)
     # 根もとの土と、割れた墓石のかけら
     soil(A,p['mound'],p['wob'])
-    im=A.finish((.98,1.0,.98),.6);im[G+1:]=0
+    im=A.finish((.98,1.0,.98),.6);im[(G+1)*HD:]=0
     if o>.6 and v>.3: px(im,(c[0]-1,c[1]-1),(255,250,226))
     return Image.fromarray(im,'RGBA')
 idle=[Q(),Q(e1=(-10,24),e2=(6,43),w=(1,59),cu=.2,a=-84),Q(e1=(-8,24),e2=(4,45),w=(-3,61),cu=.05,a=-92)]

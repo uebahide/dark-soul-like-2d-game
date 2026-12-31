@@ -128,7 +128,12 @@ func build_frames(n: String) -> void:
 			var idx := int(a["start"]) + i
 			var at := AtlasTexture.new()
 			at.atlas = tex
-			at.region = Rect2(idx % int(m["cols"]) * m["w"], idx / int(m["cols"]) * m["h"], m["w"], m["h"])
+			if m.has("rects"):      # まわりの空きを切りつめた絵（realistic.py の _pack）。[x, y, 幅, 高さ, もとの左の空き, もとの上の空き]
+				var r: Array = m["rects"][idx]
+				at.region = Rect2(r[0], r[1], r[2], r[3])
+				at.margin = Rect2(r[4], r[5], m["w"] - r[2], m["h"] - r[3])
+			else:
+				at.region = Rect2(idx % int(m["cols"]) * m["w"], idx / int(m["cols"]) * m["h"], m["w"], m["h"])
 			sf.add_frame(anim, at)
 	ResourceSaver.save(sf, "res://resources/%s_frames.tres" % n)
 

@@ -56,7 +56,7 @@ func _draw() -> void:
 		draw_rect(Rect2(-WIDTH, -1.0, WIDTH * 2.0, 2.0), Color(1.0, 0.25, 0.2, 0.25 + 0.5 * k))
 		return
 	var up := minf(1.0, (_t - WARN) / 0.07) * gone
-	var size := ARM.get_size()
+	var size := ARM.get_size() * 0.5      # 2倍細かい絵
 	var h := size.y * up
 	draw_set_transform(Vector2(sin(_t * 18.0) * 1.0, 0.0), 0.0, Vector2(_side, 1.0))
-	draw_texture_rect_region(ARM, Rect2(-size.x * 0.5, -h, size.x, h), Rect2(0, 0, size.x, h), Color(0.72, 0.68, 0.64))
+	draw_texture_rect_region(ARM, Rect2(-size.x * 0.5, -h, size.x, h), Rect2(0, 0, size.x * 2.0, h * 2.0), Color(0.72, 0.68, 0.64))

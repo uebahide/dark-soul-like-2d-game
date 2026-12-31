@@ -9093,3 +9093,36 @@ func kin_moves() -> void:
 	await shot("kin%d_fiend_spikes" % w)
 	ok["とげが走る"] = get_tree().get_nodes_in_group("frost_spikes").size() >= 2
 	_report("kin_moves", ok)
+
+
+## 敵の絵を ならべて見る：foe_row 場面 敵1 敵2 …（動きは止める。名前のうしろに :動き:コマ をつけると、その姿）
+func foe_row() -> void:
+	var args := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(4.6)
+	var p := player()
+	p.global_position.x += 190.0
+	p._invincible = 9999.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	var x := -150.0
+	for a in args.slice(2):
+		var w := a.split(":")
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % w[0]).instantiate()
+		var wide: float = {"troll": 62.0, "boss_grave_wolf": 90.0, "crow": 26.0}.get(w[0], 40.0)
+		x += wide * 0.6
+		e.position = p.global_position + Vector2(x, -60 if e.flying else -1)
+		x += wide * 0.6
+		get_tree().current_scene.add_child(e)
+		await wait(0.02)
+		e.set_physics_process(false)
+		if w.size() > 1:
+			e.sprite.play(w[1])
+			e.sprite.frame = int(w[2])
+		e.sprite.pause()
+	await wait(0.3)
+	await shot("row_" + args[2].get_slice(":", 0))
+	get_tree().quit()

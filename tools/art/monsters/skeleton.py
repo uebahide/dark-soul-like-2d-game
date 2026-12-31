@@ -9,7 +9,7 @@
 import sys,os;sys.dont_write_bytecode=True
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 import bones as B
-from realistic import sheet
+from realistic import sheet,blank
 from PIL import Image
 ST=B.DIGGER;W,H,G=ST['W'],ST['H'],ST['G']
 fig=lambda p:B.fig(ST,p)
@@ -26,13 +26,13 @@ def frames():
     bite=[Q(lean=28,skr=-16,jaw=2),Q(lean=18,skr=-28,jaw=4),Q(lean=18,skr=-28,jaw=4),Q(lean=62,skr=14,jaw=0,lF=46,kF=-40,lB=-34),Q(lean=62,skr=14,jaw=0,lF=46,kF=-40,lB=-34),Q(lean=50)]
     thr=[Q(aB=100,eB=60,lean=30),Q(aB=130,eB=50,sk=(76,54),lean=20,skr=-20,**hl),Q(aB=160,eB=40,sk=(66,50),lean=8,skr=-50,jaw=3,**hl),Q(aB=162,eB=40,sk=(65,50),lean=6,skr=-54,jaw=3,**hl),Q(aB=162,eB=40,sk=(65,50),lean=6,skr=-54,jaw=3,**hl),Q(aB=85,eB=5,lean=52,**hl),Q(aB=80,eB=5,lean=50,**hl)]
     grope=[Q(aB=60+(i%2)*45,eB=5+(i%2)*20,aF=20+(i%2)*25,lean=(30,20,26,14)[i],lF=(30,8,-22,0)[i],kF=(-30,-20,-20,-60)[i],lB=(-26,0,32,10)[i],kB=(-20,-60,-36,-20)[i],**hl) for i in range(4)]
-    dig=[dirt(Image.new('RGBA',(W,H)),h) for h in(1,3,5,4,6)]+[dirt(fig(Q(bury=b,aF=150,eF=10,wep=185,aB=a,eB=20,lean=18)),7) for b,a in((40,120),(34,140),(30,150),(22,150),(12,140),(4,100))]+[fig(Q(lean=20,aF=60,wep=80,jaw=3))]*2
+    dig=[dirt(blank(W,H),h) for h in(1,3,5,4,6)]+[dirt(fig(Q(bury=b,aF=150,eF=10,wep=185,aB=a,eB=20,lean=18)),7) for b,a in((40,120),(34,140),(30,150),(22,150),(12,140),(4,100))]+[fig(Q(lean=20,aF=60,wep=80,jaw=3))]*2
     low=Q(lean=70,lF=80,kF=-110,lB=40,kB=-110)
     F=lambda l:[fig(q) for q in l]
     return dict(
       idle=(4,1,F([Q(),Q(lean=46,skr=3),Q(lean=47,skr=5,jaw=2),Q(lean=46,skr=2)])),
       walk=(7,1,F(walk)),
-      buried=(1,1,[dirt(Image.new('RGBA',(W,H)),3)]),
+      buried=(1,1,[dirt(blank(W,H),3)]),
       emerge=(11,0,dig),
       attack=(10,0,F(arm)),
       attack2=(10,0,F(bite)),

@@ -130,7 +130,7 @@ func _spot(i: int, t: float) -> Vector2:
 
 func _place(i: int, pos: Vector2, face: float) -> void:
 	var f := _fakes[i]
-	f.scale = Vector2(face * _size, _size) / look
+	f.scale = Vector2(face * _size, _size) / (look * dens)
 	f.global_position = pos + Vector2(sprite.position.x * face, sprite.position.y) * _size
 
 

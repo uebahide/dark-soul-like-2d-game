@@ -192,6 +192,7 @@ func _feathers() -> void:
 		var s := p.get_node_or_null("Sprite") as Sprite2D
 		if s != null:
 			s.texture = FEATHER
+			s.scale = Vector2(0.5, 0.5)      # 2倍細かい絵
 		p.launch(Vector2.from_angle(aim + (i - 1) * 0.24), feather_damage * power * (1.4 if elite else 1.0))
 	Game.sfx("arrow", -8.0)
 

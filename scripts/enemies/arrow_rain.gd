@@ -57,5 +57,5 @@ func _draw() -> void:
 	if t >= WARN - FALL:
 		var up := maxf(0.0, (WARN - t) / FALL) * 190.0
 		var a := clampf((WARN + STAY - t) * 3.0, 0.0, 1.0)
-		draw_set_transform(Vector2(0, -8.0 - up), PI / 2.0, Vector2.ONE)
+		draw_set_transform(Vector2(0, -8.0 - up), PI / 2.0, Vector2(0.5, 0.5))      # 2倍細かい絵
 		draw_texture(ARROW, -ARROW.get_size() / 2.0, Color(1, 1, 1, a))

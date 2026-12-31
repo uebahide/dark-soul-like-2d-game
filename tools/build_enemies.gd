@@ -41,7 +41,10 @@ func make_enemy(file: String, frames: String, script: String, sprite_offset: Vec
 	v.name = "Visuals"
 	e.add_child(v)
 	var s := anim_sprite(frames, "idle")
-	s.offset = sprite_offset
+	# 絵の細かさ：2倍細かく描いた絵は、半分の大きさで置く（大きさは enemy.gd の _ready）
+	var dens: float = JSON.parse_string(FileAccess.get_file_as_string("res://tools/sprite_meta.json")).get(frames, {}).get("dens", 1.0)
+	s.offset = sprite_offset * dens
+	s.scale = Vector2.ONE / (look * dens)
 	s.material = flash_material()
 	v.add_child(s)
 	var hb := Area2D.new()
@@ -72,6 +75,7 @@ func make_enemy(file: String, frames: String, script: String, sprite_offset: Vec
 		if not flying and float(props.get("keep_distance", 0.0)) == 0.0:
 			e.set("combo_chance", 0.3)
 	e.set("look", look)
+	e.set("dens", dens)
 	var list: Array[AttackData] = []
 	for a in attacks:
 		a = a.merged({"use_range": float(a.get("use_range", 40.0)) * look, "min_range": float(a.get("min_range", 0.0)) * look}, true)

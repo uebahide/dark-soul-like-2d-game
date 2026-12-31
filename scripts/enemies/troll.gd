@@ -208,6 +208,7 @@ func _throw_grave(dx := 0.0) -> void:
 	var s := p.get_node_or_null("Sprite") as Sprite2D
 	if s != null:
 		s.texture = grave_texture
+		s.scale = Vector2.ONE / dens
 		s.centered = true
 		s.offset = Vector2.ZERO
 		s.position = Vector2.ZERO

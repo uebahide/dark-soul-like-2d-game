@@ -1,10 +1,15 @@
 """リアルな敵を描く道具。8倍の大きさで形を置き、光・毛並み・色をつけてから、ドットの大きさに縮める。
 使い方の見本は wolf.py。これからの敵は全部この描き方で作る（ユーザーの希望）。
-ゲームでは flash.gdshader が「色×色」で出すので、描いた色より暗く見える。preview() で実際の見え方を確かめる。"""
-import math,sys
+ゲームでは flash.gdshader が「色×色」で出すので、描いた色より暗く見える。preview() で実際の見え方を確かめる。
+2倍細かい絵（2026-12-31 ユーザーの希望）：HD=2 で、同じ形のまま縦横2倍の細かさで出す。まだ古い絵の敵は、その敵のファイルを動かすと細かくなる。
+  動かす前に見る所：finish のあとで im を直に触る所（im[G+1:]＝… は im[(G+1)*HD:]）、Image.new の大きさ（blank(W,H) を使う）、
+  いっしょに出す小さな絵（武器・飛ぶ物。ゲームのスクリプトで 0.5倍にする）、sprite_frames を自分で描くスクリプト（/ look を / (look * dens) に）。
+  そのあと builder の assets と enemies。確かめるのは テスト foe_row（ならべて見る）"""
+import math,os,sys
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 S=8     # 何倍で描いてから縮めるか
+HD=int(os.environ.get('HD','2'))     # 絵の細かさ。2＝1ドットを縦横2つに分けた細かい絵（ゲームでは半分の大きさで置く。build_enemies.gd の dens）
 def V(a,l): a=math.radians(a);return (math.sin(a)*l,math.cos(a)*l)      # 0=真下、＋=前
 def add(p,q): return (p[0]+q[0],p[1]+q[1])
 def spline(pts,n=10):
@@ -45,22 +50,27 @@ class Art:
     def poly(s,p): return s.mask(lambda d:d.polygon([(x*S,y*S) for x,y in p],fill=255))
     def finish(s,tone=(.97,.99,1.06),lift=.68):
         """ドットの大きさに縮めて、色をしぼって、ふちどりする。lift が小さいほど明るい。返すのは numpy の絵"""
-        W,H=s.W,s.H
+        W,H=s.W*HD,s.H*HD
         # 縮めて、色をしぼって、ふちどり
         a=np.asarray(Image.fromarray((s.a*255).astype('uint8')).resize((W,H),Image.BOX),'f')/255
         pm=np.stack([np.asarray(Image.fromarray(s.rgb[...,c]*s.a).resize((W,H),Image.BOX)) for c in range(3)],-1)
         c=pm/np.maximum(a,.01)[...,None];on=a>.45
+        if HD>1: o_=np.pad(on,1);nb=sum(np.roll(o_,(i,j),(0,1)).astype(int) for i in(-1,0,1) for j in(-1,0,1))[1:-1,1:-1];on=on&(nb>3)      # はなれた小さな点は消す
+        if HD>1:    # 細かい所を くっきりさせる（まわりとの差を強める）
+            o_=on.astype('f');bl=lambda v:sum(w1*w2*np.roll(v,(i,j),(0,1)) for i,w1 in zip((-2,-1,0,1,2),(.12,.23,.3,.23,.12)) for j,w2 in zip((-2,-1,0,1,2),(.12,.23,.3,.23,.12)));wt=np.maximum(bl(o_),.05)
+            c=c+(c-np.stack([bl(c[...,i]*o_)/wt for i in range(3)],-1))*.55
         c=255*(np.clip((c-96)*1.25+100,0,255)/255)**lift*np.array(tone);lum=c.mean(-1,keepdims=True)
-        q=np.round(lum/15)*15;c=np.clip(c+(q-lum),0,255);c=np.round(c/8)*8
+        st=15 if HD<2 else 9;q=np.round(lum/st)*st;c=np.clip(c+(q-lum),0,255);k=8 if HD<2 else 6;c=np.round(c/k)*k
         im=np.zeros((H,W,4),'uint8');im[on,:3]=np.clip(c[on],0,255);im[on,3]=255
         pad=np.pad(on,1);ed=(pad[:-2,1:-1]|pad[2:,1:-1]|pad[1:-1,:-2]|pad[1:-1,2:])&~on;im[ed]=(16,12,18,255)
-        def px(q,col):
-            x,y=int(q[0]),int(q[1])
-            if 0<=x<W and 0<=y<H: im[y,x]=(*col,255)
         return im
 def px(im,q,col):
-    x,y=int(q[0]),int(q[1])
-    if 0<=x<im.shape[1] and 0<=y<im.shape[0]: im[y,x]=(*col,255)
+    """もとの1ドットの大きさで 点を打つ（目の光など）。細かい絵では 角を少し暗くして、丸く見せる"""
+    x,y=int(q[0])*HD,int(q[1])*HD
+    if not(0<=x<im.shape[1] and 0<=y<im.shape[0]): return
+    im[y:y+HD,x:x+HD]=(*col,255)
+    if HD>1: im[y+HD-1,x+HD-1]=(*(int(v*.72) for v in col),255)
+def blank(W,H): return Image.new('RGBA',(W*HD,H*HD))
 def _mix(a,b,t): return tuple(_mix(u,v,t) for u,v in zip(a,b)) if isinstance(a,tuple) else a+(b-a)*t
 def tween(ps,k=2,loop=True):
     """ポーズの間をうめて、なめらかにする（k倍のコマ数）"""
@@ -72,7 +82,7 @@ def tween(ps,k=2,loop=True):
     return o if loop else o+[ps[-1]]
 def preview(im,k=5):
     a=np.array(im).astype(float);a[...,:3]=a[...,:3]**2/255;im=Image.fromarray(a.astype('uint8'),'RGBA');return im.resize((im.width*k,im.height*k),0)
-def slim(im,k=220):
+def slim(im,k=250):
     """色の数を しぼって、データを小さくする（見た目は ほぼ同じ）"""
     a=np.array(im.convert('RGBA'));al=a[...,3];u=np.unique(al)
     if len(u)>12: return im
@@ -116,11 +126,40 @@ def sheet(root,name,anims,cols=8):
     if k!=1: anims={n:(f,l,[shrink(i,k) for i in fs]) for n,(f,l,fs) in anims.items()}
     al=[];an={}
     for n,(fps,loop,fs) in anims.items(): an[n]=dict(start=len(al),n=len(fs),fps=fps,loop=loop);al+=fs
+    if HD>1: return _pack(root,name,al,an)
     W,H=al[0].size;im=Image.new('RGBA',(W*cols,H*((len(al)+cols-1)//cols)))
     for i,f in enumerate(al): im.paste(f,(i%cols*W,i//cols*H))
     save_small(slim(im),os.path.join(root,'assets','sprites',name+'.png'))
-    mp=os.path.join(root,'tools','sprite_meta.json');m=json.load(open(mp));m[name]=dict(w=W,h=H,cols=cols,anims=an);json.dump(m,open(mp,'w'))
+    _meta(root,name,dict(w=W,h=H,cols=cols,anims=an))
     print(name,len(al),'frames',im.size)
+
+def _meta(root,name,row):
+    """sprite_meta.json に1行書く。いくつかの絵を同時に作っても、書きこみが ぶつからないようにする"""
+    import json,fcntl
+    mp=os.path.join(root,'tools','sprite_meta.json')
+    with open(mp,'r+') as f: fcntl.flock(f,fcntl.LOCK_EX);m=json.load(f);m[name]=row;f.seek(0);json.dump(m,f);f.truncate()
+
+def _pack(root,name,al,an):
+    """コマの まわりの空きを切りつめ、同じコマは1つにして、1枚につめこむ（一辺4096まで。携帯のため）"""
+    W,H=al[0].size;uq={};key=[]
+    for f in al:
+        b=f.getchannel('A').getbbox() or (0,0,1,1);c=f.crop(b);k=(b,c.tobytes());key.append(k);uq.setdefault(k,c)
+    ks=sorted(uq,key=lambda k:-uq[k].height);best=None
+    for lim in range(512,4097,128):
+        if max(c.width for c in uq.values())+1>lim: continue
+        x=y=h=0;at={}
+        for k in ks:
+            c=uq[k]
+            if x+c.width+1>lim: x=0;y+=h;h=0
+            at[k]=(x,y);x+=c.width+1;h=max(h,c.height+1)
+        t=y+h
+        if t<=4096 and (best is None or lim*t<best[0]): best=(lim*t,lim,t,at)
+    assert best,name+'：1枚に入りきらない'
+    _,w,h,at=best;im=Image.new('RGBA',(w,h))
+    for k in ks: im.paste(uq[k],at[k])
+    save_small(slim(im),os.path.join(root,'assets','sprites',name+'.png'))
+    _meta(root,name,dict(w=W,h=H,cols=1,dens=HD,rects=[[*at[k],k[0][2]-k[0][0],k[0][3]-k[0][1],k[0][0],k[0][1]] for k in key],anims=an))
+    print(name,len(al),'frames',len(uq),'unique',im.size,'%.1f MB'%(w*h*4/1e6))
 
 # ---------- 小さい部品をたくさん重ねる敵（骸骨など）用。部品のまわりだけ計算するので速い ----------
 class Parts:
@@ -132,6 +171,9 @@ class Parts:
             t=np.random.RandomState(seed).rand(H*S//k+2,W*S//k+2)*255
             t=np.asarray(Image.fromarray(t.astype('uint8')).resize((W*S+k,H*S+k),Image.BICUBIC),'f')[:H*S,:W*S];return (t-t.mean())/t.std()
         s.blot=soft(S*2,5);s.grit=soft(max(2,S//3),6)
+        # 細かい絵の描きこみ：ひび・しわ・血管のような細い線（雑音の 0 に近い所）と、小さなあな
+        s.vein=np.exp(-(soft(int(S*1.7),11)/.085)**2)+.7*np.exp(-(soft(int(S*.9),12)/.1)**2) if HD>1 else None
+        s.pore=np.clip(soft(max(2,S//2),13)-1.35,0,1) if HD>1 else None
     def _mask(s,tubes,polys,pad):
         xs=[];ys=[]
         for t in tubes: xs+=[p[0]-p[2] for p in t]+[p[0]+p[2] for p in t];ys+=[p[1]-p[2] for p in t]+[p[1]+p[2] for p in t]
@@ -156,6 +198,11 @@ class Parts:
         h=np.sqrt(np.clip(np.asarray(im.filter(ImageFilter.GaussianBlur(rad*S*.45)),'f')/255*2-1,0,1))*rad*S*1.05
         gy,gx=np.gradient(h);nz=1/np.sqrt(gx*gx+gy*gy+1);L=np.clip(.4+(gx*.42+gy*.78+.5)*nz*.6,.12,1.15)
         L=L*(1+s.grit[z]*grit)
+        if HD>1:
+            if blot or grit>.1: L=L*(1-np.clip(s.vein[z],0,1)*min(.34,.12+blot*.3)-s.pore[z]*.3)      # しわ・ひび・あな
+            e=np.asarray(im.filter(ImageFilter.GaussianBlur(S*.22)),'f')/255
+            up_=np.clip(np.roll(e,(int(S*.3),int(S*.16)),(0,1)),0,1);L=L+np.clip(m-up_,0,1)*.42*np.clip(shade,.2,1)     # 左上のふちに 細い光
+            L=L*(1-np.clip(m-np.roll(e,(-int(S*.3),-int(S*.12)),(0,1)),0,1)*.35)      # 右下のふちは 暗く
         if lines:
             c,d=math.cos(math.radians(ang)),math.sin(math.radians(ang));n=s.n[z];acc=np.zeros_like(n)
             for i in range(S*2): acc=acc+np.roll(n,(int(round(i*d)),int(round(i*c))),(0,1))
