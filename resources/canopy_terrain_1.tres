@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_gsosq"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/canopy_cap.png" id="2_o7biu"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/canopy_rock.png" id="3_w0x60"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/canopy_wall.png" id="4_t2xv3"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/canopy_cap.tres" id="2_o7biu"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/canopy_rock.tres" id="3_w0x60"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/canopy_wall.tres" id="4_t2xv3"]
 
 [resource]
 shader = ExtResource("1_gsosq")
 shader_parameter/mode = 1
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_t2xv3")
 shader_parameter/rock_tex = ExtResource("3_w0x60")
 shader_parameter/cap_tex = ExtResource("2_o7biu")

@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_kqsen"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/mush_cap.png" id="2_akgss"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/mush_rock.png" id="3_gcbta"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/mush_wall.png" id="4_mao7i"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/mush_cap.tres" id="2_akgss"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/mush_rock.tres" id="3_gcbta"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/mush_wall.tres" id="4_mao7i"]
 
 [resource]
 shader = ExtResource("1_kqsen")
 shader_parameter/mode = 2
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_mao7i")
 shader_parameter/rock_tex = ExtResource("3_gcbta")
 shader_parameter/cap_tex = ExtResource("2_akgss")

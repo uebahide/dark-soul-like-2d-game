@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_6nipn"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/beach_cap.png" id="2_jprdi"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/beach_rock.png" id="3_c67im"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/beach_wall.png" id="4_lhs7w"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/beach_cap.tres" id="2_jprdi"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/beach_rock.tres" id="3_c67im"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/beach_wall.tres" id="4_lhs7w"]
 
 [resource]
 shader = ExtResource("1_6nipn")
 shader_parameter/mode = 2
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_lhs7w")
 shader_parameter/rock_tex = ExtResource("3_c67im")
 shader_parameter/cap_tex = ExtResource("2_jprdi")

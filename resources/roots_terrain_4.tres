@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_8505y"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_cap.png" id="2_8ir6u"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_rock.png" id="3_5dmea"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_wall.png" id="4_xmjj4"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_cap.tres" id="2_8ir6u"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_rock.tres" id="3_5dmea"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/roots_wall.tres" id="4_xmjj4"]
 
 [resource]
 shader = ExtResource("1_8505y")
 shader_parameter/mode = 4
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_xmjj4")
 shader_parameter/rock_tex = ExtResource("3_5dmea")
 shader_parameter/cap_tex = ExtResource("2_8ir6u")

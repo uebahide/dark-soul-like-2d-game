@@ -56,7 +56,7 @@ def store(a,name,quality=None):
         import hd;hd.save(im,name,D,quality)
 def save(c,name,step=6):
     c=np.round(np.clip(c,0,255)/step)*step
-    store(c,name)
+    store(c,name,88 if D>1 and name.endswith(('_rock','_wall')) else None)      # 岩と石は、見分けのつかない程度に画質を落として半分の大きさに
 def mixc(c,col,m): return c*(1-m[...,None])+np.array(col,'f')*m[...,None]
 def stonewall(name,rows,wmin,wmax,seed,base,vary,moss=None,bright=1.,big=0.,cracks=.5,W=512,H=512):
     D,ID,n=masonry(W,H,rows,wmin,wmax,seed);h,w=D.shape
@@ -109,7 +109,9 @@ def castle_tiles():
 # ================= 遠景 =================
 VW,VH=480,270
 def grid(W): return np.mgrid[0:VH*D,0:W*D].astype('f')/D          # y と x（1倍の目もり）
-def nz(W,seed,beta,**k): return fbm(VH*D,W*D,seed,beta,**k)
+def nz(W,seed,beta,**k):
+    if D>1 and not k: k=dict(sy=W/VH)      # 横に ながれない、同じ大きさのむら
+    return fbm(VH*D,W*D,seed,beta,**k)
 def up(a): W=len(a);return np.interp(np.arange(W*D)/D,np.arange(W+1),np.append(a,a[0]))[None].astype('f')      # 尾根の線を細かく
 def dot(a,x,y,w,h,col): a[int(y)*D:int(y+h)*D,int(x)*D:int(x+w)*D]=col
 def grad(stops,h=None):      # stops=[(0〜1, 色)…]
