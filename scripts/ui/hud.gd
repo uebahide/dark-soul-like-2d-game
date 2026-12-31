@@ -336,6 +336,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if GetShow.active:      # 手に入れた演出の間は、一時停止や持ち物を開かない
 		return
+	if Game.mover != null and Game.mover.busy:      # ステージを移る演出の間も 同じ
+		return
 	if _clear.visible:
 		if event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
 			Game.go_to_title()
@@ -383,6 +385,8 @@ func _set_paused(value: bool) -> void:
 # ---------- メッセージ ----------
 ## 画面の上のほうに出る知らせ。text＝大きな字、sub＝その上の小さな字
 func show_banner(text: String, sub := "", color := C_TEXT) -> void:
+	if Game.mover != null and Game.mover.shows_name():      # ステージを移る演出の札が、名前を見せる
+		return
 	_banner_text = text
 	_banner_small = sub
 	_banner_color = color

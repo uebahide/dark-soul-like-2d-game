@@ -726,7 +726,7 @@ func travel_world(i: int) -> void:
 	arrive_door = ""
 	open_rest_menu = false
 	save_game()
-	reload_level()
+	move_stage(null, true)
 
 
 # ---------- かがり火の移動 ----------
@@ -853,6 +853,7 @@ func travel_to(bonfire_id: String) -> bool:
 	for lv in travel_levels():
 		for b in lv["bonfires"]:
 			if b["id"] == bonfire_id and lit_bonfires.has(bonfire_id) and ResourceLoader.exists(lv["path"]):
+				var other_stage: bool = level_path != lv["path"]
 				level_path = lv["path"]
 				checkpoint_id = bonfire_id
 				arrive_door = ""
@@ -861,7 +862,7 @@ func travel_to(bonfire_id: String) -> bool:
 				mp = max_mp()
 				open_rest_menu = false
 				save_game()
-				reload_level()
+				move_stage(null, other_stage)      # 別のステージへ飛ぶときは、行き先の札を出す
 				return true
 	return false
 
@@ -1128,6 +1129,17 @@ func player_died(at: Vector2) -> void:
 	open_rest_menu = false
 	souls_changed.emit()
 	save_game()
+
+
+## ステージを移る（演出つき。scripts/ui/stage_move.gd）。level_path などを書きかえて、セーブしてから呼ぶ。
+## from＝入っていく門や扉（主人公が そこへ歩いて入り、そこを中心に画面が閉じる）。card＝行き先の名前の札を出すか
+var mover: StageMove = null
+
+func move_stage(from: Node2D = null, card := true) -> void:
+	if mover == null:
+		mover = StageMove.new()
+		add_child(mover)
+	mover.start(from, card)
 
 
 func reload_level() -> void:

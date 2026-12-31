@@ -4214,3 +4214,176 @@ func body_block() -> void:
 		await wait(1.2)
 	print("BODY_BLOCK NG=", ng)
 	get_tree().quit()
+
+
+## ステージを移る演出（scripts/ui/stage_move.gd）：森の出口の門から お城へ。
+## 見る所：主人公が動けなくなり門へ歩く／画面が閉じてから お城に変わる／札の間は止まっている／開いたら動ける／錬成所は札なし
+func stage_move() -> void:
+	var ng := []
+	StageMove.enabled = true
+	Air.enabled = false
+	await start_level()
+	Game.defeated_bosses = ["grave_wolf"]
+	Game.seen_intro = []
+	Game.reload_level()
+	await wait(1.5)
+	var want: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else "0123456789"     # 写す写真の番号（ソフトの描画は おそいので、えらべる）
+	var p := player()
+	var door: Node2D = null
+	for d in get_tree().get_nodes_in_group("passages"):
+		if d is Interactable and d.get("boss_id") != null:
+			door = d
+	if door == null:
+		print("STAGE_MOVE NG=[出口の門が無い]")
+		get_tree().quit()
+		return
+	p.global_position = door.global_position + Vector2(-30, -1)
+	p.camera.reset_smoothing()
+	await wait(0.4)
+	if want.contains("0"):
+		await shot("move_0_before")
+	door.interact(p)
+	if not Game.mover.busy or p.controllable:
+		ng.append("演出が始まらない／主人公が動ける")
+	await wait(0.3)
+	if want.contains("1"):
+		await shot("move_1_walk")
+	if absf(p.global_position.x - door.global_position.x) > 22.0:
+		ng.append("門へ歩いていない（あと %d）" % int(absf(p.global_position.x - door.global_position.x)))
+	if not get_tree().current_scene.scene_file_path.ends_with("stage1_forest.tscn"):
+		ng.append("閉じる前にステージが変わった")
+	await wait(0.2)
+	if want.contains("2"):
+		await shot("move_2_close")
+	await wait(0.9)
+	var lv := get_tree().current_scene
+	if lv == null or not lv.scene_file_path.ends_with("stage2_castle.tscn"):
+		ng.append("お城に変わっていない")
+	if not get_tree().paused:
+		ng.append("札の間、ゲームが止まっていない")
+	if want.contains("3"):
+		await shot("move_3_card_open")
+	await wait(0.6)
+	if want.contains("4"):
+		await shot("move_4_card")
+	await wait(0.9)
+	if want.contains("5"):
+		await shot("move_5_card_late")
+	var hud := get_tree().get_first_node_in_group("hud")
+	await wait(0.75)
+	if want.contains("6"):
+		await shot("move_6_open")
+	await wait(0.25)
+	if want.contains("7"):
+		await shot("move_7_open2")
+	await wait(1.2)
+	p = player()
+	if Game.mover.busy:
+		ng.append("演出が終わらない")
+	if get_tree().paused or p == null or not p.controllable or p.visuals.modulate != Color.WHITE:
+		ng.append("終わったあと、動けない／色が もどらない")
+	if p != null and p.take_hit(1.0, p.global_position.x - 20.0) == false:
+		ng.append("終わったあとも 当たらないまま")
+	if want.contains("8"):
+		await shot("move_8_after")
+	# 早送り：札の途中で 攻撃ボタン
+	Game.level_path = "res://scenes/levels/stage3_dungeon.tscn"
+	Game.checkpoint_id = ""
+	Game.move_stage(null, true)
+	await wait(1.9)
+	var t0 := Time.get_ticks_msec()
+	await tap("attack", 0.05)
+	var n := 0
+	while Game.mover.busy and n < 400:
+		await get_tree().process_frame
+		n += 1
+	if n > 90:
+		ng.append("早送りが効かない（%d コマ）" % n)
+	if not get_tree().current_scene.scene_file_path.ends_with("stage3_dungeon.tscn"):
+		ng.append("地下牢に変わっていない")
+	# 札なし（錬成所の出入り）
+	Game.level_path = Game.SMITH_ROOM
+	Game.move_stage(player(), false)
+	await wait(0.3)
+	if want.contains("9"):
+		await shot("move_9_quick")
+	n = 0
+	while Game.mover.busy and n < 400:
+		await get_tree().process_frame
+		n += 1
+	if n > 90 or not get_tree().current_scene.scene_file_path.ends_with("smith_room.tscn"):
+		ng.append("札なしの移動が おかしい（%d コマ）" % n)
+	# かがり火へ移動：別のステージの かがり火へ飛ぶと、札が出て、その かがり火の前に出る
+	var spot: Dictionary = Game.travel_levels()[1]["bonfires"][1]
+	Game.lit_bonfires.append(spot["id"])
+	if not Game.travel_to(spot["id"]):
+		ng.append("かがり火へ飛べない")
+	await wait(1.6)
+	if not get_tree().paused:
+		ng.append("かがり火へ飛ぶとき、札が出ない")
+	n = 0
+	while Game.mover.busy and n < 600:
+		await get_tree().process_frame
+		n += 1
+	var near := false
+	for b in get_tree().get_nodes_in_group("bonfires"):
+		if b.bonfire_id == spot["id"] and player() != null and player().global_position.distance_to(b.global_position) < 40.0:
+			near = true
+	if not near or Game.mover.busy:
+		ng.append("飛んだ先の かがり火の前に いない")
+	# 同じステージの中で飛ぶときは、札なし
+	var first: Dictionary = Game.travel_levels()[1]["bonfires"][0]
+	Game.lit_bonfires.append(first["id"])
+	Game.travel_to(first["id"])
+	await wait(1.2)
+	if get_tree().paused:
+		ng.append("同じステージの中なのに 札が出た")
+	n = 0
+	while Game.mover.busy and n < 600:
+		await get_tree().process_frame
+		n += 1
+	# タイトルから始める
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(0.6)
+	var title := get_tree().current_scene
+	if title != null and title.has_method("_start"):
+		title._start(1)
+		await wait(1.7)
+		if want.contains("a"):
+			await shot("move_a_title_card")
+		n = 0
+		while Game.mover.busy and n < 600:
+			await get_tree().process_frame
+			n += 1
+		if not (get_tree().current_scene is Level) or player() == null or not player().controllable:
+			ng.append("タイトルから始められない")
+	else:
+		ng.append("タイトルの画面が無い")
+	if hud == null or t0 < 0:
+		pass
+	print("STAGE_MOVE NG=", ng)
+	get_tree().quit()
+
+
+## ステージを移る演出の「行き先の札」を、ステージごとに写す（引数：ステージのファイル名を いくつでも）
+func stage_cards() -> void:
+	StageMove.enabled = true
+	Air.enabled = false
+	await start_level()
+	var files := OS.get_cmdline_user_args().slice(1)
+	for f in files:
+		Game.level_path = "res://scenes/levels/%s.tscn" % f
+		Game.checkpoint_id = ""
+		Game.move_stage(null, true)
+		var n := 0
+		while not get_tree().paused and n < 600:
+			await get_tree().process_frame
+			n += 1
+		get_tree().current_scene.visible = false      # 札の後ろのステージは写らないので、描かない（ソフトの描画が速くなる）
+		await wait(1.5)
+		await shot("card_" + f)
+		get_tree().current_scene.visible = true
+		while Game.mover.busy:
+			await get_tree().process_frame
+	print("STAGE_CARDS done")
+	get_tree().quit()

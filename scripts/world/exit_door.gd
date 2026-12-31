@@ -44,7 +44,7 @@ func interact(_player: Player) -> void:
 		Game.checkpoint_id = ""
 		Game.arrive_door = ""
 		Game.save_game()
-		Game.reload_level()
+		Game.move_stage(self)
 	else:
 		# ワールドの最後の扉：ワールドを選ぶ画面を出す
 		Game.banner.emit("ワールドの道が開いた", "かがり火からも ワールドを選べる", Color(1.0, 0.85, 0.5))

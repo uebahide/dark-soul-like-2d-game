@@ -15,4 +15,4 @@ func interact(_player: Player) -> void:
 	Game.checkpoint_id = Game.smith_return_bonfire
 	Game.arrive_door = ""
 	Game.save_game()
-	Game.reload_level()
+	Game.move_stage(self, false)

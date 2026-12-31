@@ -172,7 +172,7 @@ func _show_slots(on: bool) -> void:
 func _start(slot: int) -> void:
 	if not Game.load_game(slot):
 		Game.new_game(slot)
-	Game.reload_level()
+	Game.move_stage(null, true)        # 画面が丸く閉じて、いまいるステージの札から始まる
 
 
 func _slot_input(event: InputEvent) -> void:

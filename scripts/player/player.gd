@@ -61,6 +61,8 @@ var state := State.FREE
 var interact_target: Node = null   # 近くにある「調べられるもの」
 var last_safe_pos := Vector2.ZERO  # 最後に地面に立っていた場所
 var controllable := true
+var _cut := false          # ステージを移る演出の間（cut_walk）
+var _cut_x := 0.0
 var speed_mult := 1.0              # 水の中などで遅くなるとき、1より小さくする
 var slippery := false              # 氷の上ですべるとき true（ステージが決める）
 var swim_areas: Array = []         # いま入っている深い水（deep_water.gd が出し入れする）
@@ -303,6 +305,9 @@ func _take_queued() -> String:
 
 
 func _move_input() -> float:
+	if _cut:                                     # ステージを移る演出：門まで歩く
+		var d := _cut_x - global_position.x
+		return signf(d) if absf(d) > 3.0 else 0.0
 	if not controllable or Game.ring_open:      # えらぶ輪の間は、左右キーは輪を回すのに使う
 		return 0.0
 	return Input.get_axis("move_left", "move_right")
@@ -860,6 +865,24 @@ func _die() -> void:
 	died.emit()
 
 
+## ステージを移る演出（scripts/ui/stage_move.gd）が使う：操作を止めて、to_x まで歩かせる。その間は攻撃が当たらない
+func cut_walk(to_x: float) -> void:
+	controllable = false
+	_cut = true
+	_cut_x = to_x
+	_invincible = maxf(_invincible, 60.0)
+	_queued = ""
+	if state != State.FREE and state != State.DEAD and state != State.REST:
+		sprite.self_modulate = Color.WHITE
+		_enter(State.FREE)
+
+
+func cut_end() -> void:
+	_cut = false
+	controllable = true
+	_invincible = 0.0
+
+
 ## かがり火に座る
 func start_rest() -> void:
 	_enter(State.REST)
@@ -982,7 +1005,7 @@ func _update_flash(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 4.0)
 	m.set_shader_parameter("flash", _flash)
 	# 無敵時間中は点滅させる
-	sprite.modulate.a = 0.55 if _invincible > 0.0 and fmod(_invincible, 0.12) < 0.06 else 1.0
+	sprite.modulate.a = 0.55 if _invincible > 0.0 and not _cut and fmod(_invincible, 0.12) < 0.06 else 1.0
 
 
 
