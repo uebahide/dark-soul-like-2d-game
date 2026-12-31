@@ -1,7 +1,7 @@
 """落とし物の絵：素材・お金。【装備・錬成担当のファイル】
-使い方：python3 tools/art/loot_art.py  →  assets/icons/<素材>.png（24×24、持ち物と錬成所）と assets/sprites/loot.png（地面に落ちる小さい絵）
+使い方：python3 tools/art/loot_art.py  →  assets/icons/<素材>.png（48×48＝画面では24、持ち物と錬成所）と assets/sprites/loot.png（地面に落ちる小さい絵）
 　　　　python3 tools/art/loot_art.py /tmp/x.png  →  見本だけ
-loot.png は1コマ 20×20、横8コマ。素材の行は 45度ずつ回した8枚、お金の行（金・銀・銅と、沈んだ金貨 doubloon）は くるくる回る6枚＋寝たコマ2枚。
+loot.png は1コマ 40×40（画面では20）、横8コマ。素材の行は 45度ずつ回した8枚、お金の行（金・銀・銅と、沈んだ金貨 doubloon）は くるくる回る6枚＋寝たコマ2枚。
 行のならびは ROWS（scripts/world/loot_table.gd も いっしょに書き出す）。大きさは SIZE（24ドットの絵を何倍に縮めるか）。
 描き方の道具は tools/art/monsters/realistic.py の Parts（8倍の大きさで描いて、光をつけて縮める）。"""
 import os,sys;sys.dont_write_bytecode=True
@@ -20,14 +20,27 @@ class I(Parts):
 def facets(A,c,faces):      # 面ごとに明るさのちがう、かたい石
     for k,pts in faces: A.g(dk(c,k),*pts,rad=.5,drop=.15,grit=.05)
 
+# ---- こまかい描きこみ（48×48 で見える細さ。1ドット＝0.5）
+def fine(A,c,*pts,r=.13,k=.7,blur=.06): A.glow(c,*[(x,y,r) for x,y in pts],k=k,blur=blur)
+def etch(A,c,*pts,k=.75):      # ほった線：暗い線と、すぐ下の明るい線
+    fine(A,dk(c,.35),*pts,k=k);fine(A,mixc(c,WHITE,.55),*[(x+.22,y+.34) for x,y in pts],k=k*.7)
+def studs(A,c,*pts,r=.42):      # びょう：影・頭・光
+    for x,y in pts: A.glow(dk(c,.25),(x+.12,y+.2,r*1.25),k=.75,blur=.08);A.glow(c,(x,y,r),k=1,blur=.06);A.glow(mixc(c,WHITE,.8),(x-.14,y-.16,r*.4),k=1,blur=.04)
+def stitch(A,c,a,b,n=6,r=.13):  # ぬい目
+    for i in range(n): u,v=(i+.2)/n,(i+.75)/n;fine(A,c,(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u),(a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v),r=r,k=.85)
+def nick(A,seed,n,x0,y0,x1,y1,c=BLK,l=1.4,ang=None,k=.4):   # 使いこんだ細かい傷
+    r=np.random.RandomState(seed)
+    for i in range(n): x,y=r.uniform(x0,x1),r.uniform(y0,y1);a=r.uniform(0,6.3) if ang is None else ang+r.uniform(-.3,.3);d=r.uniform(.4,1)*l;fine(A,c if i%3 else WHITE,(x,y),(x+d*cs(a),y+d*sn(a)),r=.1,k=k)
 # ---------------------------------------------------------------- 第1ワールド
 def bone(A):
     A.t(BONE,(6,18,2.1),(10,14,1.6),(14,10,1.6),(18,6,2.1),blot=.5,blotc=BONED,lines=.08,ang=135)
     for q in ((4.6,16.8,2.3),(7,19.6,2.4),(16.8,4.4,2.2),(19.6,7,2.3)): A.t(BONE,q,blot=.45,blotc=BONED)
-    A.glow((90,54,40),(11,12.4,.35),(12.4,12.2,.35),(13,10.6,.3),k=.9,blur=.15);A.glow((120,40,30),(6,19,1.2),k=.45);A.hl((8,14.4,.4),(14.4,8.2,.4),k=.6)
+    A.glow((90,54,40),(11,12.4,.35),(12.4,12.2,.35),(13,10.6,.3),k=.9,blur=.15);A.glow((120,40,30),(6,19,1.2),k=.45);A.hl((8,14.4,.4),(14.4,8.2,.4),k=.6);nick(A,3,9,8,9,16,16,(80,54,40),1.2,-.78,.6);studs(A,(120,88,64),(5,17),(18.6,6.4),r=.2)
 def fang(A):
     A.t((226,212,176),(8.6,5.4,3.5),(10,10,3),(12.6,15,2),(17,20,.5),rad=2.6,blot=.35,blotc=BONED,lines=.1,ang=60)
     A.t((150,48,44),(6,4.8,2),(8.6,3.6,2.3),(11.6,4.4,1.7),rad=1.4,blot=.6,blotc=(80,16,20));A.glow((120,24,24),(10,7,.8),(10.4,9.6,.4),k=.7,blur=.4);A.hl((8.2,8,.5),(10.4,13,.5),(13,16.6,.3),k=.8)
+    for i in range(4): fine(A,(120,84,54),(10.8+i*.7,8+i*.5),(12.4+i*.6,13+i),(15+i*.4,17.6+i*.4),k=.4)
+    nick(A,4,7,5,3,12,5.4,(70,10,16),1,1.5,.7)
 def pelt(A,c,d,inner,fur=True):
     A.g(c,(4,5),(8,3.4),(10,6),(14,5.6),(17,2.8),(20.6,5),(19,9),(20.4,13),(21,18),(17,18.6),(15,21.4),(11.4,19.4),(7,21.6),(5.6,17.6),(2.8,16),(4.8,11),rad=2.6,blot=.6,blotc=d,lines=.34 if fur else .05,ang=70)
     if fur:
@@ -42,17 +55,19 @@ def silk(A):
     for q in (((6,18,.3),(4,20,.25),(5.6,22,.2)),((18,6,.3),(20.6,4.6,.25),(20,2,.2)),((14,17,.3),(17,19,.25),(20,18.4,.2))): A.t((226,226,240),*q,rad=.3,drop=.2)
 def iron(A):
     A.g(IRON,(3.4,13),(8,8),(13,10.6),(15.4,16.4),(9,19.4),(4.4,17.6),rad=1.4,blot=.8,blotc=RUST,grit=.3);A.g(dk(IRON,1.15),(9.6,6),(17.6,3.6),(20.6,8.6),(16,12.6),(11.4,11),rad=1.3,blot=.6,blotc=RUST,grit=.3)
-    A.g(BLK,(13.6,6.6),(16,6),(16.4,8.2),(14.4,8.8),rad=.3,drop=0);A.t(dk(IRON,.95),(13,21,1),(17,16.6,.9),(20.6,13.4,.7),rad=.8,blot=.7,blotc=RUST);A.t(IRON,(11.8,20,1),(14.2,22,1),rad=.8,blot=.5,blotc=RUST);A.hl((10.4,6.6,.25),(17,4.4,.25),k=.7);A.hl((4.4,13,.2),(8,9,.25),k=.5)
+    A.g(BLK,(13.6,6.6),(16,6),(16.4,8.2),(14.4,8.8),rad=.3,drop=0);A.t(dk(IRON,.95),(13,21,1),(17,16.6,.9),(20.6,13.4,.7),rad=.8,blot=.7,blotc=RUST);A.t(IRON,(11.8,20,1),(14.2,22,1),rad=.8,blot=.5,blotc=RUST);A.hl((10.4,6.6,.25),(17,4.4,.25),k=.7);A.hl((4.4,13,.2),(8,9,.25),k=.5);nick(A,5,12,5,5,19,18,(44,34,36),1.8,None,.5);etch(A,IRON,(6,16.8),(9,17.6),(13,15.4));studs(A,(120,84,64),(7.4,12.4),(18.4,7.6),r=.3)
 def steel(A):
     A.g(STEEL,(4,8.6),(12,3.8),(20.4,7),(19,12),(20.6,16.6),(14,18),(11.6,21),(6.4,17.4),rad=2.4,lines=.1,ang=20,blot=.4,blotc=STEELD);A.g(dk(STEEL,.7),(6,11),(12.6,7),(18.6,9.4),(17.6,12),(12,9.8),(7,13.4),rad=.6,drop=.2)
     for q in ((6.4,9.6),(12,5.6),(18.4,7.8)): A.t(GOLD,(*q,.9),rad=.6)
-    A.hl((5,8.8,.3),(12,4.6,.35),(19.6,7.2,.3),k=.95);A.hl((9,15,.4),(15.6,13.4,.5),k=.55,blur=.4);A.glow(STEELD,(10,19,.3),(13,15.6,.3),(12.4,12.4,.2),k=.9,blur=.1)
+    A.hl((5,8.8,.3),(12,4.6,.35),(19.6,7.2,.3),k=.95);A.hl((9,15,.4),(15.6,13.4,.5),k=.55,blur=.4);A.glow(STEELD,(10,19,.3),(13,15.6,.3),(12.4,12.4,.2),k=.9,blur=.1);etch(A,STEEL,(5.4,10.4),(12,6.6),(19.2,9));nick(A,6,10,7,12,18,18,STEELD,1.8,.4,.6)
 def magic(A,c=(128,66,214),l=(232,200,255)):
     facets(A,c,[(.75,((12,1.6),(17.4,8),(15.6,20.6),(12.4,22.4))),(1.1,((12,1.6),(7.4,8.4),(8.6,20),(12.4,22.4))),(1.5,((12,1.6),(14,8.6),(12.4,22.4),(10.6,9)))])
     facets(A,c,[(.7,((17.6,11.6),(21,15.4),(19,21.4),(16,20.6))),(1.2,((17.6,11.6),(16,20.6),(14.6,16))),(.9,((5.4,12.6),(8,16),(8,21.4),(4,20.6)))])
     A.glow(l,(12.2,11,.6),(12.4,18,.5),k=.7,blur=.7);A.hl((11.8,3,.2),(9.4,8.6,.25),(9.6,15,.2),k=.9);A.hl((17.4,12.6,.2),(16,17,.2),k=.7)
+    for q in (((14,8.6),(17.4,8)),((14,8.6),(12,1.8)),((9.4,15),(11.4,18.6),(12.4,22)),((14.6,13),(16.4,14.6)),((5.6,13),(6.4,20.4)),((18.4,13),(18,20))): fine(A,l,*q,r=.11,k=.75)
+    for x,y in ((11,6),(13.4,16.6),(6.4,17),(18.6,16.4)): A.hl((x,y,.16),k=1,blur=.04)
 def drop_(A,c,l,cut=1.):   # しずく・霊
-    A.t(c,(13.6,2.2,.5),(12.4,6.4,1.8),(11.6,11,4.2),(12,15.6,5.4),rad=4.4,grit=.02);A.glow(l,(12,15.4,2.6),k=.85,blur=1.4);A.glow(dk(c,.5),(8,18.6,.8),(12,20.6,.7),(16,18.6,.8),k=.6,blur=.7);A.hl((9.4,12.4,.7),(9,15,.6),k=.95,blur=.3);A.hl((14.8,18.2,.5),k=.7)
+    A.t(c,(13.6,2.2,.5),(12.4,6.4,1.8),(11.6,11,4.2),(12,15.6,5.4),rad=4.4,grit=.02);A.glow(l,(12,15.4,2.6),k=.85,blur=1.4);A.glow(dk(c,.5),(8,18.6,.8),(12,20.6,.7),(16,18.6,.8),k=.6,blur=.7);A.hl((9.4,12.4,.7),(9,15,.6),k=.95,blur=.3);A.hl((14.8,18.2,.5),k=.7);[A.hl((x,y,.2),k=.9,blur=.05) for x,y in ((13.6,11.4),(10.6,18.6),(14.6,14),(13,5.4))]
 def spirit(A):
     drop_(A,(70,176,166),(226,255,246))
     for u in (10.2,13.8): A.glow((20,70,74),(u,14.8,.8),(u,15.8,.7),k=.9,blur=.3)
@@ -60,11 +75,15 @@ def spirit(A):
 def rock(A,c,d,crack,hot):
     A.g(c,(4,13.6),(7.6,6.6),(13.6,4),(19.6,8),(20.8,15),(15.6,20.4),(7.4,20),rad=3.2,blot=.6,blotc=d,grit=.35);A.g(dk(c,1.25),(7.6,6.6),(13.6,4),(15,8.4),(9.6,10.6),rad=.8,drop=.1,grit=.3);A.g(dk(c,.7),(20.8,15),(15.6,20.4),(14.6,14.6),(18.6,11.6),rad=.8,drop=.1,grit=.3)
     for q in crack: A.glow(hot[0],*[(x,y,1) for x,y in q],k=.9,blur=.6);A.glow(hot[1],*[(x,y,.4) for x,y in q],k=1,blur=.2)
+    r=np.random.RandomState(8)
+    for i in range(7): x,y=r.uniform(6.4,18),r.uniform(7,18.4);fine(A,hot[0],(x,y),(x+r.uniform(-1.2,1.2),y+r.uniform(.3,1.4)),r=.1,k=.8)
+    nick(A,9,9,7,6,18,18,d,1.6,None,.7)
 def ember(A): rock(A,(74,52,50),(32,22,28),[((6,12),(10,13),(12,10.6),(15.4,12)),((12,10.8),(12.6,6.4)),((10,13),(11,17.8)),((15.4,12),(16.4,16.6))],((255,96,20),(255,226,120)))
 def scale_(A,c,l,n=1,dx=0,dy=0,k=1.):
     q=lambda x,y:(12+dx+(x-12)*k,12+dy+(y-12)*k);A.g(c,q(7,3.6),q(12,2),q(17,3.6),q(20.4,9),q(18,16.4),q(12,22.4),q(6,16.4),q(3.6,9),rad=3*k,blot=.4,blotc=dk(c,.45))
     for i in range(4): t=.86-i*.19;A.glow(dk(c,.42),*[(*q(12+8*t*sn(a),7+13.6*t*cs(a)),.32) for a in np.linspace(-1.35,1.35,9)],k=.75,blur=.2)
     A.glow(l,(*q(12,4),.6),(*q(12,18),.4),k=.6,blur=.4);A.hl((*q(6.4,6.6),.5),(*q(6,11.6),.4),k=.75,blur=.25)
+    for a in np.linspace(-1.1,1.1,9): fine(A,dk(c,.5),q(12+2.4*sn(a),7+4*cs(a)),q(12+7.4*sn(a),7+12.4*cs(a)),r=.1,k=.4)
 def scale(A): scale_(A,(44,120,96),(150,240,200))
 # ---------------------------------------------------------------- 第2ワールド
 def shell(A):
@@ -167,6 +186,7 @@ def heartwood(A):
 def ingot_(A,c,l,seal=None):
     for dx,dy,k in ((-2.4,4.6,.72),(1.8,-1.6,1.)):
         q=lambda x,y:(x+dx,y+dy);A.g(dk(c,.62*k),q(3.4,13.4),q(17,13.4),q(19.4,17.6),q(1.4,17.6),rad=.8,grit=.15);A.g(dk(c,.8*k),q(17,13.4),q(20.4,8.4),q(22.4,12),q(19.4,17.6),rad=.8,grit=.15);A.g(dk(c,1.12*k),q(3.4,13.4),q(7,8.4),q(20.4,8.4),q(17,13.4),rad=.9,grit=.12,lines=.06,ang=0);A.hl((*q(4,13.1),.25),(*q(7.2,8.8),.25),(*q(20,8.8),.25),c=l,k=.8*k)
+    etch(A,dk(c,1.1),(8.6,11.4),(18.4,11.4),(19.6,9.4),(9.8,9.4),(8.6,11.4)) if not seal else None;nick(A,7,8,4,14.6,18,20,dk(c,.3),1.8,0,.5)
     if seal: A.glow(seal,(12,9.4,.9),(15.6,9.4,.9),k=.75,blur=.4)
 def hardbone(A):
     for y,k in ((7,.85),(12.4,1),(17.4,.9)): A.t(dk(BONE,k),(4.4,y+1.4,2.2),(12,y,1.9),(19.6,y-1.2,2.2),rad=1.8,blot=.4,blotc=BONED,lines=.08)
@@ -204,22 +224,27 @@ RAW=dict(bone=bone,fang=fang,hide=hide,silk=silk,iron=iron,steel=steel,magic=mag
 MADE=dict(hardbone=hardbone,leather=lambda A:roll_(A,LEA,LEAD,CORD),ingot=lambda A:ingot_(A,(118,120,130),WHITE),alloy=lambda A:ingot_(A,(150,166,196),WHITE,GOLD),crystal=crystal,dragoncore=core,shellpowder=pouch,seacloth=cloth,shellplate=shellplate,coralsteel=lambda A:ingot_(A,(190,84,92),(255,214,206)),goldbar=lambda A:ingot_(A,GOLD,GOLDL),moonpearl=moonpearl,seaheart=lambda A:heart_(A,(38,96,150),(18,40,90),(220,250,255),(130,230,255)),venomleather=lambda A:roll_(A,(92,112,52),(40,46,30),(150,96,190)),sporemed=lambda A:bottle(A,(150,96,176),(236,206,250)),thornthread=spool,amberorb=lambda A:pearl_(A,(224,128,26),12,12,8.8,(255,230,120)),beetlesteel=lambda A:ingot_(A,(44,104,88),(150,250,190),(120,70,170)),floweroil=lambda A:bottle(A,(206,76,116),(255,214,150)),heartstone=lambda A:heart_(A,(150,62,44),(70,26,26),(255,236,170),(255,170,80)),gold=gold)
 SIZE=dict(hide=.78,toadskin=.76,fang=.56,pearl=.52,doubloon=.42,venom=.58,scale=.62,shell=.56,crabshell=.7,jelly=.58,seaking=.72,heartwood=.74,thorn=.72,bone=.68,petal=.56,amber=.56,ember=.6,abyssiron=.6,glowstone=.6)
 ROWS=list(RAW)+['coin_gold','coin_silver','coin_copper']
+HD=2      # 絵の細かさ。ゲームでは 1/HD の大きさで置く（画面での大きさは 24 と 20 のまま）
 def finish(rgb,a,w,h,lift=.72):
-    """大きい絵を w×h に縮めて、色をしめて、ふちどりする"""
+    """大きい絵を w×h に縮めて、輪かくの光と影・くっきりを足し、色をしめて、ふちどりする"""
+    B=lambda x,r:np.asarray(Image.fromarray(x.clip(0,255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)),'f')
+    q=a.shape[0]/h;e=B(a*255,q*.9)/255;gy,gx=np.gradient(e);rim=np.clip((gx*.6+gy)*q*1.5,-1,1)*a                  # 左上のふちは明るく、右下は暗く
+    cl=np.stack([B(rgb[...,i]*a,q*1.3) for i in range(3)],-1)/np.maximum(B(a*255,q*1.3)/255,.05)[...,None]         # 細かい所を くっきり
+    rgb=np.clip(rgb+(rgb-cl)*.26,0,255);rgb=np.clip(rgb*(1+np.minimum(rim,0)*.42)[...,None]+(np.maximum(rim,0)*34)[...,None],0,255)
     f=lambda x:np.asarray(Image.fromarray(x.astype('f')).resize((w,h),Image.BOX),'f')
     al=f(a);pm=np.stack([f(rgb[...,c]*a) for c in range(3)],-1);c=pm/np.maximum(al,.01)[...,None];on=al>.42;c=255*(np.clip((c-90)*1.22+94,0,255)/255)**lift;c=np.clip(np.round(c/6)*6,0,255)
     im=np.zeros((h,w,4),'uint8');im[on,:3]=c[on];im[on,3]=255;p=np.pad(on,1);ed=(p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:])&~on;im[ed]=(18,13,20,255);return Image.fromarray(im,'RGBA')
 def draw(fn): A=I();fn(A);return A
-def icon(A): return finish(A.rgb,A.a,N,N)
+def icon(A): return finish(A.rgb,A.a,N*HD,N*HD)
 FLAT=('hide','toadskin','petal','leaf','silk')      # 平たい物：6・7コマめは 地面にぺたんと寝た絵
 def world(A,size,ang,flat=0):
-    """20×20 のコマ。まわしてから縮める（ドットがくずれない）"""
+    """20×20（の HD 倍）のコマ。まわしてから縮める（ドットがくずれない）"""
     n=int(round(20*8/size));o=np.zeros((n,n,4),'f');z=(n-N*8)//2;L=np.dstack([A.rgb*A.a[...,None],A.a*255])
     s=max(0,z);d=max(0,-z);m=min(n,N*8);o[s:s+m,s:s+m]=L[d:d+m,d:d+m]
     if ang: o=np.stack([np.asarray(Image.fromarray(o[...,c]).rotate(ang,Image.BILINEAR),'f') for c in range(4)],-1)
     if flat:      # ななめ上から見た形に つぶす
         m=int(n*flat);q=np.zeros_like(o);q[(n-m)//2:(n-m)//2+m]=np.stack([np.asarray(Image.fromarray(o[...,c]).resize((n,m),Image.BOX),'f') for c in range(4)],-1);o=q
-    a=np.clip(o[...,3]/255,0,1);return finish(o[...,:3]/np.maximum(a,.01)[...,None],a,20,20)
+    a=np.clip(o[...,3]/255,0,1);return finish(o[...,:3]/np.maximum(a,.01)[...,None],a,20*HD,20*HD)
 def coins(c,d,l,big=1.,skull=False):
     out=[]
     for i in range(8):
@@ -227,14 +252,14 @@ def coins(c,d,l,big=1.,skull=False):
         w,h=[(56,56),(44,56),(24,56),(12,56),(28,56),(48,56),(60,28),(58,34)][i];t=[2,4,8,12,8,4,12,12][i];w,h,t=int(w*big),int(h*big),int(t*big)
         o=Image.new('RGBA',(160,160));f=src.resize((w,h),Image.LANCZOS);e=Image.fromarray((np.asarray(f,'f')*[.5,.46,.4,1]).astype('uint8'),'RGBA');x,y=80-w//2,80-h//2
         for k in range(t,-1,-1): o.paste(e,(x+(0 if i>5 else k),y+(k if i>5 else 0)),e)
-        o.paste(f,(x,y),f);a=np.asarray(o,'f');out.append(finish(a[...,:3]*(1.25 if i in (1,6) else 1),a[...,3]/255,20,20))
+        o.paste(f,(x,y),f);a=np.asarray(o,'f');out.append(finish(a[...,:3]*(1.25 if i in (1,6) else 1),a[...,3]/255,20*HD,20*HD))
     return out
 KEEP=dict(jelly=[0],pearl=[0],spirit=[0],mist=[0])      # いつも この向きで止まる物
 def table(rows):
     """コマごとの 絵の中心から下のはしまで（FOOT）と、寝て止まれる向き（REST）を Godot 用に書き出す"""
     foot,rest=[],[]
     for k,r in zip(ROWS,rows):
-        b=[m.getbbox() for m in r];foot.append([x[3]-11 for x in b]);h=[x[3]-x[1] for x in b];lo=min(h);rest.append(KEEP.get(k,[6,7] if k[:4]=='coin' or k=='doubloon' or k in FLAT else [i for i in range(8) if h[i]<=lo+1]))
+        b=[m.getbbox() for m in r];foot.append([(x[3]-10*HD-1)/HD for x in b]);h=[x[3]-x[1] for x in b];lo=min(h);rest.append(KEEP.get(k,[6,7] if k[:4]=='coin' or k=='doubloon' or k in FLAT else [i for i in range(8) if h[i]<=lo+HD]))
     o='class_name LootTable\n## tools/art/loot_art.py が書き出す表。手で直さない。\n## ROWS＝loot.png の行、FOOT＝絵の中心から下のはしまで、REST＝寝て止まれるコマ\n\n'
     o+='const ROWS: Array[String] = '+str(ROWS).replace("'",'"')+'\nconst FOOT := {\n'+''.join(f'\t"{k}": {v},\n' for k,v in zip(ROWS,foot))+'}\nconst REST := {\n'+''.join(f'\t"{k}": {v},\n' for k,v in zip(ROWS,rest))+'}\n'
     open(os.path.join(HERE,'..','..','scripts','world','loot_table.gd'),'w').write(o)
@@ -249,7 +274,7 @@ if __name__=='__main__':
         o.save(sys.argv[1])
     else:
         for k in P: icon(P[k]).save(os.path.join(HERE,'..','..','assets','icons',k+'.png'))
-        im=Image.new('RGBA',(160,20*len(rows)))
+        im=Image.new('RGBA',(160*HD,20*HD*len(rows)))
         for i,r in enumerate(rows):
-            for j,m in enumerate(r): im.paste(m,(j*20,i*20))
+            for j,m in enumerate(r): im.paste(m,(j*20*HD,i*20*HD))
         save_small(im,os.path.join(HERE,'..','..','assets','sprites','loot.png'));table(rows);print(len(P),'icons',im.size)

@@ -215,8 +215,8 @@ func _paint_top() -> void:
 	var at := _spot()
 	if _icon != null:
 		var show := clampf((t - 0.06) / 0.15, 0.0, 1.0)
-		var size := _icon.get_size()
-		c.draw_texture(_icon, (at - size * 0.5).round(), Color(1, 1, 1, show))
+		var size := _icon.get_size() * (0.5 if _icon.resource_path.contains("/icons/") else 1.0)      # assets/icons の絵は2倍の細かさ
+		c.draw_texture_rect(_icon, Rect2((at - size * 0.5).round(), size), false, Color(1, 1, 1, show))
 	# 札：主人公が画面の下のほうにいれば上に、そうでなければ下に出す
 	var feet := _feet()
 	var top := 22.0 if feet.y >= 196.0 else clampf(feet.y + 12.0, 150.0, 184.0)

@@ -48,7 +48,8 @@ static func draw(c: CanvasItem, at: Vector2, g: Dictionary, a := 1.0) -> void:
 	var done: bool = g["got"] >= g["all"]
 	if tex != null:
 		var dim := 0.62 if done else 1.0
-		c.draw_texture(tex, at + ((Vector2(24, 24) - tex.get_size()) * 0.5).floor(), Color(dim, dim, dim, a))
+		var size := tex.get_size() * (0.5 if tex.resource_path.contains("/icons/") else 1.0)      # assets/icons の絵は2倍の細かさ
+		c.draw_texture_rect(tex, Rect2(at + ((Vector2(24, 24) - size) * 0.5).floor(), size), false, Color(dim, dim, dim, a))
 	if done:
 		c.draw_texture(pic("res://assets/ui/find_check.png"), at + Vector2(14, 14), Color(1, 1, 1, a))
 	elif g["all"] > 1:

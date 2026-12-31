@@ -404,7 +404,7 @@ func _draw() -> void:
 			var big := 1.0 + 0.12 * sin(_t * 3.0 + p.shine * 4.0)
 			draw_circle(at, 11.0 * big, Color(glow, 0.07))
 			draw_circle(at, 7.5 * big, Color(glow, 0.12))
-		draw_texture_rect_region(_sheet, Rect2(at - Vector2(10, 10), Vector2(20, 20)), Rect2(_frame(p) * 20, LootTable.ROWS.find(p.row) * 20, 20, 20))
+		draw_texture_rect_region(_sheet, Rect2(at - Vector2(10, 10), Vector2(20, 20)), Rect2(_frame(p) * 40, LootTable.ROWS.find(p.row) * 40, 40, 40))      # 絵は2倍の細かさ
 	# ときどき、どれかが きらっと光る（暗い場所でも見つけられるように）
 	for p in _pieces:
 		var s := fmod(_t + p.shine, 2.6)

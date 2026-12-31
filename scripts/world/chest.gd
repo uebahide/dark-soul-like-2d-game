@@ -16,6 +16,7 @@ func _ready() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.position = Vector2(0, -11)
+	_sprite.scale = Vector2(0.5, 0.5)      # 絵は2倍の細かさ（48×48）
 	_sprite.z_index = -1
 	add_child(_sprite)
 	prompt = "魔法の本を読む" if _is_book() else "宝箱を開ける"
