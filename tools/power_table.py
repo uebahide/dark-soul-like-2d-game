@@ -35,7 +35,7 @@ START = {"points": 0, "atk": 0.0, "def": 0.0, "hp": 0}     # ゲームを始め�
 # 画面に出るレベルは 1 + points ÷ LEVEL_STEP（game.gd の LEVEL_STEP と同じ数にする）。
 # 武器と防具は「そのステージまでに取れる素材で作れる物」。
 GOALS = {
-    "stage1_forest":    {"points": 18, "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
+    "stage1_forest":    {"points": 12, "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
     "stage2_castle":    {"points": 26, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
     "stage3_dungeon":   {"points": 46, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 4.4, "kill": 6.0},
     "stage4_cathedral": {"points": 60, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 4.6, "kill": 6.0},
@@ -75,6 +75,12 @@ OLD_HP = {
     "w2_1_beach": 1.3, "w2_2_coral": 1.4, "w2_3_town": 1.5, "w2_4_temple": 1.6, "w2_5_abyss": 1.7, "w2_6_seathrone": 1.8,
     "w3_1_swamp": 1.4, "w3_2_roots": 1.5, "w3_3_canopy": 1.6, "w3_4_hollow": 1.7, "w3_5_mush": 1.85, "w3_6_crown": 2.0,
 }
+
+
+# 2026-12-31 ユーザー「モンスターが多い」→ 森の敵を 43体 → 26体 に減らした。もらえる残り火が半分近くになるので、
+# 森だけ 1体ぶんを 1.6倍にして、ひととおり倒すと ステータスを 約9回 上げられるようにした（前は 約11回）。
+# 森のボスの目安も 18回 → 12回（レベル10 → 7）に下げた：休んでも敵が復活しなくなり、何周もかせぐ遊び方では なくなったため
+SOULS_UP = {"stage1_forest": 1.6}
 
 
 def number(text, key, default):
@@ -138,7 +144,7 @@ def main():
         stages[key] = {
             "hp": round(g["hits"] * way_attack / mid_hp, 2),
             "atk": round(way_hp / (g["kill"] * mid_hit * (1.0 - way["def"])), 2),
-            "souls": round(1.0 + (OLD_HP[key] - 1.0) * 0.5, 2),
+            "souls": round((1.0 + (OLD_HP[key] - 1.0) * 0.5) * SOULS_UP.get(key, 1.0), 2),
             "goal": {"level": level_of(g), "attack": round(attack), "hp": round(hp), "def": g["def"], "magic": g["magic"], "flask": g["flask"]},
         }
         for n in set(here):
