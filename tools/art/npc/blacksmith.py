@@ -2,6 +2,7 @@
 使い方：python3 tools/art/npc/blacksmith.py  →  assets/sprites/blacksmith.png（idle 12コマ、右向き。金床もいっしょの絵）。見るだけ：blacksmith.py /tmp/x.png"""
 import os,sys;sys.dont_write_bytecode=True
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(HERE,'..','monsters'))
+import os;os.environ.setdefault("HD","1")      # まだ1倍の絵のまま
 from realistic import *
 W,H,G,CX=100,84,80,32
 SKIN=(178,120,92);SOOT=(74,46,42);SHIRT=(104,92,84);SHIRTD=(56,46,46);LEA=(118,72,44);LEAD=(56,32,24);PANT=(62,56,64);BOOT=(62,42,34);IRON=(112,112,124);IROND=(62,62,74);RUST=(96,58,40);BEARD=(186,176,166);BEARDD=(104,88,84);WOOD=(112,78,50);WOODD=(56,36,26);BRASS=(190,146,74);BLK=(18,12,16);HOT=(255,120,34);YEL=(255,226,130)
