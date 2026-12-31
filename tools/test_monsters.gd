@@ -9328,6 +9328,52 @@ func key_fights() -> void:
 	get_tree().quit()
 
 
+## せまい足場の敵：spot_fight ステージ 列 行 で、いちばん近い敵と 左右それぞれ 20秒戦わせる（落ちないか・技が当たるか）
+func spot_fight() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	for side in [-1.0, 1.0]:
+		Game.new_game()
+		Game.seen_intro = []
+		Game.level_path = "res://scenes/levels/%s.tscn" % a[1]
+		get_tree().change_scene_to_file(Game.level_path)
+		await wait(2.0)
+		var p := player()
+		var want := Vector2(float(a[2]), float(a[3])) * 16.0
+		var foe: Enemy = null
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is Enemy and not e is Boss and (foe == null or e.global_position.distance_to(want) < foe.global_position.distance_to(want)):
+				foe = e
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != foe:
+				e.queue_free()
+		var home := foe.global_position
+		p._invincible = 0.0
+		var from := foe._path_end(side, 60.0)
+		if from == Vector2.INF:
+			from = foe._path_end(side, 28.0)
+		if from == Vector2.INF:
+			print("FIEND %s 右左=%d 立つ所がない" % [foe.name, side])
+			continue
+		var hits := 0
+		var used := {}
+		var low := 0.0
+		p.hp = 5000.0
+		for i in 1200:
+			await get_tree().physics_frame
+			if not is_instance_valid(foe): break
+			hits += 1 if p.hp < 5000.0 else 0
+			p.hp = 5000.0
+			p.global_position.x = from.x      # 主人公は その場に立っている
+			if absf(p.global_position.y - from.y) > 40.0 or i == 0:
+				p.global_position = from + Vector2(0, -3)
+				p.velocity = Vector2.ZERO
+			used[str(foe.sprite.animation)] = 1
+			low = maxf(low, foe.global_position.y - home.y)
+		print("FIEND %s %s %s 右左=%d 当たった=%d 落ちた=%d 場所=%s 動き=%s" % ["OK" if hits > 0 and low < 60.0 else "NG", a[1], foe.display_name, side, hits, low, (foe.global_position / 16.0).round(), used.keys()])
+	get_tree().quit()
+
+
 ## 鍵を持つ敵と扉の写真。key_look 番号
 func key_look() -> void:
 	var id: String = KeyKeeper.NAMES.keys()[int(OS.get_cmdline_user_args()[1])]
