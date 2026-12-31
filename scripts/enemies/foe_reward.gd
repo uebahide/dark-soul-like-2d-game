@@ -2,9 +2,9 @@ class_name FoeReward
 extends Node2D
 ## 強い敵（騎士・魔法使い・大きな獣・強敵）を倒したときの ごほうび（ユーザーの希望 2026-12-31「倒して嬉しいと感じる要素」）。
 ## ・残り火：たくさんの火の玉が飛び散って、主人公に吸いこまれる（FIRST_SOULS・AGAIN_SOULS）
-## ・宝：作るのに手間のかかる錬成素材が★の数だけ、光の柱の中に浮かんで、主人公へ飛んでくる（はじめては必ず、2回目からは REPEAT の確率）
+## ・宝：作るのに手間のかかる錬成素材が★の数だけ、光の柱の中に浮かんで、主人公へ飛んでくる（いつも CHANCE の確率。ユーザーの希望 2026-12-31「確率で入手」）
 ## ・力：騎士は 回復びん＋1／魔法使いは 魔力が満ちる／獣は 体力が回復する
-## はじめてかどうかは、敵1体ごとに Game.collected におぼえる。よび出された敵（残り火0）には出ない。
+## 残り火の量は はじめてだけ多い。はじめてかどうかは、敵1体ごとに Game.collected におぼえる。よび出された敵（残り火0）には出ない。
 ## 宝の中身は TREASURE（そのステージまでの素材で作れる物だけ。装備が早く作れてしまわないように）
 
 ## 敵 → [種類, ★の数]。★＝騎士・剣士・魔法使いと、強さ（体力×攻撃）が そのステージのまん中の敵の2倍以上の敵／★★＝5倍以上／★★★＝中ボスと「強敵」（elite）
@@ -28,10 +28,12 @@ const TREASURE := {
 ## ★の数ごと（0番目は使わない）
 const FIRST_SOULS := [0.0, 1.0, 1.5, 1.0]     ## はじめて倒したとき、残り火に足す割合（強敵は もとが4倍）
 const AGAIN_SOULS := [0.0, 0.5, 0.75, 0.5]
-const REPEAT := [0.0, 0.25, 0.4, 0.6]         ## 2回目から宝が出る確率。宝の数は★の数
+const CHANCE := [0.0, 0.25, 0.4, 0.6]         ## 宝が出る確率（はじめても同じ）。宝の数は★の数
 const COLORS := {"knight": Color(1.0, 0.82, 0.42), "mage": Color(0.62, 0.72, 1.0), "beast": Color(1.0, 0.5, 0.32)}
 const FIRE := Color(1.0, 0.55, 0.18)
 const SHOW := 2.3           ## 文字が出ている秒数
+
+static var luck := 1.0      # テスト用（0＝出ない、9＝必ず）
 
 var kind := "knight"
 var rank := 1
@@ -66,7 +68,7 @@ static func give(foe: Enemy) -> FoeReward:
 	r.rank = 3 if foe.elite else row[1]
 	r.title = foe.display_name
 	r.souls = roundi(foe.souls * float((FIRST_SOULS if first else AGAIN_SOULS)[r.rank]) * (1.0 + Game.equip("souls_up")) * (0.4 if foe.souls > 5000 else 1.0))
-	if TREASURE.has(stage) and (first or randf() < REPEAT[r.rank]):
+	if TREASURE.has(stage) and randf() < CHANCE[r.rank] * luck:
 		r.treasure = TREASURE[stage][["knight", "mage", "beast"].find(r.kind)]
 	r._player = foe.player
 	r.z_index = 45

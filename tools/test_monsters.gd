@@ -9215,6 +9215,8 @@ func foe_reward() -> void:
 		var was := Game.souls
 		var base := e.souls
 		var had := int(Game.materials.get(row[2], 0))
+		FoeReward.luck = 9.0 if row[3] > 0 else 0.0
+		var kinds := Game.materials.duplicate()
 		e._finish_death(1.0)
 		await wait(0.35)
 		await shot("fr_%s_%d_a" % [row[0], all])
@@ -9227,6 +9229,8 @@ func foe_reward() -> void:
 		var good := absi(got - roundi(base * row[1])) <= 1
 		if str(row[2]).length() > 1:
 			good = good and int(Game.materials.get(row[2], 0)) == had + row[3]
+		elif row[2] == "":      # 宝が出ない回は、素材が増えない
+			good = good and Game.materials == kinds
 		match row[0]:
 			"paladin": good = good and Game.flasks == 2
 			"mage": good = good and Game.mp >= 59.0
@@ -9240,5 +9244,22 @@ func foe_reward() -> void:
 			e.queue_free()
 		for d in get_tree().get_nodes_in_group("loot"):
 			d.queue_free()
+	FoeReward.luck = 1.0
+	# 宝が出る確率（はじめて倒した敵 400体ずつ）
+	for row in [["mage", 1], ["troll", 2]]:
+		var hits := 0
+		for i in 400:
+			var e: Enemy = load("res://scenes/enemies/%s.tscn" % row[0]).instantiate()
+			get_tree().current_scene.add_child(e)
+			e.home = Vector2(16.0 * (i + 100), 0)
+			e.player = p
+			var r := FoeReward.give(e)
+			hits += 1 if r.treasure != "" else 0
+			r.free()
+			e.free()
+		all += 1
+		var near := absf(hits / 400.0 - FoeReward.CHANCE[row[1]]) < 0.09
+		ok += 1 if near else 0
+		print("FIEND 宝の確率 %s %d%%%s" % [row[0], hits / 4, "" if near else " NG"])
 	print("FIEND foe_reward %d/%d" % [ok, all])
 	get_tree().quit()
