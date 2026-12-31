@@ -32,37 +32,101 @@ html = re.sub(r'"pack[^"]*\.wasm":[0-9]+', '"%s":%d' % (names[0], len(parts[0]))
 if len(parts) > 1:
     code = """
 /* split:begin */
-// データが大きいので、いくつかのファイルに分けてある。全部とってきて1つにつなぎ、ゲームへ渡す
-const PACK_PARTS = %s;
+// データが大きいので、いくつかのファイルに分けてある。全部とってきて1つにつなぎ、ゲームへ渡す。
+// どこまで進んだかを画面の下に字で出す（止まって見えるとき、写真でどこか分かるように）
+const PACK_PARTS = @NAMES@;
+const PACK_SIZES = @SIZES@;
+const PACK_MARK = "@MARK@";
 function startSplit(options) {
-	engine.config.update(options);
-	if (options && options.onProgress) { options.onProgress(0, 0); }
 	const exe = GODOT_CONFIG.executable;
-	function getPart(url, tries) {
+	const wasmSize = (GODOT_CONFIG.fileSizes || {})[exe + '.wasm'] || 0;
+	let packTotal = 0;
+	const starts = PACK_SIZES.map(function (n) { const at = packTotal; packTotal += n; return at; });
+	const got = PACK_PARTS.map(function () { return 0; });
+	let wasmGot = 0, stage = 'load', lastMove = Date.now(), failed = false;
+	const line = document.createElement('div');
+	line.id = 'load-line';
+	line.style.cssText = 'position:absolute;left:0;right:0;bottom:3%;text-align:center;color:#cfc8b8;font:13px/1.5 sans-serif;padding:0 12px;white-space:pre-line;';
+	const holder = document.getElementById('status');
+	if (holder) { holder.appendChild(line); }
+	function mb(n) { return (n / 1048576).toFixed(0); }
+	function show(extra) {
+		let packGot = 0;
+		got.forEach(function (n) { packGot += n; });
+		let text = '';
+		if (stage === 'load') {
+			text = '読みこみ中… ' + mb(wasmGot + packGot) + ' / ' + mb(wasmSize + packTotal) + ' MB';
+		} else if (stage === 'start') {
+			text = 'ゲームを始めています…（10〜30秒かかります）';
+		}
+		if (extra) { text += '\\n' + extra; }
+		line.textContent = text + '\\n版 ' + PACK_MARK;
+		if (options && options.onProgress && stage === 'load') { options.onProgress(wasmGot + packGot, wasmSize + packTotal); }
+	}
+	function moved() { lastMove = Date.now(); show(''); }
+	const watch = setInterval(function () {
+		if (!line.isConnected) { clearInterval(watch); return; }
+		const wait = Math.round((Date.now() - lastMove) / 1000);
+		if (!failed && stage === 'load' && wait >= 15) { show('通信が ' + wait + ' 秒 止まっています。長く続くときは、ページを開き直してください'); }
+		if (!failed && stage === 'start' && wait >= 60) { show(wait + ' 秒たっても始まりません。ページを開き直してください'); }
+	}, 1000);
+	function fail(what) {
+		if (!line.isConnected) { return; }
+		failed = true;
+		line.style.color = '#ffb0a0';
+		show('エラー：' + what);
+	}
+	window.addEventListener('error', function (e) { fail(String(e.message || e.error || e)); });
+	window.addEventListener('unhandledrejection', function (e) { fail(String((e.reason && e.reason.message) || e.reason)); });
+	engine.config.update(Object.assign({}, options, {
+		onProgress: function (current, total) { if (current > wasmGot) { wasmGot = current; moved(); } },
+	}));
+	const all = new Uint8Array(packTotal);
+	function getPart(i, tries) {
+		const url = PACK_PARTS[i];
+		got[i] = 0;
 		return fetch(url).then(function (r) {
-			if (!r.ok) { throw new Error("Failed loading file '" + url + "'"); }
-			return r.arrayBuffer();
+			if (!r.ok) { throw new Error("Failed loading file '" + url + "' (" + r.status + ")"); }
+			if (!r.body || !r.body.getReader) {
+				return r.arrayBuffer().then(function (b) { all.set(new Uint8Array(b), starts[i]); got[i] = b.byteLength; moved(); });
+			}
+			const reader = r.body.getReader();
+			function pump() {
+				return reader.read().then(function (res) {
+					if (res.done) { return null; }
+					if (got[i] + res.value.length > PACK_SIZES[i]) { throw new Error("File '" + url + "' is larger than expected"); }
+					all.set(res.value, starts[i] + got[i]);
+					got[i] += res.value.length;
+					moved();
+					return pump();
+				});
+			}
+			return pump();
+		}).then(function () {
+			if (got[i] !== PACK_SIZES[i]) { throw new Error("File '" + url + "' is incomplete (" + got[i] + " / " + PACK_SIZES[i] + ")"); }
 		}).catch(function (e) {
 			if (tries <= 1) { throw e; }
-			return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return getPart(url, tries - 1); });
+			return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return getPart(i, tries - 1); });
 		});
 	}
-	const getParts = Promise.all(PACK_PARTS.map(function (url) { return getPart(url, 3); })).then(function (bufs) {
-		let total = 0;
-		bufs.forEach(function (b) { total += b.byteLength; });
-		const all = new Uint8Array(total);
-		let at = 0;
-		bufs.forEach(function (b) { all.set(new Uint8Array(b), at); at += b.byteLength; });
-		return all.buffer;
-	});
-	return Promise.all([engine.init(exe), getParts]).then(function (r) {
-		return engine.preloadFile(r[1], exe + '.pck');
+	show('');
+	const getParts = Promise.all(PACK_PARTS.map(function (url, i) { return getPart(i, 3); }));
+	return Promise.all([engine.init(exe), getParts]).then(function () {
+		stage = 'start';
+		moved();
+		if (options && options.onProgress) { options.onProgress(0, 0); }
+		return engine.preloadFile(all.buffer, exe + '.pck');
 	}).then(function () {
 		return engine.start({ args: ['--main-pack', exe + '.pck'] });
+	}).then(function () {
+		clearInterval(watch);
+	}, function (e) {
+		fail(String((e && e.message) || e));
+		throw e;
 	});
 }
 /* split:end */
-""" % str(names).replace("'", '"')
+""".replace("@NAMES@", str(names).replace("'", '"')).replace("@SIZES@", str([len(d) for d in parts])).replace("@MARK@", hashlib.sha256(pck).hexdigest()[:6])
     mark = "const engine = new Engine(GODOT_CONFIG);"
     if mark not in html or "engine.startGame({" not in html:
         sys.exit("index.html の形が変わっていて、しくみを入れられない")
