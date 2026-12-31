@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/shortcut_gate.gd" id="1_od18b"]
-[ext_resource type="Texture2D" path="res://assets/props/gate.png" id="2_kfjh5"]
+[ext_resource type="Texture2D" path="res://assets/props/gate.tres" id="2_kfjh5"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_qss0e"]
 size = Vector2(56, 48)

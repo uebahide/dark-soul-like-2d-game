@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/chain.png" id="1_kd48s"]
+[ext_resource type="Texture2D" path="res://assets/props/chain.tres" id="1_kd48s"]
 
 [node name="Chain" type="Sprite2D" unique_id=301658195]
 z_index = -5

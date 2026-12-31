@@ -4,6 +4,7 @@ shader_type canvas_item;
 // たいまつの光が当たると、石のでこぼこが見える。奥へ行くほど暗くなる影は level.gd が作る（shade_tex）。
 // mode：0＝地面と壁（Ground）、1＝奥の壁（BackWall）、2＝窓わくなどの絵（ピンク色の所だけ奥の壁になる）、3＝坂（UV.y が、坂の表面からの深さ）、4＝崖の岩、5＝くずれた石積み
 uniform int mode = 0;
+uniform float dens = 1.0;       // 絵の細かさ（2なら、1ドットを縦横2つに分けた絵）
 uniform sampler2D wall_tex : source_color, repeat_enable, filter_nearest;
 uniform sampler2D rock_tex : source_color, repeat_enable, filter_nearest;
 uniform sampler2D cap_tex : source_color, repeat_enable, filter_nearest;   // 床の上の面
@@ -31,7 +32,8 @@ float hash2(vec2 v) {
 
 void fragment() {
 	vec4 a = texture(TEXTURE, UV);
-	vec2 p = floor(wp) + 0.5;
+	vec2 p = (floor(wp * dens) + 0.5) / dens;
+	float px1 = 1.0 / dens;
 	vec2 s = texture(shade_tex, (wp - shade_rect.xy) / shade_rect.zw).rg;
 	vec3 n = vec3(0.0, 0.0, 1.0);
 	relief = 0.0;
@@ -41,14 +43,14 @@ void fragment() {
 	bool wall = mode == 1 || (mode == 2 && a.a > 0.5 && a.r > 0.9 && a.b > 0.9 && a.g < 0.1);
 	if (wall) {
 		vec3 c = texture(wall_tex, p / 512.0).rgb;
-		n = normalize(vec3((lum(wall_tex, p - vec2(1.0, 0.0)) - lum(wall_tex, p + vec2(1.0, 0.0))) * bump, (lum(wall_tex, p - vec2(0.0, 1.0)) - lum(wall_tex, p + vec2(0.0, 1.0))) * bump, 1.0));
+		n = normalize(vec3((lum(wall_tex, p - vec2(px1, 0.0)) - lum(wall_tex, p + vec2(px1, 0.0))) * bump, (lum(wall_tex, p - vec2(0.0, px1)) - lum(wall_tex, p + vec2(0.0, px1))) * bump, 1.0));
 		relief = 1.0;
 		a = vec4(c * s.g, 1.0);
 	} else if (rock) {
 		int m = cell.x + cell.y * 4;                       // 1＝上、2＝右、4＝下、8＝左 につながっている
-		vec2 q = floor(mod(wp, 16.0));
+		vec2 q = floor(mod(wp, 16.0) * dens) / dens;
 		vec3 c = texture(rock_tex, p / 512.0).rgb;
-		n = normalize(vec3((lum(rock_tex, p - vec2(1.0, 0.0)) - lum(rock_tex, p + vec2(1.0, 0.0))) * bump, (lum(rock_tex, p - vec2(0.0, 1.0)) - lum(rock_tex, p + vec2(0.0, 1.0))) * bump, 1.0));
+		n = normalize(vec3((lum(rock_tex, p - vec2(px1, 0.0)) - lum(rock_tex, p + vec2(px1, 0.0))) * bump, (lum(rock_tex, p - vec2(0.0, px1)) - lum(rock_tex, p + vec2(0.0, px1))) * bump, 1.0));
 		float drop = 0.0;                                  // 崖の上のかどを丸くする（草が下へたれる）
 		float cut = 1.0;
 		if (crag > 0.5) {
@@ -64,7 +66,7 @@ void fragment() {
 			if ((m & 2) == 0) c *= q.x > 14.0 ? 0.3 : (q.x > 12.0 ? 0.72 : 1.0);
 		}
 		if ((m & 1) == 0) {
-			vec4 k = texture(cap_tex, vec2(p.x / 512.0, (q.y - drop + 0.5) / 16.0));
+			vec4 k = texture(cap_tex, vec2(p.x / 512.0, (q.y - drop + 0.5 * px1) / 16.0));
 			c = mix(c, k.rgb, k.a);
 			if (k.a > 0.9) n = vec3(0.0, q.y - drop < 3.0 ? -0.7 : 0.0, 0.72);
 		}
@@ -72,10 +74,10 @@ void fragment() {
 		a = vec4(c * s.r, cut);
 	} else if (mode == 3) {
 		vec3 c = texture(rock_tex, p / 512.0).rgb;
-		n = normalize(vec3((lum(rock_tex, p - vec2(1.0, 0.0)) - lum(rock_tex, p + vec2(1.0, 0.0))) * bump, (lum(rock_tex, p - vec2(0.0, 1.0)) - lum(rock_tex, p + vec2(0.0, 1.0))) * bump, 1.0));
-		float d = floor(UV.y * 512.0);
+		n = normalize(vec3((lum(rock_tex, p - vec2(px1, 0.0)) - lum(rock_tex, p + vec2(px1, 0.0))) * bump, (lum(rock_tex, p - vec2(0.0, px1)) - lum(rock_tex, p + vec2(0.0, px1))) * bump, 1.0));
+		float d = floor(UV.y * 512.0 * dens) / dens;
 		if (d < 16.0) {
-			vec4 k = texture(cap_tex, vec2(p.x / 512.0, (d + 0.5) / 16.0));
+			vec4 k = texture(cap_tex, vec2(p.x / 512.0, (d + 0.5 * px1) / 16.0));
 			c = mix(c, k.rgb, k.a);
 			if (k.a > 0.9) n = vec3(0.0, d < 3.0 ? -0.7 : 0.0, 0.72);
 		}
@@ -83,7 +85,7 @@ void fragment() {
 		a = vec4(c * s.r, 1.0);
 	} else if (mode == 4) {
 		// 崖の岩：ふちにそって、大きさのちがう岩がつみ重なる。いちばん近い岩を選び、丸みと すき間の影をつける
-		vec2 e = floor(UV * 512.0) + 0.5;                  // x＝深さ（9がもとの かべの線）、y＝ふちにそった位置
+		vec2 e = (floor(UV * 512.0 * dens) + 0.5) / dens;                  // x＝深さ（9がもとの かべの線）、y＝ふちにそった位置
 		bool under = e.y > 8000.0;
 		vec2 g = e / rock_size + vec2(0.0, under ? 0.0 : floor(wp.x / 64.0) * 0.37);
 		float best = 9.0;
@@ -117,7 +119,7 @@ void fragment() {
 	}
 	if (mode == 5) {
 		// くずれた石積み：段ごとに長さのちがう石が、少しずつ出たり ひっこんだりする
-		vec2 e = floor(UV * 512.0) + 0.5;                  // x＝深さ（9がもとの かべの線）、y＝ふちにそった位置
+		vec2 e = (floor(UV * 512.0 * dens) + 0.5) / dens;                  // x＝深さ（9がもとの かべの線）、y＝ふちにそった位置
 		bool under = e.y > 8000.0;
 		float wall_id = under ? floor(wp.y / 48.0) : floor(wp.x / 48.0);
 		float size = under ? 21.0 : 11.0;                  // 天井は、横に長い石

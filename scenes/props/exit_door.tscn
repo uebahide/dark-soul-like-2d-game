@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/exit_door.gd" id="1_46v16"]
-[ext_resource type="Texture2D" path="res://assets/props/gate_exit.png" id="2_n6pst"]
-[ext_resource type="Texture2D" path="res://assets/props/gate_exit_glow.png" id="3_0hijk"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_exit.tres" id="2_n6pst"]
+[ext_resource type="Texture2D" path="res://assets/props/gate_exit_glow.tres" id="3_0hijk"]
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="4_2y7j1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_c233b"]

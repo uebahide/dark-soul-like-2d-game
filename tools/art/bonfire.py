@@ -1,4 +1,5 @@
-# かがり火の絵を作る → assets/props/bonfire.png（64×64 のコマが横に9つ：火なし1＋火あり8）
+# 【前の絵】いまのかがり火は props_real.py の bonfire()（2倍の細かさ、assets/props/bonfire.ctex）。ここは色（torch_art.py が使う）を残すため
+# かがり火の絵を作る → /tmp/bonfire_old.png（64×64 のコマが横に9つ：火なし1＋火あり8）
 #   python3 tools/art/bonfire.py            絵を作る
 #   python3 tools/art/bonfire.py preview    大きくした見本も /tmp/bonfire_preview.png に出す
 # 形：石の輪の中に まきを組み、鉄の三脚から「残り火のかご」を下げた、このゲームだけの かがり火。
@@ -12,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', 'assets', 'props', 'bonfire.png')
+OUT = '/tmp/bonfire_old.png'
 W, H = 64, 64
 LIT = 8                      # 火ありのコマ数（最後が最初につながる）
 GROUND = 62                  # 地面の高さ（コマの中の y）

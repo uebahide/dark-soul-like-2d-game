@@ -7,8 +7,8 @@ extends Interactable
 ## 次のステージの入口の「戻る門」から来たとき、この名前を目印に ここへ出る
 var door_id := "boss_exit"
 
-const SHUT := preload("res://assets/props/gate_exit.png")
-const OPEN := preload("res://assets/props/gate_exit_open.png")
+const SHUT := preload("res://assets/props/gate_exit.tres")
+const OPEN := preload("res://assets/props/gate_exit_open.tres")
 var _open := false
 
 

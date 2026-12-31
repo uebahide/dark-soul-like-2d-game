@@ -142,7 +142,7 @@ func build_frames(n: String) -> void:
 func _art(node_name: String, file: String, up: int, z := 0) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.name = node_name
-	s.texture = load("res://assets/props/%s.png" % file)
+	s.texture = Art.tex("props/%s" % file)
 	s.centered = false
 	s.offset = Vector2(-s.texture.get_width() / 2.0, -up)
 	s.z_index = z
@@ -150,7 +150,7 @@ func _art(node_name: String, file: String, up: int, z := 0) -> Sprite2D:
 
 
 func strip_frames(file: String, w: int, h: int, anims: Dictionary, out: String) -> void:
-	var tex: Texture2D = load("res://assets/props/%s.png" % file)
+	var tex: Texture2D = Art.tex("props/%s" % file)
 	var sf := SpriteFrames.new()
 	sf.remove_animation("default")
 	for anim in anims:
@@ -191,8 +191,9 @@ func build_tileset(theme: String) -> void:
 	ts.set_terrain_name(0, 0, "石の床と壁")
 	ts.set_terrain_color(0, 0, Color(0.45, 0.5, 0.65))
 	var src := TileSetAtlasSource.new()
-	src.texture = load("res://assets/tiles/%s_tiles.png" % theme)
+	src.texture = Art.tex("tiles/%s_tiles" % theme)
 	src.texture_region_size = Vector2i(T, T)
+	src.use_texture_padding = false      # 2倍の絵（.tres）だと、あいだを空けた絵を作りなおすときに ずれるので
 	ts.add_source(src, 0)
 	var full := PackedVector2Array([Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)])
 	# 石（16種類：上下左右のつながり方で自動で選ばれる）
@@ -256,7 +257,7 @@ func build_effects() -> void:
 func simple_prop(file: String, offset: Vector2, out: String, z := -5) -> void:
 	var s := Sprite2D.new()
 	s.name = out.capitalize().replace(" ", "")
-	s.texture = load("res://assets/props/%s.png" % file)
+	s.texture = Art.tex("props/%s" % file)
 	s.offset = offset
 	s.z_index = z
 	save_scene(s, "res://scenes/props/%s.tscn" % out)
@@ -275,7 +276,7 @@ func build_props() -> void:
 
 	# 置くだけの飾り（下の中央が原点）
 	for n in ["armor", "barrel", "crate", "rubble", "merlon"]:
-		simple_prop(n, Vector2(0, -(load("res://assets/props/%s.png" % n) as Texture2D).get_height() / 2.0), n, -4)
+		simple_prop(n, Vector2(0, -(Art.tex("props/%s" % n) as Texture2D).get_height() / 2.0), n, -4)
 	simple_prop("banner", Vector2(0, 36), "banner")
 	simple_prop("window", Vector2(0, -28), "window", -8)
 	simple_prop("chain", Vector2(0, 32), "chain")
@@ -288,7 +289,7 @@ func build_props() -> void:
 	candle.z_index = -3
 	var cs := Sprite2D.new()
 	cs.name = "Sprite"
-	cs.texture = load("res://assets/props/candle.png")
+	cs.texture = Art.tex("props/candle")
 	cs.offset = Vector2(0, -12)
 	candle.add_child(cs)
 	light(candle, Vector2(0, -16), Color(1.0, 0.7, 0.4), 0.6, 0.5)
@@ -334,7 +335,7 @@ func build_props() -> void:
 	col(smd, rect_shape(Vector2(20, 40)), Vector2(0, -20))
 	var smd_sprite := Sprite2D.new()
 	smd_sprite.name = "Sprite"
-	smd_sprite.texture = load("res://assets/props/gate_smith.png")
+	smd_sprite.texture = Art.tex("props/gate_smith")
 	smd_sprite.offset = Vector2(0, -36)
 	smd.add_child(smd_sprite)
 	save_scene(b, "res://scenes/props/bonfire.tscn")
@@ -386,7 +387,7 @@ func build_props() -> void:
 	col(ar, rect_shape(Vector2(10, 3)), Vector2(4, 0))
 	var asp := Sprite2D.new()
 	asp.name = "Sprite"
-	asp.texture = load("res://assets/props/arrow.png")
+	asp.texture = Art.tex("props/arrow")
 	ar.add_child(asp)
 	save_scene(ar, "res://scenes/props/arrow.tscn")
 
@@ -418,7 +419,7 @@ func build_props() -> void:
 	var st := Sprite2D.new()
 	st.name = "Sprite"
 	var at := AtlasTexture.new()
-	at.atlas = load("res://assets/tiles/castle_tiles.png")
+	at.atlas = Art.tex("tiles/castle_tiles")
 	at.region = Rect2(7 * T, 0, T, T)
 	st.texture = at
 	st.centered = false
@@ -499,7 +500,7 @@ func build_ui() -> void:
 	for item in [["castle_sky", 1.0], ["castle_far", 1.0], ["castle_near", 1.0]]:
 		var tr := TextureRect.new()
 		tr.name = String(item[0]).capitalize().replace(" ", "")
-		tr.texture = load("res://assets/background/%s.png" % item[0])
+		tr.texture = Art.tex("background/%s" % item[0])
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		main.add_child(tr)
 	var shade := ColorRect.new()
@@ -593,7 +594,7 @@ func shot(file: String, node_name: String, tex: String, size: Vector2, props: Di
 	col(a, rect_shape(size))
 	var sp := Sprite2D.new()
 	sp.name = "Sprite"
-	sp.texture = load("res://assets/props/%s.png" % tex)
+	sp.texture = Art.tex("props/%s" % tex)
 	sp.modulate = tint
 	a.add_child(sp)
 	light(a, Vector2.ZERO, light_color, 0.8, 0.5, false)
@@ -613,7 +614,7 @@ func build_props2() -> void:
 	cr.z_index = -3
 	var crs := Sprite2D.new()
 	crs.name = "Sprite"
-	crs.texture = load("res://assets/props/crystal.png")
+	crs.texture = Art.tex("props/crystal")
 	crs.offset = Vector2(0, -14)
 	cr.add_child(crs)
 	light(cr, Vector2(0, -14), Color(0.5, 0.85, 1.0), 0.9, 1.3, false)
@@ -642,7 +643,7 @@ func build_props2() -> void:
 	col(lb, rect_shape(Vector2(12, 22)))
 	var ls := Sprite2D.new()
 	ls.name = "Sprite"
-	ls.texture = load("res://assets/props/light_blade.png")
+	ls.texture = Art.tex("props/light_blade")
 	lb.add_child(ls)
 	light(lb, Vector2.ZERO, Color(0.5, 0.9, 1.0), 1.0, 0.7, false)
 	save_scene(lb, "res://scenes/props/light_blade.tscn")
@@ -663,7 +664,7 @@ func build_props2() -> void:
 	fl.add_child(fs)
 	var nz := Sprite2D.new()
 	nz.name = "Nozzle"
-	nz.texture = load("res://assets/props/nozzle.png")
+	nz.texture = Art.tex("props/nozzle")
 	nz.offset = Vector2(0, -4)
 	fj.add_child(nz)
 	light(fj, Vector2(0, -20), Color(1.0, 0.55, 0.2), 1.0, 1.2, false)
@@ -679,7 +680,7 @@ func build_props2() -> void:
 	mshape.one_way_collision = true   # 下からはすり抜ける（下にいても、はさまれない）
 	var ms := Sprite2D.new()
 	ms.name = "Sprite"
-	ms.texture = load("res://assets/props/platform.png")
+	ms.texture = Art.tex("props/platform")
 	ms.offset = Vector2(0, 6)
 	mp.add_child(ms)
 	save_scene(mp, "res://scenes/props/moving_platform.tscn")
@@ -693,7 +694,7 @@ func build_props2() -> void:
 	col(ff, rect_shape(Vector2(32, 8)), Vector2(0, 4))
 	var fsp := Sprite2D.new()
 	fsp.name = "Sprite"
-	fsp.texture = load("res://assets/props/falling_floor.png")
+	fsp.texture = Art.tex("props/falling_floor")
 	fsp.offset = Vector2(0, 6)
 	ff.add_child(fsp)
 	var sen := Area2D.new()
@@ -716,7 +717,7 @@ func build_props2() -> void:
 		if v[0] == "flask":
 			var ps := Sprite2D.new()
 			ps.name = "Sprite"
-			ps.texture = load("res://assets/props/flask_item.png")
+			ps.texture = Art.tex("props/flask_item")
 			ps.position = Vector2(0, -10)
 			pk.add_child(ps)
 		else:
@@ -736,7 +737,7 @@ func build_props2() -> void:
 	col(sg, rect_shape(Vector2(56, 48)), Vector2(0, -24))
 	var sgs := Sprite2D.new()
 	sgs.name = "Sprite"
-	sgs.texture = load("res://assets/props/gate.png")
+	sgs.texture = Art.tex("props/gate")
 	sgs.offset = Vector2(0, -24)
 	sg.add_child(sgs)
 	var sgw := StaticBody2D.new()
@@ -758,7 +759,7 @@ func build_props2() -> void:
 	col(pa, rect_shape(Vector2(28, 44)), Vector2(0, -22))
 	var pas := Sprite2D.new()
 	pas.name = "Sprite"
-	pas.texture = load("res://assets/props/gate_back.png")
+	pas.texture = Art.tex("props/gate_back")
 	pas.offset = Vector2(0, -36)
 	pa.add_child(pas)
 	pa.add_child(_art("Glow", "gate_back_glow", 73))
@@ -774,7 +775,7 @@ func build_props2() -> void:
 	col(cf, rect_shape(Vector2(48, 16)), Vector2(24, 8))
 	var cfs := Sprite2D.new()
 	cfs.name = "Sprite"
-	cfs.texture = load("res://assets/props/cracked_floor.png")
+	cfs.texture = Art.tex("props/cracked_floor")
 	cfs.centered = false
 	cf.add_child(cfs)
 	var cfa := Area2D.new()
@@ -794,7 +795,7 @@ func build_props2() -> void:
 	col(iw, rect_shape(Vector2(16, 48)), Vector2(0, -24))
 	var iws := Sprite2D.new()
 	iws.name = "Sprite"
-	iws.texture = load("res://assets/props/ice_wall.png")
+	iws.texture = Art.tex("props/ice_wall")
 	iws.offset = Vector2(0, -24)
 	iw.add_child(iws)
 	light(iw, Vector2(0, -24), Color(0.5, 0.8, 1.0), 0.6, 0.7, false)
@@ -809,7 +810,7 @@ func build_props2() -> void:
 	col(cs, rect_shape(Vector2(14, 26)), Vector2(0, -13))
 	var css := Sprite2D.new()
 	css.name = "Sprite"
-	css.texture = load("res://assets/props/crystal.png")
+	css.texture = Art.tex("props/crystal")
 	css.offset = Vector2(0, -14)
 	css.modulate = Color(0.7, 0.6, 1.0)
 	cs.add_child(css)
@@ -823,7 +824,7 @@ func build_props2() -> void:
 	col(wg, rect_shape(Vector2(12, 48)), Vector2(0, -24))
 	var wgs := Sprite2D.new()
 	wgs.name = "Sprite"
-	wgs.texture = load("res://assets/props/gate.png")
+	wgs.texture = Art.tex("props/gate")
 	wgs.offset = Vector2(0, -24)
 	wgs.modulate = Color(0.75, 0.8, 1.3)
 	wg.add_child(wgs)
@@ -839,7 +840,7 @@ func build_props2() -> void:
 	col(st, rect_shape(Vector2(36, 40)), Vector2(0, -20))
 	var ss := Sprite2D.new()
 	ss.name = "Sprite"
-	ss.texture = load("res://assets/props/skill_stone.png")
+	ss.texture = Art.tex("props/skill_stone")
 	ss.offset = Vector2(0, -18)
 	st.add_child(ss)
 	light(st, Vector2(0, -18), Color(0.45, 0.9, 1.0), 0.9, 1.0, false)
@@ -891,7 +892,7 @@ func begin_level(node_name: String, stage: String, theme: String, title: String,
 		px.follow_viewport = true
 		var sp := Sprite2D.new()
 		sp.name = "Sprite"
-		sp.texture = load("res://assets/background/%s_%s.png" % [theme, b[1]])
+		sp.texture = Art.tex("background/%s_%s" % [theme, b[1]])
 		sp.centered = false
 		px.repeat_size = Vector2(sp.texture.get_width(), 0)
 		if theme in REAL_THEMES:       # 空は、部屋の暗さの影響をうけない
@@ -1120,7 +1121,7 @@ func nature_art(body: Node2D, node_name: String, pts: PackedVector2Array, uv: Pa
 	art.polygon = pts
 	art.uv = uv
 	art.polygons = quads
-	art.texture = load("res://assets/tiles/real/%s_wall.png" % level_theme)      # UV の大きさ（512）を決めるためだけの絵
+	art.texture = Art.tex("tiles/real/%s_wall" % level_theme)      # UV の大きさ（512）を決めるためだけの絵
 	art.material = real_mat(mode)
 	body.add_child(art, true)
 
@@ -1408,7 +1409,7 @@ func place_signs(file: String) -> void:
 		col(a, rect_shape(Vector2(40, 36)), Vector2(0, -18))
 		var art := Sprite2D.new()
 		art.name = "Sprite"
-		art.texture = load("res://assets/props/sign_%s.png" % look)
+		art.texture = Art.tex("props/sign_%s" % look)
 		art.position = Vector2(0, -art.texture.get_height() / 2.0 + 1.0)
 		a.add_child(art)
 		points_group.add_child(a, true)
@@ -1788,7 +1789,9 @@ func real_mat(mode: int) -> ShaderMaterial:
 	m.shader = load("res://assets/shaders/terrain.gdshader")
 	m.set_shader_parameter("mode", mode)
 	for k in ["wall", "rock", "cap"]:
-		m.set_shader_parameter(k + "_tex", load("res://assets/tiles/real/%s_%s.png" % [level_theme, k]))
+		m.set_shader_parameter(k + "_tex", Art.tex("tiles/real/%s_%s" % [level_theme, k]))
+	if Art.path("tiles/real/%s_rock" % level_theme).ends_with(".tres"):      # 2倍の細かさの絵
+		m.set_shader_parameter("dens", 2.0)
 	if mode == 0 and level_theme in STONE_THEMES:
 		m.set_shader_parameter("crag", 2.0)
 	if mode != 1 and level_theme in NATURE:
@@ -1841,7 +1844,7 @@ func cell_bars(x: float, fl: int) -> void:
 func sprite(parent: Node, tex: String, pos: Vector2, z: int, node_name: String) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.name = node_name
-	s.texture = load("res://assets/props/%s.png" % tex)
+	s.texture = Art.tex("props/%s" % tex)
 	s.position = pos
 	s.z_index = z
 	parent.add_child(s, true)
@@ -1850,7 +1853,7 @@ func sprite(parent: Node, tex: String, pos: Vector2, z: int, node_name: String) 
 
 ## 外が見える あな（窓・くずれた壁）。(x, y) は左上のマス。その場所の奥の壁をはがして、わくを置く
 func opening(tex: String, x: int, y: int) -> void:
-	var size: Vector2 = (load("res://assets/props/%s.png" % tex) as Texture2D).get_size()
+	var size: Vector2 = (Art.tex("props/%s" % tex) as Texture2D).get_size()
 	for cx in range(x, x + int(size.x / T)):
 		for cy in range(y, y + int(size.y / T)):
 			back_layer.erase_cell(Vector2i(cx, cy))
@@ -1901,7 +1904,7 @@ func _hit_box(node_name: String, script: String, tex: String) -> StaticBody2D:
 	col(b, rect_shape(Vector2(24, 36)), Vector2(0, -20))
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	s.texture = load("res://assets/props/%s.png" % tex)
+	s.texture = Art.tex("props/%s" % tex)
 	s.position = Vector2(0, -24)
 	b.add_child(s)
 	light(b, Vector2(0, -24), Color(1.0, 0.75, 0.4), 0.5, 0.5)
@@ -1917,7 +1920,7 @@ func chandelier(x: float, top: int, y: int, fl: int, cx: float, cy: int, look :=
 	n.set("drop", float((fl - y) * T - 24))
 	var rope := Sprite2D.new()
 	rope.name = "Rope"
-	rope.texture = load("res://assets/props/chain.png")
+	rope.texture = Art.tex("props/chain")
 	rope.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	rope.region_enabled = true
 	var h := (y - top) * T - 20
@@ -1957,7 +1960,7 @@ func trapdoor(x0: int, y: int, link: String) -> void:
 	col(b, rect_shape(Vector2(64, 16)))
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	s.texture = load("res://assets/props/trapdoor.png")
+	s.texture = Art.tex("props/trapdoor")
 	b.add_child(s)
 	hazards_group.add_child(b, true)
 	for x in range(x0, x0 + 4):
@@ -1975,7 +1978,7 @@ func wheel(tex: String, x: float, y: float, r: float, n: int, period: float) -> 
 	g.z_index = -3
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	s.texture = load("res://assets/props/%s.png" % tex)
+	s.texture = Art.tex("props/%s" % tex)
 	g.add_child(s)
 	for i in n:
 		var m := inst("res://scenes/props/moving_platform.tscn")
@@ -2001,13 +2004,13 @@ func lift(x0: int, y0: int, y1: int, ceiling: int) -> void:
 	for k in 2:
 		var s := Sprite2D.new()
 		s.name = "Sprite%d" % k
-		s.texture = load("res://assets/props/platform.png")
+		s.texture = Art.tex("props/platform")
 		s.position = Vector2(-24 + k * 48, 6)
 		b.add_child(s)
 	for k in 2:
 		var c := Sprite2D.new()
 		c.name = "Chain%d" % k
-		c.texture = load("res://assets/props/chain.png")
+		c.texture = Art.tex("props/chain")
 		c.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		c.region_enabled = true
 		c.position = Vector2(-43 + k * 86, 0)
@@ -2980,7 +2983,7 @@ func icicle(x: float, top: int, fl: int, wait := 0.45) -> void:
 	n.set("wait", wait)
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	s.texture = load("res://assets/props/icicle_one.png")
+	s.texture = Art.tex("props/icicle_one")
 	s.offset = Vector2(0, 24)
 	s.z_index = -1
 	n.add_child(s)
@@ -3248,7 +3251,7 @@ func build_level_smith() -> void:
 	col(ex, rect_shape(Vector2(28, 44)), Vector2(0, -22))
 	var exs := Sprite2D.new()
 	exs.name = "Sprite"
-	exs.texture = load("res://assets/props/gate_back.png")
+	exs.texture = Art.tex("props/gate_back")
 	exs.offset = Vector2(0, -36)
 	ex.add_child(exs)
 	var exg := _art("Glow", "gate_back_glow", 73)
@@ -3641,7 +3644,7 @@ const WORLD_LOOK := {
 
 ## 床の行 fl に立つ飾り（下のはしを床に合わせる）
 func stand_sprite(tex: String, x: float, fl: int, z := -12) -> Sprite2D:
-	var h: float = (load("res://assets/props/%s.png" % tex) as Texture2D).get_height()
+	var h: float = (Art.tex("props/%s" % tex) as Texture2D).get_height()
 	return sprite(props_group, tex, Vector2(x * T + 8.0, fl * T - h / 2.0 + 1.0), z, "Deco")
 
 

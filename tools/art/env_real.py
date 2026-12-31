@@ -20,6 +20,12 @@ def blur(a,s):      # つなぎ目のないぼかし
     return np.fft.irfft2(np.fft.rfft2(a)*np.exp(-2*(math.pi*s)**2*(kx**2+ky**2)),(h,w)).astype('f')
 def smooth(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 K=2     # 何倍で描いてから縮めるか
+D=1     # 出す絵の細かさ。2なら1ドットを縦横2つに分けた絵（.ctex。ゲームの中の大きさは同じ）
+def fine(d=2,*mods):
+    """これから描く絵の細かさを決める。mods＝K を持っているほかの道具のファイル"""
+    global D,K
+    D=d;K=2*d
+    for m in mods: m.K=K
 def masonry(W,H,rows,wmin,wmax,seed,bev=2.4,gap=.7,wob=.8,broken=.0):
     """石積み。rows＝段の高さのならび（合計がH）。返すのは 高さ・石の番号・目地"""
     r=np.random.RandomState(seed);h,w=H*K,W*K
@@ -42,10 +48,15 @@ def light(hm,k=1.,lx=-.45,ly=-.75,lz=.62):
     gx=(np.roll(hm,-1,1)-np.roll(hm,1,1))*.5*K*k;gy=(np.roll(hm,-1,0)-np.roll(hm,1,0))*.5*K*k
     nz=1/np.sqrt(gx*gx+gy*gy+1);return np.clip((-gx*lx-gy*ly+lz)*nz,0,1.4)
 def down(c):
-    h,w=c.shape[:2];return c.reshape(h//K,K,w//K,K,-1).mean((1,3))
+    h,w=c.shape[:2];q=K//D;return c.reshape(h//q,q,w//q,q,-1).mean((1,3))
+def store(a,name,quality=None):
+    im=Image.fromarray(np.clip(a,0,255).astype('uint8'))
+    if D==1: im.save('%s/%s.png'%(R,name),optimize=True)
+    else:
+        import hd;hd.save(im,name,D,quality)
 def save(c,name,step=6):
     c=np.round(np.clip(c,0,255)/step)*step
-    Image.fromarray(np.clip(c,0,255).astype('uint8')).save('%s/%s.png'%(R,name),optimize=True)
+    store(c,name)
 def mixc(c,col,m): return c*(1-m[...,None])+np.array(col,'f')*m[...,None]
 def stonewall(name,rows,wmin,wmax,seed,base,vary,moss=None,bright=1.,big=0.,cracks=.5,W=512,H=512):
     D,ID,n=masonry(W,H,rows,wmin,wmax,seed);h,w=D.shape
@@ -83,9 +94,9 @@ def cap(name,seed,base,W=512,H=16):
         face=np.where(y<.0,.55,face)
         q=u&(y<bot);c[q]=(np.array(base,'f')[None,None]*(face*lum)[...,None])[q]
         s=u&(y>=bot);c[s]=0;al[s]=(.62*(1-smooth(0,5,y-bot)))[s]              # 敷石の下の影
-    c=c.reshape(H,K,W,K,3).mean((1,3));a=al.reshape(H,K,W,K).mean((1,3))
+    c=down(c);a=down(al)[...,0]
     c=np.round(np.clip(c,0,255)/6)*6
-    im=np.dstack([np.clip(c,0,255),np.clip(a*255,0,255)]).astype('uint8');Image.fromarray(im).save('%s/tiles/real/%s_cap.png'%(R,name),optimize=True)
+    store(np.dstack([c,a*255]),'tiles/real/%s_cap'%name)
 def rowset(seed,H,lo,hi):
     r=np.random.RandomState(seed);v=[]
     while sum(v)<H: v.append(r.uniform(lo,hi))
@@ -97,27 +108,28 @@ def castle_tiles():
 
 # ================= 遠景 =================
 VW,VH=480,270
-def grad(stops,h=VH):      # stops=[(0〜1, 色)…]
-    y=np.linspace(0,1,h);return np.stack([np.interp(y,[q[0] for q in stops],[q[1][k] for q in stops]) for k in range(3)],-1)[:,None].astype('f')
+def grad(stops,h=None):      # stops=[(0〜1, 色)…]
+    h=h or VH*D;y=np.linspace(0,1,h);return np.stack([np.interp(y,[q[0] for q in stops],[q[1][k] for q in stops]) for k in range(3)],-1)[:,None].astype('f')
 def bg_save(c,al,name,step=5):
     c=np.clip(c,0,255);d=(np.indices(c.shape[:2]).sum(0)%2-.5)[...,None]*step*.5     # 色の段が見えないように、点を交互にまぜる
+    if D>1: B=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],'f');h,w=c.shape[:2];d=((np.tile(B,(h//4+1,w//4+1))[:h,:w]+.5)/16-.5)[...,None]*step
     c=np.clip(np.round((c+d)/step)*step,0,255)
     if al is not None: c=np.dstack([c,np.clip(al*255,0,255)])
-    Image.fromarray(c.astype('uint8')).save('%s/background/%s.png'%(R,name),optimize=True)
+    store(c,'background/'+name)
 def clouds(c,seed,y0,y1,lit,dark,sun,amount=.2,sx=.35):
     h,w=c.shape[:2];n=fbm(h*2,w,seed,3.0,sx=sx,sy=1.)[:h]+.22*fbm(h*2,w,seed+1,2.0,sx=sx*.6)[:h]
     yy=np.linspace(0,1,h)[:,None];band=smooth(y0,y0+.15,yy)*(1-smooth(y1-.2,y1,yy))
     m=smooth(-amount+.1,1.3-amount,n)*band
-    gy=np.roll(n,-5,0)-n;L=np.clip(.45-gy*1.5,0,1)             # 夕日は下から当たる
-    xx=np.arange(w)[None];near=np.exp(-((((xx-sun[0]+w/2)%w-w/2)/190.)**2+((yy*h-sun[1])/90.)**2))
+    gy=np.roll(n,-5*D,0)-n;L=np.clip(.45-gy*1.5,0,1)             # 夕日は下から当たる
+    xx=np.arange(w)[None]/D;q=w/D;near=np.exp(-((((xx-sun[0]+q/2)%q-q/2)/190.)**2+((yy*h/D-sun[1])/90.)**2))
     k=np.clip(L*(.35+near*.95),0,1)[...,None];cc=np.array(dark,'f')*(1-k)+np.array(lit,'f')*k
     return c*(1-m[...,None])+cc*m[...,None]
 class Big:      # 3倍で描いて縮める、ふちのなめらかな影絵
-    def __init__(s,w,h=VH,k=3): s.k=k;s.w,s.h=w,h;s.im=Image.new('L',(w*k,h*k));s.d=ImageDraw.Draw(s.im)
+    def __init__(s,w,h=VH,k=3): k=k if D==1 else max(k,4);s.k=k;s.w,s.h=w,h;s.im=Image.new('L',(w*k,h*k));s.d=ImageDraw.Draw(s.im)
     def poly(s,p,v=255):
         for o in(-s.w,0,s.w): s.d.polygon([((x+o)*s.k,y*s.k) for x,y in p],fill=v)
     def rect(s,x0,y0,x1,y1,v=255): s.poly([(x0,y0),(x1,y0),(x1,y1),(x0,y1)],v)
-    def out(s): return np.asarray(s.im.resize((s.w,s.h),Image.BOX),'f')/255
+    def out(s): return np.asarray(s.im.resize((s.w*D,s.h*D),Image.BOX),'f')/255
 def ridge(w,base,amp,seed,beta=2.4):
     r=np.random.RandomState(seed);f=np.fft.rfft(r.randn(w));k=np.arange(len(f)).astype('f');k[0]=1;a=k**(-beta/2);a[:2]*=.5;a[0]=0;n=np.fft.irfft(f*a,w);return base-amp*(n-n.min())/(n.max()-n.min())
 def town(b,win,x0,x1,ground,seed,sc=1.):

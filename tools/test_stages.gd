@@ -935,3 +935,20 @@ func _one_shot(n: String) -> void:
 	RenderingServer.render_loop_enabled = false
 	get_viewport().get_texture().get_image().save_png(out + n + ".png")
 	print("shot ", n)
+
+
+## 2倍の絵と、光と空気の写真：hd_look <ステージのファイル名> <列> <行> [<列> <行> …]。画面は 960x540 で見る
+func hd_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	Air.enabled = OS.get_environment("NO_AIR") == ""
+	await open_stage("res://scenes/levels/%s.tscn" % a[1], "x")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	var i := 2
+	while i + 1 < a.size():
+		await tele(float(a[i]) + 0.5, float(a[i + 1]) + 0.5)
+		await wait(0.8)
+		await _one_shot("hd_%s_%d" % [a[1], (i - 2) / 2])
+		i += 2
+	get_tree().quit()

@@ -3,6 +3,7 @@
 描き方の道具は tools/art/monsters/realistic.py。右向きに描く。動かすのは scripts/world/mage.gd"""
 import os,sys;sys.dont_write_bytecode=True
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.join(HERE,'..','monsters'))
+import os;os.environ.setdefault("HD","1")      # まだ1倍の絵のまま
 from realistic import *
 W,H,G,CX=96,106,101,42       # 絵を描くときの紙の大きさ
 K=.71                        # できあがりの大きさ（主人公とならぶ背たけ。2026-12-30「デカすぎ」と言われて小さくした）

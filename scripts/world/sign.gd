@@ -49,7 +49,7 @@ func interact(player: Player) -> void:
 	_board.layer = 11                 # ステージの名前の文字より手前
 	add_child(_board)
 	var back := TextureRect.new()
-	back.texture = load("res://assets/props/board_%s.png" % look)
+	back.texture = Art.tex("props/board_%s" % look)
 	back.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.position = Vector2(140, 8)

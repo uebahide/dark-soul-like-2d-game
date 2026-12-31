@@ -12,14 +12,16 @@ def soil(name,base,seed,stones=26,stone=((96,94,92),(132,128,120)),root=(70,50,3
     n1=fbm(h,w,seed,2.1);n2=fbm(h,w,seed+1,1.2,lo=14);n3=fbm(h,w,seed+2,2.8,sx=.5,sy=1.6);clod=np.abs(fbm(h,w,seed+3,1.7,lo=6))
     hm=n1*.7+n2*.28+(1-smooth(0,.25,clod))*-1.1+n3*.6
     t=np.clip(.5+.28*np.sin((yy+n3*9)*2*math.pi*6/H)*layer+n1*.16+n3*.12,0,1)[...,None];col=np.array(base[0],'f')*(1-t)+np.array(base[1],'f')*t
-    for i in range(stones):        # うまった石
-        cx,cy=r.uniform(0,W),r.uniform(0,H);a,b=r.uniform(*size),r.uniform(*size)*.72;th=r.uniform(-.6,.6);dx=(xx-cx+W/2)%W-W/2;dy=(yy-cy+H/2)%H-H/2
+    if E.D>1: cr=1-smooth(0,.05,np.abs(fbm(h,w,seed+21,2.0,lo=3)));hm-=cr*.9;col*=(1-.35*cr*(n3>-.3))[...,None]      # 2倍の絵：かわいた ひび・小石・細い根も描く
+    many=stones*5 if E.D>1 else 0;q0=np.random.RandomState(seed+22)
+    for i in range(-many,stones):        # うまった石
+        cx,cy=(r if i>=0 else q0).uniform(0,W),(r if i>=0 else q0).uniform(0,H);a,b=(r.uniform(*size),r.uniform(*size)*.72) if i>=0 else tuple(q0.uniform(.9,3.4,2)*(1,.8));th=r.uniform(-.6,.6);dx=(xx-cx+W/2)%W-W/2;dy=(yy-cy+H/2)%H-H/2
         q=(np.abs(dx)<a*1.7)&(np.abs(dy)<a*1.7);dx,dy=dx[q],dy[q];u=(dx*math.cos(th)+dy*math.sin(th))/a;v=(-dx*math.sin(th)+dy*math.cos(th))/b;p=r.uniform(2.2,3.4)
         d=1-(np.abs(u)**p+np.abs(v)**p)**(1/p)+n1[q]*.05;m=smooth(0,.08,d);k=r.rand();sc=np.array(stone[0],'f')*(1-k)+np.array(stone[1],'f')*k
         hm[q]=hm[q]*(1-m)+m*(smooth(0,.5,d)*min(a,b)*.55+n2[q]*.18+n1[q]*.3+1);col[q]=col[q]*(1-m[:,None])+sc*m[:,None];g=smooth(-.16,0,d)*(1-m);col[q]*=(1-.5*g)[:,None]
     im=Image.new('L',(w,h));dr=ImageDraw.Draw(im)
-    for i in range(roots):         # 根
-        x,y=r.uniform(0,W),r.uniform(0,H);a=r.uniform(.6,2.5);ww=r.uniform(1.2,3.);L=int(r.uniform(60,190))
+    for i in range(roots+(roots*3 if E.D>1 else 0)):         # 根
+        x,y=r.uniform(0,W),r.uniform(0,H);a=r.uniform(.6,2.5);ww=r.uniform(1.2,3.) if i<roots else r.uniform(.4,.9);L=int(r.uniform(60,190))
         for s in range(L):
             a+=r.normal(0,.13);a=np.clip(a,.1,3.);x+=math.cos(a);y+=math.sin(a)*.9;q=ww*(1-s/L)+.35
             for ox in(-W,0,W):
@@ -44,18 +46,19 @@ def cap_grass(name,seed,ground,grass,tip,depth=7.,blade=5.,W=512,H=16,wet=0.):
     for i in range(int(W*.9)):     # 上のふちの明るい草
         x=r.uniform(0,W);u=r.uniform(.55,1.);col=(np.array(grass[1],'f')*(1-u*.5)+np.array(tip,'f')*u*.5)*1.08
         for ox in(-W,0,W): d.line([((x+ox)*k,2.6*k),((x+ox+r.uniform(-1,1))*k,r.uniform(-.4,1.)*k)],fill=tuple(int(min(255,v)) for v in col)+(255,),width=max(1,int(k*.55)))
-    a=np.asarray(im,'f');A=a[...,3:]/255;c=(a[...,:3]*A).reshape(H,k,W,k,3).mean((1,3));al=A[...,0].reshape(H,k,W,k).mean((1,3));c=c/np.maximum(al,.01)[...,None];al=np.where(al>.5,1,al*(np.arange(H)[:,None]>4))
-    Image.fromarray(np.dstack([np.round(c.clip(0,255)/6)*6,al*255]).clip(0,255).astype('uint8')).save('%s/tiles/real/%s_cap.png'%(R,name),optimize=True)
+    a=np.asarray(im,'f');A=a[...,3:]/255;z=E.D;c=(a[...,:3]*A).reshape(H*z,k//z,W*z,k//z,3).mean((1,3));al=A[...,0].reshape(H*z,k//z,W*z,k//z).mean((1,3));c=c/np.maximum(al,.01)[...,None];al=np.where(al>.5,1,al*(np.arange(H*z)[:,None]>4*z))
+    E.store(np.dstack([np.round(c.clip(0,255)/6)*6,al*255]),'tiles/real/%s_cap'%name)
 class Lay:       # 遠景の重ね紙
-    def __init__(s,W=W2): s.W=W;s.C=np.zeros((VH,W,3),'f');s.A=np.zeros((VH,W),'f');s.y,s.x=np.mgrid[0:VH,0:W].astype('f');s.one=np.ones((VH,W,1),'f')
+    def __init__(s,W=W2): z=s.z=E.D;s.W=W;s.C=np.zeros((VH*z,W*z,3),'f');s.A=np.zeros((VH*z,W*z),'f');s.y,s.x=np.mgrid[0:VH*z,0:W*z].astype('f')/z;s.one=np.ones((VH*z,W*z,1),'f')
+    def n(s,seed,beta,**k): return fbm(VH*s.z,s.W*s.z,seed,beta,**k)
     def over(s,col,al): al=np.clip(al,0,1);s.C=s.C*(1-al[...,None])+np.array(col,'f')*al[...,None];s.A=s.A+(1-s.A)*al
-    def flat(s,col,al,seed=1,rough=3.): s.over(np.array(col,'f')*s.one+(fbm(VH,s.W,seed,1.8)*rough)[...,None],al)
-    def fog(s,col,y,h,k,seed=1,only=True): s.over(np.array(col,'f')*s.one,np.clip(np.exp(-((s.y-y)/h)**2)*k*np.clip(1+.5*fbm(VH,s.W,seed,2.6,sx=.4,sy=2.),0,1.6),0,.95)*(s.A if only else 1))
-    def rim(s,al,col,k=1.,dx=-2,dy=0): e=np.clip(al-np.roll(np.roll(al,dx,1),dy,0),0,1);s.over(np.array(col,'f')*s.one,e*k*al)
+    def flat(s,col,al,seed=1,rough=3.): s.over(np.array(col,'f')*s.one+(s.n(seed,1.8)*rough)[...,None],al)
+    def fog(s,col,y,h,k,seed=1,only=True): s.over(np.array(col,'f')*s.one,np.clip(np.exp(-((s.y-y)/h)**2)*k*np.clip(1+.5*s.n(seed,2.6,sx=.4,sy=2.),0,1.6),0,.95)*(s.A if only else 1))
+    def rim(s,al,col,k=1.,dx=-2,dy=0): e=np.clip(al-np.roll(np.roll(al,dx*s.z,1),dy*s.z,0),0,1);s.over(np.array(col,'f')*s.one,e*k*al)
     def dots(s,pts,col,w=1,h=2):
         for x,y in pts:
             x,y=int(x)%s.W,int(y)
-            if 0<=y<VH-h: s.C[y:y+h,x:x+w]=col
+            if 0<=y<VH-h: s.C[y*s.z:(y+h)*s.z,x*s.z:(x+w)*s.z]=col
     def glow(s,x,y,rad,col,k=1.,add=True):
         dx=(s.x-x+s.W/2)%s.W-s.W/2;q=np.exp(-(dx*dx+(s.y-y)**2)/(rad*rad))*k;s.C=s.C+np.array(col,'f')*q[...,None]
     def save(s,name): bg_save(s.C,s.A,name)
@@ -64,18 +67,28 @@ def limb(b,x,y,a,L,w,r,dep,curl=.22,split=.30,up=.0):
     n=max(3,int(L/max(3,w*1.1)));px,py=x,y;curl=curl*min(1.6,max(1,w*.35)**.5)
     for i in range(n):
         t=i/n;q=w*(1-t*.72);a+=r.normal(0,curl)-up*math.sin(a-0)*.1;nx,ny=px+math.sin(a)*L/n,py-math.cos(a)*L/n;q2=w*(1-(i+1)/n*.72);c,s=math.cos(a),math.sin(a)
-        b.poly([(px-c*q,py-s*q),(px+c*q,py+s*q),(nx+c*q2,ny+s*q2),(nx-c*q2,ny-s*q2)]);px,py=nx,ny
+        b.poly([(px-c*q,py-s*q),(px+c*q,py+s*q),(nx+c*q2,ny+s*q2),(nx-c*q2,ny-s*q2)]);
+        if E.D>1 and q>.5: b.poly([(nx+math.cos(k*.785)*q2,ny+math.sin(k*.785)*q2) for k in range(8)])      # つぎ目を丸く
+        px,py=nx,ny
         if dep>0 and t>.25 and r.rand()<split: sd=r.choice([-1,1]);limb(b,px,py,a+sd*r.uniform(.45,1.1),L*r.uniform(.35,.62)*(1-t*.4),q2*.62,r,dep-1,curl*1.15,split)
     if dep>0:
         for sd in(-1,1): limb(b,px,py,a+sd*r.uniform(.2,.6),L*r.uniform(.4,.6),w*.27,r,dep-1,curl*1.15,split)
 def tree(b,x,base,h,w,r,dep=3,lean=.12,roots=True):
-    if roots:
+    ln=r.uniform(-lean,lean)
+    if roots and E.D>1:      # 根もと：太さのちがう根が、うねりながら地面へ広がる
+        H=min(h,w*13);q=np.random.RandomState(int(abs(x)*7)%9999)
+        for sd,k in((-1,1.),(1,.92),(-1,.62),(1,.55),(-1,.3),(1,.25)):
+            L=w*2.9*k*q.uniform(.8,1.2);top=base-H*.17*(1.25-k*.5);n=12;P=[]
+            for i in range(n+1): t=i/n;P.append((x+math.sin(ln)*(base-top)*(1-t)+sd*(w*.15*(1-t)+L*t),top+(base+3-top)*(1-(1-t)**3.4)+math.sin(t*5+k*9)*w*.05*t,w*(.5*(1-t)**1.1*min(1,.12+t*3.2)+.1)))
+            for (x0,y0,a0),(x1,y1,a1) in zip(P,P[1:]): b.poly([(x0,y0-a0),(x1,y1-a1),(x1,y1+a1+1),(x0,y0+a0+1)])
+        z=math.sin(ln)*H*.2;b.poly([(x+z-w*.15,base-H*.2),(x+z+w*.15,base-H*.2),(x+w*.95,base-H*.07),(x+w*1.5,base+4),(x-w*1.5,base+4),(x-w*.95,base-H*.07)])
+    elif roots:
         for sd in(-1,1): b.poly([(x-w*.6*sd,base-h*.16),(x+w*sd,base-h*.10),(x+w*2.5*sd,base+4),(x-w*sd,base+4)])
-    limb(b,x,base,r.uniform(-lean,lean),h*.62,w,r,dep,.07,.42)
+    limb(b,x,base,ln,h*.62,w,r,dep,.07,.42)
 def trunks(l,seed,xs,base,hw,col,rim=None,dep=3,rough=3.):
     r=np.random.RandomState(seed);b=Big(l.W)
     for x in xs: tree(b,x+r.uniform(-9,9),base+r.uniform(-3,5),r.uniform(*hw[0]),r.uniform(*hw[1]),r,dep)
-    al=b.out();l.over(np.array(col,'f')*l.one+(fbm(VH,l.W,seed+40,1.6,sx=.25,sy=1.8)*rough)[...,None],al)
+    al=b.out();l.over(np.array(col,'f')*l.one+(l.n(seed+40,1.6,sx=.25,sy=1.8)*rough)[...,None],al)
     if rim is not None: l.rim(al,rim,.5)
     return al
 def rays(c,col,seed,slope=.45,k=.25,y1=230,width=1.):      # 木もれ日・海の中の光のすじ
@@ -86,33 +99,98 @@ def forest_tiles():
     c,_=stonewall('forest',rowset(53,512,12,22),18,44,511,((62,60,60),(92,86,80)),.4,moss=(54,70,46),bright=.76,cracks=.9);save(c,'tiles/real/forest_wall')
     soil('tiles/real/forest_rock',((62,46,36),(108,82,60)),541,stones=46,roots=13,bright=.98,size=(5,14))
     cap_grass('forest',571,(74,58,42),((52,60,34),(118,118,60)),(182,160,84))
+def fir(b,x,y,h,r):        # 遠くの もみの木
+    w=h*.24;n=max(4,int(h/2.6));b.rect(x-.35,y-h,x+.35,y+2)
+    for i in range(n):
+        t=(i+1)/n;yy=y-h+h*t*.95;q=w*t*r.uniform(.75,1.15);b.poly([(x-q,yy+q*.22),(x-q*.3,yy-h/n*.9),(x,yy-h/n*1.25),(x+q*.3,yy-h/n*.9),(x+q*r.uniform(.8,1.1),yy+q*.22),(x,yy-h/n*.1)])
+def crow(b,x,y,s=1.,fly=None):
+    if fly is None: b.poly([(x-3.2*s,y+.9*s),(x-1.2*s,y-1.*s),(x+.6*s,y-2.3*s),(x+1.5*s,y-2.4*s),(x+2.9*s,y-1.7*s),(x+1.7*s,y-1.4*s),(x+1.3*s,y+.2*s),(x,y+1.1*s),(x-1.5*s,y+.8*s)]);b.rect(x-.1,y+.8*s,x+.25,y+2*s)
+    else:
+        u=fly*s;b.poly([(x-3*s,y-u),(x-1.3*s,y-u*.95),(x,y),(x+1.3*s,y-u*.95),(x+3*s,y-u),(x+1.2*s,y-u*.35),(x+.3*s,y+.9*s),(x-.3*s,y+.9*s),(x-1.2*s,y-u*.35)])
+def blades(b,low,n,hh,r,x0=0,x1=W2,w=.55,bend=4.):        # 草むら
+    for i in range(n):
+        x=r.uniform(x0,x1);y=low(x)+1.5;h=r.uniform(*hh);dx=r.uniform(-bend,bend);b.poly([(x-w,y),(x+dx*.35-w*.7,y-h*.6),(x+dx,y-h),(x+dx*.35+w*.7,y-h*.6),(x+w,y)])
+def fern(b,x,y,s,r):        # しだ
+    for a in np.linspace(-1.25,1.25,7):
+        a+=r.uniform(-.1,.1);L=s*r.uniform(.8,1.1);n=9
+        for i in range(n):
+            t=i/n;px=x+math.sin(a)*L*t;py=y-math.cos(a)*L*t+L*t*t*.45;q=s*.2*(1-t)*(.5+t);b.poly([(px-.2,py),(px+math.cos(a)*q,py+q*.8),(px+math.sin(a)*1.1,py-.7)]);b.poly([(px+.2,py),(px-math.cos(a)*q,py+q*.8),(px+math.sin(a)*1.1,py-.7)])
+def tomb(b,x,y,h,w,kind,tilt=0.):
+    R=lambda q:[(x+(u-x)*math.cos(tilt)-(v-y)*math.sin(tilt),y+(u-x)*math.sin(tilt)+(v-y)*math.cos(tilt)) for u,v in q]
+    if kind=='x': b.poly(R([(x-.75,y+2),(x-.75,y-h),(x+.75,y-h),(x+.75,y+2)]));b.poly(R([(x-3.2,y-h*.72),(x-3.2,y-h*.72-1.5),(x+3.2,y-h*.72-1.5),(x+3.2,y-h*.72)]));b.poly(R([(x-1.8,y+2),(x-1.8,y-1),(x+1.8,y-1),(x+1.8,y+2)]))
+    elif kind=='o': b.poly(R([(x-w*.55,y+2),(x-w*.55,y-1.4),(x+w*.55,y-1.4),(x+w*.55,y+2)]));b.poly(R([(x-w*.33,y),(x-w*.2,y-h*1.3),(x,y-h*1.3-2),(x+w*.2,y-h*1.3),(x+w*.33,y)]))
+    else: b.poly(R([(x-w*.5,y+2),(x-w*.5,y-h*.72)]+[(x+math.sin(t)*w*.5,y-h*.72-math.cos(t)*h*.28) for t in np.linspace(-1.57,1.57,9)]+[(x+w*.5,y+2)]))
 def forest_bg():
-    """夜明けの霧の森。木のあいだに、遠くの暗いお城が見える"""
-    c=grad([(0,(46,52,82)),(.28,(104,96,124)),(.5,(190,146,134)),(.66,(240,196,146)),(.76,(214,176,150)),(1,(120,112,120))]).repeat(VW,1);yy,xx=np.mgrid[0:VH,0:VW].astype('f')
-    d=np.hypot((xx-300+240)%480-240,(yy-150)*1.1);c+=np.array((255,206,140),'f')*(np.exp(-d/60)*.55)[...,None];m=smooth(13,11.5,d);c=c*(1-m[...,None])+np.array((255,240,206),'f')*m[...,None]
-    c=clouds(c,521,-.1,.44,(236,176,150),(70,68,98),(300,150),.25,2.);c=clouds(c,527,.3,.62,(255,214,166),(150,122,134),(300,150),-.05,4.);bg_save(c,None,'forest_sky')
-    l=Lay();rg=ridge(W2,186,44,502)[None];l.flat((150,128,138),l.y-rg+.5,503);b=Big(W2);g=lambda x:float(rg[0][int(x)%W2])
-    for x,h,w,rf in((214,44,8,20),(226,64,10,26),(240,50,16,0),(262,36,8,18)):
-        tower(b,x,g(238)+6,w,h,rf,rf==0)
-    b.rect(214,g(238)-22,270,g(238)+20);al=b.out();l.flat((128,108,124),al,504);l.dots([(231,g(238)-40),(246,g(238)-30),(218,g(238)-24)],(255,226,160))
-    l.fog((232,190,160),214,30,.8,505)
-    trunks(l,511,range(0,960,24),238,((60,110),(1.4,2.6)),(142,120,128),dep=3);l.fog((226,188,162),222,34,.75,506)
-    trunks(l,517,range(12,960,42),246,((100,170),(2.6,4.4)),(104,90,104),(210,160,136),dep=4);l.fog((206,172,156),240,26,.7,507)
-    r=np.random.RandomState(4);b=Big(W2);low=ridge(W2,248,14,508,3.);b.poly([(x,low[x]) for x in range(W2)]+[(W2,VH),(0,VH)])
-    for x in list(range(330,470,17))+list(range(800,930,19)):       # 遠くの墓地
-        y=low[x%W2]+2;h=r.uniform(8,15);w=r.uniform(3,5)
-        if r.rand()<.45: b.rect(x-.8,y-h-4,x+.8,y);b.rect(x-3.4,y-h,x+3.4,y-h+1.8)
-        else: b.rect(x-w,y-h,x+w,y);b.poly([(x-w,y-h),(x-w*.6,y-h-3),(x+w*.6,y-h-3),(x+w,y-h)])
-    al=b.out();l.flat((78,70,84),al,509);l.rim(al,(200,150,124),.5,0,2);l.save('forest_far')
-    l=Lay();trunks(l,531,(50,170,380,520,700,870),268,((190,250),(6,10)),(44,40,54),(160,116,104),dep=4,rough=4.);b=Big(W2);low=ridge(W2,262,16,533,2.4);b.poly([(x,low[x]) for x in range(W2)]+[(W2,VH),(0,VH)])
-    r=np.random.RandomState(9)
-    for i in range(420):
-        x=r.uniform(0,W2);y=low[int(x)]+1;h=r.uniform(4,12);dx=r.uniform(-4,4);b.poly([(x-.6,y),(x+dx,y-h),(x+.6,y)])
+    """夜明けの霧の森。木のあいだに、遠くの暗いお城が見える。2倍の細かさで描く"""
+    z=E.D;SUN=(300,150)
+    c=grad([(0,(42,48,80)),(.28,(100,92,122)),(.5,(190,146,134)),(.66,(240,196,146)),(.76,(214,176,150)),(1,(120,112,120))]).repeat(VW*z,1);yy,xx=np.mgrid[0:VH*z,0:VW*z].astype('f')/z
+    r=np.random.RandomState(12)
+    for i in range(70):         # 消えかけの星
+        x,y=r.uniform(0,VW),r.uniform(0,70);k=r.uniform(.12,.5)*(1-y/80);c[int(y*z),int(x*z)]+=np.array((190,190,220),'f')*k
+    d=np.hypot((xx-SUN[0]+240)%480-240,(yy-SUN[1])*1.1);k=(np.exp(-d/60)*.62+np.exp(-d/17)*.38)[...,None];c=c*(1-k)+np.array((255,226,170),'f')*k      # 足し算だと黄緑に ころぶので、まぜる
+    c=clouds(c,521,-.1,.44,(240,180,152),(66,64,96),SUN,.25,2.);c=clouds(c,527,.18,.56,(255,206,160),(128,104,128),SUN,.12,3.2)
+    m=smooth(12.6,11.6,d);c=c*(1-m[...,None])+np.array((255,250,232),'f')*m[...,None]
+    c=clouds(c,529,.42,.64,(255,220,172),(168,134,138),SUN,-.02,6.);c=clouds(c,533,.52,.70,(255,226,184),(196,156,146),SUN,-.08,9.)      # 日の前を横切る うすい雲
+    bg_save(c,None,'forest_sky')
+    l=Lay();X=np.arange(W2*z)/z;up=lambda a:np.interp(X,np.arange(W2+1),np.append(a,a[0]))[None]
+    # いちばん遠い山と、もみの木の線
+    r=np.random.RandomState(21);rg=ridge(W2,196,58,498,2.2);b=Big(W2);b.poly([(x,rg[x]) for x in range(0,W2,2)]+[(W2,rg[0]),(W2,VH),(0,VH)]);l.flat((176,146,146),b.out(),499);l.fog((236,196,164),200,34,.55,500)
+    rg=ridge(W2,190,40,502);g=lambda x:float(rg[int(x)%W2]);b=Big(W2);b.poly([(x,rg[x]) for x in range(0,W2,2)]+[(W2,rg[0]),(W2,VH),(0,VH)])
+    for x in np.arange(0,W2,2.7): x+=r.uniform(-1,1);fir(b,x,g(x)+2,r.uniform(5,13),r)
+    al=b.out();l.flat((150,126,138),al,503);l.rim(al,(226,180,158),.35,-1)
+    # お城：塔・まど・のこぎり壁・控え壁・こわれた橋
+    b=Big(W2);G=g(238);Y=lambda q:G-q
+    for x,h,w,rf in((205,30,7,15),(214,50,8,22),(226,76,11,30),(240,56,16,0),(258,44,9,20),(271,28,7,13)): tower(b,x,G+6,w,h,rf,rf==0)
+    tower(b,229,G-58,5,26,13);b.rect(205,Y(20),278,G+22)
+    for x in np.arange(205,278,3.6): b.rect(x,Y(22.6),x+2,Y(19))
+    for x in(211,223,238,256,269): b.poly([(x-1.4,G+20),(x-.7,Y(13)),(x+.7,Y(13)),(x+1.4,G+20)])
+    for i in range(5): x=280+i*11;b.rect(x,Y(9),x+2.4,G+20);b.poly([(x-.5,Y(11.5)),(x+11.5 if i<4 else x+5,Y(11.5)+(0 if i<4 else 2)),(x+11 if i<4 else x+4,Y(8)),(x+7,Y(6.5)),(x+3,Y(8))])
+    al=b.out();n=l.n(504,1.5,sx=.6)*3;row=np.where((l.y*1.%3.2)<.6,-7,0);l.over(np.array((122,102,122),'f')*l.one+(n+row)[...,None],al);l.rim(al,(232,184,156),.7,-1);l.rim(al,(86,72,98),.5,1)
+    b=Big(W2)
+    for x,q in((218,38),(218,30),(231,64),(231,52),(231,42),(235,60),(246,46),(251,46),(246,36),(251,36),(262,34),(262,26),(208.5,24),(274,22),(216,9),(229,9),(244,9),(262,9)): b.poly([(x-.7,Y(q)+2.4),(x-.7,Y(q)),(x,Y(q)-1),(x+.7,Y(q)),(x+.7,Y(q)+2.4)])
+    w=b.out();l.over((255,222,150),w)
+    for x,q in((231,58),(249,42),(262,30)): l.glow(x,Y(q),7,(60,34,8),.8)
+    l.fog((234,192,162),214,30,.8,505)
+    b=Big(W2)
+    for x,y,s,u in((172,98,.8,1.),(180,93,.7,.4),(187,100,.75,1.3),(196,90,.6,.8),(203,96,.6,-.5),(620,88,.8,.9),(629,84,.7,.2),(640,90,.7,1.2)): crow(b,x,y,s,u)
+    l.over((92,76,96),b.out())
+    trunks(l,511,range(0,960,24),238,((60,110),(1.4,2.6)),(142,120,128),dep=3,rough=5.);l.fog((228,190,164),222,34,.72,506)
+    al=trunks(l,517,range(12,960,42),246,((100,170),(2.6,4.4)),(100,86,100),(222,170,142),dep=4,rough=7.)
+    ys,xs=np.where(al[:230*z]>.9);p=[(xs[i]/z,ys[i]/z) for i in np.random.RandomState(6).randint(0,len(xs),46)];leaves(l,540,[(x,y,r.uniform(3,8),r.uniform(2,5)) for x,y in p],(112,78,74),(214,146,104),.45,(.7,1.3))       # のこった枯れ葉
+    l.fog((208,174,158),240,24,.6,507)
+    # 遠くの墓地と、くずれた礼拝堂
+    r=np.random.RandomState(4);b=Big(W2);low=ridge(W2,248,14,508,3.);lo=lambda x:float(low[int(x)%W2]);b.poly([(x,low[x]) for x in range(0,W2,2)]+[(W2,low[0]),(W2,VH),(0,VH)]);blades(b,lo,2600,(1.5,4.5),r,w=.3,bend=1.6)
+    for x in list(range(322,470,13))+list(range(790,930,14))+list(range(96,150,16)):
+        k=r.rand();tomb(b,x+r.uniform(-2,2),lo(x)+1,r.uniform(8,15),r.uniform(6,9.5),'x' if k<.4 else('o' if k<.55 else 's'),r.uniform(-.13,.13))
+    x=560;y=lo(x)+2                                             # 礼拝堂：とがり窓のあいた壁だけが のこっている
+    b.poly([(x-24,y),(x-24,y-26),(x-20,y-30),(x-15,y-29),(x-11,y-38),(x-4,y-44),(x,y-52),(x+4,y-45),(x+9,y-41),(x+13,y-33),(x+16,y-34),(x+18,y-24),(x+25,y-20),(x+27,y-9),(x+31,y)]);b.rect(x-28,y-14,x-22,y);b.rect(x-.5,y-60,x+.6,y-50);b.rect(x-2.4,y-57.4,x+2.5,y-56.2)
+    arch=lambda cx,yb,w,h:[(cx-w,yb),(cx-w,yb-h+w*1.4),(cx-w*.6,yb-h+w*.5),(cx,yb-h),(cx+w*.6,yb-h+w*.5),(cx+w,yb-h+w*1.4),(cx+w,yb)]
+    b.poly(arch(x,y-11,5.5,24),0);b.poly(arch(x-16,y-9,2.6,14),0);b.poly(arch(x+15,y-8,2.6,13),0);b.rect(x-.4,y-33,x+.4,y-11);b.rect(x-5,y-22,x+5,y-21.2)
+    al=b.out();n=l.n(509,1.5)*4;l.over(np.array((76,68,82),'f')*l.one+n[...,None],al);l.rim(al,(222,166,132),.65,-1);l.rim(al,(206,154,128),.45,0,1)
+    b=Big(W2);crow(b,x-15,y-31,.9);crow(b,389,lo(389)-14,.8);l.over((48,42,56),b.out());l.fog((198,164,150),258,12,.45,510);l.save('forest_far')
+    # 手前の大きな木
+    l=Lay();r=np.random.RandomState(531);b=Big(W2);T=(50,170,380,520,700,870);top=[]
+    for x in T: tree(b,x+r.uniform(-9,9),268+r.uniform(-3,5),r.uniform(190,250),r.uniform(6,10),r,5)
+    al=b.out();barkover(l,al,(44,39,52),571,1.5);bk=l.n(573,1.3,sx=.25,sy=1.6);l.over((20,17,28),al*smooth(.5,1.6,bk)*.5);l.over((92,74,80),al*smooth(1.2,2.2,-bk)*.45);l.rim(al,(196,136,112),.75,-1);l.rim(al,(110,82,86),.4,-3)
+    m=al>.95;cand=np.argwhere(m[:int(200*z)]);b=Big(W2);R2=np.random.RandomState(8)
+    for i in R2.randint(0,len(cand),150):       # 枝からたれる こけ
+        y,x=cand[i]/z;h=R2.uniform(5,20);w=R2.uniform(.35,.8);dx=R2.uniform(-1.5,1.5);b.poly([(x-w,y),(x+w,y),(x+dx+w*.4,y+h*.7),(x+dx,y+h),(x+dx-w*.6,y+h*.6)])
+    a2=b.out();l.over(np.array((58,56,56),'f')*l.one+(l.n(575,1.,sx=.2)*5)[...,None],a2*.9);l.rim(a2,(150,120,96),.4,-1)
+    p=[cand[i]/z for i in R2.randint(0,len(cand),90)];leaves(l,541,[(q[1],q[0],R2.uniform(3,9),R2.uniform(2,6)) for q in p],(62,42,44),(190,106,66),.5,(.8,1.6))
+    b=Big(W2)
+    for x in(392,512,694,860):          # 枝の上の からす
+        col=np.argwhere(al[:int(190*z),int(x*z)]>.8)
+        if len(col): crow(b,x,col[0][0]/z-1.4,1.35)
+    l.over((22,19,28),b.out())
+    b=Big(W2);low=ridge(W2,262,16,533,2.4);lo=lambda x:float(low[int(x)%W2]);b.poly([(x,low[x]) for x in range(0,W2,2)]+[(W2,low[0]),(W2,VH),(0,VH)])
+    r=np.random.RandomState(9);blades(b,lo,2200,(3,9),r,w=.45,bend=3.);blades(b,lo,320,(9,17),r,w=.5,bend=6.)
+    for i in range(26): x=r.uniform(0,W2);fern(b,x,lo(x)+2,r.uniform(9,17),r)
+    for x,h,w,k,t in((110,24,15,'s',-.08),(134,22,0,'x',.12),(446,26,16,'s',.07),(596,20,14,'o',-.05),(622,23,15,'s',.14),(800,24,0,'x',-.1),(822,22,15,'s',.05)): tomb(b,x,lo(x)+3,h,w,k,t)
     for x0 in(300,680):         # こわれた鉄のさく
-        for x in range(x0,x0+90,7):
-            if r.rand()<.85: y=low[x%W2]+3;h=r.uniform(20,25);b.rect(x-.6,y-h,x+.6,y);b.poly([(x-1.6,y-h),(x,y-h-4),(x+1.6,y-h)])
-        b.poly([(x0-3,low[x0]-13),(x0+90,low[(x0+90)%W2]-13),(x0+90,low[(x0+90)%W2]-11.6),(x0-3,low[x0]-11.6)])
-    al=b.out();l.flat((34,31,42),al,534);l.rim(al,(130,96,90),.5,0,2);l.fog((150,130,136),262,16,.35,535);l.save('forest_near')
+        for x in range(x0,x0+90,6):
+            if r.rand()<.86: y=lo(x)+3;h=r.uniform(20,25);t=r.uniform(-.6,.6);b.poly([(x-.55,y),(x+t-.55,y-h),(x+t+.55,y-h),(x+.55,y)]);b.poly([(x+t-1.5,y-h),(x+t,y-h-4.4),(x+t+1.5,y-h)]);b.poly([(x+t-1.9,y-h+1.6),(x+t,y-h+.4),(x+t+1.9,y-h+1.6),(x+t,y-h+2.4)])
+        for q in(13.5,4.5): b.poly([(x0-3,lo(x0)-q),(x0+90,lo(x0+90)-q),(x0+90,lo(x0+90)-q+1.1),(x0-3,lo(x0)-q+1.1)])
+    al=b.out();l.over(np.array((34,31,42),'f')*l.one+(l.n(534,1.4)*3.5)[...,None],al);l.rim(al,(156,112,96),.6,-1);l.rim(al,(140,102,92),.5,0,1);l.fog((150,130,136),264,14,.3,535);l.save('forest_near')
 # ================= 水と木の世界で使う地面 =================
 def rockface(name,base,seed,bright=1.,moss=None,speck=None,scale=1.,W=512,H=512):
     """ごつごつした天然の岩。大小のわれ目と、面のかたむき"""
@@ -320,7 +398,7 @@ def leaves(l,seed,spots,col,lit,dens=1.,size=(2.2,4.2),sun=(-.4,-.8)):
     for v,x,y,u in A:
         t=np.clip(.36+u*.42+r.uniform(-.16,.16),0,1);c=tuple(int(p*(1-t)+q*t) for p,q in zip(col,lit));s=r.uniform(*size);an=r.uniform(0,math.pi);dx,dy=math.cos(an)*s,math.sin(an)*s*.6
         for ox in(-l.W,0,l.W): d.polygon([((x+ox-dx)*k,(y-dy)*k),((x+ox+dy*.7)*k,(y-dx*.45)*k),((x+ox+dx)*k,(y+dy)*k),((x+ox-dy*.7)*k,(y+dx*.45)*k)],fill=c+(255,))
-    a=np.asarray(im.resize((l.W,VH),Image.BOX),'f');al=a[...,3]/255;l.over(a[...,:3]/np.maximum(al,.02)[...,None]*1.,al)
+    a=np.asarray(im.resize((l.W*l.z,VH*l.z),Image.BOX),'f');al=a[...,3]/255;l.over(a[...,:3]/np.maximum(al,.02)[...,None]*1.,al)
 def vines(b,seed,n,y0,hh,W=960,w=.7,leaf=True):
     r=np.random.RandomState(seed)
     for _ in range(n):
@@ -332,11 +410,11 @@ def vines(b,seed,n,y0,hh,W=960,w=.7,leaf=True):
 def bigtrunk(b,x,w,r,y1=275):
     b.poly([(x-w*.5,-10),(x+w*.5,-10),(x+w*.52,150),(x+w*.7,225),(x+w*1.5,y1),(x-w*1.5,y1),(x-w*.7,225),(x-w*.52,150)])
 def barkover(l,al,col,seed,k=1.,lit=None):
-    n=fbm(VH,l.W,seed,1.8,sx=.2,sy=2.4);g=1-np.abs(fbm(VH,l.W,seed+1,1.8,sx=.3,sy=2.));l.over(np.array(col,'f')*(1+(n*.12-smooth(.7,1,g)*.3)*k)[...,None],al)
+    n=l.n(seed,1.8,sx=.2,sy=2.4);g=1-np.abs(l.n(seed+1,1.8,sx=.3,sy=2.));l.over(np.array(col,'f')*(1+(n*.12-smooth(.7,1,g)*.3)*k)[...,None],al)
     if lit is not None: l.rim(al,lit,.6,-3);l.rim(al,lit,.35,-7)
 def mushroom(l,x,y,h,w,cap_,stem,glow=None,seed=1,spots=True):
     """きのこ：ひだのある かさ、ほんのり光る すじ"""
-    n=fbm(VH,l.W,seed%997+7,1.9);cx=x+math.sin(seed)*w*.06;ch=w*(.40+.08*math.sin(seed*3));y1=y-h
+    n=l.n(seed%997+7,1.9);cx=x+math.sin(seed)*w*.06;ch=w*(.40+.08*math.sin(seed*3));y1=y-h
     b=Big(l.W);b.poly([(x-w*.13,y+3),(x-w*.07,y-h*.45),(cx-w*.06,y1),(cx+w*.06,y1),(x+w*.06,y-h*.45),(x+w*.12,y+3)]);al=b.out();u=np.clip((l.x-x)/(w*.1),-1.2,1.2);l.over(np.array(stem,'f')*(.8-u*.3+np.sin(l.x*1.7)*.06+n*.08-.35*np.exp(-np.maximum(l.y-y1,0)/(h*.12)))[...,None],al)
     b=Big(l.W);b.poly([(cx+math.cos(t)*w*.5,y1+math.sin(t)*w*.075) for t in np.linspace(0,6.3,30)]);al=b.out();g=.62+.38*np.cos(np.arctan2((l.y-y1)*6,l.x-cx)*34);l.over(np.array(glow if glow else stem,'f')*(.55*g+.12)[...,None],al)      # ひだ
     ed=[(cx+math.cos(t)*w*.5*(1+.02*math.sin(t*9+seed)),y1+w*.035*math.cos(t*2)-abs(math.sin(t))**.8*ch) for t in np.linspace(0,math.pi,36)]
@@ -436,5 +514,9 @@ def crown_bg():
         b=Big(W2);b.poly([(x-50*s,y),(x+52*s,y-2),(x+30*s,y+18*s),(x+8*s,y+50*s),(x-14*s,y+30*s),(x-34*s,y+14*s)]);tower(b,x-20*s,y,10*s,26*s,14*s);tower(b,x,y,14*s,42*s,20*s);tower(b,x+22*s,y,9*s,22*s,12*s);al=b.out()*(l.y<y+52*s);l.flat((150,140,184),al,1043);l.rim(al,(255,226,206),.6,-2)
     cloudsea(206,(188,166,206),(255,232,220),1044,20);cloudsea(236,(170,152,204),(255,240,228),1045,20);l.save('crown_far');l=Lay();b=Big(W2);limb(b,-10,235,.95,300,15,r,2,.06,.28);limb(b,560,-14,2.3,190,11,r,2,.07,.3);limb(b,970,120,-1.3,230,12,r,2,.06,.28);al=b.out();barkover(l,al,(104,84,80),1047,1.,(236,196,166))
     ys,xs=np.where(al>.9);p=[(xs[i],ys[i]) for i in r.randint(0,len(xs),70)];leaves(l,1048,[(x,y-6,r.uniform(12,26),r.uniform(8,15)) for x,y in p[:44]],(74,122,70),(196,220,120));leaves(l,1049,[(x,y-8,r.uniform(9,18),r.uniform(6,11)) for x,y in p[44:]],(206,120,150),(255,222,226),size=(1.6,3.));cloudsea(256,(206,184,214),(255,246,238),1050,12);l.save('crown_near')
+HD=('forest',)      # 2倍の細かさで描くステージ（.ctex になる）
+def hd(on):
+    global K
+    E.fine(2 if on else 1);K=E.K
 if __name__=='__main__':
-    for n in sys.argv[1:]: globals()[n]()
+    for n in sys.argv[1:]: hd(n.split('_')[0] in HD);globals()[n]()
