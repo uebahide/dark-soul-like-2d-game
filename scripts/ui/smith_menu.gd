@@ -23,6 +23,7 @@ const MATS := Rect2(6, 206, 468, 46)       # 必要な素材
 ## 強さの行：[名前, Game から数字を出す時の名前, うしろに付く字]
 const STAT_ROWS := [["攻撃", "atk", ""], ["防御", "defense", ""], ["軽減", "def", "％"], ["魔力", "mind", ""], ["HP", "hp", ""], ["MP", "mp", ""], ["スタミナ", "stamina", ""], ["足", "speed", "％"]]
 
+const MAKE_PARTS := "E：素材を錬成する"
 static var last_tab := 0          # 前に開いていたタブ（次に開いたときも同じタブから始める）
 
 var _tab := 0
@@ -48,6 +49,7 @@ var _hero: TextureRect
 var _hero_tex: AtlasTexture
 var _hammer: ForgeHammer
 var _hammer_id := ""
+var _box: RefineBox              # 小窓「素材を錬成する」
 var _t := 0.0
 var _dust: Array = []             # 背景の火の粉 [位置, 速さ, 明るさ]
 var _back: Control
@@ -217,7 +219,7 @@ func _say_state(text: String, good := false) -> void:
 	_state.add_theme_color_override("font_color", C_CAN if good else C_DIM)
 
 
-## 値段の行を作る。足りない錬成素材で、一緒に作れる物は「＋」を付ける
+## 値段の行を作る。足りない錬成素材で、一緒に作れる物は「一緒に作る」と書く
 func _show_cost(cost: Dictionary, before := "") -> void:
 	var plan := Game.craft_plan(cost)
 	if before != "":
@@ -226,7 +228,10 @@ func _show_cost(cost: Dictionary, before := "") -> void:
 		var need := int(cost["mats"][m])
 		var made: int = plan["make"].get(m, 0)
 		var together: bool = made > 0 and Game.REFINED[m]["mats"].keys().all(func(r): return not plan["short"].has(r))
-		_costs.append([m, "%d/%d" % [Game.material_count(m), need], Game.material_count(m) >= need or together, together])
+		var count := "%d/%d" % [Game.material_count(m), need]
+		if together:      # 一緒に作る物は、字で言う（1つだけなら 数は書かない）
+			count = "一緒に作る" if need == 1 else count + " 一緒に作る"
+		_costs.append([m, count, Game.material_count(m) >= need or together, together])
 	if plan["gold"] > 0:
 		_costs.append(["gold", str(plan["gold"]), Game.gold >= plan["gold"], false])
 	if plan["souls"] > 0:
@@ -246,6 +251,8 @@ func _say_short(cost: Dictionary) -> void:
 		_say_state("お金か残り火が足りない")
 	else:
 		_say_state("素材が足りない")
+	if RefineBox.can_open(cost):      # 足りない錬成素材を、ここで作れる
+		_state.text = MAKE_PARTS + "　" + _state.text
 
 
 ## 装備の、右と下の表示
@@ -675,7 +682,7 @@ func _draw_keys(gear: bool, mine: bool, id: String) -> void:
 	var x := 8.0
 	for part in _state.text.split("　", false):
 		if part.contains("："):
-			var hot: bool = part.begins_with("E") and (id != "" and (_can[_index] or (mine and not Game.is_equipped(id))))
+			var hot: bool = part == MAKE_PARTS or part.begins_with("E") and (id != "" and (_can[_index] or (mine and not Game.is_equipped(id))))
 			if hot:                      # いちばん押してほしいボタンは、光る札にのせる
 				_info.draw_rect(Rect2(x - 3, 253, 27 + _wide(part.substr(2)), 17), Color(0.25, 0.6, 0.25, 0.24 + 0.08 * sin(_t * 4.0)))
 			x = _key(_info, Vector2(x, 254), part[0], part.substr(2), hot) + 12.0
@@ -694,10 +701,6 @@ func _wide(t: String) -> float:
 
 func _cost_icon(c: Array, at: Vector2) -> void:
 	_info.draw_texture_rect(_tex(c[0]), Rect2(at, Vector2(16, 16)), false, Color.WHITE if c[2] else Color(0.62, 0.6, 0.64))
-	if c[3]:                         # 一緒に作る素材
-		_info.draw_rect(Rect2(at + Vector2(10, 9), Vector2(7, 7)), Color(0.03, 0.1, 0.03))
-		_info.draw_rect(Rect2(at + Vector2(13, 10), Vector2(1, 5)), C_CAN)
-		_info.draw_rect(Rect2(at + Vector2(11, 12), Vector2(5, 1)), C_CAN)
 
 
 func _process(delta: float) -> void:
@@ -744,6 +747,9 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			_hammer.press(event)
 		return
+	if _box != null:
+		_box.press(event)
+		return
 	var key := (event as InputEventKey).physical_keycode if event is InputEventKey else KEY_NONE
 	if key == KEY_W or key == KEY_TAB or key == KEY_Q:
 		Game.sfx("ui", -8.0)
@@ -785,6 +791,9 @@ func _input(event: InputEvent) -> void:
 
 func _decide(id: String) -> void:
 	var done := false
+	if _state.text.begins_with(MAKE_PARTS):
+		_open_box(id)
+		return
 	if _kind() == "sub":
 		done = Game.upgrade_sub(id)
 	elif _kind() == "refine":
@@ -803,6 +812,31 @@ func _decide(id: String) -> void:
 	else:
 		Game.sfx("ui", -4.0, 0.0)
 	_fix_player()
+
+
+## その物を作る・改造する値段
+func _cost_of(id: String) -> Dictionary:
+	match _kind():
+		"sub": return Game.upgrade_cost(id)
+		"refine": return Game.REFINED[id]
+	return Game.craft_cost(id)
+
+
+## 足りない錬成素材を作る小窓を開く
+func _open_box(id: String) -> void:
+	_box = RefineBox.new()
+	_box.menu = self
+	_box.title = _name.text
+	_box.cost = _cost_of.bind(id)
+	_box.made.connect(func():
+		_fix_player()
+		_refresh())
+	_box.closed.connect(func():
+		_box.queue_free()
+		_box = null
+		_refresh())
+	add_child(_box)
+	Game.sfx("ui", -4.0)
 
 
 ## ハンマー打ちを始める。終わったら作る（持っている物なら 打ち直す）

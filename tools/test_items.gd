@@ -521,6 +521,20 @@ func smith_traits() -> void:
 				if not rects.is_empty() and rects[-1][1].y > menu.MATS.position.y + 34.0: print("CHECK 値段が4行 ", menu._ids[i], own)
 				if menu._desc.get_line_count() > 2:
 					print("CHECK 3行 ", menu._ids[i], " ", menu._desc.text)
+	Game.owned = []
+	for m in Game.MATERIALS:            # もとの素材だけ持っている＝錬成素材が全部「一緒に作る」になる。いちばん長い値段の行
+		Game.materials[m] = 0 if Game.REFINED.has(m) else 999
+	var together := 0
+	Game.dev_all_worlds = true         # 全部のワールドの装備を見る
+	for t in 6:
+		menu._set_tab(t)
+		for i in menu._ids.size():
+			menu._index = i
+			menu._refresh()
+			var rects: Array = menu._cost_rects()
+			together += menu._costs.filter(func(c): return c[3]).size()
+			if not rects.is_empty() and rects[-1][1].y > menu.MATS.position.y + 34.0: print("CHECK 値段が4行（一緒に作る） ", menu._ids[i])
+	print("SMITH 一緒に作る札 ", together)
 	for id in Game.SUBWEAPONS:          # サブ武器と素材の説明
 		for lv in [1, 2, 3]:
 			Game.subs[id] = lv
@@ -1775,6 +1789,79 @@ func kaji_look() -> void:
 		inv._index = maxi(0, inv._ids.find("spirit_shield"))
 		inv._refresh()
 		await shot("smith_inv")
+	get_tree().quit()
+
+
+## 錬成所の小窓「素材を錬成する」：足りない錬成素材だけ出て、作ると素材とお金がへり、とじると装備の画面にもどる
+func smith_parts() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	for lv in Game.travel_levels().slice(0, 9):
+		for b in lv["bonfires"]:
+			Game.lit_bonfires.append(b["id"])
+	Game.gold = 21124
+	Game.souls = 3867
+	Game.owned = ["silk_shoes"]
+	Game.equipped = {"shoes": "silk_shoes"}
+	Game.materials = {"magic": 10, "silk": 28, "hide": 12}      # ユーザーの画面と同じ：魔石 10・魔力の結晶 0
+	var menu := CanvasLayer.new()
+	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set("last_tab", 4)
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	menu._index = menu._ids.find("wind_shoes")
+	menu._refresh()
+	var push := func(action: String):
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = true
+		menu._input(e)
+	print("LOOT ボタン ", menu._state.text)
+	if not menu._state.text.begins_with("E：素材を錬成する") or not menu._state.text.contains("F：素材を探しに行く"): ng.append("ボタンが無い")
+	await wait(0.3)
+	await shot("parts_1")
+	push.call("interact")
+	if menu._box == null: ng.append("小窓が開かない")
+	print("LOOT ならび ", menu._box._left)
+	await wait(0.3)
+	await shot("parts_2")
+	menu._box._index = menu._box._ids.find("crystal")
+	push.call("interact")
+	if Game.materials.get("crystal", 0) != 1 or Game.materials["magic"] != 6 or Game.gold != 21124 - 250: ng.append(["1つ作る", Game.materials, Game.gold])
+	push.call("interact")
+	if Game.materials["crystal"] != 2 or Game.materials["magic"] != 2: ng.append(["2つ目", Game.materials])
+	push.call("interact")
+	if Game.materials["crystal"] != 2: ng.append("要る数より多く作れる")
+	await wait(0.3)
+	await shot("parts_3")
+	push.call("ui_down")
+	push.call("interact")
+	if Game.materials.get("leather", 0) != 1: ng.append(["なめし革", Game.materials])
+	push.call("roll")
+	if menu._box != null or not is_instance_valid(menu) or menu.is_queued_for_deletion(): ng.append("もどれない")
+	if menu._state.text.contains("素材を錬成する"): ng.append("もう作る物が無いのに出ている")
+	print("LOOT とじた後 ", menu._state.text)
+	await wait(0.3)
+	await shot("parts_4")
+	Game.materials["magic"] = 5      # そろえば、そのまま装備を作れる
+	menu._refresh()
+	push.call("interact")
+	if menu._hammer == null: ng.append("ハンマーが始まらない")
+	menu._end_hammer()
+	# 何重にも要る物（合金 ← のべ棒 ← 鉄くず）と、サブ武器・素材のタブ
+	Game.materials = {"iron": 6}
+	menu._set_tab(7)
+	menu._index = menu._ids.find("alloy")
+	menu._refresh()
+	push.call("interact")
+	if menu._box == null or not menu._box.can_make("ingot"): ng.append("合金の のべ棒が作れない")
+	push.call("interact")
+	push.call("roll")
+	if Game.materials.get("ingot", 0) != 1: ng.append(["のべ棒", Game.materials])
+	print("LOOT NG=", ng)
 	get_tree().quit()
 
 
