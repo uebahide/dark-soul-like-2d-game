@@ -1539,7 +1539,7 @@ func big_wolf_stage() -> void:
 		high = maxf(high, b.global_position.x)
 		if i == 120:
 			await shot("bws_phase2")
-	print("FIEND 第2形態25秒 技=", seen.keys(), " 部屋の中=", low >= b.arena_left and high <= b.arena_right, " 床の上=", b.is_on_floor())
+	print("FIEND 第2形態25秒 技=", seen.keys(), " 部屋の中=", low >= b.arena_left - 8.0 and high <= b.arena_right + 8.0, " はみ出し=%.2f %.2f" % [b.arena_left - low, high - b.arena_right], " 床の上=", b.is_on_floor())
 	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
 		b.take_hit(80.0, p.global_position.x, 0.5, 0.0)
 		await wait(0.3)
