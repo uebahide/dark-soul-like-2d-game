@@ -11,7 +11,7 @@ extends Node2D
 @export var range_x := 760.0      ## 主人公が この近さにいる間だけ ころがす
 
 @export var range_y := 220.0
-@export var look := "snowball"    ## "barrel_roll" なら 火のついた樽
+@export var look := "snowball"    ## "barrel_roll" なら 火のついた樽、"boulder" なら岩
 
 const R := 15.0
 
@@ -87,7 +87,9 @@ func _spawn() -> void:
 	b.pic.texture = Art.tex("props/" + look)
 	b.pic.position.y = -R
 	b.add_child(b.pic)
-	if look != "snowball":
+	if look == "boulder":
+		b.dust = Color(0.62, 0.55, 0.48)
+	elif look != "snowball":
 		b.dust = Color(1.0, 0.55, 0.2)
 		var l := PointLight2D.new()
 		l.texture = load("res://assets/props/light.png")

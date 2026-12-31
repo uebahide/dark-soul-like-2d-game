@@ -189,7 +189,7 @@ func castle_boss() -> void:
 ## ほかのステージの見た目（共通の飾りを変えたとき用）
 func other_look() -> void:
 	Game.new_game()
-	for s in [["stage1_forest", 20, 39]]:
+	for s in [["stage1_forest", 20, 63]]:
 		get_tree().change_scene_to_file("res://scenes/levels/%s.tscn" % s[0])
 		await wait(1.0)
 		await tele(s[1], s[2])
@@ -400,8 +400,8 @@ func tomb_play() -> void:
 	await _gate_play("res://scenes/levels/stage6_tomb.tscn", "tomb", [], ["back", ""])
 
 
-const FOREST_SPOTS := [["start", 12, 39], ["wolf", 55, 39], ["bridge", 73, 39], ["ravine", 84, 48], ["fork", 106, 37], ["orc", 133, 35], ["tree", 145, 25], ["fire2", 192, 39],
-	["grave", 222, 39], ["grave2", 252, 39], ["crypt", 240, 53], ["crypt2", 268, 53], ["wolves", 336, 38], ["spider", 384, 32], ["troll", 410, 32], ["boss", 492, 37]]
+const FOREST_SPOTS := [["start", 12, 63], ["wolf", 45, 63], ["wood", 128, 59], ["fire2", 184, 57], ["stone_bridge", 220, 51], ["bridge", 255, 49], ["slide", 297, 45], ["fire3", 324, 39],
+	["grave", 352, 39], ["grave2", 385, 39], ["crypt", 370, 53], ["crypt2", 398, 53], ["ruin", 446, 37], ["tower", 474, 36], ["fire4", 491, 35], ["boss", 530, 35]]
 
 
 func forest_look() -> void:
@@ -1473,24 +1473,60 @@ func bridge_play() -> void:
 	p._invincible = 9999.0
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is FaceCrow and absf(e.global_position.x / 16.0 - 95.0) < 2.0:
-			print("BRIDGE カラスは枝の上 ", "OK" if absf(e.global_position.y + 27.0 - 38.0 * 16.0) > 60.0 else "NG", " ", e.global_position / 16.0)
-	await tele(72, 39.9)
+		if e is FaceCrow and absf(e.global_position.x / 16.0 - 277.0) < 2.0:
+			print("BRIDGE カラスは枝の上 ", "OK" if absf(e.global_position.y + 27.0 - 50.0 * 16.0) > 60.0 else "NG", " ", e.global_position / 16.0)
+	await tele(254, 49.9)
 	Input.action_press("move_right")
 	var jumped := 0
 	for i in 400:
 		await get_tree().physics_frame
 		var x := p.global_position.x / 16.0
-		if p.is_on_floor() and (jumped == 0 and x > 76.2 or jumped == 1 and x > 86.2):
+		if p.is_on_floor() and (jumped == 0 and x > 258.2 or jumped == 1 and x > 268.2):
 			jumped += 1
 			tap("jump", 0.12)
-		if x > 93.0 or p.global_position.y / 16.0 > 43.0:
+		if x > 275.0 or p.global_position.y / 16.0 > 53.0:
 			break
 	Input.action_release("move_right")
-	print("BRIDGE 走って渡る ", "OK" if p.global_position.x / 16.0 > 92.0 and p.global_position.y / 16.0 < 41.0 else "NG", " ", p.global_position / 16.0)
-	await tele(76, 39.9)
+	print("BRIDGE 走って渡る ", "OK" if p.global_position.x / 16.0 > 274.0 and p.global_position.y / 16.0 < 51.0 else "NG", " ", p.global_position / 16.0)
+	await tele(258, 49.9)
 	await wait(2.0)
-	print("BRIDGE 止まると落ちる ", "OK" if p.global_position.y / 16.0 > 48.0 else "NG", " ", p.global_position / 16.0)
+	print("BRIDGE 止まると落ちる ", "OK" if p.global_position.y / 16.0 > 58.0 else "NG", " ", p.global_position / 16.0)
+	get_tree().quit()
+
+
+## 森の道：はじまりから 霧の門まで、右を押したまま（つまったらジャンプ）で歩いて行けるか。鍵の扉がしまっていれば止まるか
+func road_walk() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	p._invincible = 9999.0
+	Game.skills = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(8, 63.9)
+	Input.action_press("move_right")
+	var best := 0.0
+	var still := 0
+	var jumps := []
+	for i in 9000:
+		await get_tree().physics_frame
+		var x := p.global_position.x / 16.0
+		if x > best + 0.02:
+			best = x
+			still = 0
+		else:
+			still += 1
+		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 258.4) < 0.4 or absf(x - 268.4) < 0.4 or absf(x - 357.6) < 0.3 or absf(x - 420.4) < 0.3):
+			if still > 12:
+				jumps.append(snappedf(x, 0.1))
+			tap("jump", 0.3)
+		if still > 400 or x > 503.0:
+			break
+	print("ROAD 鍵の扉まで ", "OK" if absf(best - 497.5) < 1.6 else "NG", " ", p.global_position / 16.0, " つまってジャンプした所=", jumps)
+	await tele(494, 20)
+	for i in 200:
+		await get_tree().physics_frame
+	print("ROAD 外門の上は こえられない ", "OK" if p.global_position.x / 16.0 < 499.0 else "NG", " ", p.global_position / 16.0)
+	Input.action_release("move_right")
 	get_tree().quit()
 
 
@@ -1502,7 +1538,7 @@ func bough_play() -> void:
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	for b in [[102.6, 34.9, 108, 114, 33], [112.6, 32.9, 118, 124, 31], [122.6, 30.9, 128, 136, 29], [134.6, 28.9, 140, 148, 27], [146.6, 26.9, 152, 160, 27], [158.6, 26.9, 162, 168, 25], [338.6, 34.9, 344, 349, 33]]:
+	for b in [[102.6, 59.9, 108, 114, 58], [112.6, 57.9, 118, 124, 56], [122.6, 55.9, 128, 136, 54], [134.6, 53.9, 140, 148, 52], [146.6, 51.9, 152, 160, 52], [158.6, 51.9, 162, 168, 50]]:
 		await tele(b[0], b[1])
 		var on := p.is_on_floor()
 		Input.action_press("move_right")
@@ -1517,9 +1553,9 @@ func bough_play() -> void:
 		Input.action_release("move_right")
 		await wait(0.2)
 		print("BOUGH ", b, " ", "OK" if on and absf(p.global_position.y / 16.0 - b[4]) < 0.6 else "NG", " ", p.global_position / 16.0)
-	await tele(154, 26.9)
+	await tele(154, 51.9)
 	Input.action_press("ui_down")
 	await wait(1.4)
 	Input.action_release("ui_down")
-	print("BOUGH 下に降りる ", "OK" if p.global_position.y / 16.0 > 33.0 else "NG", " ", p.global_position / 16.0)
+	print("BOUGH 下に降りる ", "OK" if p.global_position.y / 16.0 > 58.0 else "NG", " ", p.global_position / 16.0)
 	get_tree().quit()

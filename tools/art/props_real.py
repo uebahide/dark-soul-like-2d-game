@@ -770,6 +770,42 @@ def bridge():       # 森の こわれた木の橋：板の道（左・中・右
     for y,sag in((3,5),(9,7)): p.put(RO,[[(100*u,y+math.sin(u*math.pi)*sag,1.) for u in np.linspace(0,1,20)]],rad=1,drop=.4)
     out(p,'bridge_rope')
     p=Parts(20,52);p.put(RO,[[(10,0,1.),(9,16,1.),(11,30,1.)]],rad=1);p.put(G,polys=[[(3,26),(15,30),(13.6,37),(9,35.4),(7,38),(1.6,33)]],rad=2.4,grit=.2,**k);p.put(RO,[[(10,30,.9),(12,42,.8),(11,50,.5)]],drop=.3);out(p,'bridge_dangle')
+def road():         # 森の道：踏みかためた道の帯（256でくり返す）・石の灯ろう・木のさく・段の丸太・道しるべ・ころがる岩・落石の山
+    R=np.random.RandomState(77);W=256;p=Parts(W,16);E1=(150,124,96);k=dict(blot=.4,blotc=(84,70,56))
+    p.put(E1,polys=[[(-6,4)]+[(x,3.2+math.sin(x*2*math.pi/W*3)*.5+math.sin(x*2*math.pi/W*8)*.4) for x in range(-6,W+7,3)]+[(W+6,4)]+[(x,10.4+math.sin(x*2*math.pi/W*5)*1.2+math.sin(x*2*math.pi/W*13)*.7) for x in range(W+6,-7,-3)]],rad=3,grit=.2,**k)
+    st=[(R.uniform(0,W),R.uniform(4.2,8.6),R.uniform(1.2,3.8)) for _ in range(74)]
+    for x,y,q in sorted(st,key=lambda t:t[1]):
+        kk=R.uniform(.82,1.2);c=tuple(int(v*kk) for v in ((158,148,136) if R.rand()<.7 else (132,112,92)));a=R.uniform(-.2,.2)
+        P=[(math.cos(t)*q*R.uniform(.9,1.1),math.sin(t)*q*.52*R.uniform(.9,1.1)) for t in np.linspace(0,math.tau,10)[:-1]]
+        for o in(-W,0,W):
+            if -8<x+o<W+8: p.put(c,polys=[[(x+o+u,y+v) for u,v in P]],rad=1.6,grit=.12,drop=.5)
+    out(p,'road',.95)
+    p=Parts(30,66);S=(132,126,126);m=dict(grit=.13,blot=.5,blotc=(78,92,62))      # 石の灯ろう（道の目印。中に火）
+    p.put(S,polys=[box(5,60,25,66)],rad=1.6,**m);p.put(S,polys=[box(8,55,22,60)],rad=1.4,**m);p.put(S,polys=[[(11,55),(11.6,34),(18.4,34),(19,55)]],rad=2.4,**m);p.put(S,polys=[[(7,34),(6,30),(24,30),(23,34)]],rad=1.4,**m)
+    p.put((30,20,18),polys=[box(9,17,21,30)],rad=.6);p.tint((255,140,46),1.,[[(15,27,4.6),(15,22,3.4)]],blur=1.);p.tint((255,232,150),1.,[[(15,26.4,2.4),(15,23,1.3)]],blur=.8)
+    for x in(8.6,21.4): p.put(S,polys=[box(x-1.6,17,x+1.6,30)],rad=1.,**m)
+    p.put(S,polys=[[(3,17.4),(8,11),(15,7),(22,11),(27,17.4)]],rad=2.6,**m);p.put(S,[[(15,6,1.8)]*2],rad=1.4);p.put((86,104,56),[[(5,16,1.1),(10,11.4,1.2)]],rad=1,drop=.3);out(p,'road_lantern')
+    p=Parts(80,30);G=(120,98,78)                                                  # 木のさく
+    for x,h in((6,4),(28,7),(51,5),(74,8)): t=R.uniform(-1.4,1.4);p.put(G,polys=[[(x-2.4,30),(x-2+t,h+2),(x+t,h-1),(x+2+t,h+2),(x+2.4,30)]],rad=2.4,grit=.2,**k)
+    for a,b in(((1,12),(52,11)),((27,14),(79,13)),((2,21),(30,23)),((49,20),(78,22))): p.put(tuple(int(v*R.uniform(.85,1.05)) for v in G),[[(a[0],a[1],1.7),(b[0],b[1],1.5)]],rad=1.4,grit=.2,**k)
+    for x in(6,28,51,74): p.put((150,128,92),[[(x-2.6,11.6,.7),(x+2.8,13,.7)],[(x-2.6,13.4,.7),(x+2.8,11.4,.7)]],drop=.4)
+    out(p,'road_fence')
+    p=Parts(18,10);p.put((104,82,62),[[(3,5,2.8),(15,5,2.8)]],rad=2.6,grit=.2,**k);p.put((168,138,104),[[(14.4,5,2.5)]*2],rad=1.4);p.put((112,84,60),[[(14.4,5,1.1)]*2],drop=0);out(p,'road_log')
+    p=Parts(44,52);p.put(G,polys=[[(19,52),(19.6,3),(22,0),(24.4,3),(25,52)]],rad=2.6,grit=.2,**k)      # 道しるべ：お城の形をほった、右むきの矢
+    p.put((136,108,82),polys=[[(4,9),(34,8),(42,15),(34,22),(4,21)]],lines=.3,ang=0,rad=2,**k);p.put((58,42,34),polys=[[(11,19),(11,12.6),(12.6,12.6),(12.6,14),(14.4,14),(14.4,11),(17.6,11),(17.6,14),(19.4,14),(19.4,12.6),(21,12.6),(21,19)]],rad=.6,drop=0);p.put((58,42,34),[[(25,15,.8),(34,15,.8)],[(31,12.4,.8),(34.4,15,.8),(31,17.6,.8)]],drop=0)
+    for x in(20,24): p.put((60,58,66),[[(x,10.4,.6)]*2],drop=.2);p.put((60,58,66),[[(x,19.6,.6)]*2],drop=.2)
+    p.put((92,112,58),[[(15,51,2.),(29,51,2.2)]],rad=1.4);out(p,'road_sign')
+    RC=(124,112,104)
+    p=Parts(34,34);p.put(RC,polys=[[(17+math.cos(a)*q,17+math.sin(a)*q) for a,q in zip(np.linspace(0,math.tau,13)[:-1],(15,14,15.4,13.6,15,14.6,13.4,15,14,15.2,13.8,14.6))]],rad=8,grit=.2,**k)
+    for a in(((8,10,.5),(14,15,.6),(12,23,.4)),((24,8,.4),(21,14,.6),(26,20,.5)),((17,20,.5),(23,27,.4))): p.put((56,48,46),[list(a)],drop=0)
+    p.put((88,100,60),[[(9,22,1.6),(13,26,1.3)]],rad=1,drop=.2);out(p,'boulder')
+    p=Parts(150,62)                                                               # 落石の山（折れた木がはさまる）
+    p.put((96,76,58),[[(20,52,4.),(70,26,3.6),(112,6,2.6)],[(84,20,1.8),(82,6,1.)]],rad=3,grit=.22,**k)
+    L=[(R.uniform(8,142),R.uniform(6,15)) for _ in range(34)]
+    for i,(x,q) in enumerate(sorted(L,key=lambda t:-t[1])):
+        h=44*math.exp(-((x-78)/38)**2);y=60-h*R.uniform(.1,1)-q*.2;q=min(q,(62-y)+7);kk=R.uniform(.78,1.2);c=tuple(int(v*kk) for v in RC)
+        p.put(c,polys=[[(x+math.cos(a)*q*R.uniform(.82,1.15),y+math.sin(a)*q*.7*R.uniform(.85,1.1)) for a in np.linspace(0,math.tau,9)[:-1]]],rad=4,grit=.2,**k)
+    out(p,'rockslide')
 BARKC=(92,78,70)
 def _limb(p,q,rad=4,col=BARKC):
     p.put(col,[q],rad=rad,grit=.26,blot=.4,blotc=(62,72,48));p.tint((208,178,150),.28,[[(x-r*.35,y-r*.45,max(.3,r*.16)) for x,y,r in q]],blur=.8)
@@ -956,6 +992,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','siege','bridge','perch_tree','boughs','climb_trees','root_steps','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','snow','waterworks','belfry','siege','bridge','road','perch_tree','boughs','climb_trees','root_steps','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()

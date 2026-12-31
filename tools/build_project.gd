@@ -900,6 +900,8 @@ var level_stage := ""
 var level_bottom := 40      # 地面をどの行まで埋めるか
 var sign_list := []         # 説明の文 [x, y, 文]。end_level で看板にする
 var stand_extra := {}       # 道の確認用：動く床など、立てる場所
+var air_walls := {}         # 道の確認用：絵だけの建物に置いた、見えない かべのマス
+var road := []              # 人の歩く道の絵をしく範囲 [[左の列, 右の列], …]（地面の高さは floor_y）
 
 
 func begin_level(node_name: String, stage: String, theme: String, title: String, subtitle: String, music: String, darkness: Color, slippery := false) -> void:
@@ -907,6 +909,8 @@ func begin_level(node_name: String, stage: String, theme: String, title: String,
 	solid.clear()
 	floor_y.clear()
 	stand_extra.clear()
+	air_walls.clear()
+	road.clear()
 	sign_list.clear()
 	plat_cells.clear()
 	level_bottom = 40
@@ -1142,6 +1146,7 @@ func natural_slopes(file: String) -> void:
 				h = ((STONE_BUMP if stone else BUMP) * wave + 1.4 * sin(x * 2.9 + seed_x)) * smoothstep(0.0, 4.5, near)
 			line.append(Vector2(x * T, y * T - maxf(0.0, h)))
 		add_ground(body, line, y * T, rise, not stone)
+		add_road(body, line, y)
 		if stone:
 			add_slabs(body, line, y * T, a * T, b * T)
 		lift_things(line, y * T)
@@ -1203,6 +1208,71 @@ func add_ground(body: Node2D, line: PackedVector2Array, low: float, rise: Array,
 			if k > 0:
 				quads.append(PackedInt32Array([k * 2 - 2, k * 2, k * 2 + 1, k * 2 - 1]))
 		nature_art(body, "Soil", pts, uv, quads, 3)
+
+
+## 人の歩く道：踏みかためた土と小石の帯を、高さの線にそってしく。急な坂には 丸太の段を入れる
+func add_road(body: Node2D, line: PackedVector2Array, row: int) -> void:
+	var on := func(p: Vector2) -> bool:
+		var x := int(p.x / T)
+		if floor_y.get(x, -1) != row and floor_y.get(x - 1, -1) != row:
+			return false
+		for r in road:
+			if p.x >= r[0] * T and p.x <= (r[1] + 1) * T:
+				return true
+		return false
+	var pts := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var quads := []
+	for k in line.size() - 1:
+		if not on.call(line[k]) or not on.call(line[k + 1]):
+			continue
+		var n := pts.size()
+		pts.append_array([line[k] + Vector2(0, -5), line[k + 1] + Vector2(0.5, -5), line[k + 1] + Vector2(0.5, 11), line[k] + Vector2(0, 11)])
+		uv.append_array([Vector2(line[k].x, 0), Vector2(line[k + 1].x + 0.5, 0), Vector2(line[k + 1].x + 0.5, 16), Vector2(line[k].x, 16)])
+		quads.append(PackedInt32Array([n, n + 1, n + 2, n + 3]))
+	if quads.is_empty():
+		return
+	var art := Polygon2D.new()
+	art.name = "Road"
+	art.polygon = pts
+	art.uv = uv
+	art.polygons = quads
+	art.texture = Art.tex("props/road")
+	art.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	body.add_child(art, true)
+	var last := -99.0
+	for k in line.size() - 1:
+		if absf(line[k + 1].y - line[k].y) > 2.2 and line[k].x - last >= 16.0 and on.call(line[k]):
+			last = line[k].x
+			var s := sprite(body, "road_log", line[k] + Vector2(0, 1), 0, "RoadLog")
+			s.scale = Vector2(0.8, 0.8)
+
+
+## 見えない かべ（絵だけの建物に使う）。マスの左・上・右・下
+func hidden_wall(x0: int, y0: int, x1: int, y1: int) -> void:
+	var b := StaticBody2D.new()
+	b.name = "HiddenWall"
+	b.collision_layer = 1
+	b.collision_mask = 0
+	b.position = Vector2((x0 + x1 + 1) * T / 2.0, (y0 + y1 + 1) * T / 2.0)
+	col(b, rect_shape(Vector2((x1 - x0 + 1) * T, (y1 - y0 + 1) * T)))
+	level_root.add_child(b, true)
+	for x in range(x0, x1 + 1):
+		for y in range(y0, y1 + 1):
+			air_walls[Vector2i(x, y)] = true
+
+
+## 地面に立つ絵（絵の下の線が 地面）。dy は下へずらすドット
+func stand(tex: String, x: float, z: int, dy := 1.0, fl := -1) -> Sprite2D:
+	var t: Texture2D = Art.tex("props/" + tex)
+	return sprite(props_group, tex, Vector2(x * T, (fy(x) if fl < 0 else fl) * T + dy - t.get_height() / 2.0), z, tex.to_pascal_case())
+
+
+## 道の灯ろう（目印の明かり）
+func road_lanterns(xs: Array) -> void:
+	for x in xs:
+		var s := stand("road_lantern", x, -5)
+		light(s, Vector2(0, -8), Color(1.0, 0.72, 0.42), 0.8, 1.0)
 
 
 ## 石の床の絵。a から b（ドット）は、1枚ずつ少しかたむいた石だたみ。その外がわは坂なので、石の階段
@@ -1724,7 +1794,7 @@ func check_key(file: String, start: Vector2i) -> void:
 		var c: Vector2i = queue.pop_back()
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var t: Vector2i = c + d
-			if t.x < 0 or t.y < 0 or t.y > level_bottom or t.x > start.x + 900 or seen.has(t) or solid.has(t):
+			if t.x < 0 or t.y < 0 or t.y > level_bottom or t.x > start.x + 900 or seen.has(t) or solid.has(t) or air_walls.has(t):
 				continue
 			if (t.x == _key["x"] or t.x == _key["x"] + 1) and t.y < _key["fl"] and t.y >= _key["fl"] - 4:
 				continue
@@ -2197,165 +2267,228 @@ func stage_title(stage: String) -> String:
 
 
 # ================================================================ 第1ステージ：枯れ森と墓地
-## 横に長い森。途中で「木の上の道」と「墓の地下道」に分かれる
+## 人の歩く道をたどって、遠くに見えるお城へ近づいていく（2026-12-31 ユーザーが決めた流れ）：
+##  1 高さ0の野原 → 林へ（狼・カラス・くも）  2 少しずつ登る：石の橋 → くずれた木の橋 → 崖くずれ
+##  3 集団墓地（ここから骨）と 下の墓の地下道  4 お城のまわりの こわれた建物  5 お城の門の前で大狼 → 門から中へ
+## わき道は3つだけ：大木の枝の上・墓の地下道・こわれた塔。どれも先は宝で、行き止まり
 func build_level_forest() -> void:
-	# 作りの考え方：敵をずらっと並べない。「場面」ごとに、休む所と山場を作る。
-	#  1 はじまりの空き地（1体ずつ学ぶ）→ 2 くずれる橋の谷 → 3 分かれ道（木の上／地上の強敵）→ かがり火
-	#  4 墓地（待ちぶせ・地下道・近道）→ かがり火 → 5 狼の群れ → 6 オークと弓 → 7 蜘蛛の巣 → 8 トロール → 9 ボスの前
 	begin_level("Stage1Forest", "forest", "forest", stage_title("forest"), "枯れ森と墓地", "music_forest", Color(0.74, 0.74, 0.84))
 	level_bottom = 78
-	var S := 40   # 地面の高さ（行）
+	var S1 := 52      # 石の橋
+	var S2 := 50      # くずれた木の橋
+	var G := 40       # 墓地
+	var C := 36       # お城の前
+	var GX := 504     # 霧の門
 	fill(0, 0, 1, level_bottom)
-	profile([[40, S], [43, 0], [70, S], [96, S + 9], [120, S - 2], [142, S - 4], [146, 0], [172, S - 3], [300, S],
-		[303, 0], [330, S - 1], [350, S - 4], [354, 0], [376, S - 4], [392, S - 7], [420, S - 7], [424, 0], [446, S - 5], [470, S - 2]])
-	boss_room_terrain(470, S - 2, false)
-	for x in range(470, 522):       # 飾りを置く前に、ボスの広場の床の高さを決めておく（空中にうくのを防ぐ）
-		floor_y[x] = S - 2
+	profile([[100, 64], [112, 63], [126, 62], [144, 61], [160, 60], [174, 59], [192, 58], [200, 56], [208, 54], [214, S1],
+		[216, S1 + 3], [218, S1 + 6], [228, S1 + 9], [230, S1 + 6], [232, S1 + 3], [240, S1], [252, S2],
+		[278, S2 + 9], [286, S2], [294, 48], [305, 46], [316, 43], [434, G], [444, 39], [456, 38], [482, 37], [GX, C]])
+	fill(GX, C, GX + 51, level_bottom)
+	for x in range(GX, GX + 52):       # 飾りを置く前に、ボスの広場の床の高さを決めておく（空中にうくのを防ぐ）
+		floor_y[x] = C
 	# 墓の地下道（墓地の下）。穴から落ちて入り、東のはしごで地上へもどる
-	carve(228, S, 231, S + 7)
-	room(204, S + 8, 296, S + 14)
-	carve(291, S, 295, S + 7)
-	back(228, S, 231, S + 7)
-	back(291, S, 295, S + 7)
-	# 近道のたて穴：かがり火（192）のすぐ東。地下道の西のはしから とびらを開けると、かがり火から地下へすぐ行ける
-	carve(196, S, 199, S + 14)
-	carve(200, S + 12, 203, S + 14)
-	back(196, S, 199, S + 14)
-	back(200, S + 11, 203, S + 14)
-	key_cliff(464, S - 2, 2)
-	fill(464, 0, 471, S - 12)            # 霧の門の上まで つながった崖
+	carve(358, G, 361, G + 7)
+	room(334, G + 8, 426, G + 14)
+	carve(421, G, 425, G + 7)
+	back(358, G, 361, G + 7)
+	back(421, G, 425, G + 7)
+	# 近道のたて穴：かがり火3のすぐ東。地下道の西のはしから とびらを開けると、かがり火から地下へすぐ行ける
+	carve(326, G, 329, G + 14)
+	carve(330, G + 12, 333, G + 14)
+	back(326, G, 329, G + 14)
+	back(330, G + 11, 333, G + 14)
+	_key = {"x": 498, "fl": C}
+	road = [[2, 213], [232, 251], [278, 325], [330, 357], [362, 420], [426, GX + 47]]
 	finish_terrain()
 	plat_look = "root"
-	plat(291, 295, S)   # 出口のふた（下からは通りぬけられる）
-	zigzag(291, 295, S, S + 15)
-	plat(196, 199, S)   # たて穴のふた（上からは ↓ 長押しで降りる）
-	zigzag(196, 199, S, S + 15)
+	plat(421, 425, G)   # 出口のふた（下からは通りぬけられる）
+	zigzag(421, 425, G, G + 15)
+	plat(326, 329, G)   # たて穴のふた（上からは ↓ 長押しで降りる）
+	zigzag(326, 329, G, G + 15)
 	plat_look = ""
-	shortcut(201, S + 12, 1)   # 東（地下道）側からだけ開く
+	shortcut(331, G + 12, 1)   # 東（地下道）側からだけ開く
 
-	# ---- 2 くずれる橋の谷（70〜95）。落ちても死なない。谷底には宝物と蜘蛛、トゲ
-	thin_floor(70, 74, S)
-	thin_floor(81, 84, S)          # 橋のまん中の、くずれない所
-	thin_floor(91, 95, S)
-	for k in [75, 79, 85, 89]:      # 割れた板（乗ると落ちる）。77 と 87 は 穴
-		crumble(k + 1, S)
+	# ---- 遠くのお城（進むほど大きくなる）
+	var view := Parallax2D.new()
+	view.name = "Castle"
+	view.scroll_scale = Vector2.ZERO
+	view.follow_viewport = true
+	var keep := Sprite2D.new()
+	keep.name = "Sprite"
+	keep.texture = Art.tex("props/castle_far")
+	keep.material = (level_root.get_node("Background/Far/Sprite") as Sprite2D).material
+	keep.set_script(load("res://scripts/world/castle_view.gd"))
+	keep.set("to_x", (GX - 6.0) * T)
+	view.add_child(keep)
+	var bg := level_root.get_node("Background")
+	bg.add_child(view)
+	bg.move_child(view, 1)
+
+	# ---- 2 登り道：古い石の橋（下は くも のいる谷）
+	thin_floor(214, 231, S1)
+	sprite(props_group, "stone_bridge", Vector2(223 * T, S1 * T - 20 + 95), -5, "StoneBridge")
+	# くずれた木の橋（252〜277）。落ちても死なない
+	thin_floor(252, 256, S2)
+	thin_floor(263, 266, S2)
+	thin_floor(273, 277, S2)
+	for k in [257, 261, 267, 271]:      # 割れた板（乗ると落ちる）。259 と 269 は 穴
+		crumble(k + 1, S2)
 		hazards_group.get_child(-1).set("look", "bridge_plank")
-		stand_extra[Vector2i(k, S - 1)] = true
-		stand_extra[Vector2i(k + 1, S - 1)] = true
-	for d in [["l", 72.5], ["m", 83.0], ["r", 93.5]]:
-		sprite(props_group, "bridge_trestle", Vector2(d[1] * T, S * T + 80), -7, "Bridge")
-		sprite(props_group, "bridge_rail_" + d[0], Vector2(d[1] * T, S * T - 22), -4, "Bridge")
-		sprite(props_group, "bridge_" + d[0], Vector2(d[1] * T, S * T + 8), 1, "Bridge")
-	for x in [78.0, 88.0]:
-		sprite(props_group, "bridge_rope", Vector2(x * T, S * T + 11), -5, "Bridge")
-	for x in [77.2, 78.9, 87.1, 88.8]:
-		sprite(props_group, "bridge_dangle", Vector2(x * T, S * T + 32), -5, "Bridge")
-	for x in [71, 92]:       # 橋げたの横木を 登って、橋の上へもどれる
-		thin_floor(x, x + 2, S + 6)
-		thin_floor(x, x + 2, S + 3)
-	spikes(75, S + 9)
-	spikes(87, S + 9)
-	treasure("souls", 82, S + 8, 300)
+		stand_extra[Vector2i(k, S2 - 1)] = true
+		stand_extra[Vector2i(k + 1, S2 - 1)] = true
+	for d in [["l", 254.5], ["m", 265.0], ["r", 275.5]]:
+		sprite(props_group, "bridge_trestle", Vector2(d[1] * T, S2 * T + 80), -7, "Bridge")
+		sprite(props_group, "bridge_rail_" + d[0], Vector2(d[1] * T, S2 * T - 22), -4, "Bridge")
+		sprite(props_group, "bridge_" + d[0], Vector2(d[1] * T, S2 * T + 8), 1, "Bridge")
+	for x in [260.0, 270.0]:
+		sprite(props_group, "bridge_rope", Vector2(x * T, S2 * T + 11), -5, "Bridge")
+	for x in [259.2, 260.9, 269.1, 270.8]:
+		sprite(props_group, "bridge_dangle", Vector2(x * T, S2 * T + 32), -5, "Bridge")
+	for x in [253, 274]:       # 橋げたの横木を 登って、橋の上へもどれる
+		thin_floor(x, x + 2, S2 + 6)
+		thin_floor(x, x + 2, S2 + 3)
+	spikes(257, S2 + 9)
+	spikes(269, S2 + 9)
+	# 崖くずれ：坂の上の 落石の山から、岩がころがってくる
+	gadget("snowball", 317, G, {"look": "boulder", "speed": -92.0, "travel": 29.0 * T, "every": 3.8, "damage": 14.0, "range_x": 470.0, "range_y": 200.0})
+	stand("rockslide", 318.5, 3, 4)
+	stand("rockslide", 291, -4, 4).flip_h = true
+	stand("rockslide", 303, -4, 5)
+	deco("rubble", [288, 296, 299, 307, 312, 320])
 
-	# ---- 3 木の上の道
-	# 足場は板でなく、大木の枝（ユーザー「空中に浮いている木の板は カッコ悪いので、木の枝にしよう」）
-	climb_tree(106.5, fy(106), [[100, 104, 35], [108, 114, 33]])
-	climb_tree(126, fy(126), [[118, 124, 31], [128, 136, 29]])
-	climb_tree(150.5, fy(150), [[140, 148, 27], [152, 160, 27]])
-	climb_tree(169.5, fy(169), [[162, 168, 25]])
-	# 後半の足場
-	climb_tree(342, fy(342), [[334, 340, 35], [344, 349, 33]])
-	climb_tree(357, fy(357), [[358, 364, 33]])
-	climb_tree(409.5, fy(409), [[400, 408, 30]])
-	climb_tree(438, fy(438), [[430, 436, 32], [440, 446, 27]])      # 右は 空への道（二段ジャンプがないと登れない高さ）
-	climb_tree(448.5, fy(448) + 1, [[450, 457, 22]])
+	# ---- 1 の わき道：林の大木の枝の上
+	climb_tree(106.5, fy(106), [[100, 104, 60], [108, 114, 58]])
+	climb_tree(126, fy(126), [[118, 124, 56], [128, 136, 54]])
+	climb_tree(150.5, fy(150), [[140, 148, 52], [152, 160, 52]])
+	climb_tree(169.5, fy(169), [[162, 168, 50]])
 
-	deco("dead_tree", [6, 24, 47, 60, 108, 123, 134, 150, 160, 180, 308, 322, 338, 362, 372, 384, 398, 414, 432, 444, 458, 480, 500, 516])
-	for t in [[2, 0], [38, 1], [54, 0], [103, 1], [128, 0], [153, 1], [176, 0], [188, 1], [234, 0], [256, 1], [285, 0], [318, 1], [328, 0], [346, 1], [367, 0], [388, 1], [408, 0], [418, 1], [438, 0], [449, 1], [486, 0], [512, 1]]:
+	# 木：野原では ぽつぽつ、林に近づくほど こくなる。登ると また まばらに
+	deco("dead_tree", [22, 48, 66, 80, 90, 98, 109, 116, 122, 131, 137, 146, 154, 163, 172, 187, 195, 202, 208, 236, 242, 249, 282, 288, 300, 334, 352, 376, 396, 417, 434, 448, 468, 490, 512])
+	for t in [[5, 1], [38, 0], [74, 1], [86, 0], [95, 1], [103, 0], [112, 1], [119, 0], [133, 1], [141, 0], [157, 1], [165, 0], [176, 1], [190, 0], [200, 1], [212, 0], [235, 1], [246, 0], [285, 1], [320, 0], [345, 1], [372, 0], [408, 1], [432, 0], [462, 1]]:
 		sprite(props_group, ["big_tree", "big_tree2"][t[1]], Vector2(t[0] * T, fy(t[0]) * T - 92), -13, "BigTree")
-	for c in [[289, 48, 55], [216, 48, 55], [240, 48, 55], [256, 48, 55], [282, 48, 55]]:
+	weather("leaves", [[0, 0, GX + 52, 66]], Color(1.0, 0.96, 0.94), 55.0, 46)
+
+	# 忘れられた墓：道のわきに ぽつぽつ → 集団墓地では ならんでいる
+	deco("gravestone", [18, 45, 78, 101, 129, 153, 171, 206, 240, 281])
+	deco("cross", [46.5, 88, 130.5, 168, 241.5])
+	deco("gravestone", [336, 340, 346, 350, 354, 366, 370, 374, 380, 392, 398, 406, 414, 419])
+	deco("cross", [338, 343, 348, 352, 368, 377, 383, 395, 402, 410, 416])
+	deco("candle", [341, 356, 363, 375, 390, 412, 350.5, 509, 519, 531])
+	deco("skulls", [347, 388, 404, 416])
+	deco_at("skulls", [[340, 50], [366, 50], [392, 50], [414, 50], [260, S2 + 8], [270, S2 + 8]])
+	deco_at("gravestone", [[344, 50], [352, 50], [374, 50], [382, 50], [400, 50], [408, 50]])
+	torches([[338, 51], [350, 51], [362, 51], [376, 51], [390, 51], [404, 51], [418, 51]])
+	for c in [[346, 48, 55], [370, 48, 55], [386, 48, 55], [412, 48, 55], [419, 48, 55]]:
 		column(c[0], c[1], c[2])
-	weather("leaves", [[0, 0, 522, S + 5]], Color(1.0, 0.96, 0.94), 55.0, 46)
-	deco("gravestone", [206, 212, 218, 224, 236, 242, 248, 262, 268, 276, 284, 490, 508])
-	deco("cross", [203, 215, 221, 239, 251, 258, 272, 280, 288, 496])
-	deco("candle", [209, 226, 233, 245, 265, 298, 20, 36, 98, 156, 316, 368, 410, 452, 474, 482, 504, 518])
-	deco("skulls", [216, 286, 404])
-	deco_at("skulls", [[210, 50], [236, 50], [262, 50], [284, 50], [78, S + 8], [86, S + 8]])
-	deco_at("gravestone", [[214, 50], [222, 50], [244, 50], [252, 50], [270, 50], [278, 50]])
-	torches([[208, 51], [220, 51], [232, 51], [246, 51], [260, 51], [274, 51], [288, 51]])
+
+	# 整備された道：灯ろう・さく・道しるべ
+	road_lanterns([17, 42, 68, 94, 124, 149, 178, 206, 233.5, 249.5, 281, 300, 325, 342, 364.5, 393, 418.5, 431, 464, 486, 494])
+	for x in [27, 33, 56, 61, 83, 106, 135, 184, 189, 194.5, 236.5, 245, 279.5, 335, 344.5, 371, 400, 427]:
+		stand("road_fence", x, -6, 2)
+	for x in [35.5, 98, 197, 333, 429]:
+		stand("road_sign", x, -5, 2)
+
+	# ---- 4 お城のまわりの こわれた建物
+	stand("ruin_wall", 438.5, -7, 3)
+	stand("ruin_house1", 448, -8, 3)
+	stand("ruin_arch", 456.5, -6, 3, 37)
+	stand("ruin_tower", 475, -8, 3)
+	stand("ruin_house2", 463.5, -9, 3)
+	stand("ruin_wall", 487, -7, 3).flip_h = true
+	deco("rubble", [443, 454, 459, 482, 491])
+	var tw := 475 - 5.3               # 塔の中の床：1つめは とべば届く。上の2つは 二段ジャンプがいる
+	thin_floor(int(tw) + 2, int(tw) + 8, 34)
+	thin_floor(int(tw) + 2, int(tw) + 8, 29)
+	thin_floor(int(tw) + 2, int(tw) + 5, 24)
+
+	# ---- 5 お城：外門（鍵の扉と 霧の門）→ 広場 → 正面の門
+	stand("castle_gatehouse", 501.8, -7, 4, C)
+	hidden_wall(496, 0, 507, C - 5)
+	hidden_wall(GX + 50, 0, GX + 51, C - 1)
+	sprite(props_group, "castle_front", Vector2((GX + 47) * T - 170 + 200, C * T - 356 + 180), -8, "CastleFront")
+	light(props_group, Vector2((GX + 47) * T, C * T - 60), Color(1.0, 0.72, 0.42), 1.6, 0.7)
+	road_lanterns([GX + 14, GX + 28, GX + 41.6])
+	deco("rubble", [GX + 9, GX + 33])
+	stand("ruin_wall", GX + 21, -9, 4)
 
 	bonfire(11, "forest_1", true)
-	bonfire(192, "forest_2")
-	bonfire(312, "forest_3")
-	bonfire(457, "forest_4")
-	boss_room(470, S - 2, "boss_grave_wolf", "grave_wolf", "forest", next_path("forest"), false)
-	treasure("souls", 165, 23, 500)      # 前は回復びん。第1ワールドで増えすぎるので、びんは お城と鍛冶場の2本だけにした（2026-12-30）
-	chest(165, 23, "sub:bow")
-	treasure("souls", 214, 50, 400)
-	treasure("souls", 404, 28, 300)
-	treasure("souls", 255, S - 1, 250)      # 墓地のまん中の宝物（待ちぶせのえさ）
-	treasure("souls", 387, S - 8, 200)      # 蜘蛛の巣の奥
-	# わき道（墓の地下道・大木の上）の先は 宝箱。次のステージへ行く道は、ボスの先の1本だけ
-	chest(206, 50, "loot:300:bone:4:fang:2")
-	chest(454, 20, "loot:500:silk:3:magic:1")
+	bonfire(182, "forest_2")
+	bonfire(322, "forest_3")
+	bonfire(490, "forest_4")
+	boss_room(GX, C, "boss_grave_wolf", "grave_wolf", "forest", next_path("forest"), false)
+	# 宝物の名前（pickup_id）は、作り直す前のまま（古いセーブで 2回取れないように）
+	var old := func(id: String) -> void: points_group.get_child(-1).set("pickup_id", "forest_souls_" + id)
+	treasure("souls", 164, 48, 500)
+	old.call("165_23")
+	chest(166, 48, "sub:bow")
+	treasure("souls", 223, S1 + 8, 200)
+	old.call("387_32")
+	treasure("souls", 264, S2 + 8, 300)
+	old.call("82_48")
+	treasure("souls", 385, G - 1, 250)      # 墓地のまん中の宝物（待ちぶせのえさ）
+	old.call("255_39")
+	treasure("souls", 344, 50, 400)
+	old.call("214_50")
+	treasure("souls", 476, 33, 300)
+	old.call("404_28")
+	chest(336, 50, "loot:300:bone:4:fang:2")
+	chest(472, 23, "loot:500:silk:3:magic:1")
 
-	# ---- 敵。数は少なく、場面ごとに役目をもたせる
-	# 1 はじまり：1体ずつ出会う
-	foes("skeleton", [29])                  # はじめての敵（攻撃を学ぶ）
-	foes("wolf", [54])                      # はじめての狼（よけることを学ぶ）
-	foes("skeleton", [66])                  # 狼は1頭だけ（ユーザー「二匹は手にあまる。一匹でいい」）。狼を倒してから会う
-	# 2 谷：橋の上はカラス、谷底は蜘蛛
-	perch_tree(98, S - 2)                   # 橋の先の枯れ木。枝にカラスが1羽（ユーザー「地面から木を生やして その上に止まらせて」）
-	fliers("crow", [[95, S - 9]])
-	foes_at("spider", [[86, S + 8]])
-	# 【敵の数の決まり】ユーザー（2026-12-31）「モンスターが多い」「弓兵はまだ出さない」→ 1つの場面に1〜2体。
-	#   かがり火2までは、同時に戦うのは1体ずつ。弓兵は かがり火3を越えてから、はじめは1体だけで出す
-	# 3 分かれ道：地上は強いオークが1体で道をふさぐ。木の上は蜘蛛が1匹
-	foes("skeleton", [112])
-	foes("orc", [134])
-	foes_at("spider", [[143, 26]])
-	foes("wolf", [158])
-	# 4 墓地（地上）：手が地面からつかむ。まん中の宝物に近づくと、骸骨が2体出てくる
-	foes("hand", [211, 274])
-	foes("skeleton", [229])
-	ambush(252, S - 4, 258, S - 1, [["skeleton", 248], ["skeleton", 262]])
+	# ---- 敵【数の決まり】ユーザー（2026-12-31）「モンスターが多い」「弓兵はまだ出さない」→ 1つの場面に1〜2体。
+	#   かがり火2までは 同時に1体ずつ。墓地までは 狼・カラス・くもだけ。骨は墓地から。弓兵は かがり火3の後
+	# 1 野原と林
+	foes("wolf", [40])
+	perch_tree(62, fy(62))                  # 枯れ木の枝に カラスが1羽
+	fliers("crow", [[59, fy(62) - 7]])
+	foes("spider", [84])
+	foes("wolf", [110])
+	perch_tree(131, fy(131))
+	fliers("crow", [[128, fy(131) - 7]])
+	foes_at("spider", [[143, 51]])          # 枝の上
+	foes("wolf", [156])
+	# 2 登り道
+	foes("spider", [204])
+	foes_at("spider", [[224, S1 + 8]])      # 石の橋の下
+	foes("wolf", [240])
+	perch_tree(280, S2)                     # くずれた橋の先
+	fliers("crow", [[277, S2 - 7]])
+	foes_at("spider", [[268, S2 + 8]])
+	# 3 墓地：手が地面からつかむ。まん中の宝物に近づくと、骸骨が2体出てくる
+	foes("skeleton", [340])                 # はじめての骨
+	foes("hand", [353, 404])
+	foes("skeleton", [367])
+	ambush(382, G - 4, 388, G - 1, [["skeleton", 378], ["skeleton", 392]])
+	foes("archer", [415])                   # はじめての弓兵。1体だけ
 	# 墓の地下道：怨骨が主（ぬし）
-	foes_at("hand", [[226, 50]])
-	foes_at("crawler", [[244, 50]])
-	foes_at("skeleton_fiend", [[268, 50]])      # 血ぬれの怨骨（はじめから強いので、強敵のしるしは付けない）
-	foes_at("crawler", [[212, 50]], true)   # 宝箱の番人
-	# 5 狼の群れ：前に1頭。進むと、うしろからもう1頭（はじめての2体同時）
-	foes("wolf", [342])
-	ambush(336, S - 8, 340, S - 5, [["wolf", 331]], "うしろだ！")
-	# 6 はじめての弓兵。1体だけ、上の足場から
-	foes_at("archer", [[361, 30]])
-	# 7 蜘蛛の巣：宝物の番
-	foes("spider", [384])
-	# 8 トロール：宝物（上の足場）と道の番人
-	key_foe("troll", 412, S - 9)      # 鍵を持つ敵
-	# 9 ボスの前：オークと弓の組み合わせ（森のまとめ）
-	foes("orc", [441])
-	foes_at("archer", [[434, 31]])
+	foes_at("hand", [[356, 50]])
+	foes_at("crawler", [[374, 50]])
+	foes_at("skeleton_fiend", [[398, 50]])      # 血ぬれの怨骨（はじめから強いので、強敵のしるしは付けない）
+	foes_at("crawler", [[342, 50]], true)   # 宝箱の番人
+	# 4 こわれた建物：オーク → 鍵を持つトロール → オークと弓（森のまとめ）
+	foes("orc", [439])
+	key_foe("troll", 453, 36)
+	foes("orc", [471])
+	foes_at("archer", [[474, 33]])
 
-	hint(6.5, S - 7, "左右キー：移動\n↑：ジャンプ")
-	hint(16.0, S - 7, "A：攻撃（3回まで連続）\nS：強攻撃")
-	hint(26.0, S - 7, "緑のバー（スタミナ）が\n切れると 攻撃できない")
-	hint(36.5, S - 7, "W：防御\nQ：回復")
-	hint(46.0, S - 8, "敵は 攻撃の前に光る\n光ったら D でよけよう\nぎりぎりでよけると「見切り」\nすぐ斬れば 大ダメージ")
-	hint(71.0, S - 5, "橋は こわれている\n穴は ジャンプで とびこえ\n割れた板では 止まらない")
-	hint(97.0, S - 9, "木の上にも 道がある")
-	hint(126.0, S - 9, "強い敵は\n木の上の道で よけられる")
-	hint(196.0, S - 5, "うすい足場は\n↓ 長押しで 降りられる")
-	hint(224.0, S - 5, "穴の下は 墓の地下道\n奥に 宝が ねむっている")
-	hint(438.0, 29, "高い枝へは 二段ジャンプで\nてっぺんに 宝がある")
+	hint(6.5, 57, "左右キー：移動\n↑：ジャンプ")
+	hint(15.0, 57, "A：攻撃（3回まで連続）\nS：強攻撃")
+	hint(24.5, 57, "緑のバー（スタミナ）が\n切れると 攻撃できない")
+	hint(30.0, 57, "敵は 攻撃の前に光る\n光ったら D でよけよう\nぎりぎりでよけると「見切り」\nすぐ斬れば 大ダメージ")
+	hint(52.0, 57, "W：防御\nQ：回復")
+	hint(91.0, 57, "木の枝の上にも 道がある\n先には 宝がある")
+	hint(249.5, S2 - 7, "橋は こわれている\n穴は ジャンプで とびこえ\n割れた板では 止まらない")
+	hint(283.0, S2 - 7, "崖くずれに 注意\nころがる岩は ジャンプでかわすか\n剣で くだける")
+	hint(330.5, G - 7, "うすい足場は\n↓ 長押しで 降りられる")
+	hint(355.5, G - 7, "穴の下は 墓の地下道\n奥に 宝が ねむっている")
+	hint(468.0, 30, "塔の上へは 二段ジャンプで\nてっぺんに 宝がある")
 	if OS.has_environment("DUMP_MAP"):
-		dump_map("forest", 522)
+		dump_map("forest", 556)
 	print("forest:")
-	check_route(Vector2i(8, S - 1), {"bonfire2": Vector2i(192, S - 1), "flask": Vector2i(165, 24), "crypt cache": Vector2i(207, S + 14), "crypt exit": Vector2i(298, S - 1),
-		"bonfire3": Vector2i(312, S - 2), "cache2": Vector2i(404, 29), "bonfire4": Vector2i(457, S - 3), "gate": Vector2i(469, S - 3),
-		"under door": Vector2i(206, S + 14), "ravine cache": Vector2i(82, S + 8), "spider cache": Vector2i(387, S - 8), "!sky door": Vector2i(454, 21)})
-	check_route(Vector2i(82, S + 8), {"ravine out east": Vector2i(100, S - 3), "ravine out west": Vector2i(66, S - 1)})
-	check_route(Vector2i(8, S - 1), {"sky door (double jump)": Vector2i(454, 21)}, 6, 7)
+	check_route(Vector2i(8, 63), {"bonfire2": Vector2i(182, 57), "bough chest": Vector2i(166, 49), "valley cache": Vector2i(223, S1 + 8), "ravine cache": Vector2i(264, S2 + 8),
+		"ravine out": Vector2i(280, S2 - 1), "bonfire3": Vector2i(322, G - 1), "crypt cache": Vector2i(337, G + 14), "crypt exit": Vector2i(427, G - 1), "under door": Vector2i(336, G + 14),
+		"bonfire4": Vector2i(490, C - 1), "gate": Vector2i(503, C - 1), "tower1": Vector2i(476, 33), "!tower2": Vector2i(474, 28), "!sky chest": Vector2i(473, 23)})
+	check_route(Vector2i(264, S2 + 8), {"ravine out east": Vector2i(281, S2 - 1), "ravine out west": Vector2i(250, S2 - 1)})
+	check_route(Vector2i(8, 63), {"sky chest (double jump)": Vector2i(473, 23)}, 6, 7)
 	key_door(-1)
 	end_level("stage1_forest", 8)
 

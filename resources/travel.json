@@ -31,15 +31,15 @@
     }
    ],
    "foes": [
-    "skeleton",
     "wolf",
     "crow",
     "spider",
-    "orc",
+    "skeleton",
     "hand",
+    "archer",
     "crawler",
     "skeleton_fiend",
-    "archer",
+    "orc",
     "troll"
    ],
    "boss": "grave_wolf",
@@ -60,12 +60,22 @@
      "what": "loot"
     },
     {
+     "id": "forest_souls_165_23",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_387_32",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
      "id": "forest_souls_82_48",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "forest_souls_165_23",
+     "id": "forest_souls_255_39",
      "kind": "souls",
      "what": "souls"
     },
@@ -76,16 +86,6 @@
     },
     {
      "id": "forest_souls_404_28",
-     "kind": "souls",
-     "what": "souls"
-    },
-    {
-     "id": "forest_souls_255_39",
-     "kind": "souls",
-     "what": "souls"
-    },
-    {
-     "id": "forest_souls_387_32",
      "kind": "souls",
      "what": "souls"
     }
