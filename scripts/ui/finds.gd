@@ -21,7 +21,8 @@ static func group(finds: Array) -> Array:
 
 static func pic(path: String) -> Texture2D:
 	if not _kept.has(path):
-		_kept[path] = load(path) if ResourceLoader.exists(path) else null
+		var p := Art.path(path.trim_prefix("res://assets/").trim_suffix(".png"))      # 2倍の細かい絵があれば そちら
+		_kept[path] = load(p) if ResourceLoader.exists(p) else null
 	return _kept[path]
 
 

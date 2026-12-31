@@ -141,7 +141,7 @@ func _refresh() -> void:
 	for i in Game.WORLDS.size():
 		var w: Dictionary = Game.WORLDS[i]
 		var open := Game.world_unlocked(i)
-		_orbs[i].texture = load("res://assets/ui/world_%d.png" % (i + 1) if open else "res://assets/ui/world_unknown.png")
+		_orbs[i].texture = Art.tex("ui/world_%d" % (i + 1) if open else "ui/world_unknown")
 		_names[i].text = w["name"] if open else "？？？"
 		_names[i].add_theme_color_override("font_color", C_GOLD if i == _index else (C_TEXT if open else C_DIM))
 		_clear[i].text = "クリア" if Game.defeated_bosses.has(w["bosses"][-1]) else ""

@@ -1,10 +1,12 @@
 """ワールドを選ぶ画面の「世界を閉じこめた水晶玉」の絵（96×96）を作る。
-    python3 tools/art/worlds_art.py            # assets/ui/world_1〜3.png と world_unknown.png
+    python3 tools/art/worlds_art.py            # assets/ui/world_1〜3 と world_unknown（.tres と .ctex）
     python3 tools/art/worlds_art.py preview    # 見本 /tmp/worlds_art.png も作る
 玉の中の景色は、そのワールドのステージの背景（assets/background の sky・far・near）を重ねて小さくした物。
 ワールドを足すときは WORLDS に1行足す（背景の名前、切り出すまん中、切り出す大きさ、玉のまわりの光の色）。
 """
 import math, os, random, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hd
 from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 A = os.path.join(ROOT, 'assets', '')
@@ -20,16 +22,13 @@ WORLDS = {
 }
 
 
-def scene(key, cx, cy, side):
-    full = Image.new('RGBA', (480, 270), (10, 9, 14, 255))
+def scene(key, cx, cy, side):      # 背景は2倍の細かさの絵（数字は もとの大きさの目もり）
+    full = Image.new('RGBA', (960, 540), (10, 9, 14, 255))
     for part in ['sky', 'far', 'near']:
-        p = A + 'background/%s_%s.png' % (key, part)
-        if os.path.exists(p):
-            layer = Image.open(p).convert('RGBA')
-            full.alpha_composite(layer.crop((0, 0, 480, min(270, layer.height))))
+        full.alpha_composite(hd.load('background/%s_%s' % (key, part)).convert('RGBA').crop((0, 0, 960, 540)))
     x0 = max(0, min(480 - side, cx - side // 2))
     y0 = max(0, min(270 - side, cy - side // 2))
-    return full.crop((x0, y0, x0 + side, y0 + side)).convert('RGB')
+    return full.crop((x0 * 2, y0 * 2, (x0 + side) * 2, (y0 + side) * 2)).convert('RGB')
 
 
 def mist():
@@ -118,7 +117,7 @@ def orb(inside, glow, locked=False):
         d.arc((cx - 26, cy - 40, cx + 26, cy + 8), 190, 90, fill=(150, 144, 176, 255), width=11)
         d.line((cx, cy + 6, cx, cy + 22), fill=(150, 144, 176, 255), width=11)
         d.ellipse((cx - 7, cy + 36, cx + 7, cy + 50), fill=(150, 144, 176, 255))
-    small = out.resize((S, S), Image.LANCZOS)
+    small = out.resize((S * 2, S * 2), Image.LANCZOS)      # 2倍の細かさ（ゲームの中では96×96）
     # ふちの半透明をへらす（点の絵らしく）。まわりの光は残す
     return small
 
@@ -127,10 +126,10 @@ def main():
     made = []
     for name, (key, x, y, side, glow) in WORLDS.items():
         im = orb(scene(key, x, y, side), glow)
-        im.save(A + 'ui/%s.png' % name)
+        hd.save(im, 'ui/' + name)
         made.append(im)
     im = orb(mist(), (120, 110, 160), True)
-    im.save(A + 'ui/world_unknown.png')
+    hd.save(im, 'ui/world_unknown')
     made.append(im)
     if 'preview' in sys.argv:
         sheet = Image.new('RGB', (len(made) * 300, 300), (14, 12, 26))
