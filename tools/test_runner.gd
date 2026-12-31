@@ -3964,6 +3964,10 @@ func font_look() -> void:
 ## 光と空気の演出（scripts/core/air.gd）：森（日のすじ・もや）と、ほかのステージ（にじみと色だけ）を写す
 func air_look() -> void:
 	var ng := []
+	Air.enabled = true
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(0.8)
+	await shot("air_0_title")
 	await start_level()
 	await wait(3.0)
 	var p := player()

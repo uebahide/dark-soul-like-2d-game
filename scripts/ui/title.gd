@@ -38,6 +38,7 @@ func _set_items() -> void:
 		_items = [{"id": "new", "label": "はじめから"}]
 		_slot = 1
 	_items.append({"id": "voice", "label": "主人公の声：%s" % Game.voice_name()})
+	_items.append({"id": "air", "label": "光の演出：%s" % ("あり" if Air.enabled else "なし")})
 	_items.append({"id": "help", "label": "操作方法"})
 	_index = clampi(_index, 0, _items.size() - 1)
 	_refresh()
@@ -60,8 +61,8 @@ func _text(parent: Node, y: float, text: String, font_size: int, color: Color) -
 func _build() -> void:
 	_text(self, 52, GAME_TITLE, 48, Color(0.92, 0.9, 0.84))
 	_text(self, 108, SUBTITLE, UiSkin.FS, Color(0.93, 0.76, 0.42))
-	for i in 4:
-		_labels.append(_text(self, 144 + i * 22, "", UiSkin.FS, Color.WHITE))
+	for i in 5:
+		_labels.append(_text(self, 138 + i * 20, "", UiSkin.FS, Color.WHITE))
 	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", UiSkin.FS, Color(0.6, 0.6, 0.66))
 
 	_help = Panel.new()
@@ -230,6 +231,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			"voice":
 				# 声を 男性 → 女性 → なし と変える（変えるたびに、ためしに1つ鳴る）
 				Game.next_voice()
+				_set_items()
+			"air":
+				# 光と空気の演出を つける／消す（重いときは消す）
+				Game.toggle_air()
 				_set_items()
 		return
 	elif _items[_index]["id"] == "voice" and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("move_left") or event.is_action_pressed("move_right")):

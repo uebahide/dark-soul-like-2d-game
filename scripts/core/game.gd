@@ -1208,11 +1208,17 @@ func voice_name() -> String:
 	return VOICE_NAMES.get(hero_voice, "男性")
 
 
-## ゲーム全体の設定（いまは声だけ）。セーブデータを消しても残る
+## 光と空気の演出（scripts/core/air.gd）を つける／消す。重い携帯では消せるように
+func toggle_air() -> void:
+	Air.enabled = not Air.enabled
+	save_settings()
+
+
+## ゲーム全体の設定（声・光の演出）。セーブデータを消しても残る
 func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"hero_voice": hero_voice}))
+		f.store_string(JSON.stringify({"hero_voice": hero_voice, "air": Air.enabled}))
 
 
 func load_settings() -> void:
@@ -1221,6 +1227,8 @@ func load_settings() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
 	if data is Dictionary and VOICES.has(str(data.get("hero_voice", ""))):
 		hero_voice = str(data["hero_voice"])
+	if data is Dictionary and data.has("air"):
+		Air.enabled = bool(data["air"])
 
 
 ## 音楽を流す。"" を渡すと止める

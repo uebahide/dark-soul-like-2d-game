@@ -241,6 +241,7 @@
 - 持ち物の画面（`scripts/ui/inventory_menu.gd`）：タブは 左右の矢印か Q・W。タブの行で「下」を押すと格子に入り、格子のいちばん上で「上」を押すとタブの行に戻ります。
 - 何かを手に入れたときの演出は `scripts/ui/get_show.gd`（時間を止める・主人公が手をかかげる・名前の札）。宝箱などから `Game.give_sub(id, true)` のように `true` を付けて呼ぶと出ます。長さは上の `HOLD_MIN`・`HOLD_MAX`。「近道が開いた」などの知らせ（`Game.banner`）も同じ札です。
 - 回復びんの光は `scripts/player/heal_glow.gd`（色と長さは上の定数）。
+- 光と空気の演出は `scripts/core/air.gd`（ステージが始まると自動でつく）。ステージごとの数字は同じファイルの `MOODS`（ステージのファイル名 → 日の位置・日のすじ・もや・にじみ・色）。書いていないステージは `DEFAULT`（にじみと色だけ）。絵は `assets/shaders/air_back.gdshader`（遠景と地面のあいだ）と `air_front.gdshader`（画面全体の仕上げ、HUD の下）。タイトルの「光の演出：あり／なし」で消せる。確かめるテストは `air_look`。
 - 新しい絵を足したら、`godot --headless --path . --import` を1回 回してください。
 
 ### ゲームの名前を変える
