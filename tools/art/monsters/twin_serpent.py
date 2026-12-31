@@ -51,7 +51,7 @@ def fig(p):
     ctl=[b,add(X(b,p['ba']+180,16),(0,3)),(o[0]-34+dd*6,G-17-w+dd*7),(o[0]-26,G-9.5),(o[0]-6,G-9.5-p['hump']),(o[0]+8,G-13-p['hump']*1.4+dd*3),(o[0]+24,G-9.5),(o[0]+30-dd*4,G-18+w+dd*8),add(X(f,p['fa']+180,17),(0,3)),f];L=spline(ctl,6);n=len(L)
     fins(A,L,range(5,n-5,6));body(A,L,lambda u:7+3.4*math.sin(u*3.14));ring(A,L,9,8.6);ring(A,L,n-10,8.6)
     head(A,b,p['ba'],p['bj'],-1,dd);head(A,f,p['fa'],p['fj'],1,dd)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n
 idle=[Q(t=c(i,4),f=(44+math.sin(c(i,4))*2,58+math.cos(c(i,4))*2),b=(-46-math.cos(c(i,4))*2,46+math.sin(c(i,4))*3),fa=8+3*math.sin(c(i,4))) for i in range(4)];walk=[Q(t=c(i,6),f=(46+math.sin(c(i,6))*4,54+math.cos(c(i,6))*3),b=(-44+math.sin(c(i,6)+2)*4,42+math.cos(c(i,6)+1)*3),hump=5+5*math.sin(c(i,6))) for i in range(6)]
 bite=[Q(f=(34,66),fa=-6,fj=.5),Q(f=(24,70),fa=-10,fj=.9,t=1),Q(f=(22,71),fa=-10,fj=1.,t=1.4),Q(f=(84,32),fa=16,fj=1.1,t=2),Q(f=(90,28),fa=14,fj=.1,t=3),Q(f=(62,46),fa=10,fj=.2)]

@@ -55,8 +55,8 @@ def fig(p):
     A.put(SKIN,[[P(h2,1.4),P(X(h2,b2,2),1.2)]],rad=1,shade=.7)
     im=A.finish(lift=.42)
     # 下のほうは すけて消える
-    for y in range(H):
-        q=(y-(o[1]+20))/34
+    for y in range(H*HD):
+        q=(y/HD-(o[1]+20))/34
         if q>0: im[y,:,3]=(im[y,:,3]*max(0,1-q*.85)).astype('uint8')
     e=R(2.4,-1.4);f=R(5.9,-1.4);c1=((255,90,70),(255,220,190)) if p['soul']<2 else ((120,220,255),(240,252,255));px(im,e,c1[1]);px(im,f,c1[0]);px(im,add(e,(-1,0)),c1[0])
     return Image.fromarray(im,'RGBA')

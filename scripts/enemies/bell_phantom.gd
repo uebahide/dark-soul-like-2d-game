@@ -10,6 +10,7 @@ var offset := Vector2.ZERO
 var _t := 0.0
 var _gone := -1.0
 var _rang := false
+var dens := 1.0             # 絵の細かさ（enemy.gd の dens）
 var _look := AnimatedSprite2D.new()
 
 
@@ -18,7 +19,7 @@ func _ready() -> void:
 	add_to_group("bell_phantoms")
 	_look.sprite_frames = frames
 	_look.position = Vector2(offset.x * facing, offset.y)
-	_look.scale.x = facing
+	_look.scale = Vector2(facing, 1.0) / dens
 	add_child(_look)
 	_look.play("cast_2")
 

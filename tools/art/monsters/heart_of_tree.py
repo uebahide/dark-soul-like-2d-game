@@ -106,7 +106,7 @@ def fig2(p):
     leg(-1,0,.95)
     return A
 def fig(p):
-    A=fig1(p) if p['k']==1 else fig2(p);im=A.finish((1.03,1.,.98),lift=.42).copy();im[int(G)+4:]=0;return Image.fromarray(im,'RGBA')
+    A=fig1(p) if p['k']==1 else fig2(p);im=A.finish((1.03,1.,.98),lift=.42).copy();im[(int(G)+4)*HD:]=0;return Image.fromarray(im,'RGBA')
 def knot(i):    # 根のこぶ：ふつう・ふくらむ・ひび・はじけたあと
     A=Parts(56,48);g=44;o=(28,g-15);s=[1,1.13,1.05,.7][i]
     for z,x in enumerate((-22,-13,13,23)): A.put(RT,[[P((28+x*.3,g-10),4),P((28+x*.7,g-5),2.6),P((28+x,g-1),.8)]],rad=2,shade=.85,blot=.55,blotc=RTD,grit=.3,drop=.4)
@@ -119,7 +119,7 @@ def knot(i):    # 根のこぶ：ふつう・ふくらむ・ひび・はじけ�
         if i==2: A.put(BLK,[[P(add(o,(2,-13)),.6),P(add(o,(-1,-6)),1),P(add(o,(4,0)),.8),P(add(o,(0,8)),.5)]],rad=.3,drop=0);A.tint(SAP,.7,[[P(add(o,(1,-5)),2.4)]*2],blur=1)
     else:
         for x in(-9,-3,4,10): A.put(HT,[[P((28+x*.8,g-5),3.6),P((28+x*1.3,g-10-abs(x)*.4),1.2)]],rad=1.8,shade=.7,blot=.6,blotc=HTD,drop=.4)
-    im=A.finish((1.03,1.,.98),lift=.42).copy();im[g+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.03,1.,.98),lift=.42).copy();im[(g+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),b=[0,.9,.25,.6][i],ra=((-60,-60+2*S(c(i,4))),(-84,-26+3*S(c(i,4)))),la=((60,-60+2*S(c(i,4)+1)),(84,-26+3*S(c(i,4)+1))),hd=2*S(c(i,4))) for i in range(4)]
 beat=[Q(t=1,b=-.6,ra=((-50,-92),(-68,-62)),la=((50,-92),(68,-62)),hd=0),Q(t=2,b=1.6,ra=((-72,-84),(-104,-60)),la=((72,-84),(104,-60)),hd=0,y=-2,eye=.6)]
@@ -143,7 +143,7 @@ def sprout(i): # さいごのコマ：動かなくなった心臓から 芽が�
             f=(CX-66+z*22,G-5-(z*13)%15)
             for k in range(5): A.put(WH,[[P(X(f,k*72+z*20,2.),1.4)]*2],rad=.8,shade=1.15,drop=.2)
             A.put(GL,[[P(f,1.1)]*2],rad=.5,shade=1.2,drop=0)
-    im=A.finish((1.03,1.,.98),lift=.42).copy();im[int(G)+4:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.03,1.,.98),lift=.42).copy();im[(int(G)+4)*HD:]=0;return Image.fromarray(im,'RGBA')
 def draw(p): return sprout(p['sprout']) if 'sprout' in p else fig(p)
 death+=[dict(sprout=1),dict(sprout=2)]
 husk=[Q(dead=1,ra=((-54,-34),(-72,-4)),la=((54,-34),(72,-4)),hd=20,y=3,t=1)]

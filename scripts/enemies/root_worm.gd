@@ -343,6 +343,7 @@ func _start_phase(new_phase: int) -> void:
 	var h := AnimatedSprite2D.new()
 	h.sprite_frames = sprite.sprite_frames
 	h.offset = sprite.offset
+	h.scale = Vector2.ONE / dens
 	h.play("open")
 	twin = WormBody.make(self, 5, _mat, h)
 	twin.floor_y = _floor

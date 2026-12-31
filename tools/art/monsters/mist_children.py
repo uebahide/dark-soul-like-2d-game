@@ -42,7 +42,7 @@ def fig(p):
     if sp<.8: arm(p['arms'][2],.88);arm(p['arms'][0],1.)
     im=A.finish((.98,1.,1.06),lift=.42).copy()
     # 下のほうと ちらばったときは、すけて消えていく
-    r=np.random.RandomState(6).rand(H,W);y=np.arange(H)[:,None];e=np.clip((y-(CY+26))/42.,0,1)*.75+min(.8,sp*.62);im[(r<e)&(im[...,3]>0)]=0
+    r=np.random.RandomState(6).rand(H*HD,W*HD);y=np.arange(H*HD)[:,None]/HD;e=np.clip((y-(CY+26))/42.,0,1)*.75+min(.8,sp*.62);im[(r<e)&(im[...,3]>0)]=0
     return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin
 def ar(k): return (((16,-2),(32+2*S(k),6),(40+3*S(k),20+3*S(k+1))),((-14,0),(-28,12+2*S(k+2)),(-32,28+3*S(k+2))),((8,12),(20,26),(24+3*S(k+4),38)))

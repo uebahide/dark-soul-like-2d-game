@@ -93,9 +93,9 @@ def fig(p):
     else: arm(s1,hR,1.)
     if fi:
         for x,y,k in((-40,-42,1.2),(-26,-62,1.3),(26,-62,1.2),(40,-42,1.1),(-6,-44,.8),(-34,-8,.8)): flame(A,R(x,y+s),k*(1+.15*math.sin(t*2+x)),t+x)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[GG+3:]=0
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(GG+3)*HD:]=0
     if p['fade']:
-        r=np.random.RandomState(3).rand(HH//4+1,WW//4+1).repeat(4,0).repeat(4,1)[:HH,:WW];im[r<p['fade']]=0
+        r=np.random.RandomState(3).rand(HH//4+1,WW//4+1).repeat(4*HD,0).repeat(4*HD,1)[:HH*HD,:WW*HD];im[r<p['fade']]=0
     im=Image.fromarray(im,'RGBA')
     if p['fade']:
         B=Small(WW,HH);rs=np.random.RandomState(9)
@@ -126,8 +126,8 @@ def small():    # かまどから出てくる 焼けた わら人形（4こま�
         A.put((120,84,52),[[P((o[0]-9,o[1]+2*S(t)),2.6),P((o[0]+9,o[1]-2*S(t)),2.6)],[P((o[0],o[1]-3),4.4),P((o[0],o[1]+7),4.8)],[P((o[0]-2,o[1]+8),3),P((o[0]-3+6*S(t),41),2.3)],[P((o[0]+2,o[1]+8),3),P((o[0]+3-6*S(t),41),2.3)],[P((o[0]+1,o[1]-9),5.6)]*2],rad=3,blot=.6,blotc=(30,20,22),grit=.4,lines=.5,ang=80,drop=.5)
         A.put(F1,[[P((o[0]+4.4,o[1]-9.5),1.5)]*2,[P((o[0]-.6,o[1]-9.5),1.5)]*2,[P((o[0],o[1]-5.6),.9),P((o[0]+4,o[1]-5.8),.9)]],rad=.6,shade=1.4,drop=0);A.tint(F2,.8,[[P((o[0]-3,o[1]+2),1),P((o[0]+2,o[1]+8),.8)]],blur=.6)
         flame(A,(o[0]-3,o[1]-13),.7,t*1.);fr.append(Image.fromarray(A.finish((1.,1.,1.02),lift=.42),'RGBA'))
-    s=Image.new('RGBA',(160,44))
-    for i,f in enumerate(fr): s.paste(f,(i*40,0))
+    s=blank(160,44)
+    for i,f in enumerate(fr): s.paste(f,(i*40*HD,0))
     q=np.asarray(s).astype(float).copy();q[...,:3]=q[...,:3]**2/255;return Image.fromarray(q.round().astype('uint8'),'RGBA')
 def save():
     R=os.path.join(HERE,'..','..','..')

@@ -74,7 +74,7 @@ def fig(p):
         A.put(MOSS,[[P(D_(-9,62),1.6),P(D_(-8,54),1.2),P(D_(-9,47+math.sin(t)),.5)],[P(D_(4,64),1.4),P(D_(5,58),.8)]],rad=1,drop=.4)
     if op<.6 and math.dist(T(9,33),DT(-8,34))<34: hand(A,DT(-9.5,36),-10,1,.95,.2)
     if not done: lamp()
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 idle=[Q(t=i*1.57,h=31-[0,.5,1,.5][i],arm=-118+[0,1,3,1][i],lamp=-62+[0,1,3,1][i],lit=[.7,.8,.5,.75][i]) for i in range(4)]
 walk=[]
 for i in range(8):

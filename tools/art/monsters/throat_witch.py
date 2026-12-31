@@ -81,9 +81,9 @@ def fig(p):
     for i,(x,y,an,l) in enumerate(((-2,-11,-96,20),(-7,-5,128,36))): eel(R(x,y),an,l,1 if i else -1,i+5)
     for z in range(5): q=R(-5+z*3,-10.6-math.sin(z/4*3.14)*1.4);A.put(GOLD,polys=[[add(q,(-1.6,1)),add(q,(0,-6-3*(z==2))),add(q,(1.6,1))]],rad=.9,blot=.4,blotc=GLD,drop=.4)
     armf(s2,p['na'],p['ne'],False)
-    im=A.finish((.94,.98,1.),lift=.42).copy();im[int(G)+4:]=0
+    im=A.finish((.94,.98,1.),lift=.42).copy();im[(int(G)+4)*HD:]=0
     if p['sink']>0:
-        k=int(p['sink']*H);im2=np.zeros_like(im);im2[k:int(G)+3]=im[:int(G)+3-k];im=im2
+        k=int(p['sink']*H)*HD;e=(int(G)+3)*HD;im2=np.zeros_like(im);im2[k:e]=im[:e-k];im=im2
     if p['al']<1: im[...,3]=(im[...,3]*p['al']).astype(im.dtype)
     return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n

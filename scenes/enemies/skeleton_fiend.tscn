@@ -84,7 +84,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="SkeletonFiend" type="CharacterBody2D" unique_id=716050794]
+[node name="SkeletonFiend" type="CharacterBody2D" unique_id=957450263]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -109,13 +109,13 @@ combo_chance = 0.3
 bar_height = 62.0
 dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1103010719]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=922934021]
 position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_55gkv")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1674838116]
+[node name="Visuals" type="Node2D" parent="." unique_id=1275289426]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=2105273236]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=24769697]
 material = SubResource("ShaderMaterial_d68i4")
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("5_c0blj")
@@ -123,19 +123,19 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(60, -108)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1854947822]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1602185960]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1456593313]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=346014772]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_rb3nu")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=758709749]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2119359196]
 position = Vector2(14, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1502343951]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=450916706]
 position = Vector2(0, -10)
 target_position = Vector2(14, 0)

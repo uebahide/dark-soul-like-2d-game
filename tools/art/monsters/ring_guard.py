@@ -56,7 +56,7 @@ def fig(p):
         axe(1.);arm(s2,hR,.8);arm(s1,X(hR,p['ra'],13),1.)
     elif p['sh']:
         c0=(s1[0]+p['sh'][0],s1[1]+p['sh'][1]);arm(s1,add(c0,(-6,2)),.95);shield(A,c0,1.,p['look'],p['sa'],p['crk'])
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin
 idle=[Q(t=c(i,4),h=44+S(c(i,4)),sh=(18,16+S(c(i,4))),rh=(-4,24),ra=-70) for i in range(4)];walk=[Q(t=c(i,6),lp=c(i,6),h=43+2*abs(S(c(i,6))),sh=(19,15+S(c(i,6)*2)),rh=(-4,24),ra=-74,lean=8) for i in range(6)]
 chop=[Q(lean=-8,rh=(-8,-14),ra=-130,sh=(8,22),j=1,look=1),Q(lean=-13,rh=(-6,-24),ra=-140,sh=(4,24),look=1,x=-4,t=1),Q(lean=-13,rh=(-6,-25),ra=-143,sh=(4,24),look=1,x=-4,t=1.6),Q(lean=26,h=38,rh=(48,34),ra=28,sh=(-4,26),x=8,fr=(26,0),fb=(-20,0),t=2)]

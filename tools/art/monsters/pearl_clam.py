@@ -56,7 +56,7 @@ def fig(p):
         for q in((U(0,44),U(4,36),U(-1,30),U(6,22)),(U(4,36),U(14,32),U(18,26)),(T(-6,4),T(0,9),T(6,5))): A.tint(BLK,p['crack'],[[P(z,.9) for z in q]],blur=.1)
     if p['y']<=0:
         for i in range(8): u=-34+i*9;A.put(SAND,[[P((b[0]+u,G+1-abs(math.sin(i*2.1))),2.2),P((b[0]+u+5,G+1.4),1.6)]],rad=1.4,grit=.4,drop=0)
-    im=A.finish((1.,1.,1.03),lift=.41).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.03),lift=.41).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 closed=[Q()];lure=[Q(op=.3+[0,.03,.06,.03][i],wob=i*1.57,glow=[0,.25,.5,.25][i],mo=.1) for i in range(4)]
 snap=[Q(op=.6,mo=.8),Q(op=.95,rot=-8,mo=1),Q(op=1.05,rot=-10,mo=1,x=-1),Q(op=1.1,rot=-12,mo=1,x=-3),Q(op=0,rot=8,x=12),Q(op=.08,rot=4,x=10),Q(op=0,x=5)]
 spit=[Q(op=.3,x=-1),Q(op=.5,rot=-6,x=-3,mo=.6),Q(op=.7,rot=-10,x=-5,mo=1,glow=.5),Q(op=.8,rot=-12,x=-6,mo=1,glow=.9),Q(op=1,rot=4,x=3,mo=1),Q(op=.95,rot=2,x=1,mo=1)];gape=[Q(op=.85+[0,.05,.1,.05][i],wob=i*1.57,mo=[.5,.8,1,.7][i],look=[-.1,0,.1,0][i]) for i in range(4)]

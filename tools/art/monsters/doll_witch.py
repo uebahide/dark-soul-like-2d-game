@@ -58,9 +58,9 @@ def fig(p):
     elif p['tool']=='hammer':
         A.put(BR,[[P(X(hR,an+180,5),1.7),P(X(hR,an,14),1.6)]],rad=1.1,blot=.4,blotc=BRD,drop=.4);c0=X(hR,an,15);A.put(IR,[[P(X(c0,an-90,6),3.8),P(X(c0,an+90,6),3.8)]],rad=2.2,blot=.5,blotc=IRD,grit=.3,drop=.5)
     arm(s,e,hR,1.)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0
     if p['fade']:   # 木の葉になって ちる
-        r=np.random.RandomState(3).rand(H//4+1,W//4+1).repeat(4,0).repeat(4,1)[:H,:W];im[r<p['fade']]=0
+        r=np.random.RandomState(3).rand(H//4+1,W//4+1).repeat(4*HD,0).repeat(4*HD,1)[:H*HD,:W*HD];im[r<p['fade']]=0
     im=Image.fromarray(im,'RGBA')
     if p['fade']:
         B=Parts(W,H);rs=np.random.RandomState(9)

@@ -17,7 +17,7 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="W2Nurse" type="CharacterBody2D" unique_id=671659775]
+[node name="W2Nurse" type="CharacterBody2D" unique_id=804389370]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
@@ -34,33 +34,35 @@ attack_cooldown = 0.6400000000000001
 combo_chance = 0.3
 bar_height = 66.0
 power = 1.15
+dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=1868454400]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=781898408]
 position = Vector2(0, -21)
 shape = SubResource("RectangleShape2D_jg6h1")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=662306615]
+[node name="Visuals" type="Node2D" parent="." unique_id=1264848244]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1115285821]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1540895697]
 material = SubResource("ShaderMaterial_xisq7")
+scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("3_yq11o")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(3, -46)
+offset = Vector2(6, -92)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=639140056]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=235998321]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=745464607]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=148154365]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_254g4")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1587001354]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=2085716835]
 position = Vector2(15, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=55179426]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1006731483]
 position = Vector2(0, -10)
 target_position = Vector2(15, 0)

@@ -44,7 +44,7 @@ def fig(p):
     e=R(24,-19+up*.6);B([[P(e,8.4)]*2],rad=6,sh=1.06);A.put(EYE,[[P(add(e,(1.4,.6)),5.6)]*2],rad=4,shade=1.12 if dd<.6 else .6,blot=.35,blotc=(170,70,30),drop=.2);A.put(BLK,[[P(add(e,(-1,.8)),1.5),P(add(e,(4.2,.8)),1.5)]],rad=.6,drop=0);B([[P(add(e,(-5,-4.4)),2.6),P(add(e,(5,-4.6)),2)]],sh=.95,rad=2)
     for z in range(3): q=R(30+z*7,9+dn*.8);A.put(SLM,[[P(q,1.2),P(add(q,(w,7+z%2*5)),.5)]],rad=.8,shade=1.05,drop=.15)
     fore(0,False);hind(0,False)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),h=33+.8*S(c(i,4)),puff=max(0,.3*S(c(i,4)))) for i in range(4)]
 walk=[Q(t=c(i,6),h=34+2*abs(S(c(i,6))),ff=(34+9*C(c(i,6)),max(0,6*S(c(i,6)))),bf=(-24-8*C(c(i,6)),max(0,-5*S(c(i,6)))),rot=-12+3*S(c(i,6))) for i in range(6)]

@@ -65,10 +65,10 @@ c=lambda i,n:i*math.tau/n;S=math.sin
 idle=[Q(t=c(i,4),j=.4+.2*S(c(i,4)),ar=.35+.2*S(c(i,4))) for i in range(4)];op=[Q(t=c(i,3),j=1.1+.15*(i%2),ar=1.,g=.3*(i%2)) for i in range(3)];bite=[Q(j=.05,ar=-.1,t=1),Q(j=.15,ar=0,t=2)]
 ANIMS=dict(idle=(6,1,idle),walk=(6,1,idle[:2]),open=(9,1,op),bite=(9,0,bite),stagger=(6,1,[Q(t=c(i,3),j=.8+.2*S(c(i,3)),ar=.75) for i in range(3)]),roar=(10,1,[Q(t=i*2.1,j=1.3+.1*(i%2),ar=1.25,g=.5) for i in range(2)]),death=(6,0,[Q(j=1.4,ar=1.3),Q(j=1.,ar=.8,dead=1,t=1)]))
 def segs():
-    o=Image.new('RGBA',(SZ*4,SZ*4))
+    o=blank(SZ*4,SZ*4)
     for i in range(3):
-        for v in range(4): o.paste(seg(v,i),(v*SZ,i*SZ))
-        o.paste(seg(4,i),(i*SZ,3*SZ))
+        for v in range(4): o.paste(seg(v,i),(v*SZ*HD,i*SZ*HD))
+        o.paste(seg(4,i),(i*SZ*HD,3*SZ*HD))
     return o
 def save(): R=os.path.join(HERE,'..','..','..');sheet(R,'root_worm',{n:(f,l,[fig(p) for p in ps]) for n,(f,l,ps) in ANIMS.items()});save_small(slim(segs()),os.path.join(R,'assets/sprites/root_worm_seg.png'))
 if __name__=='__main__':

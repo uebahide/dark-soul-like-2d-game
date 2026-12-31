@@ -50,7 +50,7 @@ def fig(p):
     B(polys=[[T(-16,10.6),T(-14,19),T(-18,31),T(-9,27),T(0,17),T(7,12)]],rad=1.8,drop=.4);A.tint(BLK,.8,polys=[[T(-13.6,20),T(-10,20.6),T(-13.4,18)]],blur=.1);A.put((168,176,182),[[P(T(-4,12),1.1),P(T(-9,24),.9),P(T(-12,31),.8)]],rad=.8,shade=1.1,drop=.3);A.put((190,150,80),[[P(T(-14.4,29),.9),P(T(-10,33),.9)],[P(T(-12,31),1),P(T(-14,36),1)]],rad=.7,drop=.2);B(polys=[[T(-30,6),T(-34,13),T(-26,8)]],rad=1)
     arm(14,p['h1'],False)
     im=A.finish((.98,1.,1.04),lift=.42)
-    if p['clip']: im=im.copy();im[int(G):]=0
+    if p['clip']: im=im.copy();im[(int(G))*HD:]=0
     im=Image.fromarray(im,'RGBA')
     if p['sand']:
         F=Parts(W,H);rs=np.random.RandomState(int(p['sand']*31)+1);k=p['sand'];u0=CX+p['x']+p.get('su',0)

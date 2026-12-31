@@ -106,9 +106,9 @@ def summoner(p):
 def fallen(fn,k):
     """たおれる絵：姿を うしろへ かたむけながら、床へくずす"""
     def g(p):
-        im=fn(p);a=k*78;piv=(CX-8,G-2);r=im.rotate(a,Image.BICUBIC,center=piv);q=np.array(r).astype(float)
+        im=fn(p);a=k*78;piv=((CX-8)*HD,(G-2)*HD);r=im.rotate(a,Image.BICUBIC,center=piv);q=np.array(r).astype(float)
         if k>.5: q[...,3]*=(q[...,3]>90)
-        y=np.array(Image.fromarray(q.astype('uint8'),'RGBA').getchannel('A'));low=np.nonzero(y.max(1)>100)[0].max();o=Image.new('RGBA',(W,H));o.alpha_composite(Image.fromarray(q.astype('uint8'),'RGBA'),(0,0),(0,max(0,low-G+1)));return o
+        y=np.array(Image.fromarray(q.astype('uint8'),'RGBA').getchannel('A'));low=np.nonzero(y.max(1)>100)[0].max();o=blank(W,H);o.alpha_composite(Image.fromarray(q.astype('uint8'),'RGBA'),(0,0),(0,max(0,low-G*HD+1)));return o
     return g
 def moves(idle,walk,**more):
     """立つ4枚と歩く6枚は、もとの姿勢から作る"""

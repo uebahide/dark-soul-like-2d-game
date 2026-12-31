@@ -74,7 +74,7 @@ def fig(p):
     if sp<=0: veil()
     armf(T(-4,24),p['na'],p['ne'],False)
     # 花たば（かれている）
-    im=A.finish((.9,.95,1.),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((.9,.95,1.),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c4=lambda i:i*math.tau/4
 idle=[Q(t=c4(i),h=34+[0,.7,1.2,.7][i],na=72+2*i%4,ne=-96,fa=62,fe=-90) for i in range(4)];walk=[Q(t=i*math.tau/6,h=33+math.sin(i*math.tau/6)*2,lean=8,flow=6+math.sin(i*math.tau/6)*2,na=60,ne=-50,fa=40,fe=-40,x=math.sin(i*math.tau/6)*2) for i in range(6)]
 call=[Q(t=0,lean=-4,na=40,ne=-40,fa=20,fe=-20,sing=.3),Q(t=1,lean=-8,na=20,ne=-40,fa=0,fe=-30,sing=.6,hd=-8)];sing=[Q(t=c4(i),lean=-10,h=36+[0,1,2,1][i],hd=-14,na=-10+[0,4,8,4][i],ne=-24,fa=-24-[0,4,8,4][i],fe=-20,sing=[.7,1,.8,1.1][i],flow=-2,veil=.3) for i in range(4)]

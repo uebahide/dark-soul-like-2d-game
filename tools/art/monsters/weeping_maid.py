@@ -45,9 +45,9 @@ def fig(p):
     im=A.finish((.95,1.,1.08),lift=.42);im=im.copy()
     # すその方ほど、点々に消えていく
     y0=int(CY+p['y']+18*k)
-    for y in range(max(0,y0),H):
-        q=(y-y0)/(40*k)
-        for x in range(W):
+    for y in range(max(0,y0)*HD,H*HD):
+        q=(y/HD-y0)/(40*k)
+        for x in range(W*HD):
             if im[y,x,3] and ((x*x*7+y*31+x*y*3+int(t*3))%10)/10<q*.8: im[y,x,3]=0
     return Image.fromarray(im,'RGBA')
 weep=[Q(t=i*1.05,y=[0,.6,1.2,.6,0,.4][i],hd=22+i%2*4,n1=(7,-19+i%2),n2=(11,-19+i%2)) for i in range(6)]

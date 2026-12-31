@@ -63,7 +63,7 @@ def fig(p):
     A.put(lc,[[P(V(-3,9),1.7),P(V(3,13),1.4),P(V(5,7),1.1)],[P(V(4,9),1.6),P(V(6.4,12),1.3),P(V(5.4,6.6),1.1)]],rad=1,shade=1.+.35*g,drop=.35)   # いのる手
     A.put(BLK,[[P(V(1.8,1.6),.9)]*2,[P(V(3.4,1.6),.6)]*2,[P(V(2.4,3.6),.6),P(V(2.6,4.4+two*1.6),.7+two*.5)]],rad=.3,drop=0)
     if g>.9: A.tint(WHT,.5*(g-.8),[[P(V(0,8),12)]*2],blur=6)
-    im=A.finish((1.,1.,1.03),lift=.42).copy();im[int(G)+3:]=0
+    im=A.finish((1.,1.,1.03),lift=.42).copy();im[(int(G)+3)*HD:]=0
     if p['al']<1: im[...,3]=(im[...,3]*p['al']).astype(im.dtype)
     return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos

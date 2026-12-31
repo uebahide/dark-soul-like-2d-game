@@ -89,7 +89,7 @@ def fig(p):
         q=(math.sin(tt*1.5)*1.2,math.cos(tt*1.5)*1)
         for x in(-1.2,3.4): px(im,R(x+1.6+q[0],-.6+q[1]),(190,255,230) if p['glow']<=1 else (255,120,90))
         for i in range(3): px(im,R(-7+rs.rand()*14,-8+rs.rand()*10),(190,235,235))
-    im[G+3:]=0;return Image.fromarray(im,'RGBA')
+    im[(G+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 def F(ps): return [dict(p,t=i) for i,p in enumerate(ps)]
 M_=lambda a,b,t=.5:{k:_mix(a[k],b[k],t) if k not in('two','t','an') else a[k] for k in a}
 def seq(two):

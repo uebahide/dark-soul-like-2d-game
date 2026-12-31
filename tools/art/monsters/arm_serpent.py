@@ -50,7 +50,7 @@ def fig(p):
         A.put(SKS[1],[[P(K[0],3),P(X(K[0],200,8),1.6)]],rad=1.6,drop=.3)
         for i in range(ns): arm(A,K[i],K[i+1],i,.78+.3*math.sin(i/ns*2.6))
         head(A,h,p['ha'],p['op'],t,p['dead']);mud(p['mud'])
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),head=(32+3*S(c(i,4)),62+2*C(c(i,4))),ha=14+6*S(c(i,4)),op=.45+.15*S(c(i,4))) for i in range(4)];walk=[Q(t=c(i,6),head=(40+4*S(c(i,6)),46+3*C(c(i,6))),ha=6+6*S(c(i,6)),op=.4) for i in range(6)]
 strike=[Q(head=(20,74),ha=-10,op=.8),Q(head=(6,78),ha=-16,op=1.2,t=1),Q(head=(3,79),ha=-18,op=1.3,t=1.4),Q(head=(82,34),ha=16,op=1.3,t=2,wv=.3),Q(head=(90,28),ha=14,op=.05,t=3,wv=.3),Q(head=(58,46),ha=10,op=.3)]

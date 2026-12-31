@@ -93,7 +93,7 @@ def fig2(p):
     limb(-10,-34,1.2,1.,5,0);limb(14,54,3.4,1.05,5.4,1);limb(2,20,5.2,1.,4.6,1)
     return A
 def fig(p):
-    A=fig1(p) if p['k']==1 else fig2(p);im=A.finish((1.,1.,1.03),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    A=fig1(p) if p['k']==1 else fig2(p);im=A.finish((1.,1.,1.03),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),pel=(0,-47+2*S(c(i,4))),lean=3*S(c(i,4)+1),hd=10+8*S(c(i,4)),rh=(27,-52+2*S(c(i,4)+1)),sw=62+6*S(c(i,4)),lh=(-25,-60+3*S(c(i,4)+2)),rf=(13,-1),lf=(-9,-2+2*S(c(i,4)))) for i in range(4)]
 walk=[Q(t=c(i,4),pel=(2*S(c(i,4)),-48-3*abs(S(c(i,4)))),lean=8*S(c(i,4)),hd=14*C(c(i,4)),rh=(27,-54+6*C(c(i,4))),sw=58+8*S(c(i,4)),lh=(-24,-62-6*C(c(i,4))),rf=(12+16*C(c(i,4)),-max(0,14*S(c(i,4)))),lf=(-4-16*C(c(i,4)),-max(0,-14*S(c(i,4)))),rk=10,lk=10) for i in range(4)]

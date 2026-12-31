@@ -59,7 +59,7 @@ def fig(p):
     for u in(-.5,-.3,-.1,.1,.28): z=T(R*u,-R*(.62-.12*math.cos(u*3)));A.put(LEAD,[[P(add(z,(-.8,-2.6)),.55),P(add(z,(.8,2.6)),.55)]],rad=.4,drop=0)
     if p['sp']: trident(A,g if not p['cross'] else T(0,-R*.5),p['sa']+(p['rot'] if p['cross'] else 0))
     arm(s2,g,False)
-    im=A.finish((1.,1.,1.),lift=.42).copy();im[int(G)+2:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.),lift=.42).copy();im[(int(G)+2)*HD:]=0;return Image.fromarray(im,'RGBA')
 idle=[Q(pf=.12+[0,.04,.08,.04][i],mo=[.1,.2,.35,.2][i],sa=-24+i%2*2) for i in range(4)];walk=[]
 for i in range(8): t=i/8*2*math.pi;walk.append(Q(nfx=1+math.cos(t)*9,nfy=max(0,math.sin(t))*5,ffx=1-math.cos(t)*9,ffy=max(0,-math.sin(t))*5,lg=22.4+abs(math.sin(t))*1.6,rot=math.sin(t)*6,gy=-8+math.sin(t),mo=.2))
 t0=Q(rot=-10,gx=-16,gy=-6,sa=-4,x=-4,nfx=-11,ffx=9,mo=.8,lg=20);t1=Q(rot=12,gx=20,gy=-7,sa=2,x=8,nfx=-18,ffx=14,mo=1,lg=19);thrust=[Q(gx=0),t0,t0,t0,t1,t1,dict(t1,gx=17),Q(gx=12)]

@@ -108,7 +108,7 @@ def fig(p):
     if sk>0:   # どろの水めん
         w=1.;A.put(MUD,[[P((o[0]-120,G+2),3),P((o[0]-50,G-3),7),P((o[0]+30,G-4),8),P((o[0]+110,G+2),3)]],rad=5,blot=.6,blotc=MUDD,grit=.3,drop=.2)
         for z in range(12): q=(o[0]-108+z*18,G-6-6*abs(math.sin(t*2+z*1.7)));A.put(MOS if z%2 else MUD,[[P(q,3+z%3)]*2],rad=2.4,blot=.4,blotc=MUDD,drop=.2)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+4:]=0
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+4)*HD:]=0
     if p['al']<1: im[...,3]=(im[...,3]*p['al']).astype(im.dtype)
     return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos

@@ -54,7 +54,7 @@ def fig(p):
         for dx in(-1,0,1):
             for dy in(-1,0,1): px(im,add(l_,(dx,dy)),(255,255,225) if not dx or not dy else (240,240,150))
         if g>1: [px(im,X(l_,i*45+22,5+(i%2)*2),(200,240,170)) for i in range(8)]
-    im[G+3:]=0;return Image.fromarray(im,'RGBA')
+    im[(G+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 idle=[Q(h=19-[0,.5,1,.5][i],jaw=[.2,.3,.4,.3][i],lx=22+[0,1,0,-1][i],ly=-20+[0,1,2,1][i],tl=[0,1,0,-1][i]) for i in range(4)]
 walk=[]
 for i in range(8): t=i/8*2*math.pi;walk.append(Q(nfx=1+math.cos(t)*9,nfy=max(0,math.sin(t))*5,ffx=1-math.cos(t)*9,ffy=max(0,-math.sin(t))*5,h=18.6+abs(math.sin(t))*2,lean=32+math.sin(t)*3,na=84+math.sin(t)*20,ha=70-math.sin(t)*20,tl=math.sin(t)*3,ly=-20+math.sin(t*2)*2,jaw=.25+.1*math.sin(t)))

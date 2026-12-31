@@ -8,7 +8,7 @@ extends Boss
 ## 第2形態：かぶとが割れて、首からウナギがはい出す。3回つづけてかむ（eels）。もぐるのは2回つづけて
 ## 絵は tools/art/monsters/drowned_warden.py（_2 のついた動きが第2形態）、強さの数字は tools/build_enemies.gd
 
-const ANCHOR := preload("res://assets/sprites/warden_anchor.png")
+static var ANCHOR: Texture2D = HdTex.of(preload("res://assets/sprites/warden_anchor.png"))
 
 @export_group("溺れた獄長")
 @export var throw_damage := 24.0

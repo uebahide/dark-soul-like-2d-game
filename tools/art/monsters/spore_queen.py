@@ -110,12 +110,12 @@ def fig(p):
     if k==1: cap(A,add(c0,(-2,-5)),p['cap']+p['hd']*.3,.98,1,t,0)
     else: cap2(A,add(c0,(-1,-4)),p['cap']+p['hd']*.3,.96,t,p['drip'])
     arm(s1,e1,rh,1.,k==1)
-    im=A.finish((1.03,1.,1.02),lift=.42).copy();im[int(G)+4:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.03,1.,1.02),lift=.42).copy();im[(int(G)+4)*HD:]=0;return Image.fromarray(im,'RGBA')
 def pud(p):       # もぐっているあいだの 墨だまり（かさの王冠だけ のぞく）
     A=Parts(W,H);t=p['t'];L=p['L'];A.put(INK,polys=[[(CX+L*math.cos(b)*(1+.07*math.sin(b*7+t)),G-2.6+(5+p['u'])*math.sin(b)) for b in np.linspace(0,math.tau,30)]],rad=1.8,blot=.45,blotc=INL,drop=0)
     for z in range(6): x=CX+(-.7+z*.28)*L;h=p['u']*(3+(z*5)%4)*(.7+.3*math.sin(t*2+z));A.put(INK,[[P((x,G-4),3.2),P((x+1,G-6-h*.6),2),P((x+2*math.sin(t+z),G-7-h),.8)]],rad=1.4,blot=.45,blotc=INL,drop=.3)
     for z in range(4): x=CX+(-.5+z*.33)*L;A.put(GLO,[[P((x,G-5-p['u']),1.1)]*2],rad=.6,shade=1.4,drop=0)
-    im=A.finish((1.03,1.,1.02),lift=.42).copy();im[int(G)+4:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.03,1.,1.02),lift=.42).copy();im[(int(G)+4)*HD:]=0;return Image.fromarray(im,'RGBA')
 def draw(p): return pud(p) if 'L' in p else fig(p)
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),y=1.5*S(c(i,4)),sw=2*S(c(i,4)),hd=4+4*S(c(i,4)),rh=(38,-76+2*S(c(i,4)+1)),fan=-58+6*S(c(i,4)),lh=(-28,-58+2*S(c(i,4)))) for i in range(4)]

@@ -67,9 +67,9 @@ def fig(p):
     if p['alpha']<1: im=im.copy();im[...,3]=(im[...,3]*p['alpha']).astype('uint8')
     im=Image.fromarray(im,'RGBA')
     if p['fog']:
-        rs=np.random.RandomState(int(p['fog']*50));k=p['fog'];yy,xx=np.mgrid[0:H,0:W].astype('f');d=np.zeros((H,W),'f')
+        rs=np.random.RandomState(int(p['fog']*50));k=p['fog'];yy,xx=np.mgrid[0:H*HD,0:W*HD].astype('f')/HD;d=np.zeros((H*HD,W*HD),'f')
         for i in range(int(22*k)): u=rs.rand()*2-1;v=rs.rand();r=4+rs.rand()*7*k;d+=np.exp(-(((xx-(CX+p['x']+u*(10+12*k)*(1-.4*v)))/(r*1.7))**2+((yy-(G-4-v*44*min(1,1.35-k*.35)))/r)**2)*1.6)*.55
-        lv=np.floor(np.clip(d,0,1)*4)/4;lv[int(G)+1:]=0;g=np.zeros((H,W,4),'uint8');g[...,0]=176;g[...,1]=214;g[...,2]=214;g[...,3]=(lv*175).astype('uint8');im=Image.alpha_composite(im,Image.fromarray(g,'RGBA'))
+        lv=np.floor(np.clip(d,0,1)*4)/4;lv[(int(G)+1)*HD:]=0;g=np.zeros((H*HD,W*HD,4),'uint8');g[...,0]=176;g[...,1]=214;g[...,2]=214;g[...,3]=(lv*175).astype('uint8');im=Image.alpha_composite(im,Image.fromarray(g,'RGBA'))
     return im
 idle=[Q(h=23-[0,.4,.8,.4][i],hd=34+[0,3,6,3][i],na=26+[0,2,4,2][i],rope=[0,.08,.15,.05][i],jaw=.35+.05*i) for i in range(4)];walk=[]
 for i in range(8): t=i/8*2*math.pi;walk.append(Q(nfx=1+math.cos(t)*10,nfy=max(0,math.sin(t))*4,ffx=1-math.cos(t)*9,ffy=max(0,-math.sin(t))*3,h=22.4+abs(math.sin(t)),lean=10+math.sin(t)*3,gx=12+math.sin(t)*3,na=26+math.sin(t)*9,hd=36+math.sin(t)*12,fl=2+math.sin(t),rope=.3))

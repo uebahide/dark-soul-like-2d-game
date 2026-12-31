@@ -3,7 +3,7 @@ extends Node2D
 ## 上から落ちてくる おり（鍵穴の獄卒が よぶ）。床の赤い影で知らせてから落ちる。防御できない。
 ## つかまると中から出られない。中で攻撃すると こわれる（強攻撃は2回ぶん）。外れたおりは しばらくすると消える
 
-const CAGE := preload("res://assets/sprites/jail_cage.png")
+static var CAGE: Texture2D = HdTex.of(preload("res://assets/sprites/jail_cage.png"))
 const WARN := 0.85         ## 影が出てから、床に落ちるまでの秒数
 const WIDTH := 20.0        ## つかまる幅（中心から左右へ）
 const NEED := 4            ## こわすのに要る攻撃の回数

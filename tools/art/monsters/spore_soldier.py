@@ -49,7 +49,7 @@ def fig(p):
     A.put(MY,[[P(X(h,ca,-5),2.6),P(X(h,ca,8),3.4),P(X(h,ca,18),6.4),P(e,8.4)]],rad=5,blot=.55,blotc=MYD,grit=.2,drop=.6)
     for z in range(5): shroom(A,X(X(h,ca,16+z*3.6),ca+90*(1 if z%2 else -1),3),ca+(68 if z%2 else -68),.5+.06*z,g*.5)
     shroom(A,X(h,ca,31),ca,.62,g*.5);[A.put(MY,[[P(X(h,ca+90,-4+z*2.6),1.4),P(X(k,z*40,3),1)]],rad=.9,drop=.2) for z in range(3)]
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),h=36+.7*S(c(i,4)),hd=6*S(c(i,4)),g=.4+.3*S(c(i,4))) for i in range(4)];walk=[Q(t=c(i,6),h=36+1.6*abs(S(c(i,6))),lf=(-2+13*C(c(i,6)),max(0,6*S(c(i,6)))),rf=(4-13*C(c(i,6)),max(0,-6*S(c(i,6)))),hd=8*S(c(i,6)),r=(24+4*S(c(i,6)),4),lean=22) for i in range(6)]
 club=[Q(r=(4,22),ca=-110,lean=6),Q(r=(-12,24),ca=-160,lean=-4,x=-4,j=.8,g=.9,t=1),Q(r=(-14,24),ca=-166,lean=-6,x=-5,j=.9,g=1,t=1.3),Q(r=(30,4),ca=20,lean=32,x=8,j=1,h=32,t=2,rf=(22,0)),Q(r=(26,-10),ca=52,lean=36,x=9,h=31,t=3,rf=(22,0)),Q(r=(26,-4),ca=60,lean=26,x=5,rf=(18,0))]
@@ -64,7 +64,7 @@ def cap(i):
     for z in(-3,3): A.put(BLK,[[P((24+z,o[1]-7),1.5)]*2],rad=.4,drop=0);A.put(GLO,[[P((24+z,o[1]-7),.6)]*2],rad=.3,shade=1.4,drop=0)
     A.put(BLK,[[P((22.6,o[1]-3),1),P((25.6,o[1]-3),1)]],rad=.4,drop=0);q=A.finish((1,1,1.02),lift=.42).astype(float);q[...,:3]=q[...,:3]**2/255;return Image.fromarray(q.astype('uint8'),'RGBA')
 def save():
-    R=os.path.join(HERE,'..','..','..');sheet(R,'spore_soldier',{n:(f,l,[fig(p) for p in ps]) for n,(f,l,ps) in ANIMS.items()});o=Image.new('RGBA',(48*4,48));[o.paste(cap(i),(i*48,0)) for i in range(4)];o.save(os.path.join(R,'assets/sprites/spore_cap.png'))
+    R=os.path.join(HERE,'..','..','..');sheet(R,'spore_soldier',{n:(f,l,[fig(p) for p in ps]) for n,(f,l,ps) in ANIMS.items()});o=blank(48*4,48);[o.paste(cap(i),(i*48*HD,0)) for i in range(4)];o.save(os.path.join(R,'assets/sprites/spore_cap.png'))
 if __name__=='__main__':
     if len(sys.argv)>1:
         T=[idle[0],walk[1],club[2],club[3],club[4],puff[1],puff[3],hurt[0],death[1],death[3]]

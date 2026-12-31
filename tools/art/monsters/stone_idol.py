@@ -96,7 +96,7 @@ def fig(p):
         q=R(x,-18);A.put(GOLD,polys=[[R(x-3.4,-17),R(x-2,-18-l*.6),R(x,-18-l),R(x+2,-18-l*.6),R(x+3.4,-17)]],rad=1.6,blot=.55,blotc=GLD,grit=.2,drop=.45);A.put(COR if z%2 else (90,200,190),[[P(R(x,-19),1.6)]*2],rad=1,shade=1.15,drop=.2)
     A.put(MOSS,[[P(R(-21,-12),2.6),P(R(-24,4),1.8),P(R(-23+w,16),.6)],[P(R(19,-13),2),P(R(23,0+w),.6)]],rad=1.4,drop=.4)
     fist(T(-29,58),p['nf'],False)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+4:]=0
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+4)*HD:]=0
     if p['al']<1: im[...,3]=(im[...,3]*p['al']).astype(im.dtype)
     return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n

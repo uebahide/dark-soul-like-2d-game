@@ -66,7 +66,7 @@ def fig(p):
     for z in range(6): q=R(20+z*8,-1+up*(.55+z*.1));e_=R(20+z*8-1.6,7+up*(.55+z*.1));B([[P(q,2),P(e_,.4)]],sh=1.12,rad=1.2,drop=.3)
     for pts in([R(-6,-12),R(0,-6),R(-2,0)],[R(26,-11+up*.6),R(30,-6+up*.6)],[R(50,-6+up),R(56,-2+up)]): A.tint(BOD,.9,[[P(q,.6) for q in pts]],blur=.2)
     A.tint(MOSS,.55,[[P(R(-8,-12),4)]*2,[P(R(28,-9+up*.6),2.4)]*2],blur=1.8);coral(A,R(-10,-13),math.degrees(sa)-110,.85,2)
-    im=A.finish((1.,1.,1.03),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.03),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n
 idle=[Q(t=c(i,4),h=44+math.sin(c(i,4)),s=(66,20+1.6*math.sin(c(i,4))),sa=14) for i in range(4)]
 walk=[Q(t=c(i,6),h=44+2*abs(math.sin(c(i,6))),lf=(-4+16*math.cos(c(i,6)),max(0,9*math.sin(c(i,6)))),rf=(8-16*math.cos(c(i,6)),max(0,-9*math.sin(c(i,6)))),n=(-40-8*math.cos(c(i,6)),16),s=(66+5*math.cos(c(i,6)),18+3*math.sin(c(i,6))),sa=14,lean=8) for i in range(6)]

@@ -64,7 +64,7 @@ def fig(p):
     if g>.3:
         for z,cc in(((0,0),(255,240,180)),((1,0),(255,190,80)),((0,1),(255,190,80)),((0,4),(230,130,40))): px(im,add(t,z),cc)
         if g>1.2: [px(im,add(t,z),(255,210,110)) for z in((-1,0),(0,-1),(2,0),(1,1),(0,2),(0,3),(1,4))]
-    im[G+3:]=0;return Image.fromarray(im,'RGBA')
+    im[(G+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 idle=[Q(h=25-[0,.5,1,.5][i],ca=66,ce=30,ka=-52,arms=[.3,.6,.9,.6][i],hd=4+[0,1,2,1][i],fl=[0,.5,0,-.4][i]) for i in range(4)]
 walk=[]
 for i in range(8): t=i/8*2*math.pi;walk.append(Q(nfx=1+math.cos(t)*10,nfy=max(0,math.sin(t))*3.4,ffx=1-math.cos(t)*10,ffy=max(0,-math.sin(t))*3.4,h=24.6+abs(math.sin(t))*1.2,lean=9+math.sin(t)*2.6,ca=68+math.sin(t)*7,ce=30,ka=-50+math.sin(t)*4,ha=78-math.sin(t)*18,arms=.5+.4*math.sin(t),fl=1.5+math.sin(t)))
@@ -89,7 +89,7 @@ def cage(st=0):      # 落ちてくる おり（48x64）。st=1,2 こわれか�
     A.tint(EDGE,.6,[[P((6,21),.35),P((50,21),.35)],[P((5,62.6),.35),P((51,62.6),.35)]],blur=.12);return Image.fromarray(A.finish(lift=.5),'RGBA')
 def save():
     R=os.path.join(HERE,'..','..','..');sheet(R,'keyhole_jailer',{n:(f,l,[fig(p) for p in ps]) for n,(f,l,ps) in ANIMS.items()})
-    o=Image.new('RGBA',(56*3,70));[o.paste(cage(i),(i*56,0)) for i in range(3)];o.save(os.path.join(R,'assets','sprites','jail_cage.png'))
+    o=blank(56*3,70);[o.paste(cage(i),(i*56*HD,0)) for i in range(3)];o.save(os.path.join(R,'assets','sprites','jail_cage.png'))
 if __name__=='__main__':
     if len(sys.argv)>1:
         T=[idle[0],walk[1],c0,c1,t0,t1,call[2],call[5],laugh[0],kneel[0],hurt[0],death[1],death[2],death[4]]

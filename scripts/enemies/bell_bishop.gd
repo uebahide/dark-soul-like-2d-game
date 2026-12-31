@@ -9,7 +9,7 @@ extends Boss
 ##   まぼろし（choir）：3人にふえて順に鐘を鳴らす。影のある 本物を斬れば、全部きえて ぐったりする
 ## 絵は tools/art/monsters/bell_bishop.py（_2 のついた動きが第2形態）、強さの数字は tools/build_enemies.gd
 
-const BELL := preload("res://assets/sprites/bishop_bell.png")
+static var BELL: Texture2D = HdTex.of(preload("res://assets/sprites/bishop_bell.png"))
 const BRONZE := [Color(0.7, 0.5, 0.26), Color(0.42, 0.3, 0.18), Color(0.36, 0.56, 0.48), Color(0.95, 0.8, 0.5)]
 
 @export_group("鐘の司教")
@@ -287,7 +287,8 @@ func _choir() -> void:
 				continue
 			var f := BellPhantom.new()
 			f.frames = sprite.sprite_frames
-			f.offset = sprite.position + sprite.offset
+			f.offset = sprite.position + sprite.offset / dens
+			f.dens = dens
 			f.facing = look
 			f.ring_at = CHOIR_AT + i * 0.4
 			f.damage = ring_damage * power * 0.85

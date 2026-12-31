@@ -369,6 +369,7 @@ func _tear() -> void:
 func _leave_husk() -> void:
 	var h := Sprite2D.new()
 	h.texture = sprite.sprite_frames.get_frame_texture("husk", 0)
+	h.scale = Vector2.ONE / dens
 	h.material = HeartKnot.dark()
 	h.modulate = Color(0.84, 0.82, 0.88)
 	h.z_index = -1

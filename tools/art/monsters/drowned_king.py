@@ -86,7 +86,7 @@ def fig(p):
     m=p['melt']
     if m>0:   # 泡になって消える
         for z in range(int(50*m)): u=z*2.399;q=(hip[0]+math.cos(u)*(8+z*.9),hip[1]-30+math.sin(u)*(20+z*1.3)-20*m);r=2+z%4*1.3;A.put(WAL,[[P(q,r)]*2],rad=r*.8,shade=.9,blot=.3,blotc=WA,drop=.2);A.put((250,255,255),[[P(add(q,(-r*.3,-r*.3)),r*.3)]*2],rad=.4,drop=0)
-    im=A.finish((1.,1.,1.03),lift=.42).copy();im[int(G)+4:]=0
+    im=A.finish((1.,1.,1.03),lift=.42).copy();im[(int(G)+4)*HD:]=0
     if p['al']<1: im[...,3]=(im[...,3]*p['al']).astype(im.dtype)
     return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos

@@ -56,7 +56,7 @@ def fig(p):
         for z in range(7):
             u=z*51+20*w;r=(34+4*(z%3))*cl;c0=R(1,-18);vine(A,[X(c0,u,r),X(c0,u+70,r*1.12),X(c0,u+140,r)],3.4*cl,2.4*cl,.9+.05*(z%4),1.5,z,z%2)
         for z in range(5): rose(A,X(R(1,-18),z*72+30,30*cl),.7*cl)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 sway=lambda u:[(20,-16+3*S(u)),(36+3*S(u+1),2),(42+4*S(u+1.6),26),(34+5*S(u+2.2),46)]
 idle=[Q(t=c(i,4),h=58+1.6*S(c(i,4)),wp=sway(c(i,4)),hd=20+4*S(c(i,4))) for i in range(4)];walk=[Q(t=c(i,6),lp=c(i,6),h=58+2.4*S(c(i,6)*2),wp=sway(c(i,6)),lean=4+2*S(c(i,6)),hd=26+6*S(c(i,6))) for i in range(6)]

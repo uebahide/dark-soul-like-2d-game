@@ -63,7 +63,7 @@ def fig(p):
     if p['hold']:   # のみこんだ足が 出ている
         for z in(-1,1): q=F(12,z*5);A.put((110,112,124),[[P(q,3.4),P(F(26,z*7+5*w*z),2.8),P(F(38,z*6-6*w*z),2)]],rad=2,blot=.5,blotc=(40,40,56),drop=.4)
     for th in((150,30,90) if op<.3 else (160,20)): petal(th,1. if th==90 else .92)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin
 idle=[Q(t=c(i,4),hy=-86+2*S(c(i,4)),hx=26+2*S(c(i,4)+1),tg=(34+2*S(c(i,4)+2),34+3*S(c(i,4))),op=.42+.05*S(c(i,4)),bu=1+.02*S(c(i,4))) for i in range(4)]
 bite=[Q(hx=-14,hy=-92,ha=-6,op=.6,tg=None,bend=-40,t=1),Q(hx=-22,hy=-94,ha=-10,op=.8,tg=None,bend=-46,t=2),Q(hx=-23,hy=-94,ha=-11,op=.84,tg=None,bend=-47,t=2.6),Q(hx=82,hy=-50,ha=14,op=.75,tg=None,bend=2,t=3),Q(hx=88,hy=-36,ha=24,op=.1,tg=None,bend=6,t=4)]

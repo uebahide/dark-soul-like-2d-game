@@ -50,7 +50,7 @@ def fig(p):
         m=R(7,5+j*3)
         for i in range(int(110*p['vom'])): u=rs.rand();x=m[0]+u*46*p['vom'];y=m[1]+u*u*26*p['vom']+(rs.rand()-.5)*(3+u*9);cc=((120,170,150),(70,122,120),(176,184,92),(210,235,215))[i%4];px(im,(x,min(y,G)),cc);px(im,(x+1,min(y,G)),cc)
     for i in range(3): z=T(-6+i*7,-4-rs.rand()*8);px(im,z,(120,170,165))
-    im[G+3:]=0;return Image.fromarray(im,'RGBA')
+    im[(G+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 idle=[Q(h=19-[0,.4,.8,.4][i],t=i,big=[0,.06,.1,.06][i],jaw=[.3,.5,.6,.4][i],hang=[0,.4,.8,.4][i]) for i in range(4)]
 walk=[]
 for i in range(8): t=i/8*2*math.pi;walk.append(Q(nfx=1+math.cos(t)*8,nfy=max(0,math.sin(t))*3,ffx=1-math.cos(t)*8,ffy=max(0,-math.sin(t))*3,h=18.6+abs(math.sin(t))*1.2,lean=6+math.sin(t)*5,t=i,ha=80-math.sin(t)*16,na=96+math.sin(t)*16,hang=abs(math.sin(t))))

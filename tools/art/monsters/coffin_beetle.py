@@ -54,7 +54,7 @@ def fig(p):
     for u,v in((3.4,-4.4),(13.6,-4.4)): A.put(IR,[[P(U(u,v),1.3)]*2],rad=.8,shade=1.3,drop=.2)
     for z in(-1,1): A.put(SHL,[[P(U(7+z*2,11),1.6),P(U(13+z*3,15+2*w*z),1.2),P(U(17,12+z*3),.5)]],rad=1,shade=.8,drop=.3)
     for i,x in enumerate((-30,-2,24)): leg(x,i,1.)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin;C=math.cos
 idle=[Q(t=c(i,4),h=30+.7*S(c(i,4)),hd=3*S(c(i,4)),lid=max(0,3*S(c(i,4)))) for i in range(4)];walk=[Q(t=c(i,6),lp=c(i,6),h=30+1.2*abs(S(c(i,6))),rot=1.6*S(c(i,6)),hd=2) for i in range(6)]
 toss=[Q(hd=16,h=26,rot=4,x=-3),Q(hd=26,h=24,rot=7,x=-6,t=1,j=.6),Q(hd=28,h=24,rot=7,x=-7,t=1.4,j=.7),Q(hd=-26,h=33,rot=-10,x=12,t=2,j=1),Q(hd=-34,h=34,rot=-12,x=13,t=3,j=1),Q(hd=-8,h=31,rot=-4,x=5)]

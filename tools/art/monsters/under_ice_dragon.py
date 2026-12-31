@@ -52,17 +52,17 @@ def fig(p):
         for i in range(5): z=R(38+i*7,8+math.sin(i*2+p['hp'][0])*3);A.tint(WHT,.6,[[P(z,2+i*.5)]*2],blur=1)
     arm(add(c,(2,8)),p['h1'],False)
     im=A.finish((.95,1.,1.05),lift=.42)
-    im[G+1:]=0
+    im[(G+1)*HD:]=0
     if p['crat']:   # 割れた氷のふち
         E_=Parts(W,H);r=np.random.RandomState(4)
         for i in range(11): u=-46+i*9.2;l=8+r.rand()*12+(6 if i in(0,1,9,10) else 0);shard(E_,(CX+u-4,G+2),(CX+u-4+(u+4)*.3,G-l*p['crat']),4.4,.9+.15*(i%2))
-        e=E_.finish((.95,1.,1.05),lift=.42);m=e[...,3]>0;im[m]=e[m];im[G+2:]=0
+        e=E_.finish((.95,1.,1.05),lift=.42);m=e[...,3]>0;im[m]=e[m];im[(G+2)*HD:]=0
     return Image.fromarray(im,'RGBA')
 def finf(i):   # 氷の下を泳ぐ：背びれだけ
     A=Parts(W,H)
     for k in range(6): u=-52+k*20;l=[10,18,28,24,16,9][k]+2*math.sin(i*1.6+k);shard(A,(CX+u,G+3),(CX+u-l*.7,G-l),6-abs(k-2.5)*.8,.95)
     for k in range(8): z=(CX-70+k*20+(i*5)%20,G-1);A.put(WHT,polys=[[add(z,(-5,3)),add(z,(-3,-3-k%3*2)),add(z,(2,-1)),add(z,(5,3))]],rad=1,drop=0)
-    im=A.finish((.95,1.,1.05),lift=.42);im[G+2:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((.95,1.,1.05),lift=.42);im[(G+2)*HD:]=0;return Image.fromarray(im,'RGBA')
 S=lambda i,n=6:math.sin(i/n*2*math.pi);K=lambda i,n=6:math.cos(i/n*2*math.pi)
 idle=[Q(ch=(8+S(i)*2,-62-K(i)),nk=(26+S(i)*4,-104),hp=(58+S(i)*5,-112+K(i)*3),ha=14+S(i)*4,gl=.4+.15*K(i)) for i in range(6)]
 b0=Q(ch=(-6,-66),nk=(-6,-112),hp=(22,-130),ha=2,jaw=.9,gl=.9);b1=Q(ch=(26,-50),nk=(66,-62),hp=(108,-42),ha=12,jaw=.15,gl=.5);bite=[Q(jaw=.5),b0,b0,b0,Q(ch=(16,-58),nk=(48,-84),hp=(88,-66),ha=20,jaw=1.2),b1,b1,dict(b1,jaw=.3),Q(ch=(14,-60),nk=(40,-92),hp=(76,-90))]

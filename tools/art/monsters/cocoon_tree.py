@@ -59,7 +59,7 @@ def fig(p):
     for z in(-48,-18,14,44): A.put(BK,[[P(e,2),P(X(e,d+z,8),1.4),P(X(X(e,d+z,8),d+z+18,8),.5)]],rad=1.1,shade=1.05,blot=.5,blotc=BKD,drop=.4)
     if p['ab']:
         an=p['aa'];q=X(e,90+an,8);A.put(RP,[[P(e,1),P(q,1)]],rad=.6,drop=.25);body(A,q,.95,an,C3,1.,2)
-    im=A.finish((1.,1.,1.02),lift=.42).copy();im[int(G)+3:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((1.,1.,1.02),lift=.42).copy();im[(int(G)+3)*HD:]=0;return Image.fromarray(im,'RGBA')
 c=lambda i,n:i*math.tau/n;S=math.sin
 sleep=[Q(ey=0,op=0,lean=0,arm=((22,-16),(46,-20),(62,-10)),t=1)]
 idle=[Q(t=c(i,4),lean=1.5*S(c(i,4)),op=.25+.08*S(c(i,4)),aa=6*S(c(i,4)+1),arm=((26,-14),(50,-6+2*S(c(i,4))),(62,12+3*S(c(i,4))))) for i in range(4)]

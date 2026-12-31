@@ -89,7 +89,7 @@ def fig(p):
         for u in range(12,Lk-4,5): flame(K(u,-2),11,5)
         flame(T(-7,44),16,8);flame(T(4,30),7,6);flame(s2,12,7)
     for i in range(10 if two else 5): q=T(rs.rand()*40-24,rs.rand()*70-6);px(im,add(q,(-f*2,0)),((255,150,50),(200,70,30),(140,130,130))[i%3])       # 火の粉と灰
-    im[G+3:]=0      # 地面の下へは出さない
+    im[(G+3)*HD:]=0      # 地面の下へは出さない
     return Image.fromarray(im,'RGBA')
 def F(ps): return [dict(p,t=i) for i,p in enumerate(ps)]
 M_=lambda a,b,t=.5:{k:_mix(a[k],b[k],t) if k not in('two','t') else a[k] for k in a}

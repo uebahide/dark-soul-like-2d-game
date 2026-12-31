@@ -98,7 +98,7 @@ def king(p):
     if p['sw']: sword(g,an)
     arm(s2,g,False);M([[P(add(s2,(-3,0)),8),P(add(s2,(3,3)),7)]],rad=4.6,sh=1.05);Go([[P(add(s2,(-9,5)),1.1),P(add(s2,(0,9)),1.2),P(add(s2,(9,6)),1.1)]])
     for u,l,t in((-5,16,-124),(0,20,-102),(5,13,-80)): z=add(s2,(u,-6));shard(A,z,X(z,t,l),2.8)
-    im=A.finish((.98,1.,1.04),lift=.42);im[G+2:]=0;return Image.fromarray(im,'RGBA')
+    im=A.finish((.98,1.,1.04),lift=.42);im[(G+2)*HD:]=0;return Image.fromarray(im,'RGBA')
 def fig(p): return throne(p) if p['kind']==1 else king(p)
 pi2=2*math.pi
 idle=[T_(ph=0,y=[0,.8,1.4,.8][i],hd=6+[0,3,5,3][i],gl=.4+.15*(i%3)) for i in range(4)];walk=[T_(ph=i/8*pi2,y=abs(math.sin(i/8*pi2*2))*2,rot=math.sin(i/8*pi2)*2,hd=6+math.sin(i/8*pi2)*5) for i in range(8)]

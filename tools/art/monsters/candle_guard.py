@@ -72,7 +72,7 @@ def fig(p):
     else:
         for i in range(3): px(im,(f[0]+(i%2),f[1]-1-i*2),(110,108,118))
     im=Image.fromarray(im,'RGBA')
-    if p['fall']: im=im.rotate(-p['fall'],Image.NEAREST,center=(CX+p['x'],G-4))
+    if p['fall']: im=im.rotate(-p['fall'],Image.NEAREST,center=((CX+p['x'])*HD,(G-4)*HD))
     return im
 M_=lambda a,b,t=.5:{k:_mix(a[k],b[k],t) if k not in('lit','horn') else a[k] for k in a}
 idle=[Q(h=19-[0,.4,.8,.4][i],hd=8+[0,2,4,2][i],fl=[0,.6,0,-.6][i]) for i in range(4)]

@@ -62,7 +62,7 @@ def fig(p):
     A.put(SK,[[P(M(-14,8),7),P(M(-26,2),6.2),P(M(-34,4),5.4)]],rad=4,shade=.86,blot=.5,blotc=SKD,drop=.6);A.put(BLK,[[P(M(-37,4.4),3.6)]*2],rad=.6,drop=0)
     # ---- 前の足
     for i,(s,l) in enumerate(((-1,72),(1,70),(1,40),(-1,38))): arm(A,ground(i+4,s,l,0),11.5-i*.8,1.,1)
-    im=A.finish((1.03,.98,1.),lift=.42).copy();im[int(G)+4:]=0
+    im=A.finish((1.03,.98,1.),lift=.42).copy();im[(int(G)+4)*HD:]=0
     if p['al']<1: im[...,3]=(im[...,3]*p['al']).astype(im.dtype)
     return Image.fromarray(im,'RGBA')
 def _mix(a,b,t): return tuple(int(u+(v-u)*t) for u,v in zip(a,b))
@@ -89,7 +89,7 @@ def skin():
     for i in range(-1,14):
         q=(i*16+8,20);A.put(PALE,[[P(q,5)]*2],rad=2.4,blot=.35,blotc=PALED,drop=.5);A.put(GUM,[[P(q,3)]*2],rad=1,shade=.8,drop=0);A.put(BLK,[[P(q,1.6)]*2],rad=.5,drop=0)
         for z in range(6): a=X(q,z*60+20,3.2);A.put(TOOTH,[[P(a,.8),P(X(q,z*60+20,1.6),.3)]],rad=.4,drop=0)
-    im=A.finish((1.03,.98,1.),lift=.42);return shade2(Image.fromarray(im,'RGBA').crop((64,1,128,27)))
+    im=A.finish((1.03,.98,1.),lift=.42);return shade2(Image.fromarray(im,'RGBA').crop((64*HD,1*HD,128*HD,27*HD)))
 def corpse():
     A=Parts(64,40);S=lambda c,t,s=1,r=3:A.put(c,t,rad=r,shade=s,blot=.6,blotc=BLK,grit=.25,drop=.5)
     S(FACE,[[(20,22,3),(12,30,2.4),(5,28,2)]],.7);S(CLOTH,[[(40,22,5),(50,28,4),(60,24,2.6)]],.7);S(CLOTH,[[(20,18,7),(30,19,7.4),(41,20,6.4)]],1,5);S(WOOD,[[(38,14,2),(38,26,2)]],.9,1.4);S(CLOTH,[[(41,18,4.6),(52,15,3.6),(61,18,2.4)]],1);S(FACE,[[(21,16,3),(13,9,2.4),(5,11,2)]],1)
