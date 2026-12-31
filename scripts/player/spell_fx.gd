@@ -8,6 +8,7 @@ extends WeaponFx
 const COLORS := {
 	"light_blade": [Color8(225, 165, 50), Color8(255, 225, 120), Color8(255, 252, 225)],
 	"fire_ball": [Color8(200, 45, 15), Color8(255, 135, 30), Color8(255, 238, 140)],
+	"flame_sword": [Color8(190, 30, 10), Color8(255, 110, 25), Color8(255, 226, 120)],
 	"ice_spear": [Color8(50, 110, 215), Color8(120, 210, 255), Color8(235, 252, 255)],
 	"thunder": [Color8(105, 70, 230), Color8(190, 170, 255), Color8(255, 252, 215)],
 	"heal": [Color8(45, 150, 75), Color8(125, 235, 135), Color8(240, 255, 215)],
@@ -26,6 +27,9 @@ const SHEETS := {
 	"fire_ball_hit": [136, 120, 20, 68, 111, 0],
 	"fire_pop": [88, 88, 14, 44, 48, 0],
 	"fire_ground": [96, 48, 16, 48, 43, 16],
+	"flame_sword": [184, 152, 14, 82, 84, 0],
+	"flame_sword_hold": [88, 72, 12, 26, 50, 18],
+	"flame_sword_run": [72, 96, 14, 30, 88, 0],
 	"ice_spear": [60, 24, 8, 34, 12, 16],
 	"ice_spear_hit": [112, 84, 14, 56, 77, 0],
 	"ice_block": [48, 64, 2, 24, 41, -1],
@@ -47,6 +51,9 @@ const LIGHTS := {
 	"fire_ball_hit": [Color(1.0, 0.52, 0.2), 2.4, 2.2, -24, 0.2],
 	"fire_pop": [Color(1.0, 0.52, 0.2), 1.6, 1.2, 0, 0.2],
 	"fire_ground": [Color(1.0, 0.45, 0.15), 0.9, 1.2, -12, 0.3],
+	"flame_sword": [Color(1.0, 0.5, 0.18), 2.6, 2.6, -10, 0.25],
+	"flame_sword_hold": [Color(1.0, 0.5, 0.18), 1.5, 1.6, 0, 0.3],
+	"flame_sword_run": [Color(1.0, 0.48, 0.16), 1.5, 1.3, -30, 0.3],
 	"ice_spear_hit": [Color(0.5, 0.8, 1.0), 1.2, 1.2, -24, 0.0],
 	"thunder": [Color(0.75, 0.7, 1.0), 2.8, 3.2, -30, 0.5],
 	"heal": [Color(0.55, 1.0, 0.45), 0.7, 1.0, -24, 0.0],
@@ -210,7 +217,8 @@ static func _sheet(id: String) -> Texture2D:
 ## コマを1つ描く。a＝こさ
 func _frame(id: String, i: int, tint := Color.WHITE, a := 1.0) -> void:
 	var d: Array = SHEETS[id]
-	draw_texture_rect_region(_sheet(id), Rect2(-d[3], -d[4], d[0], d[1]), Rect2(i % 8 * d[0], floori(i / 8.0) * d[1], d[0], d[1]), Color(tint.r * a, tint.g * a, tint.b * a, a))
+	var hd := _sheet(id).get_width() / float(d[0] * mini(8, d[2]))      # 2倍の細かさの絵なら 2
+	draw_texture_rect_region(_sheet(id), Rect2(-d[3], -d[4], d[0], d[1]), Rect2(i % 8 * d[0] * hd, floori(i / 8.0) * d[1] * hd, d[0] * hd, d[1] * hd), Color(tint.r * a, tint.g * a, tint.b * a, a))
 
 
 func _draw() -> void:

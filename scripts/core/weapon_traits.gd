@@ -63,7 +63,7 @@ static func pace(id: String) -> Array:
 static func speed(attack: String) -> float:
 	if attack == "use":
 		return Subs.speed()       # サブ武器ごとの速さ（魔法は1.0）
-	return 1.0 if attack in ["plunge", "cast"] else pace(weapon())[1]
+	return 1.0 if attack in ["plunge", "cast", "flame"] else pace(weapon())[1]
 
 
 static func _sound(kind: String, normal: String) -> String:

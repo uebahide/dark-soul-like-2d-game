@@ -75,6 +75,17 @@ def light_blade():     # 光をまとった剣
     p.over(C(74,40,14),line([q(-6,0),q(-13.6,0)],2.5)).over(C(126,66,38),line([q(-6,0),q(-12.6,0)],1.6)).over(C(232,176,66),mask(lambda d:d.ellipse([z*K for z in (q(-13.2,0)[0]-1.4,q(-13.2,0)[1]-1.4,q(-13.2,0)[0]+1.4,q(-13.2,0)[1]+1.4)],fill=255)))
     p.add(C(255,240,190),dot(*q(-4.8,0),1.3)*.9)
     return star(p,*q(11.4,0),5.4,C(255,248,214),1.2)
+def flame_sword():     # 大きな炎をまとった剣。炎は刃から左上へ のぼる
+    ax=np.array((.7071,-.7071));no=np.array((.7071,.7071));o=np.array((11.4,13.2));q=lambda a,b:tuple(o+ax*a+no*b);u=(X-11.4)*.7071-(Y-13.2)*.7071;v=(X-11.4)*.7071+(Y-13.2)*.7071
+    n1=fbm(5,61)-.5;n2=fbm(2.2,67)-.5;k=np.clip((u+5)/18,0,1);top=(2.6+8.6*np.clip(np.sin(np.pi*np.clip(k,0,1)**.75),0,1)**.8)*(1+1.5*n1+.9*n2);up=-(v+n1*2);d=np.where(up>0,up/np.maximum(top,.3),-up/3.4)
+    t=np.clip(1.12-d,0,1)*np.clip((u+5.6)/2,0,1)*np.clip((15.4-u+n2*3)/3,0,1);t=np.clip(t-np.clip(up/9,0,1)*np.clip(.62-fbm(2.6,71),0,1)*1.3,0,1)
+    p=L().over(C(60,10,6),soft(t>.08,.8)*.8).over(ramp(t**1.05,(60,6,8),(160,24,10),(236,84,14),(255,160,36),(255,226,120),(255,252,226)),np.clip((t-.07)*7,0,1))
+    p.add(C(255,150,40),np.exp(-(v/2.6)**2)*np.clip((u+5)/3,0,1)*np.clip((15-u)/4,0,1)*.6)
+    p.over(C(255,252,232),poly(q(14.8,0),q(11.4,-1.7),q(-4.4,-1.7),q(-4.4,0))).over(C(255,190,84),poly(q(14.8,0),q(11.4,1.7),q(-4.4,1.7),q(-4.4,0))).over(C(255,255,255),line([q(13.4,0),q(-4,0)],.5)).over(C(206,70,18),line([q(13.6,.9),q(-4,1.6)],.5)*.8)
+    p.over(C(40,18,12),line([q(-4.6,-5),q(-5,0),q(-4.6,5)],2.6)).over(C(176,96,40),line([q(-4.6,-4.8),q(-5,0),q(-4.6,4.8)],1.7)).over(C(255,214,120),line([q(-4.4,-4.6),q(-4.6,0)],.5))
+    p.over(C(40,18,12),line([q(-6,0),q(-12.6,0)],2.5)).over(C(98,44,32),line([q(-6,0),q(-11.8,0)],1.6)).over(C(200,120,48),mask(lambda d:d.ellipse([z*K for z in (q(-12.4,0)[0]-1.4,q(-12.4,0)[1]-1.4,q(-12.4,0)[0]+1.4,q(-12.4,0)[1]+1.4)],fill=255)))
+    for x,y,r in ((3.6,4.4,.5),(8.4,1.8,.45),(13.6,1.4,.4),(1.8,9.6,.4)): p.add(C(255,176,64),dot(x,y,r)*1.4)
+    return star(p,*q(9,-.4),4,C(255,236,180),.9)
 def heal():            # 光の輪から立ちのぼる、いやしの光
     p=L();col=np.exp(-((X-12)/(5.6-(19-Y)*.05))**4)*np.clip((Y-1)/12,0,1)*(Y<19.4);ray=.55+.9*(noise(1.2,3)[8:9,:]*np.ones((N,1),'f'));p.over(C(8,60,40),col*.55).add(C(70,220,130),col*ray*.42)
     e=np.hypot((X-12)/9.6,(Y-18.8)/3.7);ring=np.exp(-((e-1)/.11)**2);p.over(C(20,120,74),np.clip(1.25-e,0,1)*.8).add(C(60,210,120),np.exp(-((e-1)/.24)**2)*.7).over(ramp(ring,(40,170,100),(150,255,180),(240,255,226)),ring);r2=np.exp(-((e-.6)/.07)**2);p.add(C(120,250,160),r2*.6)
@@ -101,7 +112,7 @@ def wind_blade():      # うずをまく 風の刃
         m=np.where(on,np.clip(d*10,0,1)*np.clip((1-d)*3,0,1),0);p.over(C(4,40,44),soft(m,.5)*.7).over(ramp(np.clip(1-d*1.05,0,1),(48,168,146),(130,236,196),(222,255,236),(255,255,255)),soft(m,.1))
     p.add(C(190,255,225),dot(12,12,2)*.9)
     return p
-ICONS=dict(light_blade=light_blade,fire_ball=fire_ball,ice_spear=ice_spear,thunder=thunder,heal=heal,barrier=barrier,wind_blade=wind_blade)
+ICONS=dict(light_blade=light_blade,fire_ball=fire_ball,flame_sword=flame_sword,ice_spear=ice_spear,thunder=thunder,heal=heal,barrier=barrier,wind_blade=wind_blade)
 # ================================================================ サブ武器10種
 # 物の形は loot_art.py の道具（管と面に光をつける）で描き、火や光は上の L で足す
 def thing(draw,more=None):       # 物の絵を L にする

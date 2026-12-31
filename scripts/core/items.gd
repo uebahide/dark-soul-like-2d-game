@@ -284,6 +284,8 @@ static func drop_of(foe: String, stage: String) -> String:
 const NEAR_STAGE := 3.0
 const CARRY := {"stage": 0.7, "world": 0.8, "older": 0.8}
 const CARRY_WEIGHT := {1: 10.0, 2: 8.0, 3: 5.0, 4: 2.5}
-const CARRY_MORE := {"iron": 1.7, "steel": 1.7}      # どのワールドの装備にも たくさん要る物だけ、少し出やすく
+const CARRY_MORE := {"iron": 1.7, "steel": 1.7, "ember": 2.0}      # どのワールドの装備にも たくさん要る物だけ、少し出やすく
 ## ふつうの敵が素材を落とす確率に、レア度でかける数（もとの確率は敵の drop_chance、ふつう 0.6）。強敵とボスは必ず落とす
 const RARITY_DROP := {1: 1.35, 2: 1.15, 3: 0.9, 4: 0.65, 5: 0.5}
+## 素材ごとに、さらにかける数。火の石は 約39％ → 約75％（ユーザーの希望 2026-12-31）
+const DROP_MORE := {"ember": 1.9}

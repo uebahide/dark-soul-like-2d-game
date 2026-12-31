@@ -3653,7 +3653,7 @@ func forge_giant_stage() -> void:
 		b.take_hit(99999.0, p.global_position.x)
 		await wait(0.1)
 	await wait(6.0)
-	print("FIEND 倒したあと 技=", Game.has_skill("flame_sword"), " 消えた=", not is_instance_valid(b))
+	print("FIEND 倒したあと 技=", "flame_sword" in Game.known_spells(), " 消えた=", not is_instance_valid(b))
 	get_tree().quit()
 
 

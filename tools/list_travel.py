@@ -87,7 +87,7 @@ def read_level(name):
             if boss:
                 out["boss"] = boss
                 skill = props.get("reward_skill", scene_prop(base, "reward_skill"))
-                if skill == "light_blade":           # 技のうち、これだけは魔法
+                if skill in ("light_blade", "flame_sword"):           # ボスのごほうびのうち、この2つは魔法
                     out["finds"].append({"id": "", "kind": "spell", "what": skill, "boss": True})
             elif base not in out["foes"]:
                 out["foes"].append(base)

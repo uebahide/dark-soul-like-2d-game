@@ -362,7 +362,7 @@ func keys() -> void:
 
 # ---------------------------------------------------------------- 全ステージの確認
 const STAGE_FILES := ["stage1_forest", "stage2_castle", "stage3_dungeon", "stage4_cathedral", "stage5_forge", "stage6_tomb"]
-const ALL_SKILLS := ["double_jump", "plunge", "air_dash", "light_blade", "flame_sword", "frost_step"]
+const ALL_SKILLS := ["double_jump", "plunge", "air_dash", "light_blade", "flame_sword", "frost_step"]     # flame_sword は いまは魔法。ステージの番号とそろえるため残す
 
 
 func load_stage(n: int, skills: int) -> void:

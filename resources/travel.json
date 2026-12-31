@@ -377,6 +377,12 @@
      "what": "heal"
     },
     {
+     "id": "",
+     "kind": "spell",
+     "what": "flame_sword",
+     "boss": true
+    },
+    {
      "id": "forge_flask_55_77",
      "kind": "flask",
      "what": "flask"

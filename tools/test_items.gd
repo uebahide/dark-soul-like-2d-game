@@ -556,6 +556,12 @@ func use_spell(id: String, sec: float, stage := 4) -> void:
 	Game.mp = 60.0
 	Game.spell_equipped = id
 	p.stamina = 100.0
+	if id == "flame_sword":            # 剣をふる魔法は、動きごと本当に出す
+		Game.spell_levels[id] = stage
+		p._cast_stage = stage
+		p._start_spell()
+		await wait(0.12 + sec)
+		return
 	await tap("skill")                 # 腕をふる動きだけ。魔法は、下で段階を決めて出す
 	Game.mp = 0.0
 	await wait(0.12)
@@ -636,7 +642,10 @@ func spell_stages() -> void:
 				if absf(burn - Spells.of(id, "burn", lv)) > 0.15: ng.append([id, lv, row])
 			elif id == "thunder" and hits != lv:
 				ng.append([id, lv, row])
-			if id not in ["heal", "barrier", "fire_ball"] and absf(hurt[0] - Spells.of(id, "power", lv)) > 0.11:
+			elif id == "flame_sword":
+				row["燃える秒"] = snappedf(burn, 0.1)
+				if absf(burn - Spells.of(id, "burn", lv)) > 0.15 or first < Spells.of(id, "power", lv) - 0.05 or first > Spells.of(id, "power", lv) + 0.5: ng.append([id, lv, row])
+			if id not in ["heal", "barrier", "fire_ball", "flame_sword"] and absf(hurt[0] - Spells.of(id, "power", lv)) > 0.11:
 				ng.append(["威力", id, lv, hurt])
 			row["当たった数"] = hits
 			rows.append(row)
@@ -671,7 +680,7 @@ func spells() -> void:
 	var r := {}
 	var most := 0
 	for side in [1, -1]:
-		for id in ["light_blade", "fire_ball", "ice_spear", "thunder", "wind_blade"]:
+		for id in ["light_blade", "fire_ball", "flame_sword", "ice_spear", "thunder", "wind_blade"]:
 			p.global_position = x0 + Vector2(0 if side == 1 else 110, 0)
 			p._set_facing(side)
 			await wait(0.3)
@@ -717,7 +726,7 @@ func spells() -> void:
 	r["巻き上げ px"] = snappedf(y - top, 0.1)
 	a.free()
 	# 魔法しか効かない敵：全部の攻撃魔法と、火の続きが効く。燃えている剣の火は効かない
-	for id in ["light_blade", "fire_ball", "ice_spear", "thunder", "wind_blade"]:
+	for id in ["light_blade", "fire_ball", "flame_sword", "ice_spear", "thunder", "wind_blade"]:
 		p.global_position = x0
 		a = dummy(60.0)
 		a.magic_only = true
@@ -738,7 +747,7 @@ func spells() -> void:
 	r["バリア"] = [p.hp == hp0, (100000.0 - a.hp) / 20.0, p.tools.barrier, p.has_node("BarrierShell")]
 	a.free()
 	# 弱い敵を倒しても、こわれない
-	for id in ["light_blade", "fire_ball", "ice_spear", "thunder", "wind_blade"]:
+	for id in ["light_blade", "fire_ball", "flame_sword", "ice_spear", "thunder", "wind_blade"]:
 		p.global_position = x0
 		a = dummy(60.0, 5.0)
 		await use_spell(id, 1.5)
@@ -1444,7 +1453,7 @@ func rarity_drops() -> void:
 	Game.dev_invincible = true
 	var ng := []
 	var rate := {}
-	for pair in [[1, "wolf"], [2, "orc"], [3, "gazer"], [4, "reaper"]]:
+	for pair in [[1, "wolf"], [2, "orc"], [3, "gazer"], [4, "reaper"], ["火の石", "smith"]]:
 		var got := 0
 		for i in 120:
 			var e := dummy(60.0, 10.0, pair[1])
@@ -1459,7 +1468,7 @@ func rarity_drops() -> void:
 					l.remove_from_group("loot")
 					l.queue_free()
 		rate[pair[0]] = got / 120.0
-		if absf(rate[pair[0]] - 0.6 * Game.RARITY_DROP[pair[0]]) > 0.17:
+		if absf(rate[pair[0]] - 0.6 * Game.RARITY_DROP.get(pair[0], 0.65 * 1.9)) > 0.17:
 			ng.append(pair)
 	print("LOOT レア度ごとの確率 ", rate)
 	Game.level_path = "res://scenes/levels/w2_3_town.tscn"
@@ -1896,4 +1905,144 @@ func craft_order() -> void:
 		if Items.drop_of(row[1], row[0]) != row[2]:
 			ng.append(row)
 	print("CHECK 竜牙の剣 ", when["dragon_sword"], " 火石の大剣 ", when["ember_sword"], " NG=", ng)
+	get_tree().quit()
+
+
+## 魔法「炎の剣」：氷の壁・前のセーブ・ボスのごほうび・構えの間に攻撃を受けたとき・えらんで本当に F で出す
+func flame_world() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var ng := []
+	var p := player()
+	var x0 := p.global_position - Vector2(75, 0)
+	p.global_position = x0
+	p._set_facing(1)
+	Game.dev_invincible = true
+	# ボスのごほうび（技と同じ道を通って、魔法になる）
+	Game.learn_skill("flame_sword", 0.3, false)
+	if "flame_sword" not in Game.spells or Game.skills.has("flame_sword"): ng.append("ごほうび")
+	await wait(0.6)
+	# 氷の壁：火の玉ではとけず、炎の剣でとける
+	var wall: Node2D = load("res://scenes/props/ice_wall.tscn").instantiate()
+	wall.barrier_id = "test_ice"
+	get_tree().current_scene.add_child(wall)
+	wall.global_position = x0 + Vector2(36, 0)
+	await wait(0.3)
+	Game.spells.append("fire_ball")
+	await use_spell("fire_ball", 1.0)
+	if not is_instance_valid(wall): ng.append("火の玉で とけた")
+	for a in ["attack1", "heavy"]:
+		p._start_attack(a)
+		await wait(0.9)
+	if not is_instance_valid(wall): ng.append("剣で とけた")
+	# Lv1 を F キーで出す
+	Game.spell_equipped = "flame_sword"
+	Game.mp = 60.0
+	await tap("skill")
+	await wait(0.8)
+	if is_instance_valid(wall) or not Game.collected.has("test_ice"): ng.append("炎の剣で とけない")
+	if absf(Game.mp - 51.0) > 2.0: ng.append(["MP", Game.mp])
+	# 長押しで Lv3
+	Game.spell_levels["flame_sword"] = 3
+	Game.mp = 60.0
+	hold("skill", true)
+	await wait(1.1)
+	hold("skill", false)
+	await wait(0.8)
+	if p._cast_stage != 3 or absf(Game.mp - 44.0) > 3.0: ng.append(["長押し", p._cast_stage, Game.mp])
+	# 構えの間に攻撃を受けると、火は消えて MP も へらない
+	Game.dev_invincible = false
+	Game.mp = 60.0
+	p._cast_stage = 1
+	p._start_spell()
+	await wait(0.15)
+	var fire := p.get_children().filter(func(c): return c is SpellFx).size()
+	p._invincible = 0.0
+	p.hp = Game.max_hp()
+	p.take_hit(5.0, p.global_position.x + 20.0)
+	await wait(0.4)
+	if fire != 1 or not p.get_children().filter(func(c): return c is SpellFx).is_empty() or Game.mp < 59.0: ng.append(["中断", fire, Game.mp])
+	# 前のセーブ：技で覚えていた人
+	Game.save_slot = 3
+	Game.spells = ["heal"]
+	Game.skills = ["double_jump", "flame_sword"]
+	Game.save_game()
+	Game.spells = []
+	Game.skills = []
+	Game.load_game(3)
+	if Game.spells != ["heal", "flame_sword"] or Game.skills != ["double_jump"]: ng.append(["セーブ", Game.spells, Game.skills])
+	print("SPELL flame NG=", ng)
+	get_tree().quit()
+
+
+## 炎の剣を1コマずつ写真にする（2倍の細かさ）。`-- flame_movie <段階> [コマ,コマ]`
+func flame_movie() -> void:
+	RenderingServer.render_loop_enabled = false
+	var args := OS.get_cmdline_user_args()
+	var stage := int(args[1])
+	var only := Array(args[2].split(",")) if args.size() > 2 else []
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.0)
+	for l in get_tree().current_scene.find_children("*", "Label", true, false):
+		l.visible = false
+	Game.spells = Game.SPELLS.keys()
+	Game.dev_invincible = true
+	var p := player()
+	p.global_position -= Vector2(75, 0)
+	p._set_facing(1)
+	await wait(0.3)
+	var sv := SubViewport.new()
+	sv.size = Vector2i(640, 340)
+	sv.world_2d = get_viewport().world_2d
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sv)
+	get_viewport().canvas_cull_mask = 0
+	sv.canvas_transform = Transform2D(0.0, Vector2(2, 2), 0.0, Vector2(190, 300) - p.global_position.round() * 2.0)
+	for d in [48.0, 120.0]:
+		dummy(d, 100000.0, "orc").poise_max = 40.0
+	await wait(0.2)
+	for i in 40:
+		if i == 2:
+			use_spell("flame_sword", 0.0, stage)
+		for k in 2:
+			await get_tree().physics_frame
+		if not only.is_empty() and str(i) not in only:
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = false
+		sv.get_texture().get_image().save_png(out + "fl%d_%02d.png" % [stage, i])
+	get_tree().quit()
+
+
+## 炎の剣の動画（音つき）。Lv1・Lv3・Lv5 を順に（--write-movie で使う）
+func flame_show() -> void:
+	RenderingServer.render_loop_enabled = true
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(0.6)
+	for l in get_tree().current_scene.find_children("*", "Label", true, false):
+		l.visible = false
+	Game.spells = Game.SPELLS.keys()
+	Game.dev_invincible = true
+	var p := player()
+	var x0 := p.global_position
+	for lv in [1, 3, 5]:
+		p.global_position = x0
+		p._set_facing(1)
+		var foes := [dummy(46.0, 100000.0, "orc"), dummy(118.0, 100000.0, "orc")]
+		for e in foes:
+			e.poise_max = 40.0
+		await wait(0.5)
+		p.pop_text("Lv%d" % lv, Color(1.0, 0.8, 0.4))
+		use_spell("flame_sword", 0.0, lv)
+		await wait(1.9)
+		for e in foes:
+			e.free()
 	get_tree().quit()

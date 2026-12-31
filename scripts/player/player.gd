@@ -32,7 +32,6 @@ enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
 @export var air_dash_time := 0.17
 @export var plunge_speed := 430.0
 @export var light_blade: PackedScene     ## 「光の刃」で飛ばすもの
-@export var flame_power := 1.4           ## 「炎の剣」の強攻撃の倍率
 
 @export_group("戦い")
 @export var base_damage := 20.0
@@ -50,6 +49,7 @@ const ATTACKS := {
 	# ---- 覚えた技 ----
 	"plunge": {"time": 9.0, "hit_from": 0.0, "hit_to": 9.0, "power": 1.8, "stamina": 18.0, "push": 0.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 	"use": {"time": 0.34, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 0.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},   # サブ武器・魔法をふる動き
+	"flame": {"time": 0.74, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 0.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},   # 魔法「炎の剣」：炎をまとった剣を ふりぬく（当たりは spells.gd）
 	"cast": {"time": 0.42, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 24.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},
 	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 32.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 }
@@ -401,10 +401,8 @@ func _state_free(delta: float) -> void:
 	if tools.charging:
 		if not Input.is_action_pressed("skill"):
 			_cast_stage = tools.end_charge()
-			_cast_done = false
-			_cast_kind = "spell"
 			_take_queued()
-			_start_attack("use")
+			_start_spell()
 			return
 		if _queued == "roll":
 			tools.cancel_charge()            # 回避すると、ためは消える（MPは へらない）
@@ -474,9 +472,7 @@ func _state_free(delta: float) -> void:
 					tools.begin_charge()
 				else:
 					_cast_stage = 1
-					_cast_done = false
-					_cast_kind = "spell"
-					_start_attack("use")
+					_start_spell()
 		"sub":
 			# サブ武器（G）
 			_take_queued()
@@ -621,11 +617,19 @@ func _start_attack(attack_name: String) -> void:
 	_hit_done.clear()
 	_enter(State.ATTACK)
 	# サブ武器ごとの構えと、手に持つ道具の絵（subs.gd）。魔法は attack2 のまま
-	sprite.play(Subs.begin(self, _cast_kind) if attack_name == "use" else ("attack2" if attack_name == "cast" else attack_name))
+	sprite.play(Subs.begin(self, _cast_kind) if attack_name == "use" else ({"cast": "attack2", "flame": "heavy"}.get(attack_name, attack_name)))
 	sprite.frame = 0
-	# 技「炎の剣」：強攻撃と落下斬りが炎の色になる
-	var flame: bool = Game.has_skill("flame_sword") and attack_name in ["heavy", "plunge"]
-	sprite.self_modulate = Color(1.6, 1.0, 0.6) if flame else Color.WHITE
+
+
+## 魔法を出す動き。「炎の剣」だけは、強攻撃と同じ構えから 剣をふりぬく
+func _start_spell() -> void:
+	_cast_done = false
+	_cast_kind = "spell"
+	if Game.current_spell() == "flame_sword":
+		_start_attack("flame")
+		Spells.flame_ready(self, _cast_stage)
+	else:
+		_start_attack("use")
 
 
 func _state_attack(delta: float) -> void:
@@ -633,13 +637,13 @@ func _state_attack(delta: float) -> void:
 	if _attack == "plunge":
 		_state_plunge(delta, a)
 		return
-	if _attack == "use" and not _cast_done and _t >= 0.14:
+	if (_attack == "use" and not _cast_done and _t >= 0.14) or (_attack == "flame" and not _cast_done and _t >= 0.27):
 		_cast_done = true
 		if _cast_kind == "sub":
 			tools.fire_sub()
 		else:
 			tools.fire_spell(_cast_stage)
-			Game.voice("cast")
+			Game.voice("heavy" if _attack == "flame" else "cast")
 	# ---- 武器の個性（weapon_traits.gd）：武器ごとの ふりの速さ
 	var pace := WeaponTraits.speed(_attack)
 	_t += delta * (pace - 1.0)
@@ -701,12 +705,7 @@ func _check_hits(a: Dictionary) -> void:
 			continue
 		_hit_done.append(body)
 		var dmg: float = base_damage * a["power"] * Game.damage_mult()
-		# 属性（scripts/core/elements.gd）：剣の属性。技「炎の剣」の強攻撃は火になる。
-		# 火が効きにくい敵には、炎をまとわない ふつうの一撃として当たる（技を覚えたせいで弱くならないように）
-		var element := Elements.weapon()
-		if Game.has_skill("flame_sword") and _attack in ["heavy", "plunge"] and Elements.rate(body, "fire") >= 1.0:
-			dmg *= flame_power
-			element = "fire"
+		var element := Elements.weapon()      # 属性（scripts/core/elements.gd）：剣の属性
 		var poise: float = a["poise"]
 		if _empowered:                 # 見切りの反撃・盾返し：強く、必ずひるませる
 			dmg *= _counter_power

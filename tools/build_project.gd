@@ -786,7 +786,7 @@ func build_props2() -> void:
 	col(cfa, rect_shape(Vector2(44, 22)), Vector2(24, -11))
 	save_scene(cf, "res://scenes/props/cracked_floor.tscn")
 
-	# 氷の壁（炎の剣でとける）
+	# 氷の壁（魔法「炎の剣」でとける）
 	var iw := StaticBody2D.new()
 	iw.name = "IceWall"
 	iw.collision_layer = 5

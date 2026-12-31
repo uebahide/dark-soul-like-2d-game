@@ -140,6 +140,64 @@ def fire_ground(w, h, n):        # 地面は y=44
             j = i - 18; img = flame(a.view(a.t) * 1.15, a.view(a.s) * .5); img = sparks(img, [(x + np.sin((p + j / n) * 6.3) * s, 40 - ((p + j / n) % 1) * 38, np.array([1, .6, .15]) * (1 - (p + j / n) % 1)) for x, p, s in em]); img[g:] = 0; out.append(img)
     return loop(out, n)
 
+# ---------------------------------------------------------------- 炎の剣（この3枚は2倍の細かさ。下の数字は画面のドットで、HD を通すと2倍で書き出される）
+HD = {'flame_sword', 'flame_sword_hold', 'flame_sword_run'}
+def flame2(t, s=None):           # flame() の2倍版：細かいので、光のにじみを広くする
+    img = ramp(grain(np.clip(t, 0, 1.1), 18), FIRE)
+    if s is not None: a = grain(np.clip(s, 0, 1), 10) * .6; lit = np.clip(blur(t, 9) * 1.4, 0, .5); img = over(np.stack([a * (.24 + lit * .9), a * (.215 + lit * .36), a * (.21 + lit * .08), a], -1), img)
+    return add(img, blur(np.clip(t, 0, 1), 10)[..., None] * np.array([.46, .15, .025]))
+def crop(a, v): p = a.pad * a.k; return v[p:-p, p:-p]
+@sheet('flame_sword', 184, 152, 14)
+def flame_sword(w, h, n):        # 肩 (82, 84) を中心に、うしろの上から 前の下へ ふりぬく大きな炎。地面は y=118
+    a = Air(w, h, 2, 16, 14); q = a.rs; out = []; cx, cy, g = 82, 84, 119; X, Y = a.x - cx, a.y - cy; r = np.hypot(X, Y); an = np.degrees(np.arctan2(Y, X)); an = np.where(an > 100, an - 360, an)      # -260〜100。0＝前、-90＝上
+    tear = fbm(a.H, a.W, 13, q, 4); tear = (tear - tear.min()) / np.ptp(tear); cool = np.clip((fbm(a.H, a.W, 10, q, 4) - .36) * 3.2, 0, 1); head = lambda tm: -168 + 222 * np.clip(tm / 10, 0, 1) ** 1.25      # 刃の向き
+    em = []; tan = (-Y / (r + 1), X / (r + 1))
+    for i in range(n):
+        for j in range(3):
+            tm = i * 3 + j; dt = .0145
+            if tm <= 11:
+                h0, h1 = head(tm - 1), head(tm); swept = np.clip((h1 - an) / 5, 0, 1); d = np.clip(h1 - an, 0, 400); wide = np.clip(1 - d / 62, 0, 1) ** .7 * swept      # 刃のうしろに 尾をひく
+                ridge = np.clip(1.25 - np.abs(r - 50 + 5 * (1 - wide)) / (5 + 14 * wide), 0, 1); f = wide * ridge * np.clip(.1 + 1.5 * tear, 0, 1.2); a.t = np.maximum(a.t, f * 1.15); a.s = np.maximum(a.s, f * .45)
+                a.u += (tan[0] * 26 + X / (r + 1) * 52 * tear) * f; a.v += (tan[1] * 26 + Y / (r + 1) * 52 * tear) * f
+                for _ in range(5): A = np.radians(h1 - q.uniform(0, 25)); R = q.uniform(34, 68); em.append((tm, cx + np.cos(A) * R, cy + np.sin(A) * R, -np.sin(A) * q.uniform(60, 210) + np.cos(A) * 60, np.cos(A) * q.uniform(60, 210) - 40, q.uniform(.2, .55)))
+            if 9 <= tm <= 17: b = np.exp(-((X - 48) / 20) ** 2 - ((a.y - g + 4) / 5) ** 2) * (1 - (tm - 9) / 9); a.t = np.maximum(a.t, b * (.3 + tear)); a.v -= b * 60            # 地面に たたきつけた炎
+            a.step(dt, 430, 30, .7 if tm < 14 else 1.5, 1.6, floor=g); cool = a.move(cool, dt, a.u, a.v); a.t *= np.exp(-dt * 6.5 * cool * np.clip((tm - 8) / 10, 0, 1)); a.t[a.t < .02] = 0
+        t = crop(a, a.t); img = flame2(np.clip(t, 0, 1.05) ** 1.15 * 1.12, crop(a, a.s) * min(1, (n - i) / 6))
+        y, x = grid(h, w, 2); XX, YY = x - cx, y - cy; rr = np.hypot(XX, YY); aa = np.degrees(np.arctan2(YY, XX)); aa = np.where(aa > 100, aa - 360, aa); tm = i * 3 + 2
+        if i < 5:            # 刃の通ったあとの、白く光る三日月
+            h1 = head(tm); L = [80, 110, 120, 105, 70][i]; u = np.clip((h1 - aa) / L, 0, 1) * (aa <= h1); tp = np.where(aa <= h1, (1 - u) ** .8, 0) * np.clip((h1 - aa) / 5, 0, 1); d = rr - 60; edge = np.where(d > 0, np.exp(-(d / 1.1) ** 2), np.exp(d / (1 + 9 * tp))) * tp * [1, 1, 1, .7, .35][i]
+            add(img, edge[..., None] * np.array([1, .86, .5]) + (edge ** 2)[..., None] * np.array([.6, .8, .8]) + blur(edge, 8)[..., None] * np.array([.8, .30, .06])); img[..., 3] = np.maximum(img[..., 3], np.clip(edge, 0, 1))
+        if i in (3, 4): add(img, (np.exp(-(np.hypot((XX - 48) / 1.7, y - g + 6) / 15) ** 2) * (.95 if i == 3 else .4))[..., None] * np.array([1, .72, .35]))
+        now = i * .0435; ps = []
+        for t0, x0, y0, vx, vy, Lf in em:
+            T = now - t0 * .0145
+            if 0 <= T < Lf: px, py, c = x0 + vx * T * (1 - .5 * T), y0 + vy * T + 150 * T * T, np.array([1, .74, .28]) * (1 - T / Lf); ps += [(px * 2 + o, py * 2 + o2, c) for o in (0, 1) for o2 in (0, 1)] if py < g else []
+        img = sparks(img, ps); img[int(g * 2):] = 0; out.append(img)
+    return out
+def lick(nz, x, y, up, bend):       # 上へ流れる まだら模様（炎の舌の形）。x・y は画面のドット、up＝流れた長さ
+    H, W = nz.shape; return nz[((y + up) * 2).astype(int) % H, ((x + bend) * 2).astype(int) % W]
+@sheet('flame_sword_hold', 88, 72, 12)
+def flame_hold(w, h, n):         # 剣にまとう炎。つばは (26, 50)、刃は右へ 28ドット。炎は上へ のぼる
+    q = np.random.RandomState(5); A, B = fbm(144, 176, 15, q, 4), fbm(96, 176, 7, q, 3); out = []; y, x = grid(h, w, 2); u = np.clip((x - 25) / 34, 0, 1); em = [(q.uniform(28, 58), q.rand(), q.uniform(2, 6)) for _ in range(18)]
+    for i in range(n):
+        f = i / n; v = 52 - y; sway = 3.2 * np.sin(v / 9 - f * 6.283 + x / 13) * np.clip(v / 20, 0, 1) + v * .22; X = x + sway; U = np.clip((X - 25) / 34, 0, 1); a = lick(A, X, y, f * 72, 0); b = lick(B, X, y, f * 96, 3)       # 12コマで ちょうど1周
+        top = (7 + 32 * np.sin(np.clip(U, 0, 1) ** .8 * np.pi) ** .7) * np.clip(.1 + 2.1 * (a - .5) + 1.5 * (b - .5) + .62, .15, 1.5); body = np.clip(1.12 - v / np.maximum(top, 1), 0, 1) * np.clip((v + 3) / 3, 0, 1) * np.clip((X - 25) / 3, 0, 1) * np.clip((60 - X) / 3, 0, 1)
+        t = np.clip(body ** 1.35 * 1.12 - np.clip(v / 26, 0, 1) * (1 - b) * .8 - (1 - a) * .3, 0, 1.05); core = np.exp(-((y - 50) / 1.7) ** 2) * np.clip((x - 26) / 3, 0, 1) * np.clip((60 - x) / 6, 0, 1)
+        img = flame2(np.maximum(t, core * .9)); add(img, core[..., None] * np.array([.7, .6, .4]))
+        ps = [(x0 - 6 * ((p + f) % 1) + np.sin((p + f) * 6.3) * s, 48 - ((p + f) % 1) * 46, np.array([1, .66, .2]) * (1 - (p + f) % 1)) for x0, p, s in em]; out.append(sparks(img, [(px * 2 + o, py * 2 + o2, c) for px, py, c in ps for o in (0, 1) for o2 in (0, 1)]))
+    return out
+@sheet('flame_sword_run', 72, 96, 14)
+def flame_run(w, h, n):          # 地面を走る炎の1つ。前へ かたむいた炎の牙が つき出て、ちぎれて消える。地面は y=88、まん中 x=30
+    q = np.random.RandomState(8); A, B = fbm(256, 192, 17, q, 4), fbm(256, 192, 8, q, 3); out = []; g = 88; y, x = grid(h, w, 2); em = [(q.uniform(-.3, 1) * 90, -q.uniform(90, 250), q.uniform(.25, .6)) for _ in range(26)]
+    for i in range(n):
+        T = i * .0435; f = i / n; grow = 1 - (1 - min(1, (i + 1) / 4)) ** 2; H = 72 * grow; v = g - y; k = np.clip(v / H, 0, 1.2); a = lick(A, x, y, T * 210, 0); b = lick(B, x, y, T * 280, 5); out_ = np.clip((f - .3) / .7, 0, 1)
+        x0 = x; x = x + ((a - .5) * 17 + (b - .5) * 9) * np.clip(v / 16, 0, 1); xc = 27 + 16 * k ** 1.6 * grow + 3.5 * np.sin(v / 10 - T * 20) * k; W = (15 * (1 - k).clip(0) ** .75 + 1.5) * (1 + .5 * (a - .5) * 2) * (1 - .3 * out_); side = [np.clip(1 - np.abs(x - 27 - dx - .2 * v) / (6 * np.clip(1 - v / (hh * grow), 0, 1) ** .8 + .01), 0, 1) * (v < hh * grow - 1) for dx, hh in ((-13, 26), (13, 34))]
+        t = np.maximum(np.clip(1.1 - np.abs(x - xc) / W, 0, 1), np.maximum(*side) * .9) * (k < 1.05); t = np.clip(t * 1.2 - k * (1 - b) * .8 - (1 - a) * .35 - out_ * (.35 + 1.25 * (1 - a)) - .5 * out_ * (1 - k.clip(0, 1)), 0, 1.05) * (v > 0)
+        sm = np.clip(np.exp(-((x - xc) / 15) ** 2) * np.clip(1 - np.abs(v - 30 - 40 * f) / 34, 0, 1) * (a * 2 - .55), 0, 1) * np.clip(f * 3 - .6, 0, 1) * np.clip((1 - f) * 2.2, 0, 1) * .7; img = flame2(t, sm); x = x0
+        if i < 2: add(img, (np.exp(-(np.hypot((x - 30) / 1.5, y - g + 5) / 13) ** 2) * [.8, .35][i])[..., None] * np.array([1, .72, .35]))
+        ps = [(30 + vx * T, g - 6 + vy * T + 260 * T * T, np.array([1, .72, .25]) * (1 - T / L)) for vx, vy, L in em if T < L]; img = sparks(img, [(px * 2 + o, py * 2 + o2, c) for px, py, c in ps if py < g for o in (0, 1) for o2 in (0, 1)]); img[g * 2:] = 0; out.append(img)
+    return out
+
 # ---------------------------------------------------------------- 風
 @sheet('wind_blade', 84, 92, 16)
 def wind(w, h, n):               # 地面は y=86、まん中 x=42。砂ぼこりを巻いた たつまき
@@ -345,7 +403,7 @@ def circle(w, h, n):             # 地面のまん中 (36, 50)。白黒で作り
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name in sys.argv[1:] or SHEETS:
-        w, h, n, f = SHEETS[name]; fr = f(w, h, n); assert len(fr) == n, name; cols = 8; rows = (n + cols - 1) // cols; im = np.zeros((h * rows, w * min(n, cols), 4))
+        w, h, n, f = SHEETS[name]; fr = f(w, h, n); w, h = fr[0].shape[1], fr[0].shape[0]; assert len(fr) == n, name; cols = 8; rows = (n + cols - 1) // cols; im = np.zeros((h * rows, w * min(n, cols), 4))
         for i, a in enumerate(fr): im[i // cols * h:(i // cols + 1) * h, i % cols * w:(i % cols + 1) * w] = a
         im = np.clip(im, 0, 1); im[..., :3][im[..., :3].max(-1) < .02] = 0; im = np.round(im * 255); lit = im[..., :3].max(-1) > 0; im[..., 3] = np.where(lit, np.maximum(im[..., 3], 1), im[..., 3])
         Image.fromarray(im.astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True); print(name, w, h, n)

@@ -5,7 +5,7 @@ extends "res://scripts/ui/smith_menu.gd"
 
 ## 第1ワールドの素材（はじめから名前を見せる）。ほかは、そのワールドへ行けるまで「？？？」
 const KNOWN := ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "hardbone", "leather", "ingot", "alloy", "crystal", "dragoncore"]
-const LIST_ROWS := 7
+const LIST_ROWS := 8
 const C_OK := Color(0.6, 0.9, 0.6)
 
 var _rows: Array[Label] = []
@@ -109,7 +109,7 @@ func _build() -> void:
 	_pic.animation_finished.connect(func(): _pic.play("idle"))
 	# まん中：覚えた魔法
 	for i in LIST_ROWS:
-		var y := 30 + i * 25
+		var y := 31 + i * 24
 		_rows.append(_label(Vector2(107, y - 4), Vector2(140, 22)))
 		_row_icons.append(_icon(Vector2(120, y - 4), 1.0))
 		var up := Polygon2D.new()      # 緑の三角＝いま育てられる

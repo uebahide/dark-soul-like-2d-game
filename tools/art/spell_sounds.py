@@ -3,7 +3,7 @@
 録音は使わず、本物の音の「しくみ」をまねして計算する：
 炎＝低いうなり＋ゆれ＋はぜる音／雷＝いなずまの各部分から届く時間差の破裂音／氷・ガラス＝かけら1つ1つの響きを何百も重ねる／風＝通り道の高さが動く風切り音。
 """
-import os, wave
+import os, sys, wave
 import numpy as np
 SR = 32000; rs = np.random.RandomState(4)
 def t(d): return np.arange(int(SR * d)) / SR
@@ -60,6 +60,15 @@ def fire_hit():      # 爆発：破裂 → 重い空気のかたまり → 燃�
     d = 2.0; x = nz(d); body = moving(x, lambda f, s: 1 / np.sqrt(1 + (f / (180 + 6500 * np.exp(-s / .05) + 900 * np.exp(-s / .35))) ** 5) / np.sqrt(1 + (38 / f) ** 4)); sub = np.sin(6.2832 * np.cumsum(34 + 62 * np.exp(-t(d) / .06)) / SR) * dec(d, .20, .003)
     b = squash(mix((0, nwave(3.) * 1.4), (0, unit(body) * dec(d, .30, .001) * 1.5), (0, sub * .5)), 2.8); roar = unit(band(brown(d, .6), 110, 2600) * curve(d, 14, .3, 1)) * swell(d, .15, .85) * .5
     return room(mix((0, b), (.04, roar[:-int(.04 * SR)]), (.12, crackle(d - .15, 44) * .26 * np.exp(-t(d - .15) / .7))), 1.4, .34, 1800, 9)
+def flame_cast():    # 剣に火がつく：鋼をなでる音 → ぼっ と つき、うなりが ふくらむ
+    d = .75; scrape = moving(nz(.26), lambda f, s: sum(np.exp(-((f - q * (1 + .7 * s)) / 150) ** 2) for q in (1900, 3100, 5200, 7600))); x = t(d) / d; roar = moving(brown(d, .65), lambda f, s: 1 / np.sqrt(1 + (90 / f) ** 4) / np.sqrt(1 + (f / (260 + 2600 * (s / d) ** 1.6)) ** 4))
+    return room(mix((0, unit(scrape) * swell(.26, .3, .6) * .38), (.05, unit(band(nz(.3), 45, 320)) * dec(.3, .06, .008) * .7), (.03, unit(roar * curve(d, 24, .5, 1)) * np.clip(x * 1.5, 0, 1) ** .8 * np.clip((1 - x) / .35, 0, 1) * 1.0), (.08, crackle(d - .08, 46) * .2)), .7, .22, 3000)
+def flame_swing():   # 燃える剣が、重く空気をさく。通りすぎる炎の うなり
+    d = 1.15; pas = lambda s: np.exp(-((s - .13) / .10) ** 2); air = moving(nz(d), lambda f, s: np.exp(-((np.log(f / (240 + 2600 * pas(s)))) / .55) ** 2)); roar = moving(brown(d, .55), lambda f, s: 1 / np.sqrt(1 + (60 / f) ** 4) / np.sqrt(1 + (f / (420 + 3600 * pas(s) + 500 * np.exp(-s / .5))) ** 4)); e = np.minimum(1, t(d) / .09) * np.exp(-np.maximum(0, t(d) - .15) / .26)
+    return room(mix((0, unit(air) * swell(d, .13, .85) ** 1.5 * .75), (0, unit(roar * curve(d, 21, .4, 1)) * e * 1.2), (.06, np.sin(6.2832 * np.cumsum(48 + 60 * np.exp(-t(.5) / .08)) / SR) * dec(.5, .13, .03) * .5), (.1, crackle(d - .12, 60) * .3 * np.exp(-t(d - .12) / .4))), 1.0, .28, 2600)
+def flame_hit():     # 重い刃が食いこむ音と、炎が はじける音。鋼の低い響きが残る
+    d = 1.5; cut = squash(mix((0, unit(band(nz(.1), 900, 9000)) * dec(.1, .010, .0003) * 1.2), (0, unit(band(nz(.4), 45, 260)) * dec(.4, .075, .001) * 1.3), (.004, nwave(4.) * 1.0)), 2.2); body = moving(nz(d), lambda f, s: 1 / np.sqrt(1 + (f / (260 + 5200 * np.exp(-s / .07))) ** 5) / np.sqrt(1 + (45 / f) ** 4)); ring = modes([311, 313.4, 857, 1680, 2777], [.5, .46, .26, .14, .08], d, [.7, .6, .4, .25, .15])
+    return room(mix((0, cut), (.01, unit(body) * dec(d, .20, .002)[:len(body)] * .9), (.05, unit(band(brown(d - .06, .6), 130, 2400) * curve(d - .06, 17, .3, 1)) * swell(d - .06, .1, .9) ** 1.6 * .55), (0, unit(ring) * .2), (.08, crackle(d - .1, 52) * .28 * np.exp(-t(d - .1) / .5))), 1.2, .32, 2200, 8)
 def ice_cast():      # 空気がこおる ぴきぴき音が細かくなり、氷のやりが風を切って3本出る
     freeze = grains(170, lambda: .42 * rs.rand() ** .6, 2600, 9500, (.0015, .010), 1.8, 3); air = unit(band(nz(.7), 3000, 11000) * curve(.7, 25, .3, 1)) * swell(.7, .35, .6) * .13; out = [(0, unit(freeze) * .55), (0, air)]
     for i in range(3): a = nz(.3); c = 1500 + 500 * i; out += [(.05 + i * .06, unit(moving(a, lambda f, s: np.exp(-((np.log(f / (c * (1.5 - 2.2 * s)))) / .42) ** 2))) * swell(.3, .22, .75) * .42), (.05 + i * .06, modes([2310 * 1.09 ** i, 5120 * 1.05 ** i, 8230], [.06, .04, .02], .3) * .14)]
@@ -112,6 +121,7 @@ def light_hit():     # 重い一太刀と、かねのような長い響き
 C = {
 'light_blade': [('cast', light_cast, 1.5, .5), ('hit', light_hit, 1.7, .85)],
 'fire_ball': [('cast', fire_cast, 1.3, .55), ('hit', fire_hit, 2.1, .9)],
+'flame_sword': [('cast', flame_cast, .9, .5), ('swing', flame_swing, 1.4, .8), ('hit', flame_hit, 1.6, .9)],
 'ice_spear': [('cast', ice_cast, 1.1, .5), ('hit', ice_hit, 1.4, .85), ('break', ice_brk, 1.1, .8)],
 'thunder': [('cast', thunder_cast, .7, .5), ('hit', thunder_hit, 2.8, .92)],
 'heal': [('cast', heal_cast, 2.4, .5), ('hit', heal_hit, 1.6, .7)],
@@ -121,6 +131,7 @@ C = {
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/audio')
 if __name__ == '__main__':
     for k, parts in C.items():
+        if sys.argv[1:] and k not in sys.argv[1:]: continue
         for part, f, d, v in parts:
             x = band(f(), 28, 14000)[:int(SR * d)].copy(); n = int(len(x) * .35); x[-n:] *= np.linspace(1, 0, n) ** 2; x = unit(x) * v
             w = wave.open(os.path.join(OUT, f'spell_{k}_{part}.wav'), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes()); w.close()

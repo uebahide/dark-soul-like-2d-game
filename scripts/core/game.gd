@@ -22,7 +22,6 @@ const SKILLS := {
 	"plunge": {"name": "落下斬り", "how": "空中で S", "key": "空中でS"},
 	"air_dash": {"name": "空中ダッシュ", "how": "空中で D", "key": "空中でD"},
 	"light_blade": {"name": "光の刃", "how": "F で光を飛ばす", "key": "F"},
-	"flame_sword": {"name": "炎の剣", "how": "強攻撃（S）が炎をまとう", "key": "Sが強化"},
 	"frost_step": {"name": "氷渡り", "how": "氷の上ですべらない", "key": "氷で安定"},
 	# 第2ワールド
 	"mermaid_breath": {"name": "人魚の息", "how": "水の中で息が切れず、速く泳げる", "key": "水中で自由"},
@@ -50,6 +49,7 @@ const DROPS := Items.DROPS
 const BOSS_DROPS := Items.BOSS_DROPS
 const CARRY := Items.CARRY
 const RARITY_DROP := Items.RARITY_DROP
+const DROP_MORE := Items.DROP_MORE
 ## ---------- サブ武器（G キー）----------
 ## 宝箱から手に入る。1つだけ装備して G で使う。鍛冶屋で Lv3 まで改造できる。
 ## cool＝次に使えるまでの秒数、stamina＝使うスタミナ、power＝ダメージ倍率（攻撃力にかける）
@@ -84,6 +84,7 @@ const SUBWEAPONS := {
 const SPELLS := {
 	"light_blade": {"name": "光の刃", "desc": "次の剣の一撃が大ダメージ", "mp": 4.0},
 	"fire_ball": {"name": "火の玉", "desc": "火を飛ばす。育つと火柱", "mp": 6.0},
+	"flame_sword": {"name": "炎の剣", "desc": "大きな炎をまとった剣の一撃", "mp": 9.0},
 	"ice_spear": {"name": "氷のやり", "desc": "育つと数がふえ、氷づけ", "mp": 5.0},
 	"thunder": {"name": "いなずま", "desc": "育つほど とびうつる雷", "mp": 10.0},
 	"heal": {"name": "いやしの光", "desc": "輪の中にいる間 HPが回復", "mp": 15.0},
@@ -787,7 +788,7 @@ func stage_finds(lv: Dictionary) -> Array:
 	for f in lv.get("finds", []):
 		var id := str(f["id"])
 		var what := str(f["what"])
-		var got := collected.has(id) if id != "" else has_skill(what)
+		var got := collected.has(id) if id != "" else what in known_spells()
 		out.append({"kind": str(f["kind"]), "what": what, "got": got, "boss": bool(f.get("boss", false))})
 	return out
 
@@ -988,11 +989,14 @@ func current_spell() -> String:
 	return "" if known.is_empty() else str(known[0])
 
 
-func learn_spell(id: String, show := false) -> void:
+func learn_spell(id: String, show := false, delay := 0.0) -> void:
 	if not SPELLS.has(id) or spells.has(id):
 		return
 	spells.append(id)
 	spell_equipped = id
+	if delay > 0.0:          # ボスのごほうび：倒した言葉が消えてから知らせる（先にセーブしておく）
+		save_game()
+		await get_tree().create_timer(delay).timeout
 	show_get(show, "魔法を覚えた", SPELLS[id]["name"], "F で使う。R で切りかえ（長押しで えらぶ輪）", _icon_path("spell_" + id), Color(0.65, 0.8, 1.0))
 	sfx("skill", -2.0)
 	save_game()
@@ -1034,6 +1038,9 @@ func has_skill(id: String) -> bool:
 
 ## 技を覚える。はじめて覚えたときだけ画面に知らせる
 func learn_skill(id: String, delay := 0.0, show := false) -> void:
+	if SPELLS.has(id) and not SKILLS.has(id):      # ボスのごほうびが魔法のとき（炎の剣）
+		learn_spell(id, show, delay)
+		return
 	if id == "" or skills.has(id) or not SKILLS.has(id):
 		return
 	skills.append(id)
@@ -1449,6 +1456,10 @@ func load_game(slot := 0) -> bool:
 	defeated_bosses = data.get("defeated_bosses", [])
 	seen_intro = data.get("seen_intro", [])
 	skills = data.get("skills", [])
+	if skills.has("flame_sword"):      # 「炎の剣」は 2026-12-31 に、技から魔法に変わった。前のセーブで覚えていた人にも渡す
+		skills.erase("flame_sword")
+		if not spells.has("flame_sword"):
+			spells.append("flame_sword")
 	collected = data.get("collected", [])
 	deaths = int(data.get("deaths", 0))
 	play_time = float(data.get("play_time", 0.0))

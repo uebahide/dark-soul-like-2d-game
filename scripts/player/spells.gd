@@ -1,6 +1,6 @@
 class_name Spells
 extends RefCounted
-## 魔法7種の中身：段階（Lv1〜5）・動き・範囲・敵に残る効果・音。【装備・錬成担当のファイル】
+## 魔法8種の中身：段階（Lv1〜5）・動き・範囲・敵に残る効果・音。【装備・錬成担当のファイル】
 ## 名前と説明は scripts/core/game.gd の SPELLS。強さとMPは下の STAGES、育てる値段は COSTS（錬成所の魔導士 scripts/ui/mage_menu.gd）。絵は spell_fx.gd、音は tools/art/spell_sounds.py。
 ## 威力は「剣の弱攻撃1発＝1.0」。下の数字が、そのまま広さ（16＝1マス）や秒数になる。
 
@@ -19,6 +19,8 @@ const STAGES := {
 		"mark": [1.2, 1.3, 1.45, 1.6, 2.0]},       # しるしが付いた敵への、次の剣の一撃の倍率
 	"fire_ball": {"mp": [6, 10, 14, 19, 25], "power": [0.8, 1.2, 1.6, 2.2, 2.8], "size": [0.6, 0.75, 0.9, 1.0, 1.5],
 		"burst": [0.4, 0.55, 0.8, 1.0, 1.0], "burn": [0.0, 0.0, 2.0, 3.0, 3.0]},      # はじける大きさ、敵が燃える秒数
+	"flame_sword": {"mp": [9, 12, 16, 21, 28], "power": [1.9, 2.7, 3.6, 4.6, 5.8], "size": [0.62, 0.76, 0.9, 1.0, 1.25],
+		"burn": [0.0, 2.0, 2.0, 3.0, 4.0], "run": [0, 0, 0, 3, 5]},      # 敵が燃える秒数、地面を走る炎の数（威力は半分。一撃が当たった敵には当たらない）
 	"ice_spear": {"mp": [5, 8, 10, 12, 18], "power": [0.8, 1.3, 1.8, 2.4, 3.2], "size": [0.8, 0.9, 1.0, 1.0, 1.2],
 		"count": [1, 2, 3, 3, 5], "pierce": [1, 1, 2, 3, 3]},      # やりの数、つらぬく敵の数。Lv4 から、3本当たると氷づけ
 	"thunder": {"mp": [10, 13, 16, 20, 27], "power": [1.6, 2.2, 2.9, 3.6, 4.4], "size": [0.6, 0.75, 0.9, 1.0, 1.3],
@@ -34,6 +36,7 @@ const STAGES := {
 const NOTES := {
 	"light_blade": ["次の剣が1.2倍", "次の剣が1.3倍", "次の剣が1.45倍", "次の剣が1.6倍", "大きな刃。次の剣が2倍"],
 	"fire_ball": ["小さな火を飛ばす", "当たると小さくはじける", "爆発が広がり、2秒もえる", "火柱が立ち、地面ももえる", "大火球。火柱が3本立つ"],
+	"flame_sword": ["炎をまとった重い一撃", "炎がのび、敵が2秒もえる", "さらに大きな炎の一撃", "地面を3つの炎が走る", "特大の炎。5つの炎が走る"],
 	"ice_spear": ["やりを1本飛ばす", "やりが2本になる", "やりが3本になる", "3本当てると氷づけ", "大きなやりが5本になる"],
 	"thunder": ["雷を1つ落とす", "近くの1体へとびうつる", "2体までとびうつる", "3体までとびうつる", "太い雷。4体へとびうつる"],
 	"heal": ["HPが2割もどる", "HPが2割7分もどる", "HPが3割4分もどる", "HPが4割2分もどる", "大きな輪。HPが5割もどる"],
@@ -46,6 +49,7 @@ const COST_GOLD := [[300, 0], [900, 600], [2600, 2000], [6000, 5000]]
 const COST_MATS := {
 	"light_blade": [{"bone": 10, "magic": 2}, {"spirit": 5, "scale": 1, "crystal": 1}, {"pearl": 6, "deeplight": 4, "crystal": 1}, {"leaf": 6, "amberorb": 1, "mist": 4}],
 	"fire_ball": [{"fang": 10, "magic": 2}, {"ember": 4, "crystal": 1}, {"coral": 8, "coralsteel": 1, "dragoncore": 1}, {"petal": 8, "floweroil": 1, "dragoncore": 1}],
+	"flame_sword": [{"ember": 5, "magic": 3}, {"ember": 6, "scale": 1, "alloy": 1}, {"abyssiron": 3, "doubloon": 6, "dragoncore": 1}, {"beetle": 8, "amberorb": 1, "dragoncore": 1}],
 	"ice_spear": [{"shell": 10, "magic": 4}, {"coral": 6, "deeplight": 3, "crystal": 1}, {"abyssiron": 4, "jelly": 8, "moonpearl": 1}, {"mist": 8, "amberorb": 1, "beetle": 4}],
 	"thunder": [{"doubloon": 6, "magic": 4}, {"thorn": 8, "abyssiron": 2, "crystal": 1}, {"amber": 8, "beetle": 4, "goldbar": 1}, {"beetle": 8, "beetlesteel": 1, "mist": 4}],
 	"heal": [{"hide": 6, "magic": 2}, {"spirit": 4, "jelly": 5, "crystal": 1}, {"mermaid": 5, "seaweed": 10, "moonpearl": 1}, {"leaf": 8, "sporemed": 2, "floweroil": 1}],
@@ -106,6 +110,9 @@ static func cast(p: Player, id: String, unit: float, stage := 1) -> void:
 	var at := p.global_position
 	var hand := at + Vector2(f * 22.0, -26.0)       # 前に出した手（小さい敵にも当たるように、手より少し下）
 	var dmg: float = unit * of(id, "power", stage)
+	if id == "flame_sword":          # 構えたときに、もう光と音を出してある（flame_ready）
+		_flame_slash(p, dmg, unit, size, stage)
+		return
 	SpellFx.cast(par, at, "circle", {"spell": id, "life": 0.55, "size": 0.7 + stage * 0.12})
 	sound(id, "cast", -6.0 + stage)
 	match id:
@@ -194,6 +201,82 @@ static func _fire_step(fx: SpellFx, _delta: float, unit: float) -> void:
 		var d: Vector2 = e.global_position - fx.global_position
 		if absf(d.x) < 34.0 and absf(d.y) < 14.0 and not e.flying:
 			WeaponStatus.on(e).burn(unit * BURN, true)
+
+
+## 炎の剣：主人公の「heavy」の絵のコマごとの、剣のつばの場所（足もとから、右向き）と、刃の向き（度。0＝前、−90＝上）
+const FLAME_BLADE := [[5, -52, -112], [-1, -52, -157], [-1, -52, -165], [-1, -52, -170], [20, -36, -15], [22, -23, 43], [22, -23, 46], [22, -23, 46], [18, -26, 43]]
+
+
+## 炎の剣：ふりかぶる。剣に火がつき、ふり下ろすまでに大きくなる（player.gd の _start_spell から）
+static func flame_ready(p: Player, stage: int) -> void:
+	SpellFx.cast(p.get_parent(), p.global_position, "circle", {"spell": "flame_sword", "life": 0.5, "size": 0.7 + stage * 0.12})
+	sound("flame_sword", "cast", -7.0 + stage)
+	var hold := SpellFx.cast(p, p.global_position, "flame_sword_hold", {"spell": "flame_sword", "dir": p.facing, "life": 0.74, "each": _flame_hold.bind(p, 1.0 + stage * 0.14)})
+	_flame_hold(hold, 0.0, p, 1.0 + stage * 0.14)
+
+
+static func _flame_hold(fx: SpellFx, _delta: float, p: Player, big: float) -> void:
+	if p.state != Player.State.ATTACK or p._attack != "flame":      # よろけた・回避した
+		fx.queue_free()
+		return
+	var b: Array = FLAME_BLADE[clampi(p.sprite.frame, 0, FLAME_BLADE.size() - 1)]
+	var f := p.facing
+	var back: bool = absf(b[2]) > 90.0       # 刃が うしろを向いているときは、左右を返す（炎は いつも上へのぼる）
+	var grow := lerpf(0.35, 1.0, minf(1.0, fx._t / 0.28)) if fx._t < 0.31 else lerpf(0.8, 0.25, (fx._t - 0.31) / 0.43)
+	fx.position = Vector2(b[0] * f, b[1])
+	fx.scale = Vector2((-f if back else f) * lerpf(0.9, big, 0.35), big * grow)
+	fx.rotation = deg_to_rad((b[2] + 180.0 if back else b[2]) * f)
+
+
+## 炎の剣：大きな炎といっしょに ふりぬく。Lv4 からは、地面を炎が走る
+static func _flame_slash(p: Player, dmg: float, unit: float, size: float, stage: int) -> void:
+	var f := p.facing
+	var hit := []
+	sound("flame_sword", "swing", -5.0 + stage)
+	p.velocity.x = f * 130.0
+	p.shake(1.0 + stage * 0.6)
+	SpellFx.cast(p, p.global_position + Vector2(f * 4.0, -35.0 * size), "flame_sword", {"spell": "flame_sword", "dir": f, "life": 0.62, "size": size, "center": Vector2(30, -2) * size, "area": Vector2(40, 36) * size, "pierce": 99,
+		"tags": ["fire", "magic", "flame_sword"], "poise": 3.0, "knock": 150.0, "on_hit": _flame_hit.bind(hit, p, unit, stage), "each": _flame_edge.bind(dmg)})
+	for i in int(of("flame_sword", "run", stage)):
+		var x := f * (64.0 * size + 12.0 + i * 25.0)
+		var from := p.global_position + Vector2(0, -14)
+		if not p.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + Vector2(x, 0), 1)).is_empty():
+			break            # かべの向こうへは行かない
+		var spot := _floor(p, from + Vector2(x, 0), 60.0, Vector2.INF)
+		if spot == Vector2.INF:
+			break            # がけ
+		SpellFx.cast(p.get_parent(), spot, "flame_sword_run", {"spell": "flame_sword", "dir": f, "life": 0.6, "delay": 0.16 + i * 0.075, "size": 0.72 + (0.12 if stage == 5 else 0.0) + 0.06 * (i % 2), "each": _flame_run.bind(hit, p, dmg * 0.5, unit, stage)})
+
+
+## 当たるのは、炎が前へ来てから、ふり終わるまで（炎の絵は そのあとも残る）
+static func _flame_edge(fx: SpellFx, _delta: float, dmg: float) -> void:
+	fx.damage = dmg if fx._t > 0.115 and fx._t < 0.3 else 0.0
+
+
+static func _flame_hit(e: Enemy, hit: Array, p: Player, unit: float, stage: int) -> void:
+	if hit.is_empty():
+		sound("flame_sword", "hit", -6.0 + stage)
+		Game.hitstop(0.08 + stage * 0.012)
+		p.shake(3.0 + stage)
+	hit.append(e)
+	_flame_burn(e, unit, stage)
+
+
+static func _flame_burn(e: Enemy, unit: float, stage: int) -> void:
+	if e.state != Enemy.State.DEAD and of("flame_sword", "burn", stage) > 0.0:
+		WeaponStatus.on(e).burn(unit * BURN, true, of("flame_sword", "burn", stage))
+
+
+static func _flame_run(fx: SpellFx, _delta: float, hit: Array, p: Player, dmg: float, unit: float, stage: int) -> void:
+	if fx._t > 0.3 or not is_instance_valid(p):
+		return
+	for e in _foes(fx):
+		var d := WeaponTraits.center(e) - fx.global_position
+		if e not in hit and absf(d.x) < 24.0 and d.y > -58.0 and d.y < 12.0:
+			hit.append(e)
+			_strike(e, dmg, 1.5, p.global_position.x, 80.0, "fire")
+			_flame_burn(e, unit, stage)
+			sound("flame_sword", "hit", -12.0)
 
 
 static func _ice_hit(e: Enemy, freeze: bool) -> void:
