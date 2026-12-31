@@ -39,7 +39,7 @@ var _mat: ShaderMaterial
 var _card: Control
 var _view: Control
 var _edge: GradientTexture1D      # 窓の左右を 黒へ とかす絵
-var _layers: Array = []   # [絵, 流れる速さ, 左のずれ]
+var _layers: Array = []   # [絵, 流れる速さ, 左のずれ, 上のずれ, 大きさの倍率]
 var _tint := Color.WHITE
 var _small := ""
 var _big := ""
@@ -230,7 +230,14 @@ func _read_stage(lv: Level) -> void:
 	for row in [["Sky", 1.5, 0.0], ["Far", 5.0, -60.0], ["Near", 10.0, -150.0]]:
 		var s := lv.get_node_or_null("Background/%s/Sprite" % row[0]) as Sprite2D
 		if s != null and s.texture != null:
-			_layers.append([s.texture, row[1], row[2]])
+			_layers.append([s.texture, row[1], row[2], 0.0, 1.0])
+		if row[0] == "Sky":
+			# 遠くのお城（castle_view.gd。いまは森だけ）：空のすぐ手前に、小さく置く
+			var castle := lv.get_node_or_null("Background/Castle/Sprite") as CastleView
+			if castle != null and castle.texture != null:
+				var k := castle.small * 1.35
+				var size := castle.texture.get_size() * k
+				_layers.append([castle.texture, 2.5, 300.0 - size.x * 0.5, 184.0 - size.y, k])
 
 
 func _paint_card() -> void:
@@ -269,7 +276,7 @@ func _paint_view() -> void:
 	for row in _layers:
 		var tex: Texture2D = row[0]
 		var x := float(row[2]) - _ct * float(row[1])
-		v.draw_texture_rect(tex, Rect2(Vector2(x, -_view_y - shift), tex.get_size()), false, _tint)
+		v.draw_texture_rect(tex, Rect2(Vector2(x, float(row[3]) - _view_y - shift), tex.get_size() * float(row[4])), false, _tint)
 	# 左右は 黒へ とけこむ
 	v.draw_texture_rect(_edge, Rect2(0, 0, 110, v.size.y), false)
 	v.draw_set_transform(Vector2(480, 0), 0.0, Vector2(-1, 1))
