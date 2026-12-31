@@ -726,8 +726,47 @@ func travel_world(i: int) -> void:
 	checkpoint_id = str(spot.get("bonfire", ""))
 	arrive_door = ""
 	open_rest_menu = false
+	revive_foes()
 	save_game()
 	move_stage(null, true)
+
+
+# ---------- 倒した敵 ----------
+## 倒した敵は、かがり火で休んでも倒れたまま。復活するのは「やられた時」と「かがり火へ移動した時」だけ
+## （ユーザー 2026-12-31。素材を集めたい時は、かがり火の移動を使う）。ボスは別（defeated_bosses）。
+## ステージ → {敵のしるし: true}。しるしは、ステージから見た敵の場所の名前（get_path_to）。
+## セーブには入れない（ゲームを開き直すと、全部復活する）。あとから呼び出された手下は数えない
+var slain: Dictionary = {}
+var _slain_hold := false      # やられてから読み直すまでの間に倒れた敵は、書かない
+
+
+## ステージが読まれたとき（level.gd の _ready）：もう倒した敵を消し、残りの敵が倒れたら書きとめる
+func slain_setup(level: Node) -> void:
+	_slain_hold = false
+	var path := level_path
+	var here: Dictionary = slain.get(path, {})
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not (e is Enemy) or e is Boss or not level.is_ancestor_of(e):
+			continue
+		var mark := str(level.get_path_to(e))
+		if here.has(mark):
+			e.get_parent().remove_child(e)
+			e.queue_free()
+		else:
+			(e as Enemy).died.connect(func(_foe: Enemy) -> void: _note_slain(path, mark))
+
+
+func _note_slain(path: String, mark: String) -> void:
+	if _slain_hold:
+		return
+	if not slain.has(path):
+		slain[path] = {}
+	slain[path][mark] = true
+
+
+## 敵をみんな復活させる（次にステージを読んだとき、全員いる）
+func revive_foes() -> void:
+	slain.clear()
 
 
 # ---------- かがり火の移動 ----------
@@ -849,7 +888,7 @@ func stage_boss_material(lv: Dictionary) -> String:
 	return "" if str(lv.get("boss", "")) == "" else str(BOSS_DROPS.get(lv["boss"], "scale"))
 
 
-## かがり火へ飛ぶ。休んだのと同じで、回復して敵も復活する
+## かがり火へ飛ぶ。回復して、敵も復活する（休むだけでは、敵は倒れたまま）
 func travel_to(bonfire_id: String) -> bool:
 	for lv in travel_levels():
 		for b in lv["bonfires"]:
@@ -862,6 +901,7 @@ func travel_to(bonfire_id: String) -> bool:
 				flasks = flasks_max
 				mp = max_mp()
 				open_rest_menu = false
+				revive_foes()
 				save_game()
 				move_stage(null, other_stage)      # 別のステージへ飛ぶときは、行き先の札を出す
 				return true
@@ -1107,9 +1147,10 @@ func new_game(slot := 0) -> void:
 	deaths = 0; play_time = 0.0
 	has_drop = false
 	open_rest_menu = false
+	revive_foes()
 
 
-## かがり火で休む：回復して、敵を復活させる（ステージを読み直す）
+## かがり火で休む：回復する（ステージを読み直す。倒した敵は倒れたまま → slain）
 func rest_at(bonfire_id: String) -> void:
 	checkpoint_id = bonfire_id
 	arrive_door = ""
@@ -1134,6 +1175,8 @@ func player_died(at: Vector2) -> void:
 	souls = 0
 	flasks = flasks_max
 	open_rest_menu = false
+	revive_foes()            # やられたら、敵はみんな復活する
+	_slain_hold = true
 	souls_changed.emit()
 	save_game()
 
@@ -1420,6 +1463,7 @@ func load_game(slot := 0) -> bool:
 	var data := _read_save(save_slot)
 	if data.is_empty():
 		return false
+	revive_foes()
 	place = str(data.get("place", ""))
 	vitality = int(data.get("vitality", 0))
 	endurance = int(data.get("endurance", 0))

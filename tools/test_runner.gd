@@ -4387,3 +4387,101 @@ func stage_cards() -> void:
 			await get_tree().process_frame
 	print("STAGE_CARDS done")
 	get_tree().quit()
+
+
+## 倒した敵の復活のきまり：休むだけでは倒れたまま。やられた時と、かがり火へ移動した時だけ復活する
+func slain() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	var lv := get_tree().current_scene
+	var foes := get_tree().get_nodes_in_group("enemies").filter(func(e): return e is Enemy and not e is Boss and lv.is_ancestor_of(e))
+	var all := foes.size()
+	if all < 3:
+		ng.append("敵が少なすぎる %d" % all)
+	# 1) 2体 倒す
+	var marks := await _slay(2)
+	if (Game.slain.get(Game.level_path, {}) as Dictionary).size() != 2:
+		ng.append("倒した敵が書かれていない %s" % str(Game.slain))
+	# 2) かがり火で休む → 倒れたまま
+	var fire_id := "forest_1"
+	Game.lit_bonfires = ["forest_1", "forest_2"]
+	Game.rest_at(fire_id)
+	await wait(1.5)
+	lv = get_tree().current_scene
+	var left := get_tree().get_nodes_in_group("enemies").filter(func(e): return e is Enemy and not e is Boss and lv.is_ancestor_of(e)).size()
+	print("SLAIN rest: %d → %d" % [all, left])
+	if left != all - 2:
+		ng.append("休んだあとの敵の数 %d（%d のはず）" % [left, all - 2])
+	for m in marks:
+		if lv.get_node_or_null(m) != null and not (lv.get_node(m) as Node).is_queued_for_deletion():
+			ng.append("倒した敵が 休んだら もどった %s" % m)
+	var hud_node := lv.get_node_or_null("Hud")
+	if hud_node != null and hud_node.has_method("close_rest_menu"):
+		hud_node.close_rest_menu()
+	get_tree().paused = false
+	# 3) もう1体 倒して、もう一度 休む → 3体 倒れたまま
+	await _slay(1)
+	Game.rest_at(fire_id)
+	await wait(1.5)
+	lv = get_tree().current_scene
+	left = get_tree().get_nodes_in_group("enemies").filter(func(e): return e is Enemy and not e is Boss and lv.is_ancestor_of(e)).size()
+	if left != all - 3:
+		ng.append("2回目に休んだあとの敵の数 %d（%d のはず）" % [left, all - 3])
+	get_tree().paused = false
+	# 4) かがり火へ移動（同じステージの別のかがり火）→ 全員 復活
+	if not Game.travel_to("forest_2"):
+		ng.append("forest_2 へ飛べない")
+	await wait(1.5)
+	lv = get_tree().current_scene
+	left = get_tree().get_nodes_in_group("enemies").filter(func(e): return e is Enemy and not e is Boss and lv.is_ancestor_of(e)).size()
+	print("SLAIN travel: %d" % left)
+	if left != all:
+		ng.append("移動したあとの敵の数 %d（%d のはず）" % [left, all])
+	# 5) 倒して、やられる → 全員 復活
+	await _slay(1)
+	var p := player()
+	p.take_hit(99999.0, p.global_position.x - 10.0)
+	await wait(5.0)
+	lv = get_tree().current_scene
+	left = get_tree().get_nodes_in_group("enemies").filter(func(e): return e is Enemy and not e is Boss and lv.is_ancestor_of(e)).size()
+	print("SLAIN died: %d" % left)
+	if left != all:
+		ng.append("やられたあとの敵の数 %d（%d のはず）" % [left, all])
+	# 6) 倒して、次のステージへ歩いて、もどる → 倒れたまま
+	await _slay(1)
+	var first := Game.level_path
+	Game.level_path = "res://scenes/levels/stage2_castle.tscn"
+	Game.reload_level()
+	await wait(1.5)
+	Game.level_path = first
+	Game.reload_level()
+	await wait(1.5)
+	lv = get_tree().current_scene
+	left = get_tree().get_nodes_in_group("enemies").filter(func(e): return e is Enemy and not e is Boss and lv.is_ancestor_of(e)).size()
+	if left != all - 1:
+		ng.append("ほかのステージから もどったあとの敵の数 %d（%d のはず）" % [left, all - 1])
+	# 7) セーブを読むと 全員 復活
+	Game.save_game()
+	Game.load_game()
+	if not Game.slain.is_empty():
+		ng.append("セーブを読んでも 倒した敵の記録が残っている")
+	print("SLAIN NG=", ng)
+	get_tree().quit()
+
+
+## ステージの敵を n 体 倒して、そのしるしを返す（守りなどで倒れなかった敵は とばす）
+func _slay(n: int) -> Array:
+	var lv := get_tree().current_scene
+	var marks := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if marks.size() >= n:
+			break
+		if not (e is Enemy) or e is Boss or not lv.is_ancestor_of(e) or (e as Enemy).state == Enemy.State.DEAD:
+			continue
+		(e as Enemy).take_hit(99999.0, e.global_position.x - 10.0, 0.0, 0.0)
+		await wait(0.1)
+		if is_instance_valid(e) and (e as Enemy).state == Enemy.State.DEAD:
+			marks.append(str(lv.get_path_to(e)))
+	await wait(0.4)
+	return marks

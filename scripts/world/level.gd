@@ -55,6 +55,7 @@ func _ready() -> void:
 			_boss = null
 		else:
 			_boss.died.connect(_on_boss_died)
+	Game.slain_setup(self)      # 倒した敵は、休んでも倒れたまま（game.gd の slain）
 
 	_place_player()
 	_spawn_dropped_souls()
