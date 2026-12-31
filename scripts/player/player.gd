@@ -569,6 +569,8 @@ func _body_block() -> void:
 		var dir := signf(dx) if absf(dx) > 0.5 else float(-facing)
 		if velocity.x * dir < 0.0:
 			velocity.x = 0.0               # 敵の方へは進めない
+		if e.velocity.x * dir > 30.0:
+			continue                       # 敵のほうが こちらへ走りこんで来ている（はさみうち・とびこみ）ときは、押し出さない。主人公が敵に運ばれないように
 		velocity.x = maxf(velocity.x * dir, minf(depth * 14.0, BODY_PUSH)) * dir
 
 
