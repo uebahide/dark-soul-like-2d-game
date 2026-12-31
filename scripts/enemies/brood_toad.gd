@@ -205,3 +205,8 @@ func _tell() -> float:
 
 func _tell_red() -> bool:
 	return _mode == "tongue" if state == State.SPECIAL else super._tell_red()
+
+
+## とび上がる体（落ちてくる体は、_do_mode の当たり）
+func _body_danger() -> float:
+	return slam_damage if state == State.SPECIAL and _mode == "leap" and velocity.y <= 0.0 and not _hit else 0.0

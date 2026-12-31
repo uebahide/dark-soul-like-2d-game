@@ -79,6 +79,9 @@ var player: Player = null
 var touch_damage := 0.0      ## 0より大きい間、体に触れた主人公が このダメージを受ける（突進の最中・炎やトゲをまとった体）。危ない間だけ入れて、終わったら 0 に戻す
 var solid_body := true       ## false なら、主人公が体をすり抜けられる（小さな虫・地面から出る手 など）。空を飛ぶ敵と亡霊は、もともと すり抜けられる
 var gravity := 780.0
+var _danger := 0.0          # いまの _body_danger()
+var _holding := false       # 主人公をつかんでいるか
+var _solid_was := true
 
 var _t := 0.0
 var _cooldown := 0.0
@@ -181,8 +184,33 @@ func _physics_process(delta: float) -> void:
 	_was = state
 	_ai(delta)
 	move_and_slide()
+	_update_body()
 	_plant_feet(delta)
 	_bar.queue_redraw()
+
+
+## 体そのものの危なさ（touch_damage）と、すり抜けられるか（solid_body）を そろえる。
+## どの敵も _body_danger() を書くだけでよい。技が終わる・ひるむ・やられる・姿を消すと、かならず 0 にもどる
+func _update_body() -> void:
+	var there := state != State.DEAD and state != State.HURT and collision_layer != 0 and visuals.visible
+	var danger := _body_danger() if there else 0.0
+	if danger != _danger:
+		_danger = danger
+		touch_damage = danger
+	# つかんでいる・のみこんでいる間は、主人公を体の外へ 押し出さない
+	if (holder == self) != _holding:
+		_holding = not _holding
+		if _holding:
+			_solid_was = solid_body
+			solid_body = false
+		else:
+			solid_body = _solid_was
+
+
+## いま体に触れた人が受けるダメージ（0＝触れても平気）。power とエリートの倍率は、主人公の側で掛ける。
+## 技の当たりが もう体ぜんぶをおおっている突進には いらない。防御できない技（赤）では、触れたほうが先に当たって防御できてしまわないように気をつける
+func _body_danger() -> float:
+	return 0.0
 
 
 ## 坂や階段では、体の当たり判定の角が先に地面に当たって 絵がうく。そのぶん絵だけ下げて、足を地面につける

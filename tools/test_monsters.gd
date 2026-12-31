@@ -9126,3 +9126,63 @@ func foe_row() -> void:
 	await wait(0.3)
 	await shot("row_" + args[2].get_slice(":", 0))
 	get_tree().quit()
+
+
+## 体そのものの危なさ：技の間だけ touch_damage が入り、終わると 0 にもどる。つかむ手は すり抜けられる
+func body_danger() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/dev_room.tscn"
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(4.6)
+	var p := player()
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	var ok := 0
+	var all := 0
+	for row in [["wolf", "leap"], ["w2_fishman", "hold"], ["w3_thorn", "close"], ["w3_toad", "leap"]]:
+		p._invincible = 9999.0
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % row[0]).instantiate()
+		e.position = p.global_position + Vector2(70, -4)
+		get_tree().current_scene.add_child(e)
+		await wait(0.3)
+		var before := e.touch_damage
+		if row[0] == "wolf":
+			e._set_mode("leap", "leap")
+		else:
+			e._set_mode(row[1])
+		if row[1] == "leap":
+			e.velocity = Vector2(-60, -240)
+		await wait(0.2)
+		var during := e.touch_damage
+		p._invincible = 0.0
+		p.velocity = Vector2.ZERO
+		var hp0 := p.hp
+		p.global_position = e.global_position
+		await wait(0.1)
+		var hurt := p.hp < hp0
+		p.hp = Game.max_hp()
+		p._invincible = 9999.0
+		e._calm(3.0)
+		await wait(0.1)
+		all += 1
+		if before == 0.0 and during > 0.0 and hurt and e.touch_damage == 0.0:
+			ok += 1
+		else:
+			print("FIEND NG %s 前=%.1f 間=%.1f 当たり=%s 後=%.1f" % [row[0], before, during, hurt, e.touch_damage])
+		e.queue_free()
+		await wait(0.1)
+	var h: Enemy = load("res://scenes/enemies/hand.tscn").instantiate()
+	h.position = p.global_position + Vector2(90, -4)
+	get_tree().current_scene.add_child(h)
+	await wait(0.2)
+	all += 1
+	ok += 1 if not h.solid_body else 0
+	Enemy.holder = h
+	h._update_body()
+	Enemy.holder = null
+	h._update_body()
+	all += 1
+	ok += 1 if not h.solid_body else 0
+	print("FIEND body_danger %d/%d" % [ok, all])
+	get_tree().quit()

@@ -469,3 +469,13 @@ func _physics_process(delta: float) -> void:
 		if _ward_t <= 0.0:
 			magic_only = false
 			_ward = null
+
+
+## とんで来る体。着地の たたきつけが防御できない技なら、落ちる間は入れない（先に触れて 防御できてしまうため）
+func _body_danger() -> float:
+	if not _leaping or is_on_floor():
+		return 0.0
+	var slam := _find_attack("slam")
+	if slam == null:
+		return move_damage
+	return slam.damage if not slam.unblockable or velocity.y < 0.0 else 0.0

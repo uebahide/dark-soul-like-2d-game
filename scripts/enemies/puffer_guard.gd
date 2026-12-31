@@ -169,3 +169,8 @@ func _tell_red() -> bool:
 func _finish_death(dir: float) -> void:
 	visuals.rotation = 0.0
 	super._finish_death(dir)
+
+
+## 針を立てて ふくらんでいる体
+func _body_danger() -> float:
+	return prick_damage if state == State.SPECIAL and _mode == "hold" else 0.0

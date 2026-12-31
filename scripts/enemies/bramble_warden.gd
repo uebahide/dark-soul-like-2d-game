@@ -108,3 +108,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	if was == "wilt":
 		return super.take_hit(damage * wilt_bonus, from_x, 0.0, 0.0)
 	return super.take_hit(damage, from_x, 0.0 if was != "" else poise_damage, knockback)
+
+
+## とじた いばらのかご
+func _body_danger() -> float:
+	return burst_damage * 0.4 if state == State.SPECIAL and _mode == "close" and _t > 0.12 else 0.0

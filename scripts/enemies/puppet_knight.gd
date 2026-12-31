@@ -464,3 +464,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	if is_open():
 		damage *= open_bonus
 	return super.take_hit(damage, from_x, poise_damage, knockback)
+
+
+## とびかかる体
+func _body_danger() -> float:
+	return pounce_damage if _move == "pounce" and _count == 1 else super._body_danger()

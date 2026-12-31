@@ -195,3 +195,8 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 			queue_redraw()
 			return super.take_hit(damage * 1.3, from_x, 9.0, knockback)
 	return super.take_hit(damage, from_x, poise_damage, knockback)
+
+
+## 波から とびおりる体
+func _body_danger() -> float:
+	return leap_damage if state == State.SPECIAL and _mode == "leap" and not _done and not is_on_floor() else 0.0

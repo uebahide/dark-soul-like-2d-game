@@ -33,6 +33,7 @@ var _palm_shape: CollisionShape2D
 func _ready() -> void:
 	super._ready()
 	combo_chance = 0.0
+	solid_body = false      # 地面から出た手。横を すり抜けられる
 	# のびた手のひらの、当たり判定（たたきつけのあとだけ使う）
 	_palm_shape = CollisionShape2D.new()
 	_palm_shape.shape = RectangleShape2D.new()

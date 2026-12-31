@@ -453,3 +453,8 @@ func _draw() -> void:
 			var s: Array = _shards[i]
 			var r: Vector2 = Vector2.from_angle(_shard_t * 5.0 + i) * float(s[3])
 			draw_colored_polygon(PackedVector2Array([s[0] + r * 1.3, s[0] + r.orthogonal() * 0.5, s[0] - r]), Color(s[2], clampf((1.8 - _shard_t) * 2.0, 0.0, 1.0)))
+
+
+## とび上がる体。着地は防御できないので、落ちる間は入れない
+func _body_danger() -> float:
+	return leap_damage if _move == "leap" and _move_flag and _count == 0 and velocity.y < 0.0 else super._body_danger()

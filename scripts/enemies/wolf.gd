@@ -273,3 +273,8 @@ func _tell() -> float:
 
 func _tell_red() -> bool:
 	return _mode != "crouch" and super._tell_red()
+
+
+## とびかかっている間は、口だけでなく体に触れても痛い
+func _body_danger() -> float:
+	return leap_damage if state == State.SPECIAL and _mode == "leap" and not _hit_done else 0.0
