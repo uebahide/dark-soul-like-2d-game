@@ -9,6 +9,8 @@
 """
 import glob, os, re, sys
 from PIL import Image, ImageFilter, ImageStat
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hd                                  # 2倍の細かさの絵（.ctex）を読む
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FACE = 24
 BAND_H = 48
@@ -94,15 +96,17 @@ def foes():
 
 def band(level):
     text = open(level, encoding='utf8').read()
-    m = re.search(r'res://assets/background/(\w+)_sky\.png', text)
+    m = re.search(r'res://assets/background/(\w+)_sky\.(?:png|tres)', text)
     if not m:
         return None
     key = m.group(1)
     full = Image.new('RGBA', (480, 270), (10, 9, 14, 255))
     for part in ['sky', 'far', 'near']:
-        p = res('assets/background/%s_%s.png' % (key, part))
-        if os.path.exists(p):
-            layer = Image.open(p).convert('RGBA')
+        p = res('assets/background/%s_%s' % (key, part))
+        if os.path.exists(p + '.ctex') or os.path.exists(p + '.png'):
+            layer = hd.load('background/%s_%s' % (key, part)).convert('RGBA')
+            if os.path.exists(p + '.ctex'):            # 2倍の細かさの絵（hd.py）は、半分に縮めて もとの大きさで使う
+                layer = layer.resize((layer.width // 2, layer.height // 2), Image.LANCZOS)
             full.alpha_composite(layer.crop((0, 0, 480, min(270, layer.height))))
     # 見どころの多い帯（色のばらつきが大きく、暗すぎない所）をさがす
     best, at = -1.0, 60
