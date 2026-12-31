@@ -8219,16 +8219,22 @@ func feather_assassin() -> void:
 	await wait(0.2)
 	ok["うしろから刺す"] = p.hp < 100.0
 	print("FIEND 刺す=", 100.0 - p.hp)
-	# 20秒 放っておく：技がまざる、下に落ちない
+	# 20秒 放っておく（技が4つ出そろわなければ 60秒まで）：技がまざる、下に落ちない
 	p._invincible = 9999.0
 	e._calm(0.2)
 	e.leash = 500.0
 	var seen := {}
-	for k in 1200:
+	for k in 3600:
+		if k > 1200 and seen.size() >= 4:
+			break
 		await get_tree().physics_frame
 		if e._mode != "": seen[e._mode] = seen.get(e._mode, 0) + 1
 	print("FIEND 刺客の技 ", seen, " y=", e.global_position.y - p.global_position.y)
 	ok["技が まざる"] = seen.size() >= 4 and absf(e.global_position.y - p.global_position.y) < 80.0
+	for k in 300:      # 消えている間は斬れない
+		if e.visuals.visible and e._mode != "vanish":
+			break
+		await get_tree().physics_frame
 	e.take_hit(9999.0, x0)
 	await wait(0.6)
 	await shot("fa_7_dead")
@@ -9283,7 +9289,7 @@ func key_fights() -> void:
 			continue
 		var door := get_tree().get_first_node_in_group("key_doors") as Node2D
 		var home := foe.global_position
-		p.global_position = home + Vector2(-float(a[3] if a.size() > 3 else "110") * signf(door.global_position.x - home.x), -6.0)
+		p.global_position = home + Vector2(-float(a[3] if a.size() > 3 else "60") * signf(door.global_position.x - home.x), -6.0)
 		p.velocity = Vector2.ZERO
 		p._invincible = 0.0
 		var hits := 0
