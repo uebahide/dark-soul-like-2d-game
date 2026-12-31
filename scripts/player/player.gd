@@ -553,6 +553,8 @@ func _body_block() -> void:
 			take_hit(e.touch_damage * e.power * (1.4 if e.elite else 1.0), e.global_position.x, 150.0)
 		if through or not e.solid_body or e.flying or e.ghost:
 			continue
+		if e.collision_layer == 0 or not e.visible or (e.visuals != null and not e.visuals.visible):
+			continue                       # 土や水にもぐっている・姿を消している間は、体が無い（足もとから出る攻撃が 外れないように）
 		var top := maxf(body.position.y, mine.position.y)
 		var bottom := minf(body.end.y, mine.end.y)
 		if bottom - top < 6.0:
