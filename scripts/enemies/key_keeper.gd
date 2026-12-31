@@ -94,7 +94,14 @@ func _hook() -> Vector2:
 
 
 func _key_at() -> Vector2:
+	if _loose < 0.0 and _buried():
+		return Vector2(4, -4)
 	return _hook() + Vector2(0, LINKS * 2.0 + 10.0).rotated(_swing) if _loose < 0.0 else Vector2.ZERO
+
+
+## 地面にかくれて待っている敵（骨の墓ほりの仲間）：鍵だけが 地面に落ちているように見える（わな）
+func _buried() -> bool:
+	return foe.get("_hidden") == true
 
 
 func _drop(_e: Enemy) -> void:
@@ -152,13 +159,13 @@ func _draw() -> void:
 		if foe.state == Enemy.State.DEAD:
 			return
 		var hook := _hook()
-		for i in LINKS:
+		for i in (0 if _buried() else LINKS):
 			var at := hook + Vector2(0, i * 2.0 + 1.0).rotated(_swing * (0.5 + 0.12 * i))
 			draw_rect(Rect2(at - Vector2(1, 1), Vector2(2, 2)), Color(0.08, 0.06, 0.07))
 			draw_rect(Rect2(at - Vector2(0.5, 0.5), Vector2(1, 1)), Color(0.78, 0.74, 0.66))
 	# アイコンの鍵は ななめ（38度）なので、まっすぐ下げる
 	var size := 24.0
-	draw_set_transform(_key_at(), _swing - deg_to_rad(38.0) if _loose < 0.0 else _swing)
+	draw_set_transform(_key_at(), (deg_to_rad(40.0) if _buried() else _swing - deg_to_rad(38.0)) if _loose < 0.0 else _swing)
 	draw_texture_rect(icon, Rect2(-size * 0.5, -size * 0.5, size, size), false)
 	draw_set_transform(Vector2.ZERO)
 

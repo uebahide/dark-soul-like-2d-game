@@ -9260,6 +9260,88 @@ func key_foe() -> void:
 	get_tree().quit()
 
 
+## 18ステージの鍵を持つ敵と、置いてある場所で戦う：向かってくる・技が当たる・扉と持ち場の間にいる・倒せる。key_fights 0 6 のように はじめの番号と数
+func key_fights() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	var files: Array = KeyKeeper.NAMES.keys().slice(int(a[1]), int(a[1]) + int(a[2]))
+	for id: String in files:
+		Game.new_game()
+		Game.seen_intro = []
+		Game.level_path = "res://scenes/levels/%s.tscn" % id.trim_prefix("key_")
+		get_tree().change_scene_to_file(Game.level_path)
+		await wait(4.0)
+		var p := player()
+		var foe: Enemy = null
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is Enemy and e.key_id == id:
+				foe = e
+			else:
+				e.queue_free()
+		if foe == null:
+			print("FIEND NG %s 鍵の敵がいない" % id)
+			continue
+		var door := get_tree().get_first_node_in_group("key_doors") as Node2D
+		var home := foe.global_position
+		p.global_position = home + Vector2(-float(a[3] if a.size() > 3 else "110") * signf(door.global_position.x - home.x), -6.0)
+		p.velocity = Vector2.ZERO
+		p._invincible = 0.0
+		var hits := 0
+		var used := {}
+		var far := 0.0
+		var close := 9999.0
+		p.hp = 5000.0
+		var last := p.hp
+		for i in 900:      # 15秒、立っている主人公と戦わせる
+			await get_tree().physics_frame
+			if not is_instance_valid(foe):
+				break
+			if p.hp < last:
+				hits += 1
+			p.hp = 5000.0
+			last = p.hp
+			used[str(foe.sprite.animation)] = 1
+			far = maxf(far, absf(foe.global_position.y - home.y))
+			close = minf(close, absf(foe.global_position.x - p.global_position.x))
+		var beat := false
+		var lived := 0
+		for k in 60:
+			if KeyKeeper.has(id) or not is_instance_valid(foe):
+				break
+			foe.take_hit(foe.max_hp * 0.34, foe.global_position.x + (30.0 if k % 2 else -30.0))
+			lived += 1
+			await wait(0.4)
+		beat = KeyKeeper.has(id)
+		var ok := beat and hits > 0 and close < 90.0 and far < 120.0
+		print("FIEND %s %s %s 当たった=%d 近づいた=%d たてのずれ=%d 扉まで=%d 斬った数=%d 動き=%s" % ["OK" if ok else "NG", id, foe.display_name if is_instance_valid(foe) else "?", hits, close, far, absf(door.global_position.x - home.x), lived, used.keys()])
+		await wait(0.2)
+		get_tree().paused = false
+		GetShow.active = false
+	get_tree().quit()
+
+
+## 鍵を持つ敵と扉の写真。key_look 番号
+func key_look() -> void:
+	var id: String = KeyKeeper.NAMES.keys()[int(OS.get_cmdline_user_args()[1])]
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % id.trim_prefix("key_")
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.0)
+	var p := player()
+	p._invincible = 9999.0
+	var door := get_tree().get_first_node_in_group("key_doors") as Node2D
+	var foe := get_tree().get_first_node_in_group("key_foe") as Enemy
+	p.global_position = door.global_position + Vector2(45.0 * signf(foe.global_position.x - door.global_position.x), -6.0)
+	if absf(foe.global_position.x - door.global_position.x) > 180.0:
+		foe.global_position = door.global_position + Vector2(130.0 * signf(foe.global_position.x - door.global_position.x), -12.0)
+	if OS.get_cmdline_user_args().size() > 2:      # 遠くから見る（かくれている敵）
+		p.global_position = foe.global_position + Vector2(-170.0, -30.0)
+	await wait(3.6)
+	await shot("kl_%s" % id)
+	get_tree().quit()
+
+
 func foe_reward() -> void:
 	Game.new_game()
 	Game.seen_intro = []
