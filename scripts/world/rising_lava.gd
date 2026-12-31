@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 				Game.banner.emit("溶岩が せまってくる！", "上へ にげろ", Color(1.0, 0.62, 0.3))
 		1:
 			var gap := -at.y - level              # 主人公と溶岩の はなれ具合
-			level = minf(level + clampf(remap(gap, 60.0, 260.0, 26.0, 84.0), 26.0, 84.0) * delta, rise)
+			level = minf(level + clampf(remap(gap, 40.0, 150.0, 24.0, 88.0), 24.0, 88.0) * delta, rise)
 			_rumble -= delta
 			if _rumble <= 0.0:
 				_rumble = 1.6

@@ -2920,7 +2920,7 @@ func gadget(script: String, x: float, y: float, values := {}) -> Node2D:
 
 ## 動く床。x0〜x1 の床（行 fl）を1マスくりぬいて、かわりに台を置く。belt_floor は地形のとき、belt は物を置くとき
 func belt_floor(x0: int, x1: int, fl: int) -> void:
-	carve(x0, fl, x1, fl)
+	room(x0, fl, x1, fl)
 	for x in range(x0, x1 + 1):
 		stand_extra[Vector2i(x, fl)] = true
 
@@ -2947,19 +2947,19 @@ func build_level_forge() -> void:
 	# 3 鋳造の通路
 	room(71, 18, 130, 27)
 	belt_floor(76, 87, 28)
-	carve(91, 28, 93, 30)
+	room(91, 28, 93, 30)
 	belt_floor(94, 107, 28)
-	carve(108, 28, 111, 30)
+	room(108, 28, 111, 30)
 	belt_floor(118, 127, 28)
 	# たて穴（下り）
 	room(131, 18, 139, 69)
 	# 4 鋳こみの間
 	room(60, 54, 130, 69)
-	carve(99, 70, 106, 72)
+	room(99, 70, 106, 72)
 	fill(86, 67, 95, 69)
 	# 5 溶岩の湖
 	room(4, 54, 59, 69)
-	carve(20, 70, 50, 73)
+	room(20, 70, 50, 73)
 	for x in range(20, 51):
 		stand_extra[Vector2i(x, 70)] = true
 	# たて穴（下り）と、わき道
@@ -2967,13 +2967,13 @@ func build_level_forge() -> void:
 	room(11, 86, 17, 89)
 	# 6 溶岩の川
 	room(11, 94, 139, 107)
-	carve(20, 108, 118, 112)
+	room(20, 108, 118, 112)
 	for x in range(20, 119):
 		stand_extra[Vector2i(x, 108)] = true
 	room(140, 105, 142, 107)
 	# 7 溶岩がせり上がるたて穴
 	room(143, 32, 157, 107)
-	carve(143, 108, 157, 111)
+	room(143, 108, 157, 111)
 	room(158, 32, 159, 35)
 	# 近道（3 と 8 をつなぐ）
 	room(140, 24, 159, 27)

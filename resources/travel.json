@@ -360,12 +360,12 @@
     }
    ],
    "foes": [
-    "smith",
     "ember_bat",
+    "smith",
     "ooze",
+    "archer",
     "mage",
     "forge_guard",
-    "archer",
     "summoner",
     "dragon"
    ],
@@ -388,12 +388,12 @@
      "what": "flask"
     },
     {
-     "id": "forge_souls_6_54",
+     "id": "forge_souls_90_65",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "forge_souls_101_82",
+     "id": "forge_souls_136_26",
      "kind": "souls",
      "what": "souls"
     }

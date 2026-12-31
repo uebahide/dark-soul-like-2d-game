@@ -85,6 +85,10 @@ func open() -> void:
 func _solid() -> void:
 	_rock.visible = true
 	_shape.set_deferred("disabled", false)
+	for f in get_node("../../Props").get_children():      # 奥の溶岩の滝も止まる
+		if f.name.begins_with("Waterfall") or f.name.begins_with("FallLight"):
+			if Rect2(global_position + Vector2(0, -fall - 32.0), size + Vector2(0, fall)).has_point(f.global_position):
+				f.queue_free()
 	var l := get_node_or_null(lava)
 	if l != null:
 		l.queue_free()

@@ -313,7 +313,7 @@ func forge_look() -> void:
 
 
 func forge_play() -> void:
-	await _gate_play("res://scenes/levels/stage5_forge.tscn", "forge", [[56.6, 27.9]], ["back", ""])
+	await _gate_play("res://scenes/levels/stage5_forge.tscn", "forge", [[153.8, 27.9]], ["back", ""])
 
 
 ## レバーをたたくと とびらが減るか・出口の位置・敵の立つ場所
@@ -946,11 +946,12 @@ func hd_look() -> void:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 	if OS.get_environment("DOOR_OPEN") != "":      # 鍵の扉が開いたところを写す
 		get_tree().get_first_node_in_group("key_doors")._set_open()
+	await wait(4.0)      # ステージ名の札が消えるまで
 	var i := 2
 	while i + 1 < a.size():
 		await tele(float(a[i]) + 0.5, float(a[i + 1]) + 0.5)
 		await wait(0.8)
-		await _one_shot("hd_%s_%d" % [a[1], (i - 2) / 2])
+		await _one_shot("hd_%s%s_%d" % [a[1], OS.get_environment("TAG"), (i - 2) / 2])
 		i += 2
 	get_tree().quit()
 
@@ -1065,7 +1066,7 @@ func lever_wall() -> void:
 	RenderingServer.render_loop_enabled = false
 	var ng := []
 	# [ステージ, 反対側に立つ所, 向き, レバーの側に立つ所, 向き]
-	for s in [["stage5_forge", Vector2(50.4, 28), 1, Vector2(54.4, 28), 1], ["stage5_forge", Vector2(47, 28), 1, Vector2(58.5, 28), -1],
+	for s in [["stage5_forge", Vector2(141.4, 28), 1, Vector2(153.4, 28), 1], ["stage5_forge", Vector2(138, 28), 1, Vector2(157.5, 28), -1],
 		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1], ["stage3_dungeon", Vector2(99.6, 31), 1, Vector2(105, 30), -1], ["stage6_tomb", Vector2(8, 76), -1, Vector2(5, 97), -1]]:
 		var p := await open_stage("res://scenes/levels/%s.tscn" % s[0], s[0])
 		p._invincible = 9999.0
@@ -1125,6 +1126,7 @@ func lever_wall() -> void:
 
 ## 第5ステージの仕かけ：動く床・つぶす機械・とけた鉄・水門・つり台・せり上がる溶岩・火山弾。引数で場面を1つだけ
 func foundry() -> void:
+	RenderingServer.render_loop_enabled = false
 	var args := OS.get_cmdline_user_args()
 	var only: String = args[1] if args.size() > 1 else ""
 	var path := "res://scenes/levels/stage5_forge.tscn"
@@ -1132,6 +1134,8 @@ func foundry() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	await wait(0.2)
+	Game.vitality = 80
+	p.hp = Game.max_hp()
 	var hurt := func(x: float, y: float, secs: float) -> float:
 		await tele(x, y)
 		p.hp = Game.max_hp()
@@ -1173,12 +1177,12 @@ func foundry() -> void:
 		p.facing = 1
 		await tap("attack", 0.1)
 		await wait(1.6)
-		await shot("foundry_lake1")
+		await _one_shot("foundry_lake1")
 		await wait(4.0)
 		await tele(35, 69.5)
 		await wait(0.6)
 		print("LAKE 固まる ", "OK" if p.is_on_floor() and absf(p.global_position.y / 16.0 - 70.0) < 0.2 and await hurt.call(35.0, 69.9, 2.0) == 0.0 else "NG", " y=", p.global_position.y / 16.0)
-		await shot("foundry_lake2")
+		await _one_shot("foundry_lake2")
 		get_tree().change_scene_to_file(path)
 		await wait(0.8)
 		p = player()
@@ -1193,7 +1197,7 @@ func foundry() -> void:
 			await wait(0.5)
 			secs += 0.5
 			if secs in [6.0, 12.0]:
-				await shot("foundry_ride%d" % int(secs))
+				await _one_shot("foundry_ride%d" % int(secs))
 		print("RIDE ", "OK" if p.global_position.x / 16.0 > 115.0 and absf(p.global_position.y / 16.0 - 108.0) < 0.3 else "NG", " x=", p.global_position.x / 16.0, " 秒=", secs)
 		await tele(12, 107.9)
 		await wait(12.0)
@@ -1237,7 +1241,7 @@ func foundry() -> void:
 			low = minf(low, lava.global_position.y - lava.level - p.global_position.y)
 			if secs > 6.0 and shots == 0 or secs > 14.0 and shots == 1:
 				shots += 1
-				await shot("foundry_rise%d" % shots)
+				await _one_shot("foundry_rise%d" % shots)
 		print("RISE 登りきる ", "OK" if p.global_position.y / 16.0 < 36.5 else "NG", " 秒=%.1f 溶岩との はなれ（最小）=%d 受けたダメージ=%d 状態=%d" % [secs, low, Game.max_hp() - p.hp, lava.state])
 		await wait(0.5)
 		print("RISE 終わる ", "OK" if lava.state == 2 else "NG")
