@@ -1649,7 +1649,7 @@ func key_door(from_side: int) -> void:
 func check_gate_tops(file: String) -> void:
 	for g in points_group.get_children() + hazards_group.get_children():
 		var n := String(g.name)
-		if not (n.begins_with("SwitchGate") or n.begins_with("ShortcutGate") or n.begins_with("Barrier")):
+		if not (n.begins_with("SwitchGate") or n.begins_with("ShortcutGate") or n.begins_with("Barrier") or n.begins_with("IceWall")):
 			continue
 		var c := Vector2i(floori(g.position.x / T), roundi(g.position.y / T) - 1)
 		var h := 0
@@ -3246,7 +3246,7 @@ func build_level_tomb() -> void:
 	dark_zone(20, 61, 34, 77, Vector4(48, 20, 32, 40), [[32, 74, false]])       # 入口の明かりは かがり火
 
 	hint(9.4, 20.6, "氷の床は すべる")
-	hint(38.6, 18.6, "氷の壁は 強攻撃（S）の\n炎で とかす")
+	hint(38.6, 18.6, "氷の壁は\n「炎の剣」で とかす")
 	hint(31.0, 46.0, "石碑を調べると\n技を覚える")
 	hint(27.4, 68.6, "水晶は F（光の刃）で うつ")
 	hint(3.0, 82.6, "レバーで\n近道が開く")
