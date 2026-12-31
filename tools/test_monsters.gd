@@ -9189,6 +9189,77 @@ func body_danger() -> void:
 
 
 ## 強い敵のごほうび：はじめては残り火2倍と宝、2回目は1.5倍。騎士は回復びん、魔法使いは魔力、獣は体力。ふつうの敵には出ない
+## 鍵を持つ敵：見た目・倒すと鍵が入る・2回目は出ない・穴に落ちても帰る
+func key_foe() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/dev_room.tscn"
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(4.6)
+	var p := player()
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	Game.collected = []
+	var ok := 0
+	var all := 0
+	for row in [["troll", "key_stage1_forest", false], ["jailer", "key_stage3_dungeon", true], ["ice_dragon", "key_stage6_tomb", false], ["w2_serpent", "key_w2_4_temple", true], ["w3_toad", "key_w3_1_swamp", true]]:
+		if OS.get_environment("SHOTS").begins_with("ky_") and not OS.get_environment("SHOTS").contains(row[0]):      # 写真は1体だけ
+			continue
+		p._invincible = 9999.0
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % row[0]).instantiate()
+		e.elite = row[2]
+		e.key_id = row[1]
+		e.position = Vector2(p.global_position.x + 80.0, p.global_position.y - 4.0)
+		get_tree().current_scene.add_child(e)
+		await wait(0.5)
+		e._bar_time = 3.0
+		await wait(0.3)
+		await shot("ky_%s_a" % row[0])
+		var good := KeyKeeper.holder_name(row[1]) == e.display_name and not KeyKeeper.has(row[1])
+		e._finish_death(1.0)
+		good = good and KeyKeeper.has(row[1]) and KeyKeeper.holder_name(row[1]) == ""
+		await wait(0.7)
+		await shot("ky_%s_b" % row[0])
+		var shown := false
+		for i in 40:
+			await get_tree().create_timer(0.1, true).timeout
+			if GetShow.active:
+				shown = true
+				break
+		if shown:
+			await get_tree().create_timer(0.7, true).timeout
+			await shot("ky_%s_c" % row[0])
+		while GetShow.active:
+			await get_tree().process_frame
+		all += 1
+		ok += 1 if good and shown else 0
+		if not (good and shown):
+			print("FIEND NG %s 鍵=%s 演出=%s" % [row[0], good, shown])
+		if is_instance_valid(e):
+			e.queue_free()
+		for d in get_tree().get_nodes_in_group("loot"):
+			d.queue_free()
+	# もう鍵を取ったあと：ふつうの敵
+	var again: Enemy = load("res://scenes/enemies/troll.tscn").instantiate()
+	again.key_id = "key_stage1_forest"
+	get_tree().current_scene.add_child(again)
+	all += 1
+	ok += 1 if not again.get_children().any(func(c: Node) -> bool: return c is KeyKeeper) else 0
+	again.queue_free()
+	# 穴に落ちても 持ち場へ帰る
+	var fall: Enemy = load("res://scenes/enemies/orc.tscn").instantiate()
+	fall.key_id = "key_x"
+	fall.position = p.global_position + Vector2(60, -4)
+	get_tree().current_scene.add_child(fall)
+	await wait(0.3)
+	fall.global_position.y += 800.0
+	await wait(0.2)
+	all += 1
+	ok += 1 if absf(fall.global_position.y - fall.home.y) < 60.0 else 0
+	print("FIEND key_foe %d/%d" % [ok, all])
+	get_tree().quit()
+
+
 func foe_reward() -> void:
 	Game.new_game()
 	Game.seen_intro = []
