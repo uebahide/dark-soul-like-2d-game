@@ -101,7 +101,7 @@ func _do_mode(delta: float) -> void:
 					_done = true
 					_t = w + 0.4
 			else:
-				velocity.x = move_toward(velocity.x, 0.0, 2200.0 * delta)
+				velocity.x = move_toward(velocity.x, 0.0, 2200.0 * delta) if _ground_ahead(signf(velocity.x), 14.0) else 0.0      # すべって がけから落ちない
 				sprite.frame = 6
 				if _n == 1:
 					_n = 5 if randf() < 0.45 else 9       # 5＝すぐ もどってくる

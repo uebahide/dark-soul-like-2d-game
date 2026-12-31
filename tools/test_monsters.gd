@@ -8789,7 +8789,9 @@ func foe_slopes() -> void:
 					for i in 80:
 						await wait(0.1)
 						if p.hp < 5000.0 or Enemy.holder != null: hurt = true
+						if OS.has_environment("TRACE") and i % 4 == 0: print("FIEND t ", i, " ", (e.global_position - p.global_position).round(), " ", e.sprite.animation, " st=", e.state, " cd=%.1f" % e._cooldown, " inv=%.1f" % p._invincible, " p=", p.state)
 						if hurt or not is_instance_valid(e): break
+					if not hurt: print("FIEND 位置 ", path.get_file(), " 敵−主人公=", (e.global_position - p.global_position).round(), " ", e.sprite.animation, " to=", to, " mode=", e.get("_mode"), " slope=", from)
 					if not hurt: bad.append("%s 攻撃が あたらない %s" % [path.get_file(), "下り" if from.y < to.y else "上り"])
 					Enemy.holder = null
 					p.hp = 5000.0

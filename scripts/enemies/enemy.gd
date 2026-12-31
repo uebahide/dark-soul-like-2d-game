@@ -541,6 +541,7 @@ func _state_attack(delta: float) -> void:
 
 	if _t >= a.hit_from and _t - delta < a.hit_from:
 		Game.sfx(a.sfx, -8.0)
+		_aim_slope(a)
 	if a.ranged:
 		if not _shot and _t >= a.hit_from:
 			_shot = true
@@ -558,6 +559,15 @@ func _state_attack(delta: float) -> void:
 				return
 		_cooldown = attack_cooldown * randf_range(0.8, 1.3)
 		_enter(State.RECOVER)
+
+
+## 坂や段の上下に立っている相手へ、ふりおろす高さを合わせる（空中の相手には合わせない。とんでよけられるように）
+func _aim_slope(a: AttackData) -> void:
+	if flying or a.ranged or not is_on_floor() or not _player_alive() or not player.is_on_floor():
+		return
+	var gap := player.global_position.y - global_position.y
+	if absf(gap) > 6.0 and absf(gap) < 36.0:
+		hit_shape.position.y = a.hit_offset.y + gap / _size
 
 
 func _check_hit(a: AttackData) -> void:

@@ -76,7 +76,7 @@ func _strike(near: float, far: float, high: float, damage: float, red := false, 
 	if not _player_alive():
 		return false
 	var to := (player.global_position - global_position) / _size
-	if to.x * facing < near or to.x * facing > far or to.y < -high or to.y > 22.0:
+	if to.x * facing < near or to.x * facing > far or to.y < -high or to.y > (34.0 if player.is_on_floor() else 22.0):
 		return false
 	return player.take_hit(damage * power * (1.4 if elite else 1.0), global_position.x, push, red)
 
