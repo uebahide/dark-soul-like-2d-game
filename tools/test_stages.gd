@@ -1059,3 +1059,66 @@ func key_door() -> void:
 			ng.append([f, "先のほうから開かない", p.interact_target])
 	print("KEYDOOR NG=", ng)
 	get_tree().quit()
+
+
+# とびらのレバー：かべや とじた扉ごしの 剣・サブ武器・魔法では動かない。レバーの側からなら動く。lever_wall（NG=[] なら合格）
+func lever_wall() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	# [ステージ, 反対側に立つ所, 向き, レバーの側に立つ所, 向き]
+	for s in [["stage5_forge", Vector2(50.4, 28), 1, Vector2(54.4, 28), 1], ["stage5_forge", Vector2(47, 28), 1, Vector2(58.5, 28), -1],
+		["stage4_cathedral", Vector2(57, 31), -1, Vector2(33.6, 36), 1], ["stage3_dungeon", Vector2(99.6, 31), 1, Vector2(105, 30), -1], ["stage6_tomb", Vector2(8, 76), -1, Vector2(5, 97), -1]]:
+		var p := await open_stage("res://scenes/levels/%s.tscn" % s[0], s[0])
+		p._invincible = 9999.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		var lever: Node = null
+		for n in get_tree().current_scene.find_children("Lever*", "StaticBody2D", true, false):
+			lever = n
+		var stand := func(at: Vector2, side: int) -> void:
+			p.global_position = at * 16.0 - Vector2(0, 0.1)
+			p.velocity = Vector2.ZERO
+			p.stamina = 999.0
+			p._set_facing(side)
+			await wait(0.12)
+		var tried := []
+		for id in Game.SUBWEAPONS:
+			if id in ["torch", "mirror", "hookshot"]:
+				continue
+			await stand.call(s[1], s[2])
+			Subs.use(p, id, 3, 20.0)
+			await wait(1.0)
+			tried.append(id)
+			if lever._on:
+				ng.append([s[0], id])
+				lever._on = false
+		for id in Game.SPELLS:
+			await stand.call(s[1], s[2])
+			Spells.cast(p, id, 20.0, 5)
+			await wait(1.6)
+			tried.append(id)
+			if lever._on:
+				ng.append([s[0], id])
+				lever._on = false
+		for k in 2:
+			await stand.call(s[1], s[2])
+			await tap(["attack", "heavy"][k] if InputMap.has_action(["attack", "heavy"][k]) else "attack", 0.1)
+			await wait(1.0)
+			if lever._on:
+				ng.append([s[0], "剣"])
+				lever._on = false
+		if Game.collected.has(lever.gate_link):
+			ng.append([s[0], "扉が開いた"])
+		await stand.call(s[3], s[4])
+		await tap("attack", 0.1)
+		await wait(0.8)
+		var sword: bool = lever._on
+		if not sword:
+			await stand.call(s[3], s[4])
+			Subs.use(p, "bow", 1, 20.0)
+			await wait(1.0)
+		if not lever._on:
+			ng.append([s[0], "レバーの側からも動かない"])
+		print("LEVER ", s[0], " ためした=", tried.size(), " 剣で動く=", sword)
+	print("LEVER NG=", ng)
+	get_tree().quit()

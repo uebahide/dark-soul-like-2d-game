@@ -15,8 +15,25 @@ func _ready() -> void:
 
 
 func take_hit(_damage: float, _from_x: float, _poise := 1.0, _knockback := 0.0) -> bool:
-	if _on:
+	if _on or (gate_link != "" and not _in_sight()):
 		return false
+	_pull()
+	return true
+
+
+## とびらのレバーは、主人公とのあいだに かべや とじた扉があると動かない（かべごしの剣・魔法で 近道が開くのを防ぐ）
+func _in_sight() -> bool:
+	var p := get_tree().get_first_node_in_group("player") as Node2D
+	if p == null:
+		return true
+	var space := get_world_2d().direct_space_state
+	for y in [-8.0, -20.0, -34.0]:
+		if space.intersect_ray(PhysicsRayQueryParameters2D.create(p.global_position + Vector2(0, y), $Shape.global_position, 1)).is_empty():
+			return true
+	return false
+
+
+func _pull() -> void:
 	_done()
 	if gate_link != "":
 		Game.collected.append(gate_link)
@@ -30,7 +47,6 @@ func take_hit(_damage: float, _from_x: float, _poise := 1.0, _knockback := 0.0) 
 		var c := get_node_or_null(link) as Chandelier
 		if c != null:
 			c.fall()
-	return true
 
 
 func arrow_hit() -> void:

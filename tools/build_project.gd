@@ -1720,8 +1720,11 @@ func crystal(x: float, y: int, link: String) -> void:
 	put(hazards_group, "props/crystal_switch", x, floor_at(x, y)).set("link", level_stage + "_" + link)
 
 
-func switch_gate(x: float, y: int, link: String) -> void:
-	put(hazards_group, "props/switch_gate", x, floor_at(x, y)).set("link", level_stage + "_" + link)
+## through＝光の刃が すりぬける（とじた扉ごしに 水晶を光らせる なぞとき用）。レバーで開く扉は、矢も魔法も通さない
+func switch_gate(x: float, y: int, link: String, through := false) -> void:
+	var g := put(hazards_group, "props/switch_gate", x, floor_at(x, y))
+	g.set("link", level_stage + "_" + link)
+	g.set("collision_layer", 8 if through else 1)
 
 
 ## たて穴に、左右たがいちがいの足場をかける（のぼりおり両方できる）
@@ -2942,9 +2945,9 @@ func build_level_forge() -> void:
 	plat(58, 62, 25)
 	switch_gate(52, 27, "short")
 	lever(56, 28, "short")
-	switch_gate(38, 27, "door1")
+	switch_gate(38, 27, "door1", true)
 	crystal(41.0, 27, "door1")
-	switch_gate(64, 45, "door2")
+	switch_gate(64, 45, "door2", true)
 	crystal(61.0, 45, "door2")
 	chandelier(32, 14, 18, 28, 27, 26, "crucible")
 	pool("lava", 18, 27, 56.5, 2.5)
@@ -3140,7 +3143,7 @@ func build_level_tomb() -> void:
 		stand_extra[Vector2i(c, 76)] = true
 	ice_wall(46, 23)
 	ice_wall(24, 95)
-	switch_gate(34, 75, "door1")
+	switch_gate(34, 75, "door1", true)
 	crystal(37.0, 75, "door1")
 	trapdoor(4, 76, "short")
 	lever(3, 95, "short")
