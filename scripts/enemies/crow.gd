@@ -45,7 +45,7 @@ func _try_perch() -> void:
 	var hit := get_world_2d().direct_space_state.intersect_ray(q)
 	if hit.is_empty() or state not in [State.IDLE, State.CHASE]:
 		return
-	global_position.y = hit.position.y - FEET
+	global_position.y = hit.position.y - FEET * _size
 	velocity = Vector2.ZERO
 	_set_mode("perch", "perch")
 	sprite.frame = randi() % 5
@@ -83,7 +83,7 @@ func _do_mode(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if _player_alive():
 				var to := player.global_position - global_position
-				if absf(to.x) < wake_range and absf(to.y) < 90.0:
+				if absf(to.x) < wake_range and to.y > -90.0 and to.y < 160.0:
 					fly_up()
 					for o in get_tree().get_nodes_in_group("enemies"):
 						if o is FaceCrow and o != self and o.global_position.distance_to(global_position) < flock_range:

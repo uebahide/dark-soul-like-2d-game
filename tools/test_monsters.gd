@@ -1057,7 +1057,7 @@ func face_crow() -> void:
 		es.append(c)
 	var e := es[0]
 	await wait(0.4)
-	ok["地面でつつく"] = e._mode == "perch" and absf(e.global_position.y - p.global_position.y + 27.0) < 3.0
+	ok["地面でつつく"] = e._mode == "perch" and absf(e.global_position.y - p.global_position.y + FaceCrow.FEET * e._size) < 3.0
 	await shot("crow_1_perch")
 	p.global_position.x = e.global_position.x - 90.0
 	await wait(0.15)
@@ -9349,9 +9349,13 @@ func spot_fight() -> void:
 				e.queue_free()
 		var home := foe.global_position
 		p._invincible = 0.0
-		var from := foe._path_end(side, 60.0)
+		var from := foe._path_end(side, 60.0, 9)
 		if from == Vector2.INF:
-			from = foe._path_end(side, 28.0)
+			from = foe._path_end(side, 28.0, 9)
+		if from == Vector2.INF:      # 飛ぶ敵・天井の敵：ななめ下の床
+			var ray := foe.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(home + Vector2(side * 44.0, 8.0), home + Vector2(side * 44.0, 300.0), 9))
+			if not ray.is_empty():
+				from = ray.position
 		if from == Vector2.INF:
 			print("FIEND %s 右左=%d 立つ所がない" % [foe.name, side])
 			continue
@@ -9370,7 +9374,7 @@ func spot_fight() -> void:
 				p.velocity = Vector2.ZERO
 			used[str(foe.sprite.animation)] = 1
 			low = maxf(low, foe.global_position.y - home.y)
-		print("FIEND %s %s %s 右左=%d 当たった=%d 落ちた=%d 場所=%s 動き=%s" % ["OK" if hits > 0 and low < 60.0 else "NG", a[1], foe.display_name, side, hits, low, (foe.global_position / 16.0).round(), used.keys()])
+		print("FIEND %s %s %s 右左=%d 当たった=%d 落ちた=%d 場所=%s 動き=%s" % ["OK" if hits > 0 and low < maxf(60.0, from.y - home.y + 40.0) else "NG", a[1], foe.display_name, side, hits, low, (foe.global_position / 16.0).round(), used.keys()])
 	get_tree().quit()
 
 
@@ -9469,4 +9473,20 @@ func foe_reward() -> void:
 		ok += 1 if near else 0
 		print("FIEND 宝の確率 %s %d%%%s" % [row[0], hits / 4, "" if near else " NG"])
 	print("FIEND foe_reward %d/%d" % [ok, all])
+	get_tree().quit()
+
+
+## いる場所の写真：spot_look ステージ 列 行（主人公を 少しはなして置く）
+func spot_look() -> void:
+	var a := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % a[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.0)
+	var p := player()
+	p._invincible = 9999.0
+	p.global_position = Vector2(float(a[2]), float(a[3])) * 16.0 + Vector2(-130, -10)
+	await wait(2.0)
+	await shot("cr_%s" % a[2])
 	get_tree().quit()
