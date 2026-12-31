@@ -588,7 +588,8 @@
     "w2_duelist",
     "w2_fiend",
     "w2_nurse",
-    "w2_mage"
+    "w2_mage",
+    "w2_orc"
    ],
    "boss": "great_octopus",
    "finds": [
@@ -673,9 +674,9 @@
     "w2_fishman",
     "w2_den_boss",
     "w2_orc",
-    "w2_troll",
     "w2_mage",
-    "w2_summoner"
+    "w2_summoner",
+    "w2_troll"
    ],
    "boss": "mermaid_witch",
    "finds": [
@@ -918,10 +919,10 @@
     "w2_golem",
     "w2_mermaid",
     "w2_fiend",
-    "w2_troll",
     "w2_mage",
     "w2_nurse",
-    "w2_summoner"
+    "w2_summoner",
+    "w2_troll"
    ],
    "boss": "sea_king",
    "finds": [
@@ -1052,9 +1053,9 @@
     "w3_moth",
     "w3_thorn",
     "w3_fiend",
-    "w3_troll",
     "w3_nurse",
-    "w3_mage"
+    "w3_mage",
+    "w3_troll"
    ],
    "boss": "root_worm",
    "finds": [
@@ -1283,9 +1284,9 @@
     "w3_treant",
     "w3_beetle",
     "w3_orc",
-    "w3_troll",
     "w3_mage",
-    "w3_summoner"
+    "w3_summoner",
+    "w3_troll"
    ],
    "boss": "spore_queen",
    "finds": [

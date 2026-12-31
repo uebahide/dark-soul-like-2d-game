@@ -586,6 +586,40 @@ def gates():      # 門と扉：戻る門・錬成所の扉・ボスの先の大
         q=f*H//4;L=np.roll(T1,-q*2,0)[:H]*.6+np.roll(T2,q*2,0)[:H]*.5+.25*np.sin(xx*.22+yy*.09+f*math.pi/2);L=(L-L.min())/(L.max()-L.min());a=edge*np.clip(.42+L*.62+np.clip((yy-70)/90,0,1),0,.96)
         c=np.array((104,116,146),'f')+(np.array((236,240,250),'f')-np.array((104,116,146),'f'))*np.clip(L*1.25-.1,0,1)[...,None];fs.append(Image.fromarray(np.dstack([np.round(c/8)*8,np.round(a*10)/10*255]).clip(0,255).astype('uint8')))
     strip(fs,'fog_gate')
+def keydoor():      # 鍵のかかった扉：石のわく・鉄おびの一枚とびら・大きな錠前とくさり。口は 32×64（とびらの下は y=78）
+    R=np.random.RandomState(77);OAK=(92,58,38);RU=(98,58,38);S1=(124,120,128)
+    p=Parts(56,80)
+    p.put((14,13,18),polys=[box(11,10,45,79)],rad=.6,drop=0)
+    for k in range(5): p.put(tuple(int(v*(.42-.05*k)) for v in S1),polys=[box(20+k*.6,76-k*3.4,36-k*.6,79-k*3.4)],rad=.8,grit=.1,drop=0)
+    out(p,'keydoor_hole')
+    p=Parts(56,80)
+    for sd in(-1,1):
+        y=79;j=0
+        while y>13:
+            q=min(8*R.uniform(.85,1.15),y-12);w=8+(1.8 if j%2 else -.4);kk=R.uniform(.82,1.12);x0,x1=sorted((28+sd*16,28+sd*(16+w)))
+            p.put(tuple(int(v*kk) for v in S1),polys=[box(x0,y-q+.3,x1,y-.2)],grit=.13,rad=1.7,blot=.45,blotc=(74,74,70),drop=.4);y-=q;j+=1
+    for k in range(5):
+        a,b=2+k*10.4,2+(k+1)*10.4;key=k==2;kk=R.uniform(.86,1.12)
+        p.put(tuple(int(v*kk) for v in S1),polys=[[(a+.3+(k-2)*.5,2-key*2),(b-.3+(k-2)*.5,2-key*2),(b-.3-(k-2)*.6,13+key*2.4),(a+.3-(k-2)*.6,13+key*2.4)]],grit=.13,rad=1.8,blot=.45,blotc=(74,74,70),drop=.6)
+    p.put((222,176,84),[ring(28,6,2.,2.,.8,14),[(28,8,.9),(28,13.4,.8)],[(28,11.2,.7),(30.2,11.2,.7)],[(28,13.2,.7),(30.4,13.2,.7)]],rad=.8,drop=.5)      # かなめ石の 鍵のしるし
+    out(p,'keydoor_frame')
+    p=Parts(36,68)
+    p.put(OAK,polys=[box(2,2,34,67)],lines=.36,ang=90,grit=.1,blot=.4,blotc=(54,38,30),rad=1.4)
+    for x in np.arange(7.2,33,5.3): p.put((32,21,16),[[(x,2.6,.36),(x,66.4,.36)]],drop=0)
+    for y in(9,33,57):
+        p.put(DARKIRON,polys=[box(2,y-2.6,34,y+2.6)],blot=.6,blotc=RU,drop=.6)
+        for x in(5,12,24,31): p.put((140,142,156),[[(x,y-.2,.8)]*2],drop=.3)
+    for sd in(-1,1):      # ななめの くさり
+        for i in range(15):
+            t=i/14;x=18+sd*(-15+30*t);y=17+32*t
+            p.put((150,150,164),[ring(x,y,1.5 if i%2 else .7,1.3,.45,10)],drop=.5)
+    out(p,'keydoor_leaf')
+    p=Parts(20,24)      # 錠前
+    p.put((168,170,184),[[(5,11,1.5),(5,6,1.5),(7,2.8,1.5),(10,1.9,1.5),(13,2.8,1.5),(15,6,1.5),(15,11,1.5)]],rad=1.3)
+    p.put((196,148,66),polys=[[(2,10),(18,10),(18.4,19),(15.6,23),(4.4,23),(1.6,19)]],rad=2.4,blot=.35,blotc=(104,70,34),grit=.08)
+    p.put((112,76,34),[[(3,12,.4),(17,12,.4)],[(3.4,21,.4),(16.6,21,.4)]],drop=0)
+    p.put((22,14,10),[[(10,15,1.9)]*2,[(10,15.6,.9),(10,20,1.2)]],drop=0)
+    out(p,'keydoor_lock')
 def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
     W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
     def stone(p,x,y,rx,ry,sd,warm):
@@ -707,6 +741,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()

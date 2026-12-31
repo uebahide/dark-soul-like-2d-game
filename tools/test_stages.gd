@@ -952,3 +952,108 @@ func hd_look() -> void:
 		await _one_shot("hd_%s_%d" % [a[1], (i - 2) / 2])
 		i += 2
 	get_tree().quit()
+
+
+# 鍵のかかった扉：かぎなしでは通れない → 鍵の敵をたおす → 開いて通れる。key_door <はじめ> <数>（NG=[] なら合格）
+func key_door() -> void:
+	var a := OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = false      # 待つ間は描かない（--fixed-fps が要る）
+	var files: Array = []
+	for k in KeyKeeper.NAMES:
+		files.append(str(k).trim_prefix("key_"))
+	var ng := []
+	for f in files.slice(int(a[1]), int(a[1]) + int(a[2])):
+		var p := await open_stage("res://scenes/levels/%s.tscn" % f, f)
+		p._invincible = 9999.0
+		var d: KeyDoor = get_tree().get_first_node_in_group("key_doors")
+		var foe: Enemy = get_tree().get_first_node_in_group("key_foe")
+		var side := d.from_side
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != foe:
+				e.queue_free()
+		foe.process_mode = Node.PROCESS_MODE_DISABLED
+		var walk := "move_right" if side < 0 else "move_left"
+		var go := func(hop: bool) -> float:      # 手前から歩いて、とびながら進む。扉からの ずれ（先へ＋）
+			await tele(d.global_position.x / 16.0 + side * 2.5, d.global_position.y / 16.0 - 0.1)
+			await wait(0.3)
+			Input.action_press(walk)
+			for i in 3:
+				if hop:
+					await tap("jump", 0.15)
+				await wait(0.35)
+			await wait(0.4)
+			Input.action_release(walk)
+			return (p.global_position.x - d.global_position.x) * -side
+		var got: float = await go.call(true)
+		if got > -8.0:
+			ng.append([f, "とじた扉を通れた", got])
+		await tele(d.global_position.x / 16.0 + side * 1.6, d.global_position.y / 16.0 - 0.1)
+		await wait(0.3)
+		if p.interact_target != d:
+			ng.append([f, "扉を調べられない"])
+		var said := [""]
+		var hear := func(_t: String, s: String, _c: Color) -> void: said[0] = s
+		Game.banner.connect(hear)
+		await tap("interact", 0.1)
+		await wait(0.3)
+		Game.banner.disconnect(hear)
+		if d.opened or not said[0].contains(foe.display_name):
+			ng.append([f, "鍵なしの知らせ", said[0]])
+		print("KEYDOOR ", f, " ", d.get_prompt(), " / ", said[0])
+		foe.process_mode = Node.PROCESS_MODE_INHERIT
+		foe.hp = 1.0
+		foe.take_hit(9999.0, foe.global_position.x - 20.0)
+		await wait(0.5)
+		for k in 40:      # よみがえる敵・かたい敵は、くり返したたく
+			if d.has_key() or not is_instance_valid(foe):
+				break
+			foe.take_hit(9999.0, foe.global_position.x + (20.0 if k % 2 else -20.0))
+			await wait(0.5)
+		if not d.has_key():
+			ng.append([f, "たおしても鍵が出ない"])
+			continue
+		await wait(7.0)
+		get_tree().paused = false
+		await tele(d.global_position.x / 16.0 + side * 1.6, d.global_position.y / 16.0 - 0.1)
+		await wait(0.3)
+		for k in 3:
+			print("KD ", f, " tap", k, " paused=", get_tree().paused, " floor=", p.is_on_floor(), " ts=", Engine.time_scale, " key=", d.has_key())
+			await tap("interact", 0.1)
+			await wait(2.0)
+			if d.opened:
+				break
+		if not d.opened:
+			ng.append([f, "鍵があるのに開かない", str(p.interact_target), p.state, get_tree().paused, p.global_position - d.global_position])
+		got = await go.call(false)
+		if got < 20.0:
+			ng.append([f, "開いた扉を通れない", got])
+		# 開けたあと・ボスをもう倒したセーブ・先のほうから
+		var again := func() -> KeyDoor:
+			d.name = "Old"
+			var n: KeyDoor = load("res://scenes/props/key_door.tscn").instantiate()
+			for v in ["key_id", "holder", "boss_id", "from_side"]:
+				n.set(v, d.get(v))
+			n.position = d.position
+			d.get_parent().add_child(n)
+			return n
+		var n1: KeyDoor = again.call()
+		if not n1.opened:
+			ng.append([f, "開けたことを おぼえていない"])
+		n1.free()
+		Game.collected.erase(d.open_id())
+		Game.collected.erase(d.key_id)
+		Game.defeated_bosses.append(d.boss_id)
+		n1 = again.call()
+		if not n1.opened or d.boss_id == "":
+			ng.append([f, "ボスを倒したセーブで とじている"])
+		n1.free()
+		Game.defeated_bosses.erase(d.boss_id)
+		await tele(d.global_position.x / 16.0 - side * 1.8, d.global_position.y / 16.0 - 0.1)
+		n1 = again.call()
+		await wait(0.3)
+		await tap("interact", 0.1)
+		await wait(1.6)
+		if not n1.opened:
+			ng.append([f, "先のほうから開かない", p.interact_target])
+	print("KEYDOOR NG=", ng)
+	get_tree().quit()
