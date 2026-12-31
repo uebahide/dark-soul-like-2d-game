@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/falling_floor.gd" id="1_424f0"]
-[ext_resource type="Texture2D" path="res://assets/props/falling_floor.png" id="2_cq8v7"]
+[ext_resource type="Texture2D" path="res://assets/props/falling_floor.tres" id="2_cq8v7"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_it0f0"]
 size = Vector2(32, 8)

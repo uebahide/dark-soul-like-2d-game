@@ -5,28 +5,39 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 H0=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H0,H0+'/monsters']
 from realistic import Parts
+import realistic as RL
 import env_real as E
 P=E.R+'/props/'
 IRON=(92,94,108);DARKIRON=(58,60,72);WOOD=(112,76,48);DWOOD=(78,52,36);STONE=(126,122,132);GOLD=(196,150,70);BONE=(190,180,156);BRASS=(176,132,64)
+Z=1     # 出す絵の細かさ。HD にある物は2（assets/props/◯◯.ctex。ゲームの中の大きさは同じ）
+HD=['signs','gates','graves','torch','candle','chain','skulls','gate','platforms','column','bonfire','soul','spikes']
+def hi(on):
+    global Z
+    Z=RL.HD=2 if on else 1;E.fine(Z)
+def store(im,name):
+    if not isinstance(im,Image.Image): im=Image.fromarray(np.clip(im,0,255).astype('uint8'))
+    if Z==1: im.save(P+name+'.png',optimize=True)
+    else:
+        import hd;hd.save(im,'props/'+name,Z)
 def box(x0,y0,x1,y1): return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
 def ring(cx,cy,rx,ry,r,n=28,a0=0,a1=360): return [(cx+math.cos(math.radians(a0+(a1-a0)*i/n))*rx,cy+math.sin(math.radians(a0+(a1-a0)*i/n))*ry,r) for i in range(n+1)]
 def out(p,name,lift=.86,tone=(1,.99,1.02)):
     im=Image.fromarray(p.finish(tone,lift));
-    if name: im.save(P+name+'.png',optimize=True)
+    if name: store(im,name)
     return im
-def flame(im,cx,by,h,w,f,n,seed=0):
+def flame(im,cx,by,h,w,f,n,seed=0,hot=1.):
     """ゆらぐ炎を im にかく。f/n で1周する"""
-    a=np.array(im).astype('f');H,W=a.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype('f');t=(by-yy)/h;ph=f/n*2*math.pi
+    a=np.array(im).astype('f');H,W=a.shape[:2];yy,xx=np.mgrid[0:H,0:W].astype('f')/Z;t=(by-yy)/h;ph=f/n*2*math.pi
     sway=(np.sin(ph+t*5+seed)*.9+np.sin(ph*2-t*9+seed*2)*.5)*np.clip(t,0,1)*w*.38
     lick=1+.16*np.sin(ph*2+xx*1.7+seed)+.12*np.sin(ph+xx*2.9)
     hw=w*np.clip(1-t/lick,0,1)**.62*np.clip(t*5+.55,0,1);d=np.abs(xx-cx-sway)/np.maximum(hw,.01);v=np.where((t>-.06)&(t<lick)&(hw>.3),np.clip(1.15-d,0,1),0)
-    heat=v*(1.25-t*.75);cols=np.array([(120,26,14),(214,72,22),(250,140,38),(255,206,92),(255,246,206)],'f');k=np.clip(heat*4.6-.35,0,4)
+    heat=v*(1.25-t*.75)*hot;cols=np.array([(120,26,14),(214,72,22),(250,140,38),(255,206,92),(255,246,206)],'f');k=np.clip(heat*4.6-.35,0,4)
     c=np.stack([np.interp(k,range(5),cols[:,i]) for i in range(3)],-1);al=np.clip(v*3.2,0,1)[...,None];m=al*(k[...,None]>.05)
     a[...,:3]=a[...,:3]*(1-m)+np.round(c/8)*8*m;a[...,3]=np.maximum(a[...,3],m[...,0]*255*(np.clip(1.5-t*.8,.45,1)));return Image.fromarray(np.clip(a,0,255).astype('uint8'))
 def strip(fs,name):
     w,h=fs[0].size;s=Image.new('RGBA',(w*len(fs),h))
     for i,f in enumerate(fs): s.paste(f,(i*w,0))
-    s.save(P+name+'.png',optimize=True)
+    store(s,name)
 def torch():
     p=Parts(24,40);p.put(DWOOD,[[(12,38,1.1),(12,20,1.7)]],lines=.2);p.put(IRON,[[(6,34,.7),(9,36,.8),(12,32,.9)]]);p.put(IRON,polys=[box(4,27,7,39)]);p.put(DARKIRON,[[(9,25,.8),(15,25,.8)],[(9,20,.8),(15,20,.8)]])
     p.put(IRON,polys=[[(7.5,16),(16.5,16),(15,22),(9,22)]]);b=out(p,None);strip([flame(b,12,17,15,4.4,f,8) for f in range(8)],'torch')
@@ -35,11 +46,11 @@ def candle():
     for x,t,r in((5,13,1.5),(10,9,1.8),(15,15,1.4)): p.put(WAX,[[(x,22,r+.3),(x,t,r)]],shade=1.05)
     p.put(WAX,[[(2,22.6,1.2),(10,22,1.6),(18,22.6,1.1)]]);b=out(p,None)
     for x,t in((5,12),(10,8),(15,14)): b=flame(b,x,t,5.5,1.7,x,16,x)
-    b.save(P+'candle.png')
+    store(b,'candle')
 def chain():
     p=Parts(8,64)
     for y in range(-4,68,8): p.put(IRON,[ring(4,y+4,1.9,3.2,.55,14)],blot=.5,blotc=(96,52,34));p.put(DARKIRON,[[(4,y+7,.6),(4,y+9.5,.6)]])
-    im=np.array(out(p,None));Image.fromarray(im).save(P+'chain.png')
+    out(p,'chain')
 def banner():
     W,H=28,72;yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;fold=np.sin((xx+np.sin(yy*.07)*1.6)*.95)+.4*np.sin(xx*2.1+yy*.03);L=.78+.24*fold-.004*yy
     c=np.array((138,30,38),'f')*L[...,None];n=E.fbm(H*4,W*4,5,1.6);c*=(1+n*.05)[...,None]
@@ -157,18 +168,20 @@ def rubble():
         p.put((120+r.randint(20),112+r.randint(16),116),polys=[[(x+math.cos(a)*s*r.uniform(.7,1.15),min(19.5,y+math.sin(a)*s*.75)) for a in np.linspace(0,6.28,7)[:-1]]],grit=.12,rad=1.2)
     out(p,'rubble')
 def column():
-    W=36
+    W=36;K=4*Z
     for n,H,f in(('column_top',28,0),('column_mid',64,1),('column_base',24,2)):
-        yy,xx=np.mgrid[0:H*4,0:W*4].astype('f')/4;c0=W/2;hw=np.full_like(xx,10.)
+        yy,xx=np.mgrid[0:H*K,0:W*K].astype('f')/K;c0=W/2;hw=np.full_like(xx,10.)
         if f==0: hw=np.where(yy<6,17,np.where(yy<9,14.5,np.where(yy<18,10+(18-yy)*.42,np.where(yy<21,11.6,10))))
         if f==2: hw=np.where(yy>15,16.5,np.where(yy>10,13.6,np.where(yy>7,11.6,10)))
         u=(xx-c0)/hw;m=np.abs(u)<1;nx=np.clip(u,-1,1);L=.30+.85*np.clip(-nx*.62+np.sqrt(1-nx*nx)*.62,0,1)
-        shaft=(hw<10.5);L=np.where(shaft,L*(1+.16*np.cos(np.arcsin(nx)*14)),L);gy=np.gradient(hw,axis=0)*4;L*=np.where(gy>.3,.68,np.where(gy<-.3,1.3,1))
+        shaft=(hw<10.5);L=np.where(shaft,L*(1+.16*np.cos(np.arcsin(nx)*14)),L);gy=np.gradient(hw,axis=0)*K;L*=np.where(gy>.3,.68,np.where(gy<-.3,1.3,1))
         j=np.minimum((yy+0)%32,32-(yy%32)) if f==1 else 9+0*yy;L*=.6+.4*np.clip(j/.9,0,1)
         if f==0: L*=np.clip(.62+yy*.03,0,1)
-        n1=E.fbm(H*4,W*4,7+f,1.6);n2=E.fbm(H*4,W*4,17+f,2.4,sx=.5,sy=3.);c=np.array((128,122,134),'f')*(L*(1+n1*.06)*(1-.2*np.clip(n2,0,1)))[...,None]
-        a=m.astype('f');cc=(c*a[...,None]).reshape(H,4,W,4,3).mean((1,3));al=a.reshape(H,4,W,4).mean((1,3));cc/=np.maximum(al,.01)[...,None]
-        Image.fromarray(np.dstack([np.round(cc/6)*6,(al>.5)*255]).clip(0,255).astype('uint8')).save(P+n+'.png',optimize=True)
+        n1=E.fbm(H*K,W*K,7+f,1.6);n2=E.fbm(H*K,W*K,17+f,2.4,sx=.5,sy=3.);
+        if Z>1: cr=np.abs(E.fbm(H*K,W*K,27+f,2.1));ck=(1-E.smooth(0,.045,cr))*(n2>-.2);pt=E.smooth(1.6,2.4,E.fbm(H*K,W*K,37+f,1.2,lo=12));L*=1-ck*.45-pt*.22      # ひびと 欠け
+        c=np.array((128,122,134),'f')*(L*(1+n1*.06)*(1-.2*np.clip(n2,0,1)))[...,None]
+        a=m.astype('f');cc=(c*a[...,None]).reshape(H*Z,4,W*Z,4,3).mean((1,3));al=a.reshape(H*Z,4,W*Z,4).mean((1,3));cc/=np.maximum(al,.01)[...,None]
+        store(np.dstack([np.round(cc/6)*6,(al>.5)*255]),n)
 def frame(name,W,H,sd,bars,seed,ring_w=7,ragged=0.):
     """窓わく。sd(x,y)＝あなの内がわが負。ピンク＝奥の壁（シェーダーが石の絵にかえる）、すき通る所＝外の景色"""
     k=3;yy,xx=np.mgrid[0:H*k,0:W*k].astype('f')/k;n=E.fbm(H*k,W*k,seed,2.0);d=sd(xx,yy)+n*ragged;n1=E.fbm(H*k,W*k,seed+1,1.5)
@@ -398,11 +411,12 @@ def ice():      # 氷：つらら・結晶・氷の壁・凍った石棺
         for i in range(24): t=i/23;im[int(round(a[1]+(b[1]-a[1])*t)),int(round(a[0]+(b[0]-a[0])*t))]=(150,240,255,255)
     Image.fromarray(im).save(P+'skill_stone.png')
 def bark(name,w,h,seed,tw,dep,col=(84,70,64),lit=(196,170,148),lean=.12,th=.93,leaf=None):      # 立ち木（枝は env_nature.py の tree）
-    import env_nature as N;K=4;r=np.random.RandomState(seed);b=E.Big(w*3,h,K);N.tree(b,w*1.5,h-1,h*th,tw,r,dep,lean);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255
-    H,W=a.shape;d=E.blur(a,3.);gx=np.roll(d,-2,1)-np.roll(d,2,1);gy=np.roll(d,-2,0)-np.roll(d,2,0);n=E.fbm(H,W,seed+1,1.5,sx=2.2,sy=.4);L=np.clip(.55+gx*2.2+gy*1.2+n*.13,.12,1.25)
+    import env_nature as N;K=4*Z;r=np.random.RandomState(seed);b=E.Big(w*3,h,K);N.tree(b,w*1.5,h-1,h*th,tw,r,dep,lean);a=np.asarray(b.im,'f')[:,w*K:w*2*K]/255
+    H,W=a.shape;q=2*Z;d=E.blur(a,3.*Z);gx=np.roll(d,-q,1)-np.roll(d,q,1);gy=np.roll(d,-q,0)-np.roll(d,q,0);n=E.fbm(H,W,seed+1,1.5,sx=2.2,sy=.4) if Z==1 else E.fbm(H,W,seed+1,1.5,sx=.45,sy=1.8);L=np.clip(.55+gx*2.2+gy*1.2+n*.13,.12,1.25)
+    if Z>1: g=E.fbm(H,W,seed+3,1.3,sx=.35,sy=2.4);L=np.clip(L-E.smooth(.4,1.5,g)*.28+E.smooth(1.,2.2,-g)*.2,.1,1.3)      # 皮の たてのみぞ
     c=np.array(col,'f')*(1-np.clip(L-.55,0,1))[...,None]*np.clip(L*1.5,0,1.2)[...,None]+np.array(lit,'f')*np.clip(L-.55,0,1)[...,None]
-    c=(c*a[...,None]).reshape(h,K,w,K,3).mean((1,3));al=a.reshape(h,K,w,K).mean((1,3));c=c/np.maximum(al,.01)[...,None];al=al>.38
-    Image.fromarray(np.dstack([np.round(c/6)*6,al*255]).clip(0,255).astype('uint8')).save(P+name+'.png',optimize=True)
+    c=(c*a[...,None]).reshape(h*Z,4,w*Z,4,3).mean((1,3));al=a.reshape(h*Z,4,w*Z,4).mean((1,3));c=c/np.maximum(al,.01)[...,None];al=al>.38
+    store(np.dstack([np.round(c/6)*6,al*255]),name)
 def graves():
     bark('dead_tree',72,64,5,3.2,3);bark('big_tree',176,192,8,9,4);bark('big_tree2',176,192,21,8,4,lean=.2)
     S=(132,132,130);k=dict(grit=.11,blot=.5,blotc=(78,92,62))
@@ -531,9 +545,9 @@ def gates():      # 門と扉：戻る門・錬成所の扉・ボスの先の大
             for x in np.linspace(x0+sd*1.6,x1-sd*2.6,3 if skew else 4): p.put((132,134,148),[[(x,ya-.2,.42)]*2],drop=0)
         if ring_x is not None: p.put(IRON,[ring(ring_x,by-h*.44,2,2.3,.55,12)],drop=.5);p.put(IRON,[[(ring_x,by-h*.44-2.4,.9)]*2])
     def tint(p,poly,blur,al,col=(255,255,255)):      # 光だけの絵
-        W,H=p.W,p.H;b=Image.new('L',(W*4,H*4));ImageDraw.Draw(b).polygon([(x*4,y*4) for x,y in poly],fill=255);a=np.asarray(b.resize((W,H),Image.BOX),'f')/255
-        a=E.blur(a,blur);return np.clip(a*al,0,1)
-    def light_png(a,name): h,w=a.shape;Image.fromarray(np.dstack([np.full((h,w,3),255.),np.round(a*14)/14*255]).astype('uint8')).save(P+name+'.png',optimize=True)
+        W,H=p.W,p.H;b=Image.new('L',(W*4,H*4));ImageDraw.Draw(b).polygon([(x*4,y*4) for x,y in poly],fill=255);a=np.asarray(b.resize((W*Z,H*Z),Image.BOX),'f')/255
+        a=E.blur(a,blur*Z);return np.clip(a*al,0,1)
+    def light_png(a,name): h,w=a.shape;store(np.dstack([np.full((h,w,3),255.),np.round(a*14*Z)/14/Z*255]),name)
     # 戻る門：石のアーチに、奥へ少し開いた 鉄おびの とびら
     W,H=60,74;cx,by,r,h=30,72,18,42;p=Parts(W,H);p.put((12,12,18),polys=[hole(cx,by,r+1,h)],rad=.6,drop=0)
     for k in range(6): p.put(tuple(int(v*(.5-.055*k)) for v in S1),polys=[box(cx-7+k*.5,by-3-k*3.6,cx+7-k*.5,by-k*3.6)],rad=.8,grit=.1,drop=0)      # 奥の石段
@@ -563,12 +577,77 @@ def gates():      # 門と扉：戻る門・錬成所の扉・ボスの先の大
     W,H=92,104;cx,by,r,h=46,104,27,52;R=np.random.RandomState(44);p=Parts(W,H);D=(92,90,102);arch(p,cx,by,r,h,11,D,1.18,9)
     for sd in(-1,1): p.put(D,polys=[box(*sorted((cx+sd*26,cx+sd*42))[:1],97,sorted((cx+sd*26,cx+sd*42))[1],104)],grit=.12,rad=1.6);p.put((168,162,150),[[(cx+sd*33,54,2.4),(cx+sd*33,57,1.9)]],rad=1.6);[p.put((20,18,24),[[(cx+sd*33+q,54,.6)]*2],drop=0) for q in(-1,1)]
     p.put((168,162,150),[[(cx,16,3.2),(cx,20,2.4)]],rad=2,drop=.8);[p.put((20,18,24),[[(cx+q,16.4,.9)]*2],drop=0) for q in(-1.4,1.4)];out(p,'fog_frame')
-    b=Image.new('L',(W*4,H*4));ImageDraw.Draw(b).polygon([(x*4,y*4) for x,y in hole(cx,by,r+1,h)],fill=255);m=np.asarray(b.resize((W,H),Image.BOX),'f')/255;edge=np.clip(E.blur(m,3.)*1.5-.35,0,1)*m
-    yy,xx=np.mgrid[0:H,0:W].astype('f');T1=E.fbm(H*2,W,7,2.,sx=1.,sy=.45);T2=E.fbm(H*2,W,8,2.4,sx=.8,sy=.6);fs=[]
+    b=Image.new('L',(W*4,H*4));ImageDraw.Draw(b).polygon([(x*4,y*4) for x,y in hole(cx,by,r+1,h)],fill=255);H0,W0=H*Z,W*Z;m=np.asarray(b.resize((W0,H0),Image.BOX),'f')/255;edge=np.clip(E.blur(m,3.*Z)*1.5-.35,0,1)*m
+    yy,xx=np.mgrid[0:H0,0:W0].astype('f')/Z;T1=E.fbm(H0*2,W0,7,2.,sx=1.,sy=.45);T2=E.fbm(H0*2,W0,8,2.4,sx=.8,sy=.6);H=H0;fs=[]
     for f in range(4):
         q=f*H//4;L=np.roll(T1,-q*2,0)[:H]*.6+np.roll(T2,q*2,0)[:H]*.5+.25*np.sin(xx*.22+yy*.09+f*math.pi/2);L=(L-L.min())/(L.max()-L.min());a=edge*np.clip(.42+L*.62+np.clip((yy-70)/90,0,1),0,.96)
         c=np.array((104,116,146),'f')+(np.array((236,240,250),'f')-np.array((104,116,146),'f'))*np.clip(L*1.25-.1,0,1)[...,None];fs.append(Image.fromarray(np.dstack([np.round(c/8)*8,np.round(a*10)/10*255]).clip(0,255).astype('uint8')))
     strip(fs,'fog_gate')
-ALL=['signs','gates','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
+def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
+    W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
+    def stone(p,x,y,rx,ry,sd,warm):
+        r=np.random.RandomState(sd);q=[(x+math.cos(a)*rx*r.uniform(.86,1.1),y+math.sin(a)*ry*r.uniform(.86,1.08)) for a in np.linspace(0,6.28,9)[:-1]];k=r.uniform(.84,1.12)
+        p.put(tuple(int(v*k) for v in ST),polys=[q],grit=.13,rad=2.2,blot=.4,blotc=(74,72,74))
+        if warm: p.tint((255,140,60),.5*warm,[[(x-rx*.5,y-ry*.75,1.),(x+rx*.5,y-ry*.75,1.)]],blur=.7)
+    def log(p,x0,y0,x1,y1,w,lit):
+        mx,my=x0+(x1-x0)*.5,y0+(y1-y0)*.5;p.put(BARK,[[(x0,y0,w),(mx,my,w*.95)]],lines=.34,ang=math.degrees(math.atan2(y1-y0,x1-x0)),blot=.3,blotc=(60,40,30));p.put(CHAR,[[(mx,my,w*.98),(x1,y1,w*.7)]],lines=.4,ang=math.degrees(math.atan2(y1-y0,x1-x0)))
+        p.put((168,124,80),[[(x0,y0,w*.98)]*2],rad=.8);p.put((112,74,46),[ring(x0,y0,w*.55,w*.55,.22,14)],drop=0);p.put((112,74,46),[[(x0,y0,.3)]*2],drop=0)
+        if lit:
+            r=np.random.RandomState(int(x0*7+y0))
+            for _ in range(7): t=r.uniform(.5,.95);x=x0+(x1-x0)*t+r.uniform(-1,1);y=y0+(y1-y0)*t+r.uniform(-1,1);p.tint((255,120,36),.95,[[(x,y,.4),(x+(x1-x0)*.06,y+(y1-y0)*.06,.3)]],blur=.12)
+    def leg(p,x0,y0,x1,y1,w=.95): p.put(IRON,[[(x0,y0,w*1.1),(x1,y1,w*.85)]],blot=.45,blotc=(98,54,36),drop=.3)
+    def front(p,lit,f):
+        for sx in(-1,1): leg(p,CX+sx*21,G-.6,CX+sx*.6,6);p.put(DARKIRON,[[(CX+sx*21-1.6,G-.4,.8),(CX+sx*21+1.6,G-.4,.8)]])
+        p.put(IRON,[[(CX,7,.6),(CX,2.4,.35)]]);p.put(BRASS,[[(CX-2,6.2,1),(CX+2,6.2,1)],[(CX-1.7,7.8,.8),(CX+1.7,7.8,.8)]],blot=.4,blotc=(70,50,30))
+        for y in(9.6,12.2): p.put(IRON,[ring(CX,y,.9,1.3,.38,12)],drop=.2)
+        y=20
+        if lit: p.put((255,186,84),polys=[[(CX-3.6,y-3.6),(CX+3.6,y-3.6),(CX+3.6,y+3),(CX+1.6,y+5),(CX-1.6,y+5),(CX-3.6,y+3)]],drop=0,shade=1.2);p.tint((255,250,214),.95,[[(CX,y+1.4,1.7),(CX+.4*math.sin(f*.8),y-1.4,1.)]],blur=.7);p.tint((230,90,24),.7,[[(CX-3.4,y-3,.7),(CX-3.4,y+3,.7)],[(CX+3.4,y-3,.7),(CX+3.4,y+3,.7)]],blur=.6)
+        else: p.put((34,26,28),polys=[[(CX-3.6,y-3.6),(CX+3.6,y-3.6),(CX+3.6,y+3),(CX+1.6,y+5),(CX-1.6,y+5),(CX-3.6,y+3)]],drop=0)
+        for x in(-4,-1.4,1.4,4): p.put(IRON,[[(CX+x*.45,y-6,.4),(CX+x,y-3.6,.45),(CX+x,y+2.6,.45),(CX+x*.4,y+5.6,.4)]],blot=.4,blotc=(98,54,36),drop=.2)
+        p.put(IRON,[ring(CX,y-3.4,4.1,.7,.5,18),ring(CX,y+2.2,4.2,.8,.5,18)],drop=.2);p.put(IRON,[[(CX-1.8,y-6.2,.7),(CX+1.8,y-6.2,.7)],[(CX,y+5.6,.9),(CX,y+7.8,.35)]])
+    def ground(lit):
+        p=Parts(W,H);p.put((66,62,66),polys=[[(CX+math.cos(a)*18,G-3.4+math.sin(a)*4) for a in np.linspace(0,6.28,30)]],grit=.16,rad=1.4);r=np.random.RandomState(3)
+        for _ in range(60): a=r.uniform(0,6.28);q=math.sqrt(r.rand());x,y=CX+math.cos(a)*q*13,G-5+math.sin(a)*q*3;p.put((150,144,140) if r.rand()<.4 else(96,90,90),[[(x,y,r.uniform(.3,.8))]*2],drop=.2)
+        leg(p,CX+4,G-6,CX+.8,7,.8)
+        for i,(dx,rx,ry) in enumerate([(-14,4.4,3),(-5,4.6,3),(4,5,3),(13,4.6,3)]): stone(p,CX+dx,G-9.6,rx,ry,20+i,.7*lit)
+        for x0,y0,x1,y1 in((-16,-8.6,6,-19.6),(16,-8.6,-6,-20.6),(-7.4,-7.6,2.4,-23),(8.4,-7.6,-1.6,-22.4)): log(p,CX+x0,G+y0,CX+x1,G+y1,2.2,lit)
+        return p
+    def over(lit,f):
+        p=Parts(W,H)
+        if lit:
+            for sx in(-1,1): log(p,CX+sx*16,G-8.6,CX+sx*8.6,G-12.2,2.2,True)
+        for i,(dx,dy,rx,ry) in enumerate([(-20,0,3.2,2.4),(-12.6,-1,4.4,3.2),(-2.6,-.2,5.4,3.4),(7.6,-1,4.6,3.2),(15.6,-.2,3.8,3),(21.6,.6,2.4,2)]): stone(p,CX+dx,G-3+dy,rx,ry,40+i,(1. if abs(dx)<13 else .6)*lit)
+        p.put((82,96,58),[[(CX-23,G,.7),(CX-17,G+.2,.6)],[(CX+13,G,.6),(CX+19,G+.2,.7)]],rad=.8);front(p,lit,f);return out(p,None)
+    fs=[];g=out(ground(0),None);g.alpha_composite(over(0,0));fs.append(g);gl=out(ground(1),None);r=np.random.RandomState(7);SP=[(r.uniform(-9,9),r.uniform(3.4,4.8),r.randint(N),r.uniform(-.7,.7),r.uniform(.35,.8)) for _ in range(16)]
+    for f in range(N):
+        im=gl
+        for x,h,w,sd in((-6.4,15,4.6,2),(6.6,17,4.4,5),(-2.6,25,6.4,1),(3,28,6.2,4),(0,34,7.6,0)): im=flame(im,CX+x,G-7.6,h,w,f,N,sd,.74)
+        a=np.array(im).astype('f');yy,xx=np.mgrid[0:H*Z,0:W*Z]/Z
+        for i,(x0,v,st,dr,s) in enumerate(SP):
+            age=(f-st)%N;y=G-24-age*v;x=CX+x0+dr*age+math.sin(age*1.3+i)*1.2;d=np.hypot(xx-x,(yy-y)*.8);m=d<s*(1.1-age/N*.5);c=((255,240,170),(255,200,90),(250,140,40),(214,72,22))[min(3,age//2)]
+            if y>2: a[m]=(*c,255)
+        im=Image.fromarray(a.clip(0,255).astype('uint8'));im.alpha_composite(over(1,f));fs.append(im)
+    strip(fs,'bonfire')
+def soul():      # ソウル（落とし物）：ゆらぐ青緑の火の玉。16×16 が4コマ
+    fs=[]
+    for f in range(4):
+        ph=f/4*2*math.pi;yy,xx=(np.mgrid[0:16*Z,0:16*Z].astype('f')+.5)/Z;u,v=xx-8,yy-9.2;an=np.arctan2(v,u);d=np.hypot(u,v)
+        t=np.clip(-v/7,0,1);sw=np.sin(ph+t*4)*t*1.5;w=3.7*np.where(v<0,np.clip(1+v/(7.4+.8*math.sin(ph)),0,1)**.8,np.sqrt(np.clip(1-(v/3.7)**2,0,1)));b=np.clip(1-np.abs(u-sw)/np.maximum(w,.05),0,1)*(w>.25)
+        halo=np.clip(1-d/(6.6+.7*math.sin(ph)),0,1)**1.3*.55;k=np.clip(b*1.5-np.clip(d-1.4,0,9)*.05,0,1);st=np.sin(an*3+d*1.4-ph)*.12*b
+        P5=np.array([(24,96,92),(58,170,150),(128,232,204),(206,255,238),(250,255,252)],'f');q=np.clip(k*3.6+st*4+.2,0,4);c=np.stack([np.interp(q,range(5),P5[:,i]) for i in range(3)],-1);a=np.maximum(halo,np.clip(b*4,0,1))
+        for i in range(3): g=(ph/6.283+i/3)%1;x,y=8+math.sin(i*2.1+g*5)*(3.6-g),10-g*9;m=np.hypot(xx-x,yy-y)<.62*(1-g*.6);c[m]=(214,255,240);a[m]=1-g*.5
+        fs.append(Image.fromarray(np.dstack([np.round(c/6)*6,np.round(a*16)/16*255]).clip(0,255).astype('uint8')))
+    strip(fs,'soul')
+def spikes():     # 森のタイルの絵の中の、とげと木の足場（128×128 → 2倍）
+    import hd
+    t=E.R+'/tiles/forest_tiles';im=Image.open(t+'.png').convert('RGBA').resize((256,256),0) if os.path.exists(t+'.png') else hd.load('tiles/forest_tiles').convert('RGBA');s=Parts(16,16)
+    s.put((70,58,50),polys=[box(-1,14.6,17,17)],grit=.14,rad=.8)
+    for k in range(4): x=k*4;t=3+k%2*1.6;s.put((150,152,166),polys=[[(x+.3,16),(x+1.7,t),(x+2.2,t-.8),(x+2.6,t),(x+3.7,16)]],blot=.6,blotc=(110,40,34),rad=.9);s.put((214,218,230),[[(x+1.7,t+1.4,.2),(x+1.2,12,.25)]],drop=0)
+    b=Parts(48,16);b.put(WOOD,polys=[box(-2,0,50,5)],lines=.3,ang=0,blot=.3,blotc=(70,60,44))
+    for x in(13,27,38): b.put((40,28,22),[[(x,0,.35),(x+.4,5,.35)]],drop=0)
+    for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
+    b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
+    q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/forest_tiles')
+ALL=['bonfire','soul','spikes','signs','gates','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows','atlas']
 if __name__=='__main__':
-    for n in sys.argv[1:] or ALL: globals()[n]()
+    for n in sys.argv[1:] or ALL: hi(n in HD);globals()[n]()

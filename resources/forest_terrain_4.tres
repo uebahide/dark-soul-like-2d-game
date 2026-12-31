@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_rjri5"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/forest_cap.png" id="2_735g6"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/forest_rock.png" id="3_8m5l7"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/forest_wall.png" id="4_oxh2j"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/forest_cap.tres" id="2_735g6"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/forest_rock.tres" id="3_8m5l7"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/forest_wall.tres" id="4_oxh2j"]
 
 [resource]
 shader = ExtResource("1_rjri5")
 shader_parameter/mode = 4
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_oxh2j")
 shader_parameter/rock_tex = ExtResource("3_8m5l7")
 shader_parameter/cap_tex = ExtResource("2_735g6")

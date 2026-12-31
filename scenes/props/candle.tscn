@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/candle.png" id="1_mht1s"]
+[ext_resource type="Texture2D" path="res://assets/props/candle.tres" id="1_mht1s"]
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="2_oclty"]
 [ext_resource type="Script" path="res://scripts/world/flicker_light.gd" id="3_demc0"]
 

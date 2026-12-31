@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/gravestone.png" id="1_32673"]
+[ext_resource type="Texture2D" path="res://assets/props/gravestone.tres" id="1_32673"]
 
 [node name="Gravestone" type="Sprite2D" unique_id=994330612]
 z_index = -3

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/skulls.png" id="1_o566v"]
+[ext_resource type="Texture2D" path="res://assets/props/skulls.tres" id="1_o566v"]
 
 [node name="Skulls" type="Sprite2D" unique_id=1849419760]
 z_index = -3

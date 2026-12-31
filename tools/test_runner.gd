@@ -3990,8 +3990,8 @@ func air_look() -> void:
 		var a2 := get_tree().current_scene.get_node_or_null("Air") as Air
 		if a2 == null:
 			ng.append("%s に Air が無い" % f)
-		elif a2._back != null:
-			ng.append("%s に 奥の光がある（数字を書いていないのに）" % f)
+		elif a2._back == null:
+			ng.append("%s に 奥の光が無い" % f)
 		await still("air_3_" + f)
 	Air.enabled = false
 	get_tree().change_scene_to_file(Game.FIRST_LEVEL)
