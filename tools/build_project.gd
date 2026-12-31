@@ -2314,203 +2314,221 @@ func build_level_forest() -> void:
 
 # ================================================================ 第2ステージ：暗いお城
 func build_level_castle() -> void:
-	# 作りの考え方：最初のかがり火から右→上→左→下と ぐるっと回り、ボスの前の昇降機で最初の場所へ帰ってくる。
-	#  1 城門 → 2 シャンデリアの大広間 →（3 酒蔵＝寄り道）→ 4 本だなの書庫 → かがり火
-	#  → 5 夕日の城壁（くずれる足場）→ 6 歯車の時計塔（登ってレバー）→ 7 王の間の前 → 8 近道の昇降機 → ボス
+	# 作りの考え方：城攻め。城壁の外から、てっぺんの玉座まで ひたすら攻めのぼる。右・左・右と折り返して登る。
+	#  1 城の外の戦場（矢の雨・攻城やぐら）→ 2 城壁の上（大弓）→ 3 火の樽がころがる大階段 → かがり火
+	#  → 4 シャンデリアの大広間（寄り道：酒蔵）→ 5 本だなの書庫を登る → かがり火 → 6 夕日の屋根（左へ）→ 7 歯車の塔 → 8 王の間の前 → ボス
 	begin_level("Stage2Castle", "castle", "castle", stage_title("castle"), "暗いお城", "music_castle", Color(0.74, 0.70, 0.84))
-	level_bottom = 109
-	fill(0, 0, 153, level_bottom)
-	# 外（城壁の上）。奥の壁をはらないので、夕日と町が見える
-	carve(22, 0, 119, 29)
-	for f in [[22, 38, 26], [48, 60, 28], [72, 87, 25], [96, 119, 30]]:      # [左, 右, 床の行]
-		fill(f[0], f[2], f[1], 31)
-	carve(39, 30, 47, 31)
-	carve(61, 30, 71, 31)
-	carve(88, 30, 95, 31)
-	for f in [[22, 38, 26], [48, 60, 28], [72, 87, 25]]:      # のこぎり形の かべは飾り（sawtooth）で置く
-		pass
-	# 時計塔
-	room(3, 3, 19, 33)
-	room(20, 22, 21, 25)
-	room(4, 34, 7, 37)
-	# 王の間の前 → ボス
-	room(3, 38, 63, 56)
-	boss_room_carve(64, 57)
-	# 昇降機のたて穴
-	room(24, 57, 29, 67)
-	# 大広間（まん中に高い段）と、書庫への通路
-	room(3, 68, 100, 88)
-	fill(40, 86, 62, 88)
-	fill(45, 83, 57, 85)
-	room(24, 89, 29, 89)
-	room(101, 80, 121, 88)
-	# 書庫（上へ）
-	room(122, 24, 149, 88)
-	room(120, 26, 121, 29)
-	fill(122, 30, 128, 31)
-	# 酒蔵（ひびの床の下）
-	room(44, 94, 92, 101)
-	room(86, 89, 88, 93)
-	key_wall(57, 38, 57)
+	level_bottom = 162
+	fill(0, 0, 235, level_bottom)
+	# 1 城の外の戦場
+	carve(2, 60, 71, 155)
+	# 2 城壁の上
+	carve(72, 60, 103, 141)
+	fill(80, 141, 81, 141)
+	# 3 大階段
+	for x in range(104, 140):
+		carve(x, 98, x, 141 - int((x - 104) / 6.0) * 3)
+	carve(140, 98, 145, 123)
+	# 4 大広間と 酒蔵
+	room(146, 118, 147, 123)
+	room(148, 106, 201, 123)
+	fill(170, 122, 186, 123)
+	fill(174, 119, 182, 121)
+	room(202, 116, 203, 123)
+	room(160, 129, 200, 136)
+	room(196, 124, 198, 128)
+	# 5 書庫（上へ）
+	room(204, 59, 231, 123)
+	room(202, 61, 203, 64)
+	fill(204, 65, 210, 66)
+	# 6 屋根の上（外。右から左へ 登っていく）
+	carve(140, 36, 201, 69)
+	for f in [[184, 201, 65], [178, 183, 68], [165, 177, 60], [160, 164, 64], [149, 159, 55], [145, 148, 59], [140, 144, 48]]:      # [左, 右, 床の行]
+		fill(f[0], f[2], f[1], 69)
+	# 7 歯車の塔
+	room(121, 25, 137, 55)
+	room(138, 44, 139, 47)
+	room(138, 26, 139, 29)
+	# 8 王の間の前 → ボス
+	room(140, 14, 171, 29)
+	boss_room_carve(172, 30)
+	key_wall(163, 14, 30)
 	finish_terrain()
 
+	# ---- 1 戦場：矢の雨と、攻城やぐら
+	plat(18, 22, 153)
+	plat(28, 32, 153)
+	for x in [20, 30]:
+		sprite(props_group, "shelter", Vector2(x * T + 8.0, 153 * T + 21), -4, "Shelter")
+	gadget("arrow_volley", 13, 100, {"size": Vector2(58 * T, 57 * T)})
+	for x in range(46, 69, 4):
+		spikes(x, 156)
+	gadget("siege_tower", 38, 156, {"travel": 484.0})
+	for y in [153, 150, 147, 144]:
+		for x in range(36, 41):
+			stand_extra[Vector2i(x, y)] = true
+	for x in range(35, 72):
+		stand_extra[Vector2i(x, 141)] = true
+	# ---- 2・3 大弓と、火の樽
+	gadget("ballista", 100, 142, {"ballista_id": "castle_ballista"})
+	gadget("snowball", 138, 124, {"look": "barrel_roll", "speed": -120.0, "travel": 555.0, "every": 3.0, "range_y": 330.0, "range_x": 640.0})
+
 	# ---- 足場
-	plat(12, 21, 83)
-	plat(32, 38, 80)
-	plat(64, 72, 79)
-	plat(77, 90, 82)
-	plat(82, 88, 97)
-	plat(86, 88, 92)
-	cracked(86, 89)
+	plat(156, 162, 118)
+	plat(189, 197, 116)
+	plat(196, 198, 127)
+	plat(192, 198, 132)
+	cracked(196, 124)
 	# 書庫：本だなの上を登っていく
-	for s in [[126, 129, 83], [132, 134, 78], [137, 142, 73], [144, 149, 68], [136, 141, 63], [125, 131, 58], [122, 124, 53], [133, 138, 43], [140, 149, 38], [130, 135, 34]]:
+	for s in [[208, 211, 118], [214, 216, 113], [219, 224, 108], [226, 231, 103], [218, 223, 98], [207, 213, 93], [204, 206, 88], [215, 220, 78], [222, 231, 73], [212, 217, 69]]:
 		plat(s[0], s[1], s[2])
-	mover(126.0, 49, Vector2(144, 0), 6.0)
-	for x in range(125, 137):
-		stand_extra[Vector2i(x, 49)] = true
-	for s in [[126, 83, 6, true], [138, 73, 16, true], [145, 68, 21, true], [127, 58, 8, false], [134, 43, 4, false]]:
+	mover(208.0, 84, Vector2(144, 0), 6.0)
+	for x in range(207, 219):
+		stand_extra[Vector2i(x, 84)] = true
+	for s in [[208, 118, 6, true], [220, 108, 16, true], [227, 103, 21, true], [209, 93, 8, false], [216, 78, 4, false]]:
 		shelf(s[0], s[1], s[2], s[3])
-	# 城壁：くずれる足場
-	for c in [[41, 28], [45, 28], [63, 28], [66, 27], [69, 26], [90, 28], [93, 29]]:
+	# 屋根：くずれる足場
+	for c in [[180, 63], [162, 57], [146, 52]]:
 		crumble(c[0] + 0.5, c[1])
 		for k in 2:
 			stand_extra[Vector2i(c[0] + k, c[1])] = true
-	spikes(42, 32)
-	spikes(64, 32)
-	spikes(68, 32)
-	spikes(90, 32)
-	# 時計塔：歯車に乗って登る
-	wheel("gear_big", 8.5, 26.0, 62.0, 4, 13.0)
-	wheel("gear_small", 13.5, 13.5, 46.0, 3, -9.0)
-	for y in range(22, 31, 2):
-		for x in [5, 12]:
+	spikes(181, 68)
+	spikes(162, 64)
+	# 塔：歯車に乗って登る
+	wheel("gear_big", 126.5, 48.0, 62.0, 4, 13.0)
+	wheel("gear_small", 131.5, 35.5, 46.0, 3, -9.0)
+	for y in range(44, 53, 2):
+		for x in [123, 130]:
 			stand_extra[Vector2i(x, y)] = true
-	for y in range(11, 17, 2):
-		stand_extra[Vector2i(16, y)] = true
-		stand_extra[Vector2i(11, y)] = true
-	plat(3, 6, 18)
-	plat(3, 8, 8)
-	plat(17, 19, 26)
-	trapdoor(4, 34, "tower")
-	lever(5, 8, "tower")
-	# 昇降機
-	lift(24, 57, 89, 38)
+	for y in range(33, 39, 2):
+		stand_extra[Vector2i(134, y)] = true
+		stand_extra[Vector2i(129, y)] = true
+	plat(121, 124, 40)
+	plat(121, 126, 30)
+	plat(135, 137, 48)
+	plat(135, 137, 30)
 
 	# ---- 窓とくずれた壁（外の夕日が見える）
-	for x in [10, 30, 48, 65, 80]:
-		opening("window_big", x, 75)
-	for x in [104, 110, 116]:
-		opening("window_tall", x, 80)
-	opening("wall_hole", 134, 26)
-	opening("window_big", 137, 47)
-	opening("window_tall", 145, 55)
-	opening("window_tall", 134, 79)
-	opening("window_tall", 124, 62)
-	opening("window_clock", 6, 9)
-	for x in [10, 33, 48]:
-		opening("window_big", x, 45)
-	opening("wall_hole", 74, 47)
-	opening("window_big", 92, 45)
-	opening("window_big", 101, 45)
+	for x in [152, 164, 191]:
+		opening("window_big", x, 111)
+	opening("wall_hole", 216, 61)
+	opening("window_big", 219, 82)
+	opening("window_tall", 227, 90)
+	opening("window_tall", 216, 114)
+	opening("window_tall", 206, 97)
+	opening("window_clock", 124, 26)
+	for x in [146, 155]:
+		opening("window_big", x, 19)
+	opening("wall_hole", 182, 20)
+	opening("window_big", 200, 18)
+	opening("window_big", 209, 18)
 
 	# ---- 柱
-	for x in [6, 21, 43, 60, 76, 93]:
-		column(x, 68, floor_at(x, 70))
-	for x in [7, 22, 31, 46, 61]:
-		column(x, 38, 57)
+	for x in [150, 160, 172, 184, 196]:
+		column(x, 106, floor_at(x, 108))
+	for x in [142, 151, 160, 168]:
+		column(x, 14, 30)
 
 	# ---- 飾り
-	put(props_group, "props/portcullis", 3.6, 89)
-	put(props_group, "props/throne", 106, 57)
-	for x in [18, 28, 61, 77, 95]:
-		put(props_group, "props/banner", x, 72)
-	for x in [27, 42, 56]:
-		put(props_group, "props/banner", x, 41)
-	for x in [69, 87, 111]:
-		put(props_group, "props/banner", x, 45)
-	deco_at("statue", [[102, 54], [111, 54]])
-	deco_at("armor", [[16, 87], [36, 87], [74, 87], [96, 87], [106, 87], [118, 87], [22, 55], [36, 55], [52, 55]])
-	deco_at("barrel", [[50, 100], [52, 100], [57, 100], [69, 100], [71, 100], [73, 100], [90, 100], [98, 87]])
-	deco_at("crate", [[54, 100], [66, 100], [89, 100], [31, 87], [130, 87]])
-	deco_at("rubble", [[70, 87], [83, 87], [27, 24], [56, 26], [76, 23], [103, 28], [115, 28], [75, 55], [139, 33], [61, 100], [10, 32]])
-	deco_at("skulls", [[80, 100], [58, 26], [110, 28], [14, 32], [90, 55]])
-	deco_at("candle", [[104, 55], [108, 55], [133, 77], [140, 72], [147, 67], [139, 62], [128, 57], [136, 42], [146, 37]])
-	torches([[8, 85], [27, 87], [45, 80], [63, 83], [79, 85], [95, 85], [113, 84], [48, 98], [63, 98], [77, 98], [125, 85], [143, 85], [148, 46], [124, 36], [3, 31], [18, 7], [20, 53], [44, 53], [60, 53], [69, 53], [86, 53], [111, 53]])
-	for r in [[22, 38, 26], [48, 60, 28], [72, 87, 25], [96, 119, 30]]:      # のこぎり形の低いかべ
+	put(props_group, "props/throne", 214, 30)
+	for x in [155, 169, 187, 199]:
+		put(props_group, "props/banner", x, 109)
+	for x in [144, 158]:
+		put(props_group, "props/banner", x, 17)
+	for x in [177, 195, 219]:
+		put(props_group, "props/banner", x, 18)
+	deco_at("statue", [[210, 28], [219, 28]])
+	deco_at("armor", [[158, 122], [199, 122], [206, 122], [144, 28], [159, 28]])
+	deco_at("barrel", [[12, 155], [21, 155], [41, 155], [168, 135], [170, 135], [185, 135], [187, 135], [198, 135], [141, 123], [96, 140]])
+	deco_at("crate", [[19, 155], [31, 155], [166, 135], [182, 135], [94, 140], [212, 122]])
+	deco_at("cross", [[15, 155], [25, 155], [35, 155]])
+	deco_at("rubble", [[24, 155], [43, 155], [90, 140], [112, 136], [128, 128], [153, 122], [189, 122], [190, 63], [173, 58], [151, 53], [183, 28], [177, 135], [128, 54]])
+	deco_at("skulls", [[17, 155], [33, 155], [84, 140], [174, 135], [198, 28], [132, 54], [168, 58]])
+	deco_at("candle", [[212, 28], [216, 28], [215, 112], [222, 107], [229, 102], [221, 97], [210, 92], [218, 77], [228, 72], [148, 28]])
+	torches([[156, 121], [168, 118], [176, 115], [201, 120], [207, 120], [225, 120], [230, 81], [206, 71], [163, 133], [180, 133], [194, 133], [136, 44], [136, 27], [122, 53], [149, 26], [157, 26], [177, 26], [194, 26], [219, 26]])
+	for r in [[73, 103, 142], [184, 201, 65], [165, 177, 60], [149, 159, 55]]:      # のこぎり形の低いかべ
 		var mx: float = r[0] + 0.5
 		while mx < r[1]:
-			put(props_group, "props/merlon", mx, r[2])
+			if absf(mx - 80.5) > 1.5:
+				put(props_group, "props/merlon", mx, r[2])
 			mx += 3.0
-	for x in [50, 60, 82]:
-		put(props_group, "props/chain", x, 94)
+	for x in [166, 178, 190]:
+		put(props_group, "props/chain", x, 129)
 
 	# ---- シャンデリア [中心の列, 天井, 下の段（床）, 止め具の列, 止め具を探す行]
-	chandelier(36, 68, 74, 89, 22, 87)
-	chandelier(51, 68, 73, 83, 65, 77)
-	chandelier(81, 68, 74, 82, 89, 80)
+	chandelier(164, 106, 111, 124, 152, 122)
+	chandelier(178, 106, 109, 119, 190, 114)
 
 	# ---- かがり火・宝物・出口
-	bonfire_at(9, 87, "castle_gate", true)
-	bonfire_at(143, 37, "castle_stairs")
-	boss_room(64, 57, "boss_ash_king", "ash_king", "castle", next_path("castle"))
+	bonfire_at(8, 155, "castle_gate", true)
+	bonfire_at(143, 123, "castle_wall")
+	bonfire_at(225, 72, "castle_stairs")
+	bonfire_at(169, 28, "castle_top")
+	boss_room(172, 30, "boss_ash_king", "ash_king", "castle", next_path("castle"))
 	(points_group.get_node("BonfireBoss") as Node2D).set("bonfire_id", "castle_throne")
-	treasure("flask", 148, 66)
-	chest(148, 66, "sub:knife")
-	treasure("souls", 47, 100, 500)
-	treasure("souls", 87, 23, 500)
-	treasure("souls", 17, 81, 200)
-	passage(4, 87, "back", "forest", "boss_exit", "枯れ森へ戻る", Color(0.6, 1.0, 0.6))
-	chest(7, 6, "loot:700:steel:2:magic:2")
-	chest(45, 100, "loot:500:iron:4:hide:3")
+	treasure("flask", 229, 101)
+	points_group.get_child(-1).set("pickup_id", "castle_flask_148_66")      # 前の場所の名前のまま（古いセーブで 2つ目が取れないように）
+	chest(231, 101, "sub:knife")
+	treasure("souls", 163, 135, 500)
+	treasure("souls", 167, 58, 500)
+	treasure("souls", 30, 155, 200)
+	passage(4, 155, "back", "forest", "boss_exit", "枯れ森へ戻る", Color(0.6, 1.0, 0.6))
+	chest(123, 28, "loot:700:steel:2:magic:2")
+	chest(161, 135, "loot:500:iron:4:hide:3")
 
-	# ---- 敵（約28体。場面ごとに役目をもたせる）
-	# 1〜2 大広間：シャンデリアの下に2体。段の上に重い騎士。上の席から弓
-	foes_at("soldier", [[33, 87], [38, 85]])
-	foes_at("heavy_knight", [[51, 81]], true)
-	foes_at("archer", [[70, 77]])
-	foes_at("soldier", [[80, 87], [84, 87]])
-	fliers("bat", [[76, 72]])
-	# 通路
-	foes_at("assassin", [[112, 87]])
-	# 3 酒蔵
-	foes_at("crawler", [[56, 100], [66, 100], [74, 100]])
-	# 4 書庫：高い所の弓と、本だなのかげの待ちぶせ
-	foes_at("archer", [[140, 71], [126, 56]])
-	foes_at("soldier", [[130, 87]])
-	foes_at("mage", [[139, 87]])           # 書庫の主。前に兵士が1体
-	ambush(136, 58, 141, 62, [["headless", 140, 61]], "本だなの かげだ！")
-	fliers("bat", [[134, 66], [142, 52]])
-	# 5 城壁：せまい足場を弓がねらう
-	foes_at("archer", [[100, 28], [74, 23], [30, 24]])
-	foes_at("soldier", [[108, 28], [82, 23], [54, 26]])
-	fliers("bat", [[91, 20], [66, 19]])
-	# 6 時計塔：死神
-	fliers("reaper", [[12, 20]])
-	# 7 王の間の前：重い騎士に近づくと、よろいの かざりが動きだす
-	key_foe("heavy_knight", 48, 55, true)      # 鍵を持つ敵
-	ambush(38, 50, 43, 56, [["soldier", 36, 55], ["soldier", 53, 55]], "よろいが 動いた！")
+	# ---- 敵（場面ごとに役目をもたせる）
+	# 1 戦場
+	foes_at("soldier", [[24, 155], [33, 155]])
+	foes_at("archer", [[76, 140]])
+	fliers("bat", [[55, 136]])
+	# 2 城壁と 大階段
+	foes_at("soldier", [[86, 140], [94, 140]])
+	foes_at("soldier", [[120, 132]])
+	foes_at("archer", [[133, 126]])
+	# 4 大広間：シャンデリアの下に2体。段の上に重い騎士。上の席から弓
+	foes_at("soldier", [[162, 122], [166, 122]])
+	foes_at("heavy_knight", [[178, 117]], true)
+	foes_at("archer", [[194, 114]])
+	foes_at("assassin", [[199, 122]])
+	# 酒蔵
+	foes_at("crawler", [[170, 135], [178, 135], [186, 135]])
+	# 5 書庫：高い所の弓と、本だなのかげの待ちぶせ
+	foes_at("archer", [[222, 106], [208, 91]])
+	foes_at("soldier", [[214, 122]])
+	foes_at("mage", [[222, 122]])
+	ambush(218, 93, 223, 97, [["headless", 222, 96]], "本だなの かげだ！")
+	fliers("bat", [[216, 101], [224, 87]])
+	# 6 屋根：せまい足場を弓がねらう
+	foes_at("soldier", [[190, 63], [155, 53]])
+	foes_at("archer", [[172, 58], [151, 53]])
+	fliers("bat", [[182, 56], [161, 50]])
+	# 7 塔：死神
+	fliers("reaper", [[130, 42]])
+	# 8 王の間の前：重い騎士に近づくと、よろいの かざりが動きだす
+	key_foe("heavy_knight", 156, 28, true)      # 鍵を持つ敵
+	ambush(147, 23, 152, 29, [["soldier", 144, 28], ["soldier", 157, 28]], "よろいが 動いた！")
 
-	hint(20.6, 81.6, "くさりの止め具を たたくと\nシャンデリアが 落ちる")
-	hint(97.0, 83, "書庫の上から 城壁へ出られる")
-	hint(108.0, 23, "足場は くずれる\n止まらずに とぼう")
-	hint(8.2, 29.6, "歯車に 乗って 上へ\n上のレバーを たたこう")
-	hint(23.5, 50, "昇降機に乗ると\n最初の かがり火へ")
+	hint(13.0, 148.4, "角笛が鳴ると 矢の雨が降る\n屋根の下に かくれるか 盾で受ける")
+	hint(33.0, 148.4, "攻城やぐらの てっぺんに乗ると\n城壁まで 進んでいく")
+	hint(74.0, 134.4, "大弓の矢は とびこえる\n近づいて 剣で こわせる")
+	hint(103.0, 134.0, "火の樽は とびこえるか\n剣で くだく")
+	hint(149.0, 116.4, "くさりの止め具を たたくと\nシャンデリアが 落ちる")
+	hint(205.0, 116.4, "書庫の上から 屋根へ出られる")
+	hint(192.0, 57.4, "足場は くずれる\n止まらずに とぼう")
+	hint(139.0, 40.4, "歯車に 乗って\n塔の上へ")
 
 	# ---- 天気：外だけ、夕日の明るさと、風にまう枯れ葉
-	weather("leaves", [[22, 0, 119, 36]], Color(1.0, 0.86, 0.78), -70.0, 46)
+	weather("leaves", [[0, 60, 145, 157], [138, 36, 202, 70]], Color(1.0, 0.86, 0.78), -70.0, 46)
 
 	print("castle:")
-	check_route(Vector2i(6, 88), {"hall right": Vector2i(98, 88), "cleat 2": Vector2i(66, 78), "cleat 3": Vector2i(88, 81), "bonfire2": Vector2i(143, 37), "knife": Vector2i(148, 67),
-		"rampart": Vector2i(100, 29), "tower": Vector2i(18, 25), "lever": Vector2i(5, 7), "gate": Vector2i(64, 56)}, 6, 7)
-	check_route(Vector2i(80, 101), {"back up from cellar": Vector2i(84, 88)}, 6, 7)
-	check_route(Vector2i(40, 31), {"pit1 out": Vector2i(50, 27)}, 6, 7)
-	check_route(Vector2i(66, 31), {"pit2 out": Vector2i(58, 27)}, 6, 7)
-	check_route(Vector2i(90, 31), {"pit3 out": Vector2i(98, 29)}, 6, 7)
-	check_route(Vector2i(6, 88), {"!bonfire2": Vector2i(143, 37)})
-	if OS.has_environment("DUMP_MAP"):
-		dump_map("castle", 154)
+	check_route(Vector2i(6, 155), {"tower top": Vector2i(38, 141), "wall": Vector2i(90, 141), "bonfire wall": Vector2i(143, 123), "hall right": Vector2i(200, 123), "cleat 1": Vector2i(152, 123), "cleat 2": Vector2i(191, 115), "library": Vector2i(210, 123),
+		"bonfire2": Vector2i(225, 72), "knife": Vector2i(229, 102), "roof": Vector2i(170, 59), "gear tower": Vector2i(136, 47), "tower chest": Vector2i(123, 29), "gate": Vector2i(150, 29)}, 6, 7)
+	check_route(Vector2i(165, 136), {"back up from cellar": Vector2i(194, 123)}, 6, 7)
+	check_route(Vector2i(180, 67), {"pit1 out": Vector2i(170, 59)}, 6, 7)
+	check_route(Vector2i(161, 63), {"pit2 out": Vector2i(152, 54)}, 6, 7)
+	check_route(Vector2i(146, 58), {"pit3 out": Vector2i(142, 47)}, 6, 7)
 	key_door(-1)
-	end_level("stage2_castle", 7, 87)
+	end_level("stage2_castle", 6, 155)
 
 
 # ================================================================ 第3ステージ：地下牢と水路

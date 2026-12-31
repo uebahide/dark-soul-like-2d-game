@@ -101,7 +101,17 @@
      "start": true
     },
     {
+     "id": "castle_wall",
+     "boss": false,
+     "start": false
+    },
+    {
      "id": "castle_stairs",
+     "boss": false,
+     "start": false
+    },
+    {
+     "id": "castle_top",
      "boss": false,
      "start": false
     },
@@ -113,9 +123,9 @@
    ],
    "foes": [
     "soldier",
-    "heavy_knight",
     "archer",
     "bat",
+    "heavy_knight",
     "assassin",
     "crawler",
     "mage",
@@ -145,17 +155,17 @@
      "what": "flask"
     },
     {
-     "id": "castle_souls_47_100",
+     "id": "castle_souls_163_135",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "castle_souls_87_23",
+     "id": "castle_souls_167_58",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "castle_souls_17_81",
+     "id": "castle_souls_30_155",
      "kind": "souls",
      "what": "souls"
     }

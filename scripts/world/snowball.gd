@@ -1,6 +1,6 @@
 class_name Snowball
 extends Node2D
-## 斜面をころがってくる大きな雪玉。位置は ころがりはじめる所（床の上）。speed がマイナスなら左へ。
+## 斜面をころがってくる大きな雪玉（look で 火のついた樽にもなる）。位置は ころがりはじめる所（床の上）。speed がマイナスなら左へ。
 ## とびこえるか、剣でくだく。
 
 @export var speed := -105.0
@@ -9,6 +9,9 @@ extends Node2D
 @export var damage := 24.0
 @export var delay := 0.0
 @export var range_x := 760.0      ## 主人公が この近さにいる間だけ ころがす
+
+@export var range_y := 220.0
+@export var look := "snowball"    ## "barrel_roll" なら 火のついた樽
 
 const R := 15.0
 
@@ -20,6 +23,7 @@ class Ball extends StaticBody2D:
 	var vy := 0.0
 	var gone := 0.0
 	var pic := Sprite2D.new()
+	var dust := Color(0.92, 0.96, 1.0)
 
 	func take_hit(_damage: float, _from_x: float, _poise := 1.0, _knockback := 0.0) -> bool:
 		smash()
@@ -47,7 +51,7 @@ class Ball extends StaticBody2D:
 		c.gravity = Vector2(0, 380)
 		c.scale_amount_min = 1.5
 		c.scale_amount_max = 4.0
-		c.color = Color(0.92, 0.96, 1.0)
+		c.color = dust
 		add_child(c)
 
 
@@ -61,7 +65,7 @@ func _physics_process(delta: float) -> void:
 	if p == null:
 		return
 	var d := p.global_position - global_position
-	if d.x * signf(speed) > -10.0 and absf(d.x) < range_x and absf(d.y) < 220.0:
+	if d.x * signf(speed) > -10.0 and absf(d.x) < range_x and absf(d.y) < range_y:
 		_t += delta
 		if _t >= every:
 			_t = 0.0
@@ -80,9 +84,28 @@ func _spawn() -> void:
 	s.shape.radius = R
 	s.position.y = -R
 	b.add_child(s)
-	b.pic.texture = Art.tex("props/snowball")
+	b.pic.texture = Art.tex("props/" + look)
 	b.pic.position.y = -R
 	b.add_child(b.pic)
+	if look != "snowball":
+		b.dust = Color(1.0, 0.55, 0.2)
+		var l := PointLight2D.new()
+		l.texture = load("res://assets/props/light.png")
+		l.color = Color(1.0, 0.6, 0.3)
+		l.texture_scale = 0.9
+		l.position.y = -R
+		b.add_child(l)
+		var f := CPUParticles2D.new()
+		f.position.y = -R
+		f.amount = 14
+		f.lifetime = 0.5
+		f.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		f.emission_sphere_radius = 11.0
+		f.gravity = Vector2(0, -160)
+		f.scale_amount_min = 1.0
+		f.scale_amount_max = 3.0
+		f.color = Color(1.0, 0.5, 0.15, 0.8)
+		b.add_child(f)
 	add_child(b)
 	_balls.append(b)
 	Game.sfx("roll", -10.0)

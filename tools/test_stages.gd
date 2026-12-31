@@ -3,8 +3,7 @@ extends "res://tools/test_runner.gd"
 ##   castle_look [番号]  … お城の場面の写真（4つずつ。番号 0〜3）
 ##   castle_play  … 仕かけ（シャンデリア・レバー・昇降機・歯車）が動くか
 
-const CASTLE_SPOTS := [["gate", 14, 88], ["hall", 26, 89], ["dais", 52, 82], ["hall2", 80, 88], ["pass", 110, 88], ["cellar", 62, 101], ["lib1", 135, 87], ["lib2", 138, 62],
-	["libtop", 143, 37], ["wall1", 108, 29], ["wall2", 80, 24], ["wall3", 45, 27], ["tower1", 12, 33], ["tower2", 7, 7], ["throne", 36, 56], ["boss", 90, 56]]
+const CASTLE_SPOTS := [["field", 25, 155], ["tower", 41, 141], ["wall", 92, 141], ["stairs", 122, 132], ["hall", 165, 123], ["dais", 178, 118], ["cellar", 178, 136], ["lib1", 217, 123], ["lib2", 220, 97], ["lib3", 226, 72], ["roof", 170, 59], ["gears", 130, 47], ["ante", 156, 29], ["boss", 200, 29]]
 
 
 const DUNGEON_SPOTS := [["gate", 12, 20], ["ledge", 36, 20], ["bridge", 63, 20], ["bridge2", 88, 20], ["east", 112, 20], ["wheel", 116, 44], ["lever", 104, 29], ["canal", 118, 68],
@@ -72,73 +71,105 @@ func castle_look() -> void:
 func castle_play() -> void:
 	var p := await open_castle()
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.global_position.distance_to(Vector2(36 * 16, 88 * 16)) > 80.0:
+		if e.global_position.distance_to(Vector2(164 * 16, 123 * 16)) > 80.0:
 			e.queue_free()
 		else:
 			e.process_mode = Node.PROCESS_MODE_DISABLED
 	await wait(0.2)
-	# シャンデリア
 	var n0 := get_tree().get_nodes_in_group("enemies").size()
-	await tele(21, 88.9)
-	Input.action_press("move_right")
-	await wait(0.08)
-	Input.action_release("move_right")
+	await tele(151, 123.9)
+	await tap("move_right", 0.08)
 	await tap("attack")
 	await wait(2.5)
 	var dead := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.state == Enemy.State.DEAD:
 			dead += 1
+	print("CHANDELIER ", "OK" if get_tree().get_nodes_in_group("enemies").size() < n0 or dead > 0 else "NG", " before=", n0, " dead=", dead, " ", p.global_position / 16.0)
+	await _gate_play("res://scenes/levels/stage2_castle.tscn", "castle", [], ["back", "", "boss_exit"])
+
+
+## お城の仕かけ：siege [volley|tower|ballista|barrel]
+func siege() -> void:
+	RenderingServer.render_loop_enabled = false
+	var only: String = OS.get_cmdline_user_args()[1]
+	var p := await open_castle()
+	Game.vitality = 80
 	for e in get_tree().get_nodes_in_group("enemies"):
-		print("  enemy ", e.name, " x=", e.global_position / 16.0, " hp=", e.hp, "/", e.max_hp)
-	print("  chandelier ", get_tree().current_scene.get_node("Hazards/Chandelier/Body").global_position / 16.0)
-	print("CHANDELIER ", "OK" if get_tree().get_nodes_in_group("enemies").size() < n0 or dead > 0 else "NG", " before=", n0, " dead=", dead)
-	# 歯車：足場に乗ったら、上へ運ばれるか
-	var g := get_tree().current_scene.get_node("Hazards/GearWheel")
-	var top := 9999.0
-	var carried := 0.0
-	for k in 40:
-		var low: Node2D = null
-		for c in g.get_children():
-			if c is AnimatableBody2D and (low == null or c.global_position.y > low.global_position.y):
-				low = c
-		if k == 0:
-			p.global_position = low.global_position + Vector2(0, -2)
-			p.velocity = Vector2.ZERO
-			carried = p.global_position.y
-		await wait(0.25)
-		top = minf(top, p.global_position.y)
-	print("GEAR ", "OK" if carried - top > 80.0 else "NG", " up=", carried - top)
-	# レバー → 床のとびら
-	await tele(4, 7.9)
-	Input.action_press("move_right")
-	await wait(0.05)
-	Input.action_release("move_right")
-	await tap("attack")
-	await wait(0.8)
-	print("LEVER ", "OK" if Game.collected.has("castle_tower") and get_tree().current_scene.get_node_or_null("Hazards/Trapdoor") == null else "NG")
-	# 昇降機：上で乗る → 下へ → 歩いて降りる → もう一度乗る → 上へ
-	await tele(27, 56.5)
-	await wait(6.0)
-	print("LIFT down ", "OK" if p.global_position.y > 88 * 16 else "NG", " y=", p.global_position.y / 16.0)
-	Input.action_press("move_right")
-	await wait(0.7)
-	Input.action_release("move_right")
-	await wait(0.3)
-	var off := p.global_position.x / 16.0
-	Input.action_press("move_left")
-	await wait(0.55)
-	Input.action_release("move_left")
-	await wait(6.0)
-	print("LIFT up ", "OK" if p.global_position.y < 58 * 16 else "NG", " y=", p.global_position.y / 16.0, " off=", off)
-	print("CASTLE_PLAY DONE")
+		e.queue_free()
+	p.hp = Game.max_hp()
+	var full: float = p.hp
+	p._invincible = 0.0
+	if only == "volley":
+		await tele(25, 155.9)
+		for i in 90:
+			await wait(0.1)
+			if p.hp < full:
+				await _one_shot("siege_volley")
+				break
+		print("SIEGE 矢の雨に当たる ", "OK" if p.hp < full else "NG", " ", full - p.hp)
+		await tele(20.5, 155.9)
+		p.hp = full
+		await wait(11.0)
+		print("SIEGE 屋根の下は安全 ", "OK" if p.hp >= full else "NG", " ", full - p.hp)
+	if only == "tower":
+		p._invincible = 9999.0
+		var w := get_tree().get_first_node_in_group("siege_tower") as Node2D
+		await tele(38, 155.9)
+		for i in 5:      # 地面から てっぺんまで、ジャンプで登る
+			await tap("jump", 0.3)
+			await wait(0.9)
+		print("SIEGE やぐらを登る ", "OK" if p.global_position.y / 16.0 < 142.4 else "NG", " ", p.global_position / 16.0)
+		await wait(6.0)
+		await _one_shot("siege_tower")
+		var t := 6.0
+		while t < 20.0 and w.global_position.x / 16.0 < 68.2:
+			await wait(0.1)
+			t += 0.1
+		print("SIEGE 城壁へ着く ", "OK" if absf(p.global_position.x - w.global_position.x) < 30.0 and p.is_on_floor() else "NG", " 秒=%.1f %s" % [t, p.global_position / 16.0])
+		await hold("move_right", true)
+		await wait(1.2)
+		await hold("move_right", false)
+		print("SIEGE 城壁に降りる ", "OK" if p.is_on_floor() and p.global_position.y / 16.0 < 142.6 and p.global_position.x / 16.0 > 73.0 else "NG", " ", p.global_position / 16.0)
+		await tele(20.5, 155.9)
+		await wait(13.0)
+		print("SIEGE むかえに来る ", "OK" if absf(w.global_position.x / 16.0 - 38.0) < 0.3 else "NG", " ", w.global_position.x / 16.0)
+	if only == "ballista":
+		await tele(90, 141.9)
+		for i in 60:
+			await wait(0.1)
+			if p.hp < full:
+				break
+		print("SIEGE 大弓に当たる ", "OK" if p.hp < full else "NG", " ", full - p.hp)
+		p.hp = full
+		await tele(78.6, 141.9)
+		full = p.hp
+		await wait(5.0)
+		print("SIEGE 石のかげは安全 ", "OK" if p.hp >= full else "NG")
+		p._invincible = 9999.0
+		await tele(97.6, 141.9)
+		await tap("move_right", 0.05)
+		for i in 6:
+			await tap("attack", 0.1)
+			await wait(0.6)
+		print("SIEGE 大弓をこわす ", "OK" if Game.collected.has("castle_ballista") else "NG")
+	if only == "barrel":
+		await tele(120, 132.9)
+		for i in 90:
+			await wait(0.1)
+			if p.hp < full:
+				break
+		print("SIEGE 樽に当たる ", "OK" if p.hp < full else "NG", " ", full - p.hp)
+		p._invincible = 9999.0
+		await wait(5.0)
+		await _one_shot("siege_barrel")
 	get_tree().quit()
 
 
 ## ボス戦が始まり、倒すと出口とかがり火が出るか
 func castle_boss() -> void:
 	var p := await open_castle()
-	await tele(62, 56.9)
+	await tele(170.5, 29.9)
 	for g in get_tree().get_nodes_in_group("boss_gates"):
 		g.interact(p)
 		break
@@ -478,7 +509,7 @@ func slope_walk() -> void:
 
 ## 石の階段と石だたみ：ジャンプせずに歩けるか
 func stone_walk() -> void:
-	for st in [["stage2_castle", [["move_right", 32, 88, 50], ["move_left", 50, 81, 31], ["move_right", 100, 87, 118], ["move_left", 118, 87, 100], ["move_right", 24, 25, 36], ["move_left", 36, 25, 24]]]]:
+	for st in [["stage2_castle", [["move_right", 104, 141, 139], ["move_left", 138, 123, 105], ["move_right", 149, 123, 172], ["move_left", 200, 123, 184]]]]:
 		var p := await open_stage("res://scenes/levels/%s.tscn" % st[0], st[0])
 		p._invincible = 9999.0
 		for e in get_tree().get_nodes_in_group("enemies"):
