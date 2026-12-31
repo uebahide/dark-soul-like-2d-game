@@ -2026,7 +2026,7 @@ func flame_show() -> void:
 	Game.new_game()
 	Game.seen_intro = []
 	Game.go_dev_room()
-	await wait(0.6)
+	await wait(4.4)
 	for l in get_tree().current_scene.find_children("*", "Label", true, false):
 		l.visible = false
 	Game.spells = Game.SPELLS.keys()
