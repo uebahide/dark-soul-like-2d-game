@@ -19,7 +19,7 @@ python3 tools/web/squeeze_tex.py   # 読みこんだ絵を、強く圧縮し直�
 timeout 300 "$G" --headless --path . --export-release Web build/web/index.html > /tmp/web_export.log 2>&1
 grep -i "SCRIPT ERROR\|Parse Error" /tmp/web_import.log /tmp/web_export.log && { echo "スクリプトのエラーあり"; exit 1; }
 python3 tools/web/add_touch.py "$OUT/index.html"
-python3 tools/web/split_pack.py build/web/index.pck "$OUT" ${PACK_MB:-24}   # 大きければ pack2.wasm … に分ける
+python3 tools/web/split_pack.py build/web/index.pck "$OUT" ${PACK_MB:-24}   # 大きければ pack-<しるし>.wasm に分ける
 SZ=$(stat -c %s build/web/index.pck)
 mkdir -p "$OUT/music"; rm -f "$OUT"/music/*.ogg; cp assets/audio/music*.ogg "$OUT/music/"
 echo "index.pck $SZ bytes / music $(ls "$OUT/music" | wc -l) files $(du -sm "$OUT/music" | cut -f1) MB"
