@@ -219,7 +219,7 @@ func _say_state(text: String, good := false) -> void:
 	_state.add_theme_color_override("font_color", C_CAN if good else C_DIM)
 
 
-## 値段の行を作る。足りない錬成素材で、一緒に作れる物は「＋」を付ける
+## 値段の行を作る。足りない錬成素材で、一緒に作れる物は「一緒に作る」と書く
 func _show_cost(cost: Dictionary, before := "") -> void:
 	var plan := Game.craft_plan(cost)
 	if before != "":
@@ -228,7 +228,10 @@ func _show_cost(cost: Dictionary, before := "") -> void:
 		var need := int(cost["mats"][m])
 		var made: int = plan["make"].get(m, 0)
 		var together: bool = made > 0 and Game.REFINED[m]["mats"].keys().all(func(r): return not plan["short"].has(r))
-		_costs.append([m, "%d/%d" % [Game.material_count(m), need], Game.material_count(m) >= need or together, together])
+		var count := "%d/%d" % [Game.material_count(m), need]
+		if together:      # 一緒に作る物は、字で言う（1つだけなら 数は書かない）
+			count = "一緒に作る" if need == 1 else count + " 一緒に作る"
+		_costs.append([m, count, Game.material_count(m) >= need or together, together])
 	if plan["gold"] > 0:
 		_costs.append(["gold", str(plan["gold"]), Game.gold >= plan["gold"], false])
 	if plan["souls"] > 0:
@@ -698,10 +701,6 @@ func _wide(t: String) -> float:
 
 func _cost_icon(c: Array, at: Vector2) -> void:
 	_info.draw_texture_rect(_tex(c[0]), Rect2(at, Vector2(16, 16)), false, Color.WHITE if c[2] else Color(0.62, 0.6, 0.64))
-	if c[3]:                         # 一緒に作る素材
-		_info.draw_rect(Rect2(at + Vector2(10, 9), Vector2(7, 7)), Color(0.03, 0.1, 0.03))
-		_info.draw_rect(Rect2(at + Vector2(13, 10), Vector2(1, 5)), C_CAN)
-		_info.draw_rect(Rect2(at + Vector2(11, 12), Vector2(5, 1)), C_CAN)
 
 
 func _process(delta: float) -> void:

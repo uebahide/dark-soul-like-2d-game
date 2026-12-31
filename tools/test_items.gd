@@ -521,6 +521,20 @@ func smith_traits() -> void:
 				if not rects.is_empty() and rects[-1][1].y > menu.MATS.position.y + 34.0: print("CHECK 値段が4行 ", menu._ids[i], own)
 				if menu._desc.get_line_count() > 2:
 					print("CHECK 3行 ", menu._ids[i], " ", menu._desc.text)
+	Game.owned = []
+	for m in Game.MATERIALS:            # もとの素材だけ持っている＝錬成素材が全部「一緒に作る」になる。いちばん長い値段の行
+		Game.materials[m] = 0 if Game.REFINED.has(m) else 999
+	var together := 0
+	Game.dev_all_worlds = true         # 全部のワールドの装備を見る
+	for t in 6:
+		menu._set_tab(t)
+		for i in menu._ids.size():
+			menu._index = i
+			menu._refresh()
+			var rects: Array = menu._cost_rects()
+			together += menu._costs.filter(func(c): return c[3]).size()
+			if not rects.is_empty() and rects[-1][1].y > menu.MATS.position.y + 34.0: print("CHECK 値段が4行（一緒に作る） ", menu._ids[i])
+	print("SMITH 一緒に作る札 ", together)
 	for id in Game.SUBWEAPONS:          # サブ武器と素材の説明
 		for lv in [1, 2, 3]:
 			Game.subs[id] = lv
