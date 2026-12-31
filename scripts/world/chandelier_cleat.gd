@@ -3,6 +3,7 @@ extends StaticBody2D
 
 @export var link: NodePath            ## つながっているシャンデリア
 @export var gate_link := ""           ## とびらを開けるレバーとして使うとき：とびらの名前（switch_gate と同じ link）
+@export var done_text := "下のとびらが開いた"   ## 動かしたときに出す言葉
 
 var _on := false
 
@@ -38,7 +39,7 @@ func _pull() -> void:
 	if gate_link != "":
 		Game.collected.append(gate_link)
 		Game.save_game()
-		Game.banner.emit("下のとびらが開いた", "", Color(0.9, 0.88, 0.8))
+		Game.banner.emit(done_text, "", Color(0.9, 0.88, 0.8))
 		Game.sfx("clang", 0.0, 0.0)
 		for g in get_tree().get_nodes_in_group("switch_gates"):
 			if g.link == gate_link:

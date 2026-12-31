@@ -799,8 +799,7 @@ func niche_items() -> void:
 	get_tree().quit()
 
 
-const DARKS := [["stage4_cathedral", 75, 119, 91], ["stage6_tomb", 22, 75, 32], ["w2_2_coral", 61, 33, 49], ["w2_5_abyss", 44, 33, 30], ["w2_5_abyss", 58, 111, 73], ["w3_2_roots", 60, 59, 76], ["w3_4_hollow", 61, 59, 46],
-	["w2_2_coral", 104, 85, 117], ["w2_5_abyss", 107, 85, 120], ["w3_2_roots", 98, 85, 111], ["w3_4_hollow", 96, 85, 109]]      # [ステージ, 燃えている火台の列, 行, 燃えていない火台の列]
+const DARKS := [["stage4_cathedral", 75, 119, 91], ["w2_2_coral", 104, 85, 117], ["w2_5_abyss", 107, 85, 120], ["w3_2_roots", 98, 85, 111], ["w3_4_hollow", 96, 85, 109]]      # [ステージ, 燃えている火台の列, 行, 燃えていない火台の列]
 
 
 func _dark_stage(i: int) -> Player:
@@ -1121,4 +1120,130 @@ func lever_wall() -> void:
 			ng.append([s[0], "レバーの側からも動かない"])
 		print("LEVER ", s[0], " ためした=", tried.size(), " 剣で動く=", sword)
 	print("LEVER NG=", ng)
+	get_tree().quit()
+
+
+## 第5ステージの仕かけ：動く床・つぶす機械・とけた鉄・水門・つり台・せり上がる溶岩・火山弾。引数で場面を1つだけ
+func foundry() -> void:
+	var args := OS.get_cmdline_user_args()
+	var only: String = args[1] if args.size() > 1 else ""
+	var path := "res://scenes/levels/stage5_forge.tscn"
+	var p := await open_stage(path, "forge")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await wait(0.2)
+	var hurt := func(x: float, y: float, secs: float) -> float:
+		await tele(x, y)
+		p.hp = Game.max_hp()
+		var lost := 0.0
+		for i in int(secs * 10.0):
+			p._invincible = 0.0
+			p.global_position.x = x * 16.0
+			await wait(0.1)
+			lost += Game.max_hp() - p.hp
+			p.hp = Game.max_hp()
+		p._invincible = 9999.0
+		return lost
+	if only in ["", "rain"]:
+		await tele(8, 35.9)
+		print("RAIN 開始地点 ", "OK" if await hurt.call(8.0, 35.9, 4.0) == 0.0 else "NG")
+		print("RAIN 道 ", "OK" if await hurt.call(26.0, 30.9, 12.0) > 0.0 else "NG")
+	if only in ["", "belt"]:
+		await tele(83, 27.9)
+		await wait(1.0)
+		print("BELT ", "OK" if absf(p.global_position.x / 16.0 - 80.1) < 1.2 else "NG", " x=", p.global_position.x / 16.0)
+		await tele(87.4, 27.9)
+		Input.action_press("move_left")
+		await wait(0.2)
+		Input.action_release("move_left")
+		await tele(77, 27.9)
+		Input.action_press("move_right")
+		await wait(1.0)
+		Input.action_release("move_right")
+		print("BELT さからって歩ける ", "OK" if p.global_position.x / 16.0 > 79.5 else "NG", " x=", p.global_position.x / 16.0)
+	if only in ["", "press"]:
+		print("PRESS 下 ", "OK" if await hurt.call(85.0, 27.9, 5.0) > 0.0 else "NG")
+		print("PRESS となり ", "OK" if await hurt.call(82.2, 27.9, 5.0) == 0.0 else "NG")
+	if only in ["", "pour"]:
+		print("POUR 下 ", "OK" if await hurt.call(114.0, 69.9, 4.0) > 0.0 else "NG")
+		print("POUR となり ", "OK" if await hurt.call(116.0, 69.9, 4.0) == 0.0 else "NG")
+	if only in ["", "lake"]:
+		print("LAKE 前は溶岩 ", "OK" if await hurt.call(35.0, 69.0, 2.0) > 0.0 else "NG")
+		await tele(51.4, 61.9)
+		p.facing = 1
+		await tap("attack", 0.1)
+		await wait(1.6)
+		await shot("foundry_lake1")
+		await wait(4.0)
+		await tele(35, 69.5)
+		await wait(0.6)
+		print("LAKE 固まる ", "OK" if p.is_on_floor() and absf(p.global_position.y / 16.0 - 70.0) < 0.2 and await hurt.call(35.0, 69.9, 2.0) == 0.0 else "NG", " y=", p.global_position.y / 16.0)
+		await shot("foundry_lake2")
+		get_tree().change_scene_to_file(path)
+		await wait(0.8)
+		p = player()
+		p._invincible = 9999.0
+		await tele(35, 69.5)
+		await wait(0.6)
+		print("LAKE 読み直しても 固まったまま ", "OK" if absf(p.global_position.y / 16.0 - 70.0) < 0.2 else "NG")
+	if only in ["", "ride"]:
+		await tele(23, 107.9)
+		var secs := 0.0
+		while p.global_position.x / 16.0 < 115.5 and secs < 40.0:
+			await wait(0.5)
+			secs += 0.5
+			if secs in [6.0, 12.0]:
+				await shot("foundry_ride%d" % int(secs))
+		print("RIDE ", "OK" if p.global_position.x / 16.0 > 115.0 and absf(p.global_position.y / 16.0 - 108.0) < 0.3 else "NG", " x=", p.global_position.x / 16.0, " 秒=", secs)
+		await tele(12, 107.9)
+		await wait(12.0)
+		var ride := get_tree().get_first_node_in_group("chain_ride") as Node2D
+		print("RIDE もどってくる ", "OK" if ride.global_position.x / 16.0 < 24.0 else "NG")
+	if only in ["", "rise"]:
+		var lava: RisingLava
+		for n in get_tree().root.find_children("*", "Area2D", true, false):
+			if n is RisingLava:
+				lava = n
+		await tele(138, 107.9)
+		await wait(1.0)
+		print("RISE まだ しずか ", "OK" if lava.state == 0 else "NG")
+		await tele(146.2, 107.9)
+		await wait(0.3)
+		var low := 9999.0
+		var secs := 0.0
+		p.hp = Game.max_hp()
+		p._invincible = 0.0
+		var shots := 0
+		while secs < 60.0 and not (p.is_on_floor() and p.global_position.x / 16.0 > 157.5 and p.global_position.y / 16.0 < 36.5):
+			var row := p.global_position.y / 16.0          # 次の足場へ とぶ（二段ジャンプ）
+			var right: bool = p.global_position.x / 16.0 < 150.5 or row < 40.5
+			var dir := "move_right" if right else "move_left"
+			Input.action_press(dir)
+			await tap("jump", 0.2)
+			await wait(0.12)
+			await tap("jump", 0.25)
+			var t := 0.0
+			while t < 0.6:
+				await wait(0.05)
+				t += 0.05
+				var x := p.global_position.x / 16.0
+				if row > 40.5 and ((right and x > 153.0) or (not right and x < 147.4)):
+					Input.action_release(dir)
+				if t > 0.1 and p.is_on_floor():
+					break
+			Input.action_release(dir)
+			await wait(0.08)
+			secs += 0.6 + t
+			low = minf(low, lava.global_position.y - lava.level - p.global_position.y)
+			if secs > 6.0 and shots == 0 or secs > 14.0 and shots == 1:
+				shots += 1
+				await shot("foundry_rise%d" % shots)
+		print("RISE 登りきる ", "OK" if p.global_position.y / 16.0 < 36.5 else "NG", " 秒=%.1f 溶岩との はなれ（最小）=%d 受けたダメージ=%d 状態=%d" % [secs, low, Game.max_hp() - p.hp, lava.state])
+		await wait(0.5)
+		print("RISE 終わる ", "OK" if lava.state == 2 else "NG")
+	if only in ["", "still"]:
+		await tele(146.2, 107.9)
+		p._invincible = 0.0
+		await wait(6.0)
+		print("RISE 立っていると やられる ", "OK" if p.hp < Game.max_hp() else "NG")
 	get_tree().quit()

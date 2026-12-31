@@ -2906,169 +2906,244 @@ func furnace(x: float, fl: int) -> void:      # 大きな炉（奥の飾り）
 	light(props_group, Vector2(x * T, fl * T - 40), Color(1.0, 0.5, 0.2), 1.0, 2.0).name = "FurnaceLight"
 
 
+## scripts/world/ の仕かけを1つ置く（形や絵は、そのスクリプトが自分で作る）。(x, y) は左上のマス
+func gadget(script: String, x: float, y: float, values := {}) -> Node2D:
+	var src: GDScript = load("res://scripts/world/%s.gd" % script)
+	var n: Node2D = src.new()
+	n.name = script.to_pascal_case()
+	n.position = Vector2(x * T, y * T)
+	for k in values:
+		n.set(k, values[k])
+	hazards_group.add_child(n, true)
+	return n
+
+
+## 動く床。x0〜x1 の床（行 fl）を1マスくりぬいて、かわりに台を置く。belt_floor は地形のとき、belt は物を置くとき
+func belt_floor(x0: int, x1: int, fl: int) -> void:
+	carve(x0, fl, x1, fl)
+	for x in range(x0, x1 + 1):
+		stand_extra[Vector2i(x, fl)] = true
+
+
+func belt(x0: int, x1: int, fl: int, speed: float) -> void:
+	gadget("conveyor", x0, fl, {"width": float((x1 - x0 + 1) * T), "speed": speed})
+
+
 func build_level_forge() -> void:
-	# 作りの考え方：火山の見える山道から入り、下の溶岩の湖まで降りて、火竜のいる火口の上を通って登りかえす。
-	#  1 火山の山道 → 2 鍛冶の大広間（るつぼ・水晶のとびら）→ 3 炉の通路（溶岩の大穴）→ 4 溶岩の湖
-	#  → 5 歯車のたて穴 → 6 火竜の火口（外）→ 7 たて穴（レバーで広間への近道）→ ボス
+	# 作りの考え方：山道 → 鍛冶場を地の底まで降りる → 溶岩の川を下る → 溶岩に追われて かけ登る → 火口。場面ごとに ちがう仕かけ。
+	#  1 火山弾の山道（外）→ 2 大広間（るつぼ・水晶のとびら）→ 3 鋳造の通路（動く床・つぶす機械）→ 4 鋳こみの間（とけた鉄）
+	#  → 5 溶岩の湖（水門で固めて渡る）→ 6 溶岩の川（つり台）→ 7 溶岩がせり上がるたて穴 → 8 火竜の火口（外）→ ボス
 	begin_level("Stage5Forge", "forge", "forge", stage_title("forge"), "溶鉱の鍛冶場", "music_forge", Color(0.80, 0.68, 0.66))
-	level_bottom = 96
-	fill(0, 0, 129, level_bottom)
-	# 1 山道（外）
-	carve(2, 2, 24, 27)
+	level_bottom = 118
+	fill(0, 0, 267, level_bottom)
+	# 1 火山弾の山道（外）
+	carve(2, 2, 12, 35)
+	carve(13, 2, 21, 32)
+	carve(22, 2, 31, 30)
+	carve(32, 2, 40, 27)
 	# 2 大広間
-	room(25, 14, 50, 27)
-	doorway(38, 14, 28)
-	room(51, 24, 53, 27)
-	doorway(52, 24, 28)
-	# たて穴A → 3 炉の通路
-	room(42, 28, 50, 55)
-	room(4, 46, 41, 55)
-	room(18, 56, 27, 58)
-	# たて穴B → 4 溶岩の湖
-	room(4, 56, 12, 83)
-	room(13, 68, 103, 83)
-	room(26, 84, 92, 87)
-	fill(38, 84, 40, 87)
-	fill(54, 84, 56, 87)
-	fill(72, 84, 75, 87)
-	# 5 歯車のたて穴
-	room(104, 40, 112, 83)
-	# 6 火竜の火口（外）
-	carve(66, 32, 103, 46)
-	room(63, 38, 65, 46)
-	doorway(64, 38, 47)
-	# 7 たて穴 → ボスの前
-	room(54, 8, 62, 46)
-	room(63, 13, 73, 21)
-	boss_room_carve(74, 22)
-	key_wall(70, 13, 22)
+	room(41, 14, 70, 27)
+	doorway(56, 14, 28)
+	# 3 鋳造の通路
+	room(71, 18, 130, 27)
+	belt_floor(76, 87, 28)
+	carve(91, 28, 93, 30)
+	belt_floor(94, 107, 28)
+	carve(108, 28, 111, 30)
+	belt_floor(118, 127, 28)
+	# たて穴（下り）
+	room(131, 18, 139, 69)
+	# 4 鋳こみの間
+	room(60, 54, 130, 69)
+	carve(99, 70, 106, 72)
+	fill(86, 67, 95, 69)
+	# 5 溶岩の湖
+	room(4, 54, 59, 69)
+	carve(20, 70, 50, 73)
+	for x in range(20, 51):
+		stand_extra[Vector2i(x, 70)] = true
+	# たて穴（下り）と、わき道
+	room(4, 70, 10, 107)
+	room(11, 86, 17, 89)
+	# 6 溶岩の川
+	room(11, 94, 139, 107)
+	carve(20, 108, 118, 112)
+	for x in range(20, 119):
+		stand_extra[Vector2i(x, 108)] = true
+	room(140, 105, 142, 107)
+	# 7 溶岩がせり上がるたて穴
+	room(143, 32, 157, 107)
+	carve(143, 108, 157, 111)
+	room(158, 32, 159, 35)
+	# 近道（3 と 8 をつなぐ）
+	room(140, 24, 159, 27)
+	doorway(143, 24, 28)
+	# 8 火竜の火口（外）→ ボスの前
+	carve(160, 2, 204, 35)
+	carve(169, 36, 172, 38)
+	carve(188, 36, 191, 38)
+	room(205, 24, 213, 35)
+	boss_room_carve(214, 36)
+	key_wall(206, 24, 36)
 	finish_terrain()
 
-	# ---- 足場と仕かけ
-	zigzag(42, 50, 28, 56, 4)
-	zigzag(4, 12, 56, 84, 4)
-	zigzag(104, 112, 68, 84, 4)
-	wheel("gear_big", 108.5, 63.0, 62.0, 4, 12.0)
-	wheel("gear_big", 108.5, 51.0, 62.0, 4, -13.0)
-	for y in range(47, 69, 2):
-		stand_extra[Vector2i(105, y)] = true
-		stand_extra[Vector2i(112, y)] = true
-	for y in [22, 34, 40]:
-		plat(54, 58, y)
-	for y in [31, 37, 43]:
-		plat(58, 62, y)
-	plat(54, 62, 28)
-	plat(58, 62, 25)
-	switch_gate(52, 27, "short")
-	lever(56, 28, "short")
-	switch_gate(38, 27, "door1", true)
-	crystal(41.0, 27, "door1")
-	switch_gate(64, 45, "door2", true)
-	crystal(61.0, 45, "door2")
-	chandelier(32, 14, 18, 28, 27, 26, "crucible")
-	pool("lava", 18, 27, 56.5, 2.5)
-	for g in [[26, 37], [41, 53], [57, 71], [76, 92]]:
-		pool("lava", g[0], g[1], 84.5, 3.5)
-	plat(54, 56, 79)
-	mover(27.5, 83, Vector2(128, 0), 5.0)
-	mover(42.5, 83, Vector2(144, 0), 5.2, 0.5)
-	mover(58.5, 83, Vector2(80, 0), 4.2)
-	mover(65.5, 83, Vector2(80, 0), 4.2, 0.5)
-	mover(77.5, 83, Vector2(96, 0), 4.4)
-	mover(85.5, 83, Vector2(96, 0), 4.4, 0.5)
-	for x in range(26, 93):
-		stand_extra[Vector2i(x, 84)] = true
-	jet_at(44, 26, 0.0)
-	jet_at(35, 54, 0.0)
-	jet_at(32, 54, 1.0)
-	jet_at(14, 54, 0.4)
-	jet_at(97, 45, 0.0)
-	jet_at(92, 45, 1.3)
+	# ---- 1 火山弾の山道
+	gadget("volcano_rain", 14, 2, {"size": Vector2(26 * T, 32 * T)})
+	hint(10.0, 28.4, "赤く光る所に\n火山弾が 落ちてくる")
+	passage(4, 34, "back", "cathedral", "boss_exit", "大聖堂へ戻る", Color(0.6, 1.0, 0.6))
+	bonfire_at(8, 34, "forge_1", true)
 
-	# ---- 溶岩の滝
-	waterfall(21, 46, 56.7, 3, -16, true)
-	for f in [[30, 3], [47, 2], [62, 4], [82, 3]]:
-		waterfall(f[0], 68, 84.8, f[1], -16, true)
+	# ---- 2 大広間
+	chandelier(49, 14, 18, 28, 44, 26, "crucible")
+	hint(42.6, 20.4, "止め具で\nるつぼが 落ちる")
+	switch_gate(56, 27, "door1", true)
+	crystal(60.0, 27, "door1")
+	hint(53.4, 20.4, "光の水晶は\nF（光の刃）で うつ")
+
+	# ---- 3 鋳造の通路
+	belt(76, 87, 28, -46.0)
+	belt(94, 107, 28, 52.0)
+	belt(118, 127, 28, -46.0)
+	pool("lava", 91, 93, 28.5, 2.5)
+	pool("lava", 108, 111, 28.5, 2.5)
+	for p in [[79.5, 0.0], [85.0, 1.2], [97.5, 0.4], [102.0, 1.6], [106.0, 2.8], [120.5, 0.0], [125.5, 0.9]]:
+		gadget("press", p[0], 28, {"rod": 160.0, "height": 112.0, "delay": p[1]})
+	hint(72.6, 20.4, "つぶす機械は ふるえたら\n落ちてくる。上がるまで待つ")
+	plat(135, 139, 28)
+	zigzag(131, 139, 29, 70, 4)
+
+	# ---- 4 鋳こみの間（右から左へ）
+	for p in [[118.0, 0.0], [114.0, 0.8], [110.0, 1.6], [102.5, 0.4], [82.0, 0.0], [78.0, 1.1], [64.0, 0.5]]:
+		gadget("metal_pour", p[0], 54, {"height": (70.0 if p[0] != 102.5 else 71.0) * T - 54.0 * T, "delay": p[1]})
+	pool("lava", 99, 106, 70.5, 2.5)
+	mover(100.0, 69, Vector2(64, 0), 4.2)
+	bonfire_at(126, 68, "forge_2")
+	hint(121.0, 62.4, "しずくが たれたら\nとけた鉄が 流れ落ちる")
+	plat(69, 71, 66)
+	plat(72, 76, 62)
+	treasure("souls", 90, 65, 700)
+
+	# ---- 5 溶岩の湖
+	pool("lava", 20, 50, 70.3, 3.7)
+	var lake_lava := hazards_group.get_child(hazards_group.get_child_count() - 1)
+	var lake := gadget("cool_lake", 20, 70, {"size": Vector2(31 * T, 4 * T), "fall": 16.0 * T, "link": level_stage + "_valve"})
+	lake.set("lava", lake.get_path_to(lake_lava))
+	plat(56, 59, 66)
+	plat(51, 55, 62)
+	lever(52, 62, "valve")
+	hazards_group.get_child(hazards_group.get_child_count() - 1).set("done_text", "水門が開いた")
+	hint(57.0, 62.4, "上のレバーで 水門が開く\n溶岩は 水で 固まる")
+	zigzag(4, 10, 70, 108, 4)
+	treasure("flask", 15, 88)
+	points_group.get_child(points_group.get_child_count() - 1).set("pickup_id", "forge_flask_55_77")      # 前の形で取った人が 2回取れないように、名前は そのまま
+
+	# ---- 6 溶岩の川
+	pool("lava", 20, 118, 109.0, 4.0)
+	gadget("chain_ride", 23, 108, {"travel": 93.0 * T, "speed": 70.0, "rope": 13.0 * T + 4.0})
+	var rail := sprite(props_group, "ride_rail", Vector2(69.5 * T, 94.7 * T), -3, "Rail")
+	rail.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	rail.region_enabled = true
+	rail.region_rect = Rect2(0, 0, 101 * T, 12)
+	for s in [[35.0, 0.0], [46.0, 1.4], [58.0, 0.4], [61.0, 2.1], [77.0, 0.9], [90.0, 2.4], [93.0, 0.7], [106.0, 1.7]]:
+		gadget("lava_spout", s[0], 109, {"height": 112.0, "delay": s[1]})
+	for p in [[69.0, 0.3], [100.0, 1.2]]:
+		gadget("metal_pour", p[0], 95, {"height": 14.0 * T, "delay": p[1]})
+	plat(49, 52, 102)
+	plat(82, 85, 102)
+	hint(15.0, 100.4, "つり台に のると 動きだす\nあわが出た所から はなれて立つ")
+	bonfire_at(128, 106, "forge_3")
+
+	# ---- 7 溶岩がせり上がるたて穴
+	plat(143, 147, 108)
+	for i in 17:
+		var y := 104 - i * 4
+		var x0: int = 143 if i % 2 == 1 else 151
+		if i in [5, 10, 14]:                       # くずれる足場
+			for k in 2:
+				crumble(x0 + 1.5 + k * 3.0, y)
+			for x in range(x0, x0 + 6):
+				stand_extra[Vector2i(x, y)] = true
+		elif i in [7, 12]:                         # せまい足場
+			plat(x0 + 2, x0 + 4, y)
+		else:
+			plat(x0, x0 + 6, y)
+	plat(143, 148, 36)
+	gadget("rising_lava", 143, 109.4, {"width": 15.0 * T, "rise": 69.0 * T, "depth": 2.6 * T, "done_id": level_stage + "_escape", "door": Vector2(-24.0, -1.4 * T)})
+	hint(135.0, 100.4, "この先は 溶岩が せり上がる\n止まらずに 上へ")
+
+	# ---- 8 火竜の火口・近道・ボスの前
+	pool("lava", 169, 172, 36.5, 2.5)
+	pool("lava", 188, 191, 36.5, 2.5)
+	gadget("lava_spout", 171, 36.5, {"height": 110.0, "period": 4.6})
+	gadget("lava_spout", 190, 36.5, {"height": 110.0, "period": 4.6, "delay": 2.3})
+	plat(161, 164, 32)
+	switch_gate(143, 27, "short")
+	lever(155, 28, "short")
+	hint(157.4, 20.4, "レバーで 近道が開く")
+	bonfire_at(210, 34, "forge_4")
+	boss_room(214, 36, "boss_giant", "forge_giant", "forge", next_path("forge"))
+	chest(74, 60, "spell:heal")
+	treasure("souls", 136, 26, 700)
+
+	# ---- 溶岩の滝（奥）
+	for f in [[24, 54, 70.4, 3], [44, 54, 70.4, 2], [30, 94, 109.2, 3], [54, 94, 109.2, 2], [73, 94, 109.2, 4], [97, 94, 109.2, 2], [112, 94, 109.2, 3]]:
+		waterfall(f[0], f[1], f[2], f[3], -16, true)
 
 	# ---- 外が見える所
-	opening("wall_hole", 26, 15)
-	opening("window_big", 43, 15)
-	opening("wall_hole", 28, 46)
-	opening("window_tall", 8, 47)
-	opening("wall_hole", 40, 69)
-	opening("wall_hole", 68, 69)
-	opening("window_big", 95, 70)
-	opening("window_tall", 57, 9)
-	opening("window_big", 84, 7)
-	opening("window_big", 102, 7)
-	opening("wall_hole", 111, 9)
+	for o in [["window_big", 62, 15], ["wall_hole", 88, 19], ["wall_hole", 112, 19], ["wall_hole", 133, 32], ["window_tall", 134, 50], ["window_big", 88, 55], ["wall_hole", 34, 57], ["window_tall", 10, 56],
+			["wall_hole", 40, 96], ["window_big", 63, 96], ["wall_hole", 84, 96], ["window_big", 131, 96], ["wall_hole", 148, 86], ["wall_hole", 147, 62], ["wall_hole", 149, 42], ["window_big", 224, 21], ["window_big", 242, 21], ["wall_hole", 254, 23]]:
+		opening(o[0], o[1], o[2])
 
 	# ---- 柱・飾り
-	for c in [[27, 14, 28], [48, 14, 28], [30, 46, 56], [16, 46, 56], [15, 68, 84], [39, 68, 84], [55, 68, 79], [73, 68, 84], [94, 68, 84], [65, 13, 22]]:
+	for c in [[43, 14, 28], [68, 14, 28], [74, 18, 28], [89, 18, 28], [115, 18, 28], [129, 18, 28], [123, 54, 70], [108, 54, 70], [97, 54, 70], [84, 54, 67], [67, 54, 70], [57, 54, 70], [17, 54, 70], [13, 94, 108], [121, 94, 108], [137, 94, 108], [211, 24, 36]]:
 		column(c[0], c[1], c[2])
-	for f in [[34, 28], [36, 56], [11, 56], [20, 84], [99, 84]]:
+	for f in [[52, 28], [65, 28], [113, 28], [94, 67], [72, 70], [54, 70], [14, 70], [18, 108], [133, 108]]:
 		furnace(f[0], f[1])
-	furnace(80, 22)
-	furnace(98, 22)
-	furnace(116, 22)
-	deco_at("anvil", [[30, 26], [46, 26], [40, 54], [7, 54], [23, 82], [102, 82], [68, 20], [90, 20], [107, 20]])
-	deco_at("barrel", [[24, 26], [25, 26], [47, 26], [41, 54], [14, 82], [70, 20]])
-	deco_at("crate", [[49, 26], [9, 82], [92, 82], [100, 45]])
-	deco_at("rubble", [[8, 26], [17, 26], [29, 54], [74, 82], [72, 45], [86, 45], [101, 45], [120, 20]])
-	deco_at("skulls", [[13, 26], [76, 45], [90, 45], [39, 82], [96, 82]])
-	for c in [[30, 14], [46, 14], [34, 46], [24, 46], [22, 68], [58, 68], [78, 68], [90, 68], [101, 68], [68, 13], [78, 6], [94, 6], [110, 6]]:
+	for x in [220, 238, 256]:
+		furnace(x, 36)
+	deco_at("anvil", [[46, 26], [63, 26], [89, 26], [116, 26], [120, 68], [92, 65], [124, 106], [230, 34], [247, 34]])
+	deco_at("barrel", [[39, 26], [40, 26], [69, 26], [129, 26], [130, 68], [62, 68], [130, 106], [207.5, 34]])
+	deco_at("crate", [[70, 26], [128, 26], [75, 68], [18, 68], [123, 106], [201, 34]])
+	deco_at("rubble", [[11, 34], [20, 31], [29, 29], [36, 26], [98, 68], [51, 68], [13, 68], [120, 106], [165, 34], [183, 34], [198, 34], [260, 34]])
+	deco_at("skulls", [[17, 31], [26, 29], [90, 26], [80, 68], [16, 68], [166, 34], [176, 34], [194, 34]])
+	for c in [[46, 14], [66, 14], [77, 18], [92, 18], [109, 18], [122, 18], [134, 18], [116, 54], [104, 54], [80, 54], [62, 54], [30, 54], [8, 54], [146, 32], [154, 32], [224, 20], [240, 20], [256, 20]]:
 		put(props_group, "props/chain", c[0], c[1])
-	hang("stalactite", [[36, 68], [50, 68], [66, 68], [86, 68]])
-	hang("stalactite_s", [[27, 68], [45, 68], [71, 68], [93, 68], [38, 46]])
-	torches([[23, 24], [36, 24], [47, 24], [46, 34], [46, 42], [46, 50], [38, 52], [27, 52], [6, 52], [8, 62], [8, 72], [8, 80], [17, 80], [55, 76], [96, 80], [108, 80], [106, 58], [110, 45], [58, 44], [56, 36], [60, 26], [60, 18], [67, 18], [72, 18]])
-
-	# ---- かがり火・宝物・出口
-	bonfire_at(8, 26, "forge_1", true)
-	bonfire_at(16, 82, "forge_2")
-	bonfire_at(99, 45, "forge_3")
-	bonfire_at(67, 20, "forge_4")
-	boss_room(74, 22, "boss_giant", "forge_giant", "forge", next_path("forge"))
-	treasure("flask", 55, 77)
-	chest(55, 77, "spell:heal")
-	treasure("souls", 6, 54, 700)
-	treasure("souls", 101, 82, 700)
-	passage(4, 26, "back", "cathedral", "boss_exit", "大聖堂へ戻る", Color(0.6, 1.0, 0.6))
+	hang("stalactite", [[27, 54], [40, 54], [49, 54], [26, 94], [50, 94], [80, 94], [104, 94]])
+	hang("stalactite_s", [[22, 54], [36, 54], [44, 94], [68, 94], [91, 94], [116, 94]])
+	torches([[41, 24], [54, 24], [59, 24], [69, 24], [73, 24], [90, 24], [114, 24], [129, 24], [132, 26], [138, 36], [132, 44], [138, 52], [132, 60], [124, 66], [107, 66], [96, 63], [85, 66], [68, 66], [60, 66], [53, 58], [15, 66], [5, 74], [9, 84], [5, 94], [9, 104], [14, 87],
+		[15, 104], [120, 104], [130, 104], [139, 104], [144, 100], [156, 90], [144, 78], [156, 66], [144, 54], [156, 42], [159, 33], [146, 25], [153, 25], [205, 32], [212, 32]])
 
 	# ---- 敵（場面ごとに役目をもたせる）
-	foes_at("smith", [[18, 26]])
-	fliers("ember_bat", [[15, 18]])
-	foes_at("smith", [[31, 26], [34, 26]])       # るつぼの下
-	foes_at("ooze", [[47, 26]])
-	fliers("ember_bat", [[46, 36]])
-	foes_at("smith", [[38, 54]])
-	foes_at("ooze", [[33, 54]])
-	foes_at("mage", [[29, 54]])            # 火ふき口の向こう
-	foes_at("forge_guard", [[13, 54]])
-	foes_at("archer", [[8, 54]])
-	fliers("ember_bat", [[22, 50], [8, 68]])
-	foes_at("smith", [[39, 82], [73, 82]])
-	foes_at("archer", [[74, 82]])
-	foes_at("summoner", [[105, 82]])       # 溶岩の湖をわたった先の広間に1体だけ
-	fliers("ember_bat", [[32, 77], [48, 75], [64, 77], [82, 76]])
-	fliers("ember_bat", [[108, 58]])
-	foes_at("dragon", [[82, 45]])
-	key_foe("forge_guard", 69, 45, true)      # 鍵を持つ敵
-	fliers("ember_bat", [[58, 32]])
-
-	hint(27.6, 20.4, "止め具で\nるつぼが 落ちる")
-	hint(40.0, 20.4, "光の水晶は\nF（光の刃）で うつ")
-	hint(27.0, 49.6, "溶岩の大穴は\n二段ジャンプ ＋ 空中ダッシュ")
-	hint(19.0, 77.0, "動く床を わたって\n湖をこえる")
-	hint(54.6, 23.0, "レバーで 近道が開く")
+	fliers("ember_bat", [[24, 22]])
+	foes_at("smith", [[27, 29], [36, 26]])
+	foes_at("smith", [[48, 26], [51, 26]])       # るつぼの下
+	foes_at("ooze", [[64, 26]])
+	foes_at("smith", [[89, 26]])
+	foes_at("smith", [[113, 26]])
+	foes_at("archer", [[116, 26]])
+	fliers("ember_bat", [[135, 40], [134, 56]])
+	foes_at("ooze", [[112, 68]])
+	foes_at("mage", [[88, 65]])
+	foes_at("forge_guard", [[73, 68]])
+	foes_at("smith", [[66, 68]])
+	fliers("ember_bat", [[34, 62]])
+	ambush(24, 60, 46, 69, [["smith", 53, 68], ["forge_guard", 14, 68]], "はさまれた！")
+	fliers("ember_bat", [[7, 80]])
+	foes_at("archer", [[50, 100], [83, 100]])
+	fliers("ember_bat", [[40, 101], [66, 102], [97, 101], [110, 102]])
+	foes_at("summoner", [[136, 106]])
+	fliers("ember_bat", [[150, 70], [150, 50]])
+	foes_at("dragon", [[180, 34]])
+	key_foe("forge_guard", 197, 34, true)      # 鍵を持つ敵
 
 	# ---- 天気：外は、風にまう火の粉
-	weather("ash", [[0, 0, 24, 30], [66, 28, 103, 48]], Color(1.0, 0.82, 0.74), 50.0, 90)
+	weather("ash", [[0, 0, 40, 36], [160, 0, 204, 40]], Color(1.0, 0.82, 0.74), 50.0, 90)
 
 	print("forge:")
-	check_route(Vector2i(8, 27), {"shaft A": Vector2i(46, 55), "bonfire2": Vector2i(16, 83), "far shore": Vector2i(98, 83), "bonfire3": Vector2i(99, 46), "lever": Vector2i(56, 27),
-		"bonfire4": Vector2i(67, 21), "gate": Vector2i(73, 21), "flask": Vector2i(55, 78), "dungeon door": Vector2i(24, 83)}, 6, 11)
+	check_route(Vector2i(8, 35), {"hall": Vector2i(66, 27), "belt end": Vector2i(129, 27), "bonfire2": Vector2i(126, 69), "chest": Vector2i(74, 61), "valve": Vector2i(53, 61), "west bank": Vector2i(15, 69), "flask": Vector2i(15, 89),
+		"ride": Vector2i(18, 107), "bonfire3": Vector2i(128, 107), "escape top": Vector2i(158, 35), "lever": Vector2i(155, 27), "bonfire4": Vector2i(210, 35), "gate": Vector2i(213, 35)}, 6, 11)
 	key_door(-1)
-	end_level("stage5_forge", 6, 26)
+	end_level("stage5_forge", 6, 34)
 
 
 # ================================================================ 第6ステージ：凍った王墓
@@ -3197,11 +3272,11 @@ func build_level_tomb() -> void:
 	for c in [[17, 25], [38, 25], [76, 55], [23, 55], [41, 55], [98, 76], [80, 76], [45, 97], [62, 97], [78, 97], [94, 97], [38, 97]]:
 		sprite(props_group, "ice_spire", Vector2(c[0] * T, c[1] * T - 28), -12, "IceSpire")
 	hang("icicle", [[64, 11], [80, 11], [16, 40], [40, 40], [48, 40], [66, 40], [74, 40], [8, 40], [28, 62], [58, 62], [103, 62], [22, 80], [31, 80], [39, 80], [14, 80], [24, 108], [35, 101], [55, 101], [75, 101]])
-	hang("icicle_s", [[54, 11], [69, 11], [22, 40], [31, 40], [53, 40], [59, 40], [14, 62], [38, 62], [51, 62], [68, 62], [27, 80], [5, 80], [107, 62], [48, 101], [64, 101]])
+	hang("icicle_s", [[54, 11], [69, 11], [22, 40], [31, 40], [53, 40], [59, 40], [14, 62], [38, 62], [51, 62], [68, 62], [27, 80], [107, 62], [48, 101], [64, 101]])
 	deco_at("skulls", [[36, 95], [56, 95], [74, 95], [40, 53]])
 	for x in [26, 40]:
 		put(props_group, "props/chain", x, 62)
-	torches([[50, 22], [70, 18], [80, 20], [84, 34], [80, 46], [75, 51], [44, 51], [22, 51], [4, 48], [9, 58], [4, 70], [16, 72], [38, 72], [64, 72], [103, 72], [107, 82], [103, 92], [29, 93], [21, 93], [4, 90], [14, 88], [14, 104], [21, 113], [28, 113]])
+	torches([[50, 22], [70, 18], [80, 20], [84, 34], [80, 46], [75, 51], [44, 51], [22, 51], [4, 48], [9, 58], [4, 70], [16, 72], [26, 72], [38, 72], [64, 72], [103, 72], [107, 82], [103, 92], [29, 93], [21, 93], [4, 90], [14, 88], [14, 104], [21, 113], [28, 113]])
 	put(props_group, "props/throne", 71, 117)
 	var stone := put(points_group, "props/skill_stone", 35, 52, "SkillStone")
 	stone.set("skill", "frost_step")
@@ -3243,11 +3318,11 @@ func build_level_tomb() -> void:
 	foes_at("ice_knight", [[30, 95]])
 	fliers("ghost", [[14, 102]])
 
-	dark_zone(20, 61, 34, 77, Vector4(48, 20, 32, 40), [[32, 74, false]])       # 入口の明かりは かがり火
 
 	hint(9.4, 20.6, "氷の床は すべる")
 	hint(38.6, 18.6, "氷の壁は\n「炎の剣」で とかす")
 	hint(31.0, 46.0, "石碑を調べると\n技を覚える")
+	hint(9.0, 68.6, "このとびらは 近道\n下のレバーで開く。先へは 右")
 	hint(27.4, 68.6, "水晶は F（光の刃）で うつ")
 	hint(3.0, 82.6, "レバーで\n近道が開く")
 
@@ -3403,7 +3478,7 @@ func world_specs() -> Array:
 			"boss": "boss_w2_captain", "boss_id": "ghost_captain", "item": "sub:whip", "barrier": "vines", "hint": "盾で守る敵は 強攻撃か 背後から",
 			"swap": [[57, 38, "w2_orc"], [234, 38, "w2_orc"]]},
 		{"file": "w2_2_coral", "stage": "w2_coral", "key": [89, 3, "w2_orc", 71, true], "theme": "coral", "title": "第2ワールド 2", "sub": "さんごの洞くつ", "music": "music_w2_coral", "dark": D,
-			"gloom": [[0, 47, 63, 61, 49]], "cave": [2, "loot:900:pearl:2:coral:4"],
+			"cave": [2, "loot:900:pearl:2:coral:4"],
 			"plan": [["run","swim","tunnel","pit","pair"],["dive","steps","run","swim"],["tunnel","columns","swim","pair"],["pair","dive","arena","pit"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_crab", "w2_eel", "w2_fishman", "w2_clam"], "air": ["w2_jelly"], "elite": "w2_fishman",
 			"boss": "boss_w2_octopus", "boss_id": "great_octopus", "item": "spell:ice_spear", "barrier": "crack",
@@ -3422,7 +3497,7 @@ func world_specs() -> Array:
 			"casters": [["w2_knight", 80, 135], ["w2_mage", 86, 135], ["w2_nurse", 22, 57]],
 			"swap": [[71, 86, "w2_fiend"], [30, 60, "w2_fiend"]]},
 		{"file": "w2_5_abyss", "stage": "w2_abyss", "key": [30, 2, "w2_golem", 37, true], "theme": "abyss", "title": "第2ワールド 5", "sub": "深海のさけ目", "music": "music_w2_abyss", "dark": Color(0.5, 0.56, 0.74),
-			"gloom": [[0, 28, 45, 44, 30], [3, 56, 75, 58, 73]], "cave": [2, "loot:1600:abyssiron:3:deeplight:3"],
+			"cave": [2, "loot:1600:abyssiron:3:deeplight:3"],
 			"plan": [["pair","gap","dive","tunnel"],["siphon:64"],["bridge","columns","pair","pit"],["swim","arena","tunnel","gap"]],
 			"shafts": {}, "dir": "down", "foes": ["w2_shark", "w2_eel", "w2_golem", "w2_serpent"], "air": ["w2_deepfish", "w2_wisp"], "elite": "w2_golem",
 			"boss": "boss_w2_lantern", "boss_id": "lantern_fish", "item": "spell:thunder", "barrier": "crack", "hint": "海の鬼火は 魔法（F）でしか 倒せない",
@@ -3441,7 +3516,7 @@ func world_specs() -> Array:
 			"casters": [["w3_mage", 60, 35]],
 			"swap": [[53, 38, "w3_orc"], [195, 38, "w3_orc"]]},
 		{"file": "w3_2_roots", "stage": "w3_roots", "key": [80, 3, "w3_troll", 71, false], "theme": "roots", "title": "第3ワールド 2", "sub": "大樹の根の国", "music": "music_w3_roots", "dark": Color(0.74, 0.76, 0.7),
-			"gloom": [[1, 58, 78, 60, 76]], "cave": [2, "loot:1600:amber:3:heartwood:2"],
+			"cave": [2, "loot:1600:amber:3:heartwood:2"],
 			"plan": [["run","tunnel","poison","pair","pit"],["bog","steps","tunnel","run"],["columns","poison","ledges","pair"],["tunnel","bog","arena"]],
 			"shafts": {}, "dir": "down", "foes": ["w3_snake", "w3_shroom", "w3_beetle", "w3_thorn"], "air": ["w3_moth"], "elite": "w3_beetle",
 			"boss": "boss_w3_worm", "boss_id": "root_worm", "item": "spell:barrier", "barrier": "vines",
@@ -3454,7 +3529,7 @@ func world_specs() -> Array:
 			"casters": [["w3_mage", 64, 135], ["w3_summoner", 60, 31]], "clear": [[54, 62, 34]],
 			"swap": [[42, 138, "w3_orc"], [48, 60, "w3_orc"]]},
 		{"file": "w3_4_hollow", "stage": "w3_hollow", "key": [31, 2, "w3_guard", 39, true], "theme": "hollow", "title": "第3ワールド 4", "sub": "大樹のうろ", "music": "music_w3_hollow", "dark": Color(0.8, 0.74, 0.66),
-			"gloom": [[2, 44, 63, 61, 46]], "cave": [1, "loot:2200:heartwood:3:glowstone:1"],
+			"cave": [1, "loot:2200:heartwood:3:glowstone:1"],
 			"plan": [["pair","tunnel","ledges","poison"],["mire:30","steps","run"],["columns","tunnel","arena","pit"],["caps","bog","pair"]],
 			"shafts": {0: "kick", 2: "kick"}, "dir": "up", "foes": ["w3_guard", "w3_flower", "w3_treant", "w3_witch"], "air": ["w3_mist"], "elite": "w3_guard",
 			"boss": "boss_w3_knight", "boss_id": "hollow_knight", "item": "sub:mirror", "barrier": "crack", "hint": "霧の精霊は 魔法（F）でしか 倒せない",
@@ -3998,7 +4073,7 @@ func world_level(sp: Dictionary) -> void:
 		(points_group.get_child(-1) as Node).set("guard_group", grp)
 		torches([[W + 6, dfl - 4], [W + 14, dfl - 4], [W + 22, dfl - 4], [W + 30, dfl - 4]])
 		hint(W - 7.0, dfl - 7, "この奥に とても強い番人")
-	# ---- 真っ暗な ほら穴と、本道の暗がり "gloom": [階, 左の列, 右の列, 燃えている火台の列, 燃えていない火台の列]
+	# ---- 真っ暗な ほら穴（わき道の行き止まりだけ。本道の一部だけを 暗くしない）
 	if not cave.is_empty():
 		var cfl: int = tops[cave[0]] + H
 		var foes: Array = sp["foes"]
@@ -4011,9 +4086,6 @@ func world_level(sp: Dictionary) -> void:
 		chest(W + 30, cfl - 3, cave[1])
 		dark_zone(W + 1, cfl - 9, W + 33, cfl + 1, Vector4(48, 20, 40, 32), [[W + 5, cfl - 2, true], [W + 18, cfl - 2, false], [W + 28, cfl - 3, false]])
 		hint(W - 6.0, cfl - 7, "この先は 真っ暗。松明がいる\n灯す間は MPがへる")
-	for d in sp.get("gloom", []):
-		var dk: int = tops[d[0]]
-		dark_zone(d[1], dk - 1, d[2], dk + H + 1, Vector4(48, 20, 48, 32), [[d[3], dk + H - 2, true], [d[4], dk + H - 2, false]])
 	# ---- 癒やし手・召喚士・魔術師（world_specs の casters：[敵, 列, 部屋の中の行]）。clear＝召喚士だけの広間にするため、先にいた敵をどける [左, 右, 床の行]
 	for c in sp.get("clear", []):
 		for e in enemies_group.get_children():

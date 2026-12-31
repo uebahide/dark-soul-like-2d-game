@@ -621,6 +621,43 @@ def keydoor():      # 鍵のかかった扉：石のわく・鉄おびの一枚�
     p.put((112,76,34),[[(3,12,.4),(17,12,.4)],[(3.4,21,.4),(16.6,21,.4)]],drop=0)
     p.put((22,14,10),[[(10,15,1.9)]*2,[(10,15.6,.9),(10,20,1.2)]],drop=0)
     out(p,'keydoor_lock')
+def foundry():      # 鍛冶場の仕かけ：動く床・つぶす機械・つり台・とけた鉄の口・固まった溶岩・火山弾
+    R=np.random.RandomState(5);RU=(104,58,36);ST=(112,114,126);k=dict(blot=.45,blotc=RU)
+    p=Parts(32,16)
+    p.put((40,36,38),polys=[box(-2,1.6,34,5.4)],rad=1,grit=.1)
+    for i in range(-1,5): p.put(ST,polys=[box(i*8+.5,.2,i*8+7.3,3)],rad=.8,drop=.2,blot=.3,blotc=RU);p.put((58,54,58),[[(i*8+4,1.4,.7)]*2],drop=0)
+    p.put(DARKIRON,polys=[box(-2,13.4,34,16)],**k);out(p,'belt')
+    p=Parts(14,14);p.put(IRON,[[(7,7,5.2)]*2],rad=3,**k);p.put((30,28,32),[[(7,7,1.6)]*2],drop=0)
+    for a in range(0,360,60): p.put((58,56,64),[[(7+math.cos(math.radians(a))*3.5,7+math.sin(math.radians(a))*3.5,.8)]*2],drop=0)
+    out(p,'belt_roll')
+    p=Parts(52,42)
+    p.put(DARKIRON,polys=[box(17,0,35,8)],rad=2,**k);p.put(IRON,polys=[[(6,7),(46,7),(50,12),(50,34),(2,34),(2,12)]],rad=3.4,grit=.12,**k)
+    for i in range(7): p.put((206,150,44),polys=[[(4+i*7,16),(7.4+i*7,16),(4.4+i*7,22),(1+i*7,22)]] if i else [[(3.4,16),(6.4,16),(3.8,21)]],drop=0,blot=.4,blotc=(80,50,30))
+    p.put((34,32,36),[[(2.6,15.6,.4),(49.4,15.6,.4)],[(2.6,22.4,.4),(49.4,22.4,.4)]],drop=0)
+    for x in(7,20,32,45):
+        for y in(11.4,29): p.put(ST,[[(x,y,1.3)]*2],drop=.4)
+    for i in range(6): p.put(DARKIRON,polys=[[(3+i*7.8,33.4),(10+i*7.8,33.4),(8.6+i*7.8,40.6),(4.4+i*7.8,40.6)]],rad=1.4,**k)
+    p.tint((255,96,30),.85,[[(3+i*7.8+1.6,40,.9),(3+i*7.8+5.4,40,.9)] for i in range(6)],blur=1.2);out(p,'press_head')
+    p=Parts(14,16);p.put(ST,polys=[box(3,-2,11,18)],rad=2.6,blot=.3,blotc=RU);p.put((58,56,62),[[(2.4,1,.9),(11.6,1,.9)],[(2.4,9,.9),(11.6,9,.9)]],drop=.2);out(p,'press_rod')
+    p=Parts(96,18);p.put(IRON,polys=[box(2,1,94,8)],rad=1.8,grit=.1,**k);p.put(ST,polys=[box(1,0,95,2.8)],rad=.8,blot=.3,blotc=RU)
+    p.put(DARKIRON,polys=[[(10,8),(86,8),(74,15),(22,15)]],rad=2.4,**k)
+    for x in(6,20,34,48,62,76,90): p.put(ST,[[(x,5,1)]*2],drop=.3)
+    for x in(10,86): p.put(BRASS,[ring(x,2,2.6,2.6,.9,14)],drop=.4)
+    out(p,'ride_plate')
+    p=Parts(96,16);p.put(IRON,polys=[box(4,6,92,11)],rad=1.6,**k)
+    for x in(12,84): p.put(ST,[[(x,5,4)]*2],rad=2.4);p.put((40,38,44),[[(x,5,1.3)]*2],drop=0)
+    out(p,'ride_trolley')
+    p=Parts(32,12);p.put(DARKIRON,polys=[box(-2,2,34,4.4),box(-2,8,34,10.4)],**k);p.put(IRON,polys=[box(-2,4.4,34,8)],rad=1,**k);p.put(ST,[[(8,6.2,.8)]*2,[(24,6.2,.8)]*2],drop=.2);out(p,'ride_rail')
+    p=Parts(44,20);p.put(DARKIRON,polys=[[(2,0),(42,0),(36,11),(32,19),(12,19),(8,11)]],rad=3,grit=.12,**k);p.put(IRON,[[(3,2,1.4),(41,2,1.4)]],**k);p.put((26,16,14),polys=[box(13,15,31,20)],drop=0);p.tint((255,120,36),1.,[[(14,18.6,1.6),(30,18.6,1.6)]],blur=1.4);out(p,'pour_mouth')
+    W,H=64,64;yy,xx=np.mgrid[0:H*Z,0:W*Z].astype('f')/Z      # 固まった溶岩：黒い岩の板に、赤いひび。横につながる
+    pts=[(r1,r2) for r1,r2 in zip(R.uniform(0,W,22),R.uniform(4,H,22))];d=np.full((3,)+xx.shape,1e9,'f')
+    for px,py in pts:
+        for o in(-W,0,W):
+            q=np.hypot(xx-px-o,(yy-py)*1.25);d=np.sort(np.concatenate([d,q[None]]),0)[:3]
+    edge=d[1]-d[0];n=E.fbm(H*Z,W*Z,9,2.2);n=(n-n.min())/(n.max()-n.min());b=np.minimum(1,.45+edge*.12)*(.7+.5*n);c=np.stack([58*b,54*b,58*b],-1)
+    lip=np.clip(1-(yy-3)/3,0,1);c+=lip[...,None]*np.array((60,54,56));hot=np.clip(1-edge/1.5,0,1)*np.clip((yy-7)/14,0,1)*np.clip(1.15-yy/90,0,1)*np.clip(n*1.8-.25,0,1);c=c*(1-hot[...,None])+np.array((255,118,34))*hot[...,None]
+    top=3+1.6*np.sin(xx/W*2*math.pi*2)+1.*np.sin(xx/W*2*math.pi*5+1);store(np.dstack([c.clip(0,255),(yy>top)*255.]),'basalt')
+    p=Parts(20,20);q=[(10+math.cos(a)*8*R.uniform(.82,1.08),10+math.sin(a)*8*R.uniform(.82,1.08)) for a in np.linspace(0,6.28,12)[:-1]];p.put((74,56,54),polys=[q],rad=4,grit=.2);p.tint((255,120,30),1.,[[(6,6,.7),(10,10,.9),(9,15,.6)],[(10,10,.8),(15,8,.6)],[(5,12,.6),(10,10,.6)]],blur=.6);p.tint((255,190,90),.8,[[(10,16,3),(13,15,2)]],blur=1.6);out(p,'meteor')
 def bonfire():      # かがり火：石の輪・組んだまき・鉄の三脚と 残り火のかご。64×64 が9コマ（火なし1＋火あり8）。地面は y=62
     W=H=64;CX=32;G=62;N=8;ST=(124,120,126);BARK=(104,70,46);CHAR=(38,28,28)
     def stone(p,x,y,rx,ry,sd,warm):
@@ -742,6 +779,6 @@ def sheet(th):
     for x in(3,11,15.5,25,29.5,36,40.5,46): b.put((44,42,50),[[(x,1.6,.4)]*2],drop=0);b.put((150,152,166),[[(x-.2,1.4,.15)]*2],drop=0)
     b.put(DWOOD,[[(2,14,1.3),(9,6,1.3)],[(46,14,1.3),(39,6,1.3)],[(1.6,5,1.3),(1.6,15,1.2)],[(46.4,5,1.3),(46.4,15,1.2)]],lines=.24);im.paste(out(b,None),(128,0))
     q=Image.new('RGBA',(32,32));q.alpha_composite(out(s,None));im.paste(q,(224,0));hd.save(im,'tiles/%s_tiles'%th)
-ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
+ALL=['small','bonfire','soul','spikes','signs','gates','keydoor','foundry','smithy','nature','graves','ice','forge','bell','stained','church','cage','cellbars','cave','waterfall','torch','candle','chain','banner','statue','throne','skulls','portcullis','gate','platforms','chandelier','cleat','gear','trapdoor','merlon','barrel','crate','bookshelf','armor','rubble','column','windows']
 if __name__=='__main__':
     for n in sys.argv[1:] or ALL: hi(HD is None or n in HD);globals()[n]()
