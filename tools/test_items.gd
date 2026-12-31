@@ -2046,3 +2046,43 @@ func flame_show() -> void:
 		for e in foes:
 			e.free()
 	get_tree().quit()
+
+
+## 森を1周したときに入る素材とお金（本物の敵を全部たおす。20周ぶんの平均と、いちばん少ない周）。宝箱とボスは入れない
+func forest_lap() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	get_tree().change_scene_to_file("res://scenes/levels/stage1_forest.tscn")
+	await wait(1.0)
+	Game.dev_invincible = true
+	var foes := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e is Boss:
+			foes.append([e.scene_file_path, e.elite, e.souls])
+	Game.go_dev_room()
+	await wait(1.0)
+	Game.level_path = "res://scenes/levels/stage1_forest.tscn"
+	var laps := []
+	for lap in 20:
+		var got := {}
+		for f in foes:
+			var e: Enemy = load(f[0]).instantiate()
+			get_tree().current_scene.add_child(e)
+			e.global_position = player().global_position + Vector2(60, -1)
+			e.elite = f[1]
+			e.souls = f[2]
+			e.set("revives", 0)
+			e.hp = 0.0
+			e._finish_death(1.0)      # 土の中にかくれている敵もいるので、なぐらずに直に倒す
+		await wait(0.5)
+		for l in get_tree().get_nodes_in_group("loot"):
+			got[l.kind] = int(got.get(l.kind, 0)) + l.amount
+			l.remove_from_group("loot")
+			l.queue_free()
+		laps.append(got)
+	for m in ["gold", "bone", "fang", "hide", "silk", "iron"]:
+		var n := laps.map(func(g): return int(g.get(m, 0)))
+		n.sort()
+		print("LOOT 森1周 ", m, " 平均 ", n.reduce(func(a, b): return a + b) / 20.0, " 少ない周 ", n[0], " 多い周 ", n[19])
+	print("LOOT 敵の数 ", foes.size())
+	get_tree().quit()
