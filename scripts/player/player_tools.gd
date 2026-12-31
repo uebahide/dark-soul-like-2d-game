@@ -23,7 +23,7 @@ var _light_base := Vector2.ZERO
 const TORCH_COST := [2.0, 2.0, 1.2]       ## 1秒に減るMP（Lv1〜3）
 const TORCH_R := [88.0, 122.0, 122.0]     ## 照らす半径（ドット）
 const TORCH_MIN := 4.0                    ## 灯すのに要るMP
-const TORCH_TEX := preload("res://assets/props/hand_torch.png")
+const TORCH_TEX := preload("res://assets/props/hand_torch.tres")
 var torch_lit := false
 var _torch_t := 0.0
 var _torch: Sprite2D

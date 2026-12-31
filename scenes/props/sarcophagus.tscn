@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/sarcophagus.png" id="1_eqx58"]
+[ext_resource type="Texture2D" path="res://assets/props/sarcophagus.tres" id="1_eqx58"]
 
 [node name="Sarcophagus" type="Sprite2D" unique_id=1684262114]
 z_index = -3

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/anvil.png" id="1_q6dyc"]
+[ext_resource type="Texture2D" path="res://assets/props/anvil.tres" id="1_q6dyc"]
 
 [node name="Anvil" type="Sprite2D" unique_id=1407181801]
 z_index = -3

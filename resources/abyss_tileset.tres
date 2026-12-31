@@ -1,9 +1,10 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/tiles/abyss_tiles.png" id="1_gyki7"]
+[ext_resource type="Texture2D" path="res://assets/tiles/abyss_tiles.tres" id="1_gyki7"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_gwve7"]
 texture = ExtResource("1_gyki7")
+use_texture_padding = false
 0:0/0 = 0
 0:0/0/terrain_set = 0
 0:0/0/terrain = 0

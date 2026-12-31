@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_pqde3"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/castle_cap.png" id="2_68fm3"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/castle_rock.png" id="3_go823"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/castle_wall.png" id="4_f57j8"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/castle_cap.tres" id="2_68fm3"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/castle_rock.tres" id="3_go823"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/castle_wall.tres" id="4_f57j8"]
 
 [resource]
 shader = ExtResource("1_pqde3")
 shader_parameter/mode = 3
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_f57j8")
 shader_parameter/rock_tex = ExtResource("3_go823")
 shader_parameter/cap_tex = ExtResource("2_68fm3")

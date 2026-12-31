@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/crystal.png" id="1_2rqry"]
+[ext_resource type="Texture2D" path="res://assets/props/crystal.tres" id="1_2rqry"]
 [ext_resource type="Texture2D" path="res://assets/props/light.png" id="2_y6lft"]
 
 [node name="Crystal" type="Node2D" unique_id=1238120310]

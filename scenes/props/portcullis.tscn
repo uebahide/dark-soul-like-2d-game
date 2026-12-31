@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/portcullis.png" id="1_0012k"]
+[ext_resource type="Texture2D" path="res://assets/props/portcullis.tres" id="1_0012k"]
 
 [node name="Portcullis" type="Sprite2D" unique_id=1875752089]
 z_index = -5

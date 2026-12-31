@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/statue.png" id="1_8avrx"]
+[ext_resource type="Texture2D" path="res://assets/props/statue.tres" id="1_8avrx"]
 
 [node name="Statue" type="Sprite2D" unique_id=895638537]
 z_index = -5

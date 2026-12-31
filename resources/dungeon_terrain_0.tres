@@ -1,13 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_rvmha"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_cap.png" id="2_whgdu"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_rock.png" id="3_fej54"]
-[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_wall.png" id="4_087ys"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_cap.tres" id="2_whgdu"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_rock.tres" id="3_fej54"]
+[ext_resource type="Texture2D" path="res://assets/tiles/real/dungeon_wall.tres" id="4_087ys"]
 
 [resource]
 shader = ExtResource("1_rvmha")
 shader_parameter/mode = 0
+shader_parameter/dens = 2.0
 shader_parameter/wall_tex = ExtResource("4_087ys")
 shader_parameter/rock_tex = ExtResource("3_fej54")
 shader_parameter/cap_tex = ExtResource("2_whgdu")

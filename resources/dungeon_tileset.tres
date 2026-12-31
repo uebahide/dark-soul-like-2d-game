@@ -1,9 +1,10 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/tiles/dungeon_tiles.png" id="1_sya7h"]
+[ext_resource type="Texture2D" path="res://assets/tiles/dungeon_tiles.tres" id="1_sya7h"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a04us"]
 texture = ExtResource("1_sya7h")
+use_texture_padding = false
 0:0/0 = 0
 0:0/0/terrain_set = 0
 0:0/0/terrain = 0
