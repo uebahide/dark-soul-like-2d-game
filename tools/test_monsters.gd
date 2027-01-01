@@ -9136,6 +9136,58 @@ func foe_row() -> void:
 	get_tree().quit()
 
 
+## 敵の動きを、ゲームの中で記録する（右に立つ → 左へ回る。ふり向きと左右の攻撃）：foe_film <ステージ> <敵のシーン> [秒]
+## 画面なし：20分の1秒ごとの絵の名前と場所を /tmp/shots/film_<敵>.json に書く。画面あり：だれもいない背景を1枚だけ写す（film_bg.png）
+## 2つを合わせて動く絵にするのは tools/art/monsters3d/film.py
+func foe_film() -> void:
+	var args := OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = false
+	Game.new_game()
+	Game.seen_intro = []
+	Game.level_path = "res://scenes/levels/%s.tscn" % args[1]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(4.6)
+	var p := player()
+	p.global_position.x += 190.0
+	p._invincible = 9999.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		n.queue_free()
+	await wait(1.2)
+	var at := p.global_position
+	var cam := get_viewport().get_canvas_transform()
+	if DisplayServer.get_name() != "headless":
+		p.visible = false
+		await shot("film_bg")
+		get_tree().quit()
+		return
+	var e: Enemy = load("res://scenes/enemies/%s.tscn" % args[2]).instantiate()
+	e.position = at + Vector2(-70.0, -60.0 if e.flying else -1.0)
+	get_tree().current_scene.add_child(e)
+	var time := float(args[3]) if args.size() > 3 else 7.0
+	var rows := []
+	var side := 1.0
+	for i in int(time * 60.0):
+		if i == int(time * 30.0):
+			side = -1.0
+		var go := e.global_position.x + side * 50.0 - p.global_position.x
+		p.global_position.x += clampf(go, -3.0, 3.0) if absf(go) > 6.0 else 0.0
+		p._invincible = 9999.0
+		await get_tree().physics_frame
+		if i % 3 == 0:
+			var row := []
+			for s: AnimatedSprite2D in [p.sprite, e.sprite] + e.sprite.get_children().filter(func(c: Node) -> bool: return c is AnimatedSprite2D):
+				if not s.is_visible_in_tree() or not s.sprite_frames.get_frame_texture(s.animation, s.frame) is AtlasTexture:
+					continue
+				var tex := s.sprite_frames.get_frame_texture(s.animation, s.frame) as AtlasTexture
+				var g := cam * s.global_transform
+				var o := s.offset - (tex.get_size() * 0.5 if s.centered else Vector2.ZERO)
+				row.append([tex.atlas.resource_path, [tex.region.position.x, tex.region.position.y, tex.region.size.x, tex.region.size.y], [tex.margin.position.x + o.x, tex.margin.position.y + o.y], [g.x.x, g.x.y, g.y.x, g.y.y, g.origin.x, g.origin.y], s.animation])
+			rows.append(row)
+	FileAccess.open("/tmp/shots/film_%s.json" % args[2], FileAccess.WRITE).store_string(JSON.stringify({"rows": rows, "view": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y]}))
+	print("FIEND film ", rows.size())
+	get_tree().quit()
+
+
 ## 体そのものの危なさ：技の間だけ touch_damage が入り、終わると 0 にもどる。つかむ手は すり抜けられる
 func body_danger() -> void:
 	Game.new_game()

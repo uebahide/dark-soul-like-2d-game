@@ -57,11 +57,44 @@ func _base() -> String:
 
 
 func _play(anim: String) -> void:
+	if _hold_pose(anim):
+		return
 	if _base() != anim:
 		sprite.play(anim)
 
 
+const TAKE_FRAME := 9       # 墓石を背中から ぬく絵のコマ（take）
+var _stones: Array[AnimatedSprite2D] = []
+
+
+## 背中の墓石だけの絵（動き名_g0〜_g2）を、体の絵の上にかさねる。残りの数だけ見せる
+func _stones_on() -> void:
+	if _stones.is_empty():
+		for i in GRAVES:
+			var s := AnimatedSprite2D.new()
+			s.centered = sprite.centered
+			s.offset = sprite.offset
+			s.use_parent_material = true
+			sprite.add_child(s)
+			_stones.append(s)
+	var have := graves
+	if _base() == "take" and not _shot_done and sprite.frame >= TAKE_FRAME:
+		have -= 1
+	for i in GRAVES:
+		var s := _stones[i]
+		var a := "%s_g%d" % [_base(), i]
+		if s.sprite_frames != sprite.sprite_frames:
+			s.sprite_frames = sprite.sprite_frames
+		s.visible = i < have and sprite.sprite_frames.has_animation(a)
+		if s.visible:
+			s.animation = a
+			s.frame = sprite.frame
+
+
 func _sync_graves() -> void:
+	if sprite.sprite_frames.has_animation("idle_g0"):
+		_stones_on()
+		return
 	var want := _base() + ("" if graves >= GRAVES else "_%d" % maxi(graves, 0))
 	if sprite.animation != want and sprite.sprite_frames.has_animation(want):
 		var f := sprite.frame

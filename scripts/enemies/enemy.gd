@@ -75,6 +75,7 @@ const LEFT := {
 	"bone_digger": "res://resources/bone_digger_l_frames.tres",
 	"bone_fiend": "res://resources/bone_fiend_l_frames.tres",
 	"butcher_orc": "res://resources/butcher_orc_l_frames.tres",
+	"bone_archer": "res://resources/bone_archer_l_frames.tres",
 }
 static var _left_cache := {}
 static var wits_on := true  ## false にすると、どの敵も かけひきをしない（1つずつ動きをたしかめるテスト用）

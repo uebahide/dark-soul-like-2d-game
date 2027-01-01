@@ -49,13 +49,15 @@ func _base() -> String:
 
 
 func _play(anim: String) -> void:
+	if _hold_pose(anim):
+		return
 	if _base() != anim:
 		sprite.play(anim)
 
 
-## 残りの矢の数の絵に、とちゅうのコマのまま取りかえる
+## 残りの矢の数の絵（4・3本＝名前だけ、2・1本＝_2、なし＝_0）に、とちゅうのコマのまま取りかえる
 func _sync_ammo() -> void:
-	var want := _base() + ("" if ammo >= 4 else "_%d" % maxi(ammo, 0))
+	var want := _base() + ("" if ammo >= 3 else ("_2" if ammo >= 1 else "_0"))
 	if sprite.animation != want and sprite.sprite_frames.has_animation(want):
 		var f := sprite.frame
 		var p := sprite.frame_progress

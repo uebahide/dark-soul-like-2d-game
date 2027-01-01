@@ -10,6 +10,9 @@ func _init() -> void:
 	for n in OS.get_cmdline_user_args():
 		var m: Dictionary = meta[n]
 		var tex: Texture2D = load("res://assets/sprites/%s.png" % n)
+		if tex == null:
+			push_error("絵が読めないので、表は書きかえない: " + n)      # 絵を書いている途中に --import すると、こわれたまま おぼえてしまう（.import の valid=false を消して読みこみ直す）
+			continue
 		var sf := SpriteFrames.new()
 		sf.remove_animation("default")
 		for anim in m["anims"]:
