@@ -9,9 +9,16 @@ python3 tools/art/travel_art.py   # 移動の画面の、敵の顔絵とステ�
 python3 tools/power_table.py   # 敵とボスの強さの表を、いまの敵とステージに合わせる
 # 明朝の字のファイルを、使う字だけの軽い物（8.2MB → 約1.8MB）に さしかえて作る。終わったら もとにもどす（tools/web/slim_font.py）
 FONT=assets/fonts/ShipporiMincho-SemiBold.ttf
+CFG=export_presets.cfg
+cp "$CFG" /tmp/web_presets_full.cfg
+SLIM=0
+put_back() { cp /tmp/web_presets_full.cfg "$CFG"; if [ "$SLIM" = 1 ]; then cp /tmp/web_font_full.ttf "$FONT"; fi; }
+trap put_back EXIT
+# いま遊べるステージ（game.gd の OPEN_STAGES）に出てこない敵の絵を、書き出しから外す（tools/web/only_open.py。終わったら もとにもどす）
+python3 tools/web/only_open.py "$CFG"
 if [ "$(stat -c %s "$FONT")" -gt 4000000 ]; then
   cp "$FONT" /tmp/web_font_full.ttf
-  trap 'cp /tmp/web_font_full.ttf "$FONT"' EXIT
+  SLIM=1
   python3 tools/web/slim_font.py /tmp/web_font_full.ttf "$FONT"
 fi
 timeout 600 "$G" --headless --path . --import > /tmp/web_import.log 2>&1 || true
