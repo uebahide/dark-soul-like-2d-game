@@ -73,3 +73,13 @@ OTHER DEALINGS IN THE SOFTWARE.
 男性の声は、この録音の高さと声の太さを変えて、男性の声にしたものです。
 
 Changes: trimmed, re-pitched, filtered, levelled, light room sound added. Male voice: pitch and formants lowered.
+
+
+----------------------------------------
+主人公の鎧の足音（step_armor*.wav・step_dash*.wav・land_armor*.wav・armor_move*.wav）
+
+次の録音を、切り出し・高さ・音量を変えて重ねています（tools/art/armor_steps.py）。どれも CC0 で、作者名をのせる決まりはありません。
+
+"Metal footsteps on concrete" by Thimras  https://opengameart.org/content/metal-footsteps-on-concrete
+"RPG Sound Pack" by artisticdude  https://opengameart.org/content/rpg-sound-pack
+"Fantasy weapons and apparel sfx library" by Vehicle  https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
