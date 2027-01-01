@@ -85,7 +85,7 @@ func _state_attack(delta: float) -> void:
 	# つめ：2回目の一撃
 	if anim == "claw" and _t < 0.56 and _t + delta >= 0.56:
 		_hit_done = false
-		Game.sfx("swing", -6.0)
+		Game.sfx("foe_claw", -6.0)
 	if anim == "chomp" and _t < delta * 1.5:
 		_bit = false
 	super._state_attack(delta)

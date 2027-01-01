@@ -105,7 +105,7 @@ func _do_mode(delta: float) -> void:
 		"scrape":
 			if _t >= SCRAPE:
 				_set_mode("rush")
-				Game.sfx("swing_heavy", -5.0)
+				Game.sfx("foe_rush", -5.0)
 		"rush":
 			_rush_wait = rush_every * randf_range(0.9, 1.3)
 			velocity.x = move_toward(velocity.x, facing * rush_speed, 1300.0 * delta)
@@ -125,7 +125,7 @@ func _do_mode(delta: float) -> void:
 		"back":
 			if _t >= BACK_AT and _t < BACK_AT + 0.16 and not _hit and _player_alive():
 				if _t - delta < BACK_AT:
-					Game.sfx("swing", -5.0)
+					Game.sfx("foe_claw", -5.0)
 				var x := -to.x * facing
 				if x > 0.0 and x < 104.0 * _size and to.y > -70.0 * _size and to.y < 20.0 * _size:
 					_hit = player.take_hit(back_damage * mul, global_position.x, 150.0, false)

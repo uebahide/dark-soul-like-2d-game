@@ -102,7 +102,7 @@ func _do_mode(delta: float) -> void:
 				_hit_done = false
 				# 体は、飛ぶ向きに合わせてかたむける（絵は、はじめから45度くらい下を向いている）
 				visuals.rotation = (_dir.angle() - 0.75) if facing > 0 else (_dir.angle() - PI + 0.75)
-				Game.sfx("swing", -8.0)
+				Game.sfx("foe_claw", -8.0)
 		"dive":
 			velocity = _dir * dive_speed
 			if not _hit_done and _player_alive():

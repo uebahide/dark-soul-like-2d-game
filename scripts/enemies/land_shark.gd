@@ -93,7 +93,7 @@ func _do_mode(delta: float) -> void:
 				var dist := absf(player.global_position.x - global_position.x) if _player_alive() else 100.0
 				velocity = Vector2(facing * clampf(dist * 2.0, 150.0, 250.0), -255.0)
 				_set_mode("leap")
-				Game.sfx("swing_heavy", -4.0)
+				Game.sfx("foe_rush", -4.0)
 				EnemyVoice.play(self, "attack", true)
 		"leap":
 			if not _floor_ahead():

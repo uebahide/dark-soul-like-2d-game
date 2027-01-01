@@ -153,7 +153,7 @@ func _start_move(m: String) -> void:
 			sprite.frame = 0
 			_from = global_position
 			EnemyVoice.play(self, "attack", true)
-			Game.sfx("swing", -4.0)
+			Game.sfx("foe_rush", -4.0)
 		"limp":
 			sprite.play("limp")
 			Game.sfx("clang", -10.0)
@@ -260,7 +260,7 @@ func _sway() -> void:
 		_set_facing(int(_way))
 	var u := clampf((t - pas * (PASS + REST)) / PASS, 0.0, 1.0)
 	if u > 0.0 and u < 0.05 and not _hit:
-		Game.sfx("swing_heavy", -6.0)
+		Game.sfx("foe_rush", -6.0)
 	# ふりこ：まん中で いちばん速く、いちばん低い
 	var s := -cos(u * PI)
 	var last := pas == 1 and u > 0.5
@@ -350,7 +350,7 @@ func _pounce() -> void:
 				var air := 0.72
 				var goal := clampf(player.global_position.x if _player_alive() else global_position.x, arena_left + 50.0, arena_right - 50.0)
 				velocity = Vector2((goal - global_position.x) / air, -gravity * air * 0.5)
-				Game.sfx("swing_heavy", 0.0)
+				Game.sfx("foe_rush", 0.0)
 		1:
 			if _t > CROUCH + 0.2 and is_on_floor():
 				_count = 2

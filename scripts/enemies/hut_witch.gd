@@ -191,7 +191,7 @@ func _oven() -> void:
 	if not _move_flag and _t >= OVEN:
 		_move_flag = true
 		Game.sfx("bonfire", 2.0)
-		Game.sfx("swing_heavy", -2.0)
+		Game.sfx("foe_rush", -2.0)
 		if _player_alive():
 			player.shake(4.0)
 	if _t >= OVEN and _t < OVEN + BLOW and not _hit:
@@ -281,7 +281,7 @@ func _drop(_delta: float) -> void:
 				if _player_alive():
 					_set_facing(1 if player.global_position.x >= global_position.x else -1)
 				sprite.play("fall")
-				Game.sfx("swing_heavy", 0.0)
+				Game.sfx("foe_rush", 0.0)
 		2:
 			velocity.y = 520.0
 			if _t > 0.05 and is_on_floor():

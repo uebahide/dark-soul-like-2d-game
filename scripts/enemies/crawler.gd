@@ -192,7 +192,7 @@ func _do_hold() -> void:
 func _shaken_off() -> void:
 	_let_go()
 	player._invincible = maxf(player._invincible, 0.4)
-	Game.sfx("swing_heavy", -6.0)
+	Game.sfx("foe_rush", -6.0)
 	EnemyVoice.play(self, "hurt")
 	_poise = 0.0
 	_cooldown = 0.6

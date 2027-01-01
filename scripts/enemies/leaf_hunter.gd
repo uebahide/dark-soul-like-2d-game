@@ -100,7 +100,7 @@ func _vanish(after: String) -> void:
 
 
 func _loose(at: Vector2, spread := 0.0, speed := 330.0) -> void:
-	Game.sfx("swing", -5.0)
+	Game.sfx("arrow", -5.0)
 	var from := global_position + at * _size
 	var aim := (player.global_position + Vector2(0, -16) - from).angle() if _player_alive() else (0.0 if facing > 0 else PI)
 	FlyingBlade.make(get_parent(), from, Vector2.from_angle(aim + spread) * speed, 0.0 if is_copy else arrow_damage * power * (1.4 if elite else 1.0), "arrow")

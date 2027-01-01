@@ -138,7 +138,7 @@ func _do_mode(delta: float) -> void:
 			if _t >= BRACE_TIME:
 				visuals.position.x = 0.0
 				_set_mode("rush")
-				Game.sfx("swing_heavy", -6.0)
+				Game.sfx("foe_rush", -6.0)
 		"rush":
 			velocity.x = move_toward(velocity.x, facing * rush_speed, 1400.0 * delta)
 			if not _done and _player_alive():

@@ -13,6 +13,7 @@ hit_from = 0.4
 hit_to = 0.55
 hit_offset = Vector2(78, -13)
 hit_size = Vector2(116, 20)
+sfx = "foe_rush"
 
 [sub_resource type="Resource" id="Resource_ho4ux"]
 script = ExtResource("2_malu0")
@@ -25,6 +26,7 @@ hit_to = 0.54
 hit_offset = Vector2(72, -35)
 hit_size = Vector2(108, 28)
 knockback = 120.0
+sfx = "foe_rush"
 
 [sub_resource type="Resource" id="Resource_q436k"]
 script = ExtResource("2_malu0")
@@ -38,7 +40,7 @@ hit_offset = Vector2(48, -14)
 hit_size = Vector2(56, 24)
 lunge = 210.0
 knockback = 110.0
-sfx = "hit"
+sfx = "foe_bite"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_61sqj"]
 size = Vector2(32, 32)

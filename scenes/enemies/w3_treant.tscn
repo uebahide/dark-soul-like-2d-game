@@ -16,7 +16,7 @@ hit_to = 0.6
 hit_offset = Vector2(84, -34)
 hit_size = Vector2(104, 62)
 knockback = 220.0
-sfx = "swing_heavy"
+sfx = "foe_club"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_igpp3"]
 size = Vector2(33, 31)

@@ -263,7 +263,7 @@ func _leap() -> void:
 	if not _move_flag:
 		_move_flag = true
 		sprite.frame = 1
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_rush", 0.0)
 		var x := global_position.x + facing * 120.0
 		if _player_alive():
 			x = player.global_position.x

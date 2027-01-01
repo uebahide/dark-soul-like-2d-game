@@ -268,7 +268,7 @@ func _throw() -> void:
 		far = far and _floor_near(player.global_position.x + facing * d)
 	if _player_alive():
 		player.velocity = Vector2(facing * (290.0 if far else 40.0), -150.0)
-	Game.sfx("swing_heavy", -2.0)
+	Game.sfx("foe_rush", -2.0)
 	_let_go()
 
 

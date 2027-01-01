@@ -15,7 +15,7 @@ hit_offset = Vector2(52, -34)
 hit_size = Vector2(76, 60)
 lunge = 80.0
 knockback = 160.0
-sfx = "swing_heavy"
+sfx = "foe_club"
 
 [sub_resource type="Resource" id="Resource_ad325"]
 script = ExtResource("2_k28bn")

@@ -222,7 +222,7 @@ func _leap() -> void:
 	_leap_dir = facing
 	_set_mode("leap", "leap")
 	velocity = Vector2(facing * ok / AIR_TIME, -gravity * AIR_TIME * 0.5)
-	Game.sfx("swing_heavy", -4.0)
+	Game.sfx("foe_rush", -4.0)
 
 
 func _hop_back() -> void:

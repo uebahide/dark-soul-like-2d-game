@@ -199,7 +199,7 @@ func _do_move(delta: float) -> void:
 				_open_mouth(b)
 				if _st >= WARN and b.mode == "":
 					b.arc(_aim.x, _aim.y, 150.0)
-					Game.sfx("swing_heavy", 0.0)
+					Game.sfx("foe_rush", 0.0)
 					EnemyVoice.play(self, "attack", true)
 					_go("fly")
 			elif _step == "fly":
@@ -289,7 +289,7 @@ func _stand() -> void:
 				body.speed = 760.0
 				body.hit = false
 				body.look = (_aim - body.head).angle()
-				Game.sfx("swing_heavy", 0.0)
+				Game.sfx("foe_rush", 0.0)
 				_go("lunge")
 		"lunge":
 			_hurt(body, bite_damage, false, true)

@@ -96,14 +96,14 @@ func _do_mode(delta: float) -> void:
 			if not _done and _t >= HANDS_AT and _t < HANDS_AT + 0.2 and _in_front(76.0):
 				_done = player.take_hit(counter_damage * _mul(), global_position.x, 170.0, true)
 			if _t - delta < HANDS_AT and _t >= HANDS_AT:
-				Game.sfx("swing_heavy", -3.0)
+				Game.sfx("foe_claw", -3.0)
 				EnemyVoice.play(self, "attack", true)
 			if _t >= 1.15:
 				_calm(0.6)
 		"ready":
 			if _t >= READY:
 				_set_mode("rush")
-				Game.sfx("swing_heavy", -6.0)
+				Game.sfx("foe_rush", -6.0)
 		"rush":
 			_rush_wait = randf_range(5.0, 7.0)
 			velocity.x = move_toward(velocity.x, facing * rush_speed, 1200.0 * delta)

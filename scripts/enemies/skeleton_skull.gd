@@ -41,7 +41,7 @@ func throw(body: SkeletonDigger, dir: Vector2, damage: float, size: float) -> vo
 	scale = Vector2.ONE * size
 	_sprite.material = body.sprite.material      # 体と同じ色あいに見せる
 	modulate = body.modulate
-	Game.sfx("swing", -4.0)
+	Game.sfx("foe_rush", -4.0)
 
 
 ## 鏡の盾ではね返された：すぐ体へもどり、体がよろける

@@ -87,7 +87,7 @@ func _do_mode(delta: float) -> void:
 		"open":
 			if _t >= open_time:
 				_set_mode("lunge")
-				Game.sfx("swing_heavy", -4.0)
+				Game.sfx("foe_rush", -4.0)
 		"lunge":
 			velocity.x = facing * lunge_speed if _can_walk(float(facing)) else 0.0
 			if _player_alive():

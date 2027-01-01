@@ -92,7 +92,7 @@ func _do_mode(delta: float) -> void:
 					_set_mode("dive", "dive")
 					_hit_done = false
 					visuals.rotation = clampf((_dir.angle() if facing > 0 else PI - _dir.angle()) - 0.7, -0.8, 0.9) * facing
-					Game.sfx("swing", -10.0, 0.2)
+					Game.sfx("foe_light", -10.0, 0.2)
 				else:
 					_calm(attack_cooldown * randf_range(0.7, 1.2))      # 見つからなかった
 		"dive":

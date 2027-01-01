@@ -145,7 +145,7 @@ func _start_move(m: String) -> void:
 		"rain": sprite.play("spit")
 		"inhale":
 			sprite.play("inhale")
-			Game.sfx("swing_heavy", -4.0)
+			Game.sfx("foe_rush", -4.0)
 		"croak": sprite.play("croak")
 		"sink":
 			_count = 0
@@ -190,7 +190,7 @@ func _strike(near: float, far: float, high: float, damage: float, red: bool, pus
 func _lash() -> void:
 	if not _move_flag and _t >= LASH:
 		_move_flag = true
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_rush", 0.0)
 	if _t >= LASH and _t < LASH + 0.16 and not _hit:
 		_hit = _strike(20.0, 212.0, 56.0, lash_damage, true)
 	if _t >= LASH + 0.42:
@@ -217,7 +217,7 @@ func _hop() -> void:
 				var goal := clampf(player.global_position.x if _player_alive() else global_position.x, arena_left + 50.0, arena_right - 50.0)
 				velocity = Vector2((goal - global_position.x) / air, -gravity * air * 0.5)
 				sprite.play("leap")
-				Game.sfx("swing_heavy", 0.0)
+				Game.sfx("foe_rush", 0.0)
 		1:
 			if _t > CROUCH + 0.2 and is_on_floor():
 				_count = 2

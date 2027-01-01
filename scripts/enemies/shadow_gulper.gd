@@ -87,7 +87,7 @@ func _do_mode(delta: float) -> void:
 			visuals.rotation = asin(clampf(_dir.y, -1.0, 1.0)) * facing * minf(1.0, _t * 4.0)
 			if _t >= show_time:
 				_set_mode("gulp")
-				Game.sfx("swing_heavy", -3.0)
+				Game.sfx("foe_bite", -3.0)
 		"gulp":
 			velocity = _dir * gulp_speed
 			if _floor_gap() < (FLOAT + 14.0) * _size:          # 口が床に めりこまない高さを とぶ
