@@ -518,6 +518,23 @@ func material_count(id: String) -> int:
 	return int(materials.get(id, 0))
 
 
+## 矢の数。弓は1回うつと1本へる（Lv2で2本飛ぶときも、使うのは1本）
+func arrows() -> int:
+	return material_count("arrow")
+
+
+func use_arrow() -> void:
+	materials["arrow"] = maxi(0, arrows() - 1)
+
+
+## 敵を倒したときに落とす矢の数（落とさないなら0）。file＝敵のシーンのファイル名
+func arrow_drop(file: String) -> int:
+	if sub_level("bow") <= 0 or not Items.ARROW_DROPS.has(file):
+		return 0
+	var d: Array = Items.ARROW_DROPS[file]
+	return randi_range(d[1], d[2]) if randf() < d[0] else 0
+
+
 ## 敵を倒したとき：お金と素材を、その場の地面に落とす（拾うのは scripts/world/loot_drop.gd）。
 ## 穴の上など 地面が無い場所で倒したときは、そのまま手に入る。
 func drop_loot(pos: Vector2, drop: String, count: int, money: int) -> void:
@@ -539,7 +556,14 @@ func give_loot(mats: Dictionary, money: int) -> void:
 		gold += money
 		parts.append("お金＋%d" % money)
 	for m in mats:
-		if MATERIALS.has(m) and int(mats[m]) > 0:
+		if m == "arrow":      # 矢は持てる数が決まっている
+			var n := mini(int(mats[m]), Items.ARROW_MAX - arrows())
+			if n > 0:
+				materials[m] = arrows() + n
+				parts.append("矢＋%d" % n)
+			else:
+				parts.append("矢は もう持てない（%d本）" % Items.ARROW_MAX)
+		elif MATERIALS.has(m) and int(mats[m]) > 0:
 			materials[m] = material_count(m) + int(mats[m])
 			parts.append("%s＋%d" % [MATERIALS[m], mats[m]])
 	if not parts.is_empty():
@@ -589,6 +613,8 @@ func can_refine(id: String) -> bool:
 	var r: Dictionary = REFINED.get(id, {})
 	if r.is_empty() or gold < int(r.get("gold", 0)):
 		return false
+	if id == "arrow" and (sub_level("bow") <= 0 or arrows() >= Items.ARROW_MAX):
+		return false
 	for m in r["mats"]:
 		if material_count(m) < int(r["mats"][m]):
 			return false
@@ -603,7 +629,9 @@ func refine(id: String) -> bool:
 	gold -= int(r.get("gold", 0))
 	for m in r["mats"]:
 		materials[m] = material_count(m) - int(r["mats"][m])
-	materials[id] = material_count(id) + 1
+	materials[id] = material_count(id) + int(r.get("make", 1))
+	if id == "arrow":
+		materials[id] = mini(materials[id], Items.ARROW_MAX)
 	stats_changed.emit()
 	save_game()
 	return true
@@ -950,6 +978,8 @@ func give_sub(id: String, show := false) -> void:
 	if not SUBWEAPONS.has(id) or sub_level(id) > 0:
 		return
 	subs[id] = 1
+	if id == "bow":
+		materials["arrow"] = maxi(arrows(), Items.ARROW_START)
 	if sub_equipped == "":
 		sub_equipped = id
 	show_get(show, "サブ武器を手に入れた", SUBWEAPONS[id]["name"], "G で使う。T で切りかえ（長押しで えらぶ輪）", _icon_path("sub_" + id), Color(1.0, 0.85, 0.5))
@@ -1507,6 +1537,8 @@ func load_game(slot := 0) -> bool:
 		goal_item = ""
 	world_spots = data.get("world_spots", {})
 	subs = data.get("subs", {})
+	if sub_level("bow") > 0 and not materials.has("arrow"):      # 矢に数がなかったころのセーブ
+		materials["arrow"] = Items.ARROW_START
 	sub_equipped = str(data.get("sub_equipped", ""))
 	spells = data.get("spells", [])
 	spell_levels = data.get("spell_levels", {})

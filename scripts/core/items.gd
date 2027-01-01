@@ -20,6 +20,7 @@ const MATERIALS := {
 	"hardbone": "かたい骨材", "leather": "なめし革", "ingot": "鉄ののべ棒", "alloy": "鋼の合金", "crystal": "魔力の結晶", "dragoncore": "竜炎の核",
 	"shellpowder": "貝の粉", "seacloth": "海の布", "shellplate": "甲らの板", "coralsteel": "さんご鋼", "goldbar": "金ののべ棒", "moonpearl": "月の真珠", "seaheart": "海王の心",
 	"venomleather": "毒の革", "sporemed": "胞子の薬", "thornthread": "いばらの糸", "amberorb": "こはくの玉", "beetlesteel": "甲虫の鋼", "floweroil": "花の精油", "heartstone": "大樹の心臓石",
+	"arrow": "矢",      # 弓のたま。素材と同じしくみで数える（下の ARROW_◯◯）
 }
 ## 素材のレア度（1＝よく手に入る 〜 5＝とてもめずらしい）。持ち物の説明に ★ で出る
 const RARITY := {
@@ -30,11 +31,14 @@ const RARITY := {
 	"hardbone": 2, "leather": 3, "ingot": 3, "alloy": 4, "crystal": 4, "dragoncore": 5,
 	"shellpowder": 2, "seacloth": 3, "shellplate": 3, "coralsteel": 3, "goldbar": 4, "moonpearl": 4, "seaheart": 5,
 	"venomleather": 3, "sporemed": 3, "thornthread": 3, "amberorb": 4, "beetlesteel": 4, "floweroil": 4, "heartstone": 5,
+	"arrow": 1,
 }
 ## 錬成素材の作り方。gold＝お金、mats＝材料（ふつうの素材でも、ほかの錬成素材でもいい）。
 ## 錬成所の「素材」タブにこの順でならぶ。1行足せば、作れる素材が増える（名前は MATERIALS、星は RARITY にも足す）。
 ## 第2・第3ワールドの錬成素材は、第1ワールドの素材も使う。
+## make＝1回でできる数（書かなければ1つ）
 const REFINED := {
+	"arrow": {"gold": 20, "mats": {"bone": 2, "fang": 1}, "make": 10},      # 弓を持っている人にだけ出す
 	"hardbone": {"gold": 60, "mats": {"bone": 6, "fang": 3}},
 	"leather": {"gold": 80, "mats": {"hide": 5, "silk": 2}},
 	"ingot": {"gold": 100, "mats": {"iron": 6}},
@@ -57,6 +61,11 @@ const REFINED := {
 	"heartstone": {"gold": 1200, "mats": {"heartwood": 1, "amberorb": 2, "beetlesteel": 1, "dragoncore": 1}},
 }
 
+## 矢（ユーザーの希望 2027-01-01：「錬成か、敵を倒したら手に入る」「落とす敵は弓兵と骸骨剣士ぐらい」）
+const ARROW_MAX := 30           ## 持てる数
+const ARROW_START := 10         ## 弓を手に入れたとき（と、前のセーブで弓を持っている人）にもらえる数
+## 矢を落とす敵：[確率, 少なくとも, 多くて]。弓を持っている間だけ、いつもの素材とは別に落とす
+const ARROW_DROPS := {"archer": [0.9, 3, 5], "skeleton": [0.5, 2, 3]}
 
 const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "ヘルメット", "shoes": "シューズ", "accessory": "アクセサリー"}
 ## 錬成できる装備。gold=お金、souls=残り火、mats=素材。

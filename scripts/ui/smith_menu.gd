@@ -81,6 +81,8 @@ func _make_lists() -> void:
 					ids.append(id)
 		elif kind == "refine":
 			for id in Game.REFINED:
+				if id == "arrow" and Game.sub_level("bow") <= 0:      # 矢は、弓を持っている人にだけ
+					continue
 				if Game.material_count(id) > 0 or Game.world_unlocked(Game.material_world(id)):
 					ids.append(id)
 		else:
@@ -346,8 +348,12 @@ func _refresh_refine(id: String) -> void:
 	_name.text = Game.MATERIALS[id]
 	_desc.text = "錬成素材。装備 %d種に使う。\n足りないときは、装備と一緒に作られる" % uses
 	_show_cost(Game.REFINED[id])
-	if Game.can_refine(id):
-		_say_state("E：1つ作る", true)
+	if id == "arrow":
+		_desc.text = "弓のたま。1回で%d本できる（%d本まで持てる）。\n弓兵と骸骨も落とす" % [Game.REFINED[id]["make"], Items.ARROW_MAX]
+	if id == "arrow" and Game.arrows() >= Items.ARROW_MAX:
+		_say_state("もう持てない")
+	elif Game.can_refine(id):
+		_say_state("E：%d本作る" % Game.REFINED[id]["make"] if id == "arrow" else "E：1つ作る", true)
 	else:
 		_say_short(Game.REFINED[id])
 
@@ -587,7 +593,7 @@ func _draw_info() -> void:
 			var lv := Game.sub_level(id)
 			rows = [["いま", "Lv %d" % lv]] + ([["改造後", "Lv %d" % (lv + 1)]] if lv < 3 else [])
 		else:
-			rows = [["持ち数", "%d" % Game.material_count(id)]]
+			rows = [["持ち数", "%d" % Game.material_count(id) if id != "arrow" else "%d/%d" % [Game.arrows(), Items.ARROW_MAX]]]
 		for i in rows.size():
 			_info.draw_rect(Rect2(STATS.position + Vector2(1, 22 + i * 22), Vector2(STATS.size.x - 2, 20)), Color(1, 1, 1, 0.04))
 			_text(_info, STATS.position + Vector2(8, 37 + i * 22), rows[i][0], C_DIM)

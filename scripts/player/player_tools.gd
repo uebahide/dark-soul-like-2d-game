@@ -133,7 +133,17 @@ func can_sub() -> bool:
 	var id := Game.sub_equipped
 	if Game.sub_level(id) <= 0 or _cool > 0.0 or player.stamina <= 0.0:
 		return false
+	if id == "bow" and Game.arrows() <= 0:
+		_no_arrow()
+		return false
 	return id != "hammer" or player.is_on_floor()
+
+
+## 矢がないとき：カチッと鳴らして、左下に知らせる（押しっぱなしでも、くり返しすぎない）
+func _no_arrow() -> void:
+	_cool = 0.6
+	Game.sfx("ui", -4.0, 0.0)
+	Game.loot.emit("矢がない（敵か 錬成所で 手に入る）")
 
 
 func _atk(power: float) -> float:
@@ -149,6 +159,8 @@ func fire_sub() -> void:
 	var info: Dictionary = Game.SUBWEAPONS[id]
 	_cool = info["cool"] * (0.65 if id == "gun" and lv >= 2 else 1.0)
 	player._use_stamina(info["stamina"])
+	if id == "bow":
+		Game.use_arrow()
 	Subs.use(player, id, lv, _atk(1.0))        # 中身は subs.gd
 
 
