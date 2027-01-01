@@ -5177,3 +5177,62 @@ func side_move() -> void:
 	await wait(1.0)
 	print("side_move NG=", [] if p.global_position.distance_to(from) > 1000.0 and p.controllable and p._invincible == 0.0 and p.visuals.modulate == Color.WHITE and not Game.mover.busy else ["move"])
 	get_tree().quit()
+
+
+## 難しさ：普通は 受けるダメージと攻撃のスタミナが3割少ない。タイトルと一時停止で変えられ、読み直しても残る
+func difficulty() -> void:
+	var ng := []
+	var before := Game.difficulty
+	var got := {}
+	for d in ["hard", "normal"]:
+		Game.difficulty = d
+		await start_level()
+		await wait(1.0)
+		var p := player()
+		p._invincible = 0.0
+		var hp: float = p.hp
+		p.take_hit(20.0, p.global_position.x + 20.0)
+		got[d] = [hp - p.hp]
+		await wait(1.5)
+		p.stamina = Game.max_stamina()
+		p._start_attack("attack1")
+		got[d].append(Game.max_stamina() - p.stamina)
+		await wait(0.8)
+	print("DIFF ", got)
+	for i in 2:
+		if absf(got.normal[i] / got.hard[i] - 0.7) > 0.03:
+			ng.append("倍率 %d" % i)
+	Game.difficulty = "hard"
+	for k in ["pause", ""]:
+		if k != "":
+			tap(k, 0.1)
+		else:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_N
+			ev.pressed = true
+			Input.parse_input_event(ev)
+		await get_tree().create_timer(0.3, true).timeout
+	if Game.difficulty != "normal":
+		ng.append("一時停止")
+	await shot("diff_pause")
+	Game.difficulty = "hard"
+	Game.load_settings()
+	if Game.difficulty != "normal":
+		ng.append("設定が残らない")
+	get_tree().paused = false
+	Game.go_to_title()
+	await wait(0.6)
+	var t = get_tree().current_scene
+	for i in t._items.size():
+		if t._items[i]["id"] == "level":
+			t._index = i
+	t._refresh()
+	await shot("diff_title")
+	tap("interact", 0.1)
+	await wait(0.3)
+	if Game.difficulty != "hard":
+		ng.append("タイトル")
+	Game.difficulty = before
+	Game.save_settings()
+	print("difficulty NG=", ng)
+	get_tree().quit()
