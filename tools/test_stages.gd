@@ -990,6 +990,8 @@ func hd_look() -> void:
 	while i + 1 < a.size():
 		await tele(float(a[i]) + 0.5, float(a[i + 1]) + 0.5)
 		await wait(0.8)
+		get_tree().get_first_node_in_group("player")._invincible = 0.0      # 無敵の点滅で すけないように
+		await wait(0.05)
 		await _one_shot("hd_%s%s_%d" % [a[1], OS.get_environment("TAG"), (i - 2) / 2])
 		i += 2
 	get_tree().quit()
