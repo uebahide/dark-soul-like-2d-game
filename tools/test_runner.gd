@@ -1238,9 +1238,9 @@ func hero_hd() -> void:
 	var tex := Game.hero_texture()
 	var im := tex.get_image()
 	print("HERO_HD size=", tex.get_size(), " image=", im.get_size())
-	if tex.get_size() != Vector2(1024, 1632):
-		ng.append("見かけの大きさが 1024×1632 でない：%s" % tex.get_size())
-	if im.get_size() != Vector2i(2048, 3264):
+	if tex.get_size() != Vector2(2048, 1536):
+		ng.append("見かけの大きさが 2048×1536 でない：%s" % tex.get_size())
+	if im.get_size() != Vector2i(4096, 3072):
 		ng.append("絵が2倍でない：%s" % im.get_size())
 	var at := p.sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
 	if at == null or at.atlas != tex or at.region.size != Vector2(128, 96):
@@ -1256,7 +1256,7 @@ func hero_hd() -> void:
 		Game.equipment_changed.emit()
 		await wait(0.3)
 		var t := Game.hero_texture()
-		if t.get_size() != Vector2(1024, 1632) or t.get_image().get_size() != Vector2i(2048, 3264):
+		if t.get_size() != Vector2(2048, 1536) or t.get_image().get_size() != Vector2i(4096, 3072):
 			ng.append("装備を変えると 大きさが変わる")
 		Input.action_press("move_right")
 		await wait(0.35)
@@ -4537,4 +4537,62 @@ func fight_look() -> void:
 	await wait(0.05)
 	await still("fight_6_hurt")
 	print("FIGHT_LOOK done tell_wait=%.2f hp %.0f → %.0f" % [t, hp0, p.hp])
+	get_tree().quit()
+
+
+## 立体から作った主人公（tools/art3d/anims.py）：動きが全部あるか、大剣で動きが変わるか、写真
+func hero3d() -> void:
+	var ng := []
+	Air.enabled = false
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var sf := p.sprite.sprite_frames
+	for a in ["idle", "run", "sprint", "dash", "jump", "jump2", "fall", "land", "roll", "attack1", "attack2", "attack3", "heavy", "attack1_g", "attack2_g", "attack3_g", "heavy_g",
+			"guard", "guard_walk", "hurt", "death", "heal", "get", "rest", "charge", "aim", "throw", "plunge"]:
+		if not sf.has_animation(a):
+			ng.append("動きが無い：" + a)
+	# 攻撃の絵の長さが、攻撃の時間（ATTACKS）と合っている
+	for a in ["attack1", "attack2", "attack3", "heavy"]:
+		for an in [a, a + "_g"]:
+			var len := sf.get_frame_count(an) / sf.get_animation_speed(an)
+			if absf(len - Player.ATTACKS[a]["time"]) > 0.03:
+				ng.append("%s の長さ %.2f が、攻撃の時間 %.2f と合わない" % [an, len, Player.ATTACKS[a]["time"]])
+	await shot("hero3d_idle")
+	hold("move_right", true)
+	await wait(0.4)
+	await shot("hero3d_run")
+	hold("move_right", false)
+	await wait(0.3)
+	await tap("attack")
+	await wait(0.13)
+	if p.sprite.animation != "attack1":
+		ng.append("ふつうの剣の攻撃が attack1 でない：%s" % p.sprite.animation)
+	await shot("hero3d_attack")
+	await wait(0.7)
+	await tap("heavy")
+	await wait(0.40)
+	await shot("hero3d_heavy")
+	await wait(0.8)
+	hold("guard", true)
+	await wait(0.3)
+	await shot("hero3d_guard")
+	hold("guard", false)
+	await tap("jump")
+	await wait(0.2)
+	await shot("hero3d_jump")
+	await wait(0.9)
+	# 大剣に持ちかえると、体ごとふる動きになる
+	Game.equipped["weapon"] = "knight_sword"
+	Game.equipment_changed.emit()
+	await wait(0.3)
+	await tap("attack")
+	await wait(0.16)
+	if p.sprite.animation != "attack1_g":
+		ng.append("大剣の攻撃が attack1_g でない：%s" % p.sprite.animation)
+	await shot("hero3d_great")
+	await wait(0.7)
+	print("HERO3D NG=", ng)
 	get_tree().quit()

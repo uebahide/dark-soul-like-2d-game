@@ -204,7 +204,10 @@ static func _fire_step(fx: SpellFx, _delta: float, unit: float) -> void:
 
 
 ## 炎の剣：主人公の「heavy」の絵のコマごとの、剣のつばの場所（足もとから、右向き）と、刃の向き（度。0＝前、−90＝上）
-const FLAME_BLADE := [[5, -52, -112], [-1, -52, -157], [-1, -52, -165], [-1, -52, -170], [20, -36, -15], [22, -23, 43], [22, -23, 46], [22, -23, 46], [18, -26, 43]]
+const FLAME_BLADE := {      # コマごとの [手の x, 手の y, 刃の角度]。絵を作り直したら tools/art3d/anims.py の pack が出す表（hero/meta.json の points）から写す
+	"heavy": [[-14, -21, -41], [-16, -23, -61], [-18, -27, -55], [-18, -30, -33], [-19, -33, -26], [-19, -34, -41], [-18, -37, -65], [-15, -37, -63], [12, -23, -67], [16, -15, 14], [11, -13, 40], [11, -14, 35], [12, -14, 26], [16, -17, -1], [14, -26, -65], [7, -22, -37]],
+	"heavy_g": [[-9, -21, 148], [-11, -21, 123], [-13, -24, 131], [-14, -29, 153], [-11, -36, 178], [-6, -41, -167], [-1, -44, -170], [2, -44, 179], [6, -45, -171], [23, -29, -106], [19, -12, -35], [13, -6, 17], [12, -6, 19], [11, -6, 20], [10, -6, 20], [10, -5, 19], [10, -5, 20], [10, -6, 21]],
+}
 
 
 ## 炎の剣：ふりかぶる。剣に火がつき、ふり下ろすまでに大きくなる（player.gd の _start_spell から）
@@ -219,7 +222,8 @@ static func _flame_hold(fx: SpellFx, _delta: float, p: Player, big: float) -> vo
 	if p.state != Player.State.ATTACK or p._attack != "flame":      # よろけた・回避した
 		fx.queue_free()
 		return
-	var b: Array = FLAME_BLADE[clampi(p.sprite.frame, 0, FLAME_BLADE.size() - 1)]
+	var tab: Array = FLAME_BLADE.get(String(p.sprite.animation), FLAME_BLADE["heavy"])
+	var b: Array = tab[clampi(p.sprite.frame, 0, tab.size() - 1)]
 	var f := p.facing
 	var back: bool = absf(b[2]) > 90.0       # 刃が うしろを向いているときは、左右を返す（炎は いつも上へのぼる）
 	var grow := lerpf(0.35, 1.0, minf(1.0, fx._t / 0.28)) if fx._t < 0.31 else lerpf(0.8, 0.25, (fx._t - 0.31) / 0.43)

@@ -12,7 +12,7 @@ extends CanvasLayer
 const HOLD_MIN := 1.0          ## これより前は 閉じられない（秒）
 const HOLD_MAX := 4.0          ## 何も押さなくても ここで閉じる
 const FADE := 0.25
-const HAND := Vector2(-2, -58)  ## かかげた手の位置（足もとが 0。右向きのとき）
+const HAND := Vector2(4, -44)  ## かかげた手の位置（足もとが 0。右向きのとき）
 const C_GOLD := Color(1.0, 0.86, 0.5)
 const C_WHITE := Color(1.0, 0.97, 0.85)
 

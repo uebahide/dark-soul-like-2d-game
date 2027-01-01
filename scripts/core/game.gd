@@ -505,6 +505,11 @@ func reforge(id: String, hit: int) -> bool:
 
 
 ## 剣のとどく距離の倍率（装備している剣の reach。無ければ 1.0）
+## いま持っている武器の種類（"sword"・"greatsword" など。items.gd の kind）
+func weapon_kind() -> String:
+	return str(EQUIPMENT.get(equipped.get("weapon", ""), {}).get("kind", ""))
+
+
 func reach() -> float:
 	return float(EQUIPMENT.get(equipped.get("weapon", ""), {}).get("reach", 1.0))
 
@@ -1614,7 +1619,7 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 # ---------------------------------------------------------------- 装備の形
 ## 形を重ねる順（あとの物ほど手前）。絵は assets/sprites/hero/（描くプログラムは tools/art/hero_parts.py）
 const SHAPE_ORDER := ["accessory3", "accessory2", "accessory", "armor", "shoes", "helmet", "shield", "weapon"]
-const HERO_SHEET_W := 1024         ## 主人公の絵（全コマ）の、ゲームでの横はば。絵のファイルは これの2倍の細かさ（tools/art/hero_rig.py の D）
+const HERO_SHEET_W := 2048         ## 主人公の絵（全コマ）の、ゲームでの横はば。絵のファイルは これの2倍の細かさ（16列 × 256ドット。tools/art3d/anims.py の pack）
 var _hero_tex: ImageTexture = null
 var _hero_key := "?"
 var _hero_rects := {}              ## 装備の形ごとの「変わる所の四角」
@@ -1648,6 +1653,8 @@ func hero_texture(equip_set: Dictionary = equipped) -> Texture2D:
 		if not ResourceLoader.exists(path):
 			continue
 		var patch: Image = (load(path) as Texture2D).get_image()
+		if patch.get_size() != img.get_size():      # 前の主人公（手描き）用の重ね絵。立体から作った主人公の重ね絵ができるまでは重ねない
+			continue
 		patch.convert(Image.FORMAT_RGBA8)
 		# すきとおっていない所だけ、絵を置きかえる（消すだけの所は、ほぼ透明な黒が入っている）。
 		# 全部をなめると重いので、コマごとの「変わる所の四角」（rects.json。tools/art/hero_parts.py が書く）だけを重ねる

@@ -8,3 +8,6 @@ export/
 .DS_Store
 __pycache__/
 *.pyc
+tools/art3d/mo/
+tools/art3d/hero/
+tools/art3d/__pycache__/
