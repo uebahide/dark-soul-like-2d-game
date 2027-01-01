@@ -105,7 +105,7 @@ func _do_mode(delta: float) -> void:
 					player.move_and_collide(Vector2(-facing * 58.0 * delta, 0))
 			if _t >= wide_time:
 				_set_mode("snap")
-				Game.sfx("swing_heavy", -2.0)
+				Game.sfx("foe_bite", -2.0)
 		"snap":
 			if not _done and _t < 0.16 and _player_alive() and not is_instance_valid(holder):
 				var to := player.global_position - global_position

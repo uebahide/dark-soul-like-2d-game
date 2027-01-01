@@ -213,7 +213,7 @@ func _roll(delta: float) -> void:
 	if not _move_flag:
 		_move_flag = true
 		sprite.play("roll")
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_rush", 0.0)
 	velocity.x = move_toward(velocity.x, facing * roll_speed, 1100.0 * delta)
 	if not _hit and _player_alive():
 		var to := player.global_position - global_position

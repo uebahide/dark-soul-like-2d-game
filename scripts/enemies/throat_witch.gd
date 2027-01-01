@@ -177,7 +177,7 @@ func _strings() -> void:
 func _jar() -> void:
 	if not _move_flag and _t >= THROW:
 		_move_flag = true
-		Game.sfx("swing", -2.0)
+		Game.sfx("foe_light", -2.0)
 		var from := global_position + Vector2(facing * 26.0, -104.0) * _size
 		var x := player.global_position.x if _player_alive() else from.x + facing * 100.0
 		for i in (1 if phase == 1 else 2):

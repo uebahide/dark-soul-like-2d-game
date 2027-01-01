@@ -184,7 +184,7 @@ func _do_move(delta: float) -> void:
 		"eels":
 			for i in 3:
 				if _t >= EEL_AT[i] and _t - delta < EEL_AT[i]:
-					Game.sfx("swing", -3.0)
+					Game.sfx("foe_light", -3.0)
 				if _t >= EEL_AT[i] and _t < EEL_AT[i] + 0.1 and not _hits[i] and _player_alive():
 					var to := player.global_position - global_position
 					if to.x * facing > -10.0 * _size and to.x * facing < 128.0 * _size and absf(to.y) < 70.0 * _size:
@@ -208,7 +208,7 @@ func _throw(delta: float) -> void:
 			return
 		_anchor_on = true
 		_anchor = Vector2(46.0, -58.0) * _size
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_chain", 0.0)
 	if not _back:
 		_anchor.x += 540.0 * delta
 		_anchor.y = move_toward(_anchor.y, -20.0, 130.0 * delta)

@@ -158,7 +158,7 @@ func _ring(delta: float) -> void:
 				_fake_dir[i] = (c + Vector2(0, 30) - at).normalized()
 				f.modulate = Color(1, 1, 1, 0.9)
 				f.play("dashf")
-				Game.sfx("swing", -8.0)
+				Game.sfx("foe_light", -8.0)
 			at += _fake_dir[i] * 400.0 * delta
 			_place(i, at, signf(_fake_dir[i].x) if _fake_dir[i].x != 0.0 else 1.0)
 			if not _fake_hit[i]:
@@ -169,7 +169,7 @@ func _ring(delta: float) -> void:
 		_dir = (c + Vector2(0, 30) - global_position).normalized()
 		_set_facing(1 if _dir.x >= 0.0 else -1)
 		_set_mode("dash")
-		Game.sfx("swing_heavy", -6.0)
+		Game.sfx("foe_rush", -6.0)
 		EnemyVoice.play(self, "attack", true)
 
 

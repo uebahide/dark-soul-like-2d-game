@@ -106,7 +106,7 @@ func _do_mode(delta: float) -> void:
 						_whirl_hit = 0.6
 			velocity.x = facing * move_speed * 1.5 if far > 40.0 and _can_walk(float(facing)) else 0.0
 			if fmod(_t, 0.44) < delta:
-				Game.sfx("swing", -10.0, 0.05)
+				Game.sfx("foe_chain", -10.0, 0.05)
 			if _t >= whirl_time:
 				if _player_alive():
 					_set_facing(1 if player.global_position.x >= global_position.x else -1)

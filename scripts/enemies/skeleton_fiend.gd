@@ -145,7 +145,7 @@ func _do_mode(delta: float) -> void:
 				velocity.y = -gravity * AIR_TIME * 0.5
 				velocity.x = clampf((player.global_position.x - global_position.x) / AIR_TIME, -330.0, 330.0)
 				_brave = maxf(_brave, AIR_TIME)
-				Game.sfx("swing_heavy", -2.0)
+				Game.sfx("foe_rush", -2.0)
 		"air":
 			if not _hit_done:
 				_hit_done = _touch(24.0, _attack.damage, false, 34.0)
@@ -225,7 +225,7 @@ func _state_headless(delta: float) -> void:
 		_claw_wait = 1.1
 		_claw_hit = false
 		sprite.play("claw")
-		Game.sfx("swing", -6.0)
+		Game.sfx("foe_claw", -6.0)
 		return
 	_play("headless")
 	var near := absf(to.x) < 34.0 or not _can_walk(float(facing))

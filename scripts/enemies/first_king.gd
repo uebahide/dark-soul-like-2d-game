@@ -244,7 +244,7 @@ func _cast() -> void:
 			aim = player.global_position + Vector2(0, -16) - from
 		for i in 3:
 			IceLance.make(get_parent(), from, aim.normalized().rotated((i - 1) * 0.2) * 310.0, lance_damage * power)
-		Game.sfx("swing_heavy", -6.0)
+		Game.sfx("foe_thrust", -6.0)
 		if _count == 1:
 			sprite.set_frame_and_progress(1, 0.0)
 	if _t >= CAST_AT + 1.15:
@@ -280,7 +280,7 @@ func _leap() -> void:
 	if not _move_flag:
 		_move_flag = true
 		sprite.frame = 1
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_rush", 0.0)
 		var x := global_position.x + facing * 110.0
 		if _player_alive():
 			x = player.global_position.x

@@ -124,7 +124,7 @@ func _do_mode(delta: float) -> void:
 		"buffet":
 			if _t >= 0.44 and _made == 0:
 				_made = 1
-				Game.sfx("swing_heavy", 1.0)
+				Game.sfx("foe_rush", 1.0)
 				if _player_alive():
 					var to := player.global_position - global_position
 					if absf(to.x) < 86.0 * _size and absf(to.y) < 70.0 * _size:

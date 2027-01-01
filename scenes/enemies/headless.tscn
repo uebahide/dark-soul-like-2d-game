@@ -19,7 +19,7 @@ hit_size = Vector2(100, 44)
 lunge = 30.0
 knockback = 220.0
 unblockable = true
-sfx = "swing_heavy"
+sfx = "foe_chain"
 
 [sub_resource type="Resource" id="Resource_hqwiv"]
 script = ExtResource("2_k3ty4")
@@ -33,6 +33,7 @@ hit_offset = Vector2(48, -30)
 hit_size = Vector2(76, 44)
 lunge = 60.0
 knockback = 170.0
+sfx = "foe_chain"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2ue34"]
 size = Vector2(16, 46)

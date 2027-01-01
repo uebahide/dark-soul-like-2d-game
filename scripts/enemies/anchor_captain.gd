@@ -183,7 +183,7 @@ func _throw(delta: float) -> void:
 		return
 	if not _move_flag:
 		if _t - delta < THROW_AT:
-			Game.sfx("swing_heavy", 0.0)
+			Game.sfx("foe_chain", 0.0)
 		_hook += 430.0 * delta
 		_hook_check(0)
 		var edge := arena_right - 14.0 if _hook_dir > 0 else arena_left + 14.0
@@ -196,7 +196,7 @@ func _throw(delta: float) -> void:
 		_chain -= delta
 		if _chain <= 0.0:
 			sprite.play("reel")
-			Game.sfx("swing_heavy", -3.0)
+			Game.sfx("foe_chain", -3.0)
 		return
 	if _hook > 0.0:
 		_hook = maxf(0.0, _hook - 390.0 * delta)

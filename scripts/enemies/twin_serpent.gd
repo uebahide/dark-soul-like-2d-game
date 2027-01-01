@@ -82,7 +82,7 @@ func _do_mode(delta: float) -> void:
 			if _t >= CURL:
 				_bounces = 0
 				_set_mode("wheel")
-				Game.sfx("swing_heavy", -3.0)
+				Game.sfx("foe_rush", -3.0)
 		"wheel":
 			_wheel_wait = wheel_every * randf_range(0.9, 1.3)
 			velocity.x = move_toward(velocity.x, facing * wheel_speed, 900.0 * delta)

@@ -95,7 +95,7 @@ func _do_mode(delta: float) -> void:
 				_dir = to.normalized()
 			if _t >= gather_time:
 				_set_mode("dash")
-				Game.sfx("swing_heavy", -5.0)
+				Game.sfx("foe_rush", -5.0)
 				if absf(_dir.x) < 0.5 * _size:
 					_dir = Vector2(facing * 0.5, signf(_dir.y) * 0.866)
 				visuals.rotation = asin(clampf(_dir.y, -1.0, 1.0)) * facing

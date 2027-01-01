@@ -93,7 +93,7 @@ func _do_mode(delta: float) -> void:
 		"cast":
 			if not _flag and _t >= CAST:
 				_flag = true
-				Game.sfx("swing_heavy", 0.0)
+				Game.sfx("foe_rush", 0.0)
 			if _t >= CAST and _t < CAST + 0.17 and not _hit and _player_alive():
 				var to := player.global_position - global_position
 				var reach := lerpf(150.0, 212.0, (_t - CAST) / 0.17) * _size

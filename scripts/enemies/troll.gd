@@ -254,7 +254,7 @@ func _throw_grave(dx := 0.0) -> void:
 		shape.shape = RectangleShape2D.new()
 		shape.shape.size = Vector2(15, 15)
 	p.launch(v, throw_damage * [1.0, 0.75, 0.65][rank - 1] * power * (1.4 if elite else 1.0))
-	Game.sfx("swing_heavy", -2.0)
+	Game.sfx("foe_rush", -2.0)
 
 
 # ---------- ダメージ ----------

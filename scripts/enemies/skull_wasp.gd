@@ -99,7 +99,7 @@ func _do_mode(delta: float) -> void:
 				_dir = _dir.normalized()
 			if _t >= aim_time:
 				_set_mode("stab")
-				Game.sfx("swing", -6.0)
+				Game.sfx("foe_thrust", -6.0)
 		"stab":
 			velocity = _dir * stab_speed
 			if not _hit and _player_alive():
@@ -125,7 +125,7 @@ func _do_mode(delta: float) -> void:
 			velocity = velocity.move_toward(Vector2.ZERO, 420.0 * delta)
 			if _t >= 0.28 and not _did:
 				_did = true
-				Game.sfx("swing", -12.0)
+				Game.sfx("foe_light", -12.0)
 				for i in 2:
 					SwampBrood.make(get_parent(), global_position + Vector2(facing * 8.0, 34.0) * _size, Vector2(facing * (40.0 + i * 70.0), -60.0), "larva", larva_damage * power)
 			if _t >= 0.6:

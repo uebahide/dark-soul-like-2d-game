@@ -322,7 +322,7 @@ func _clamp() -> void:
 		_move_flag = true
 		sprite.frame = 2
 		velocity.x = facing * 260.0
-		Game.sfx("swing_heavy", 1.0)
+		Game.sfx("foe_rush", 1.0)
 		EnemyVoice.play(self, "attack", true)
 	velocity.x = move_toward(velocity.x, 0.0, 26.0)
 	if _t < CLAMP + 0.16 and not _hit:
@@ -343,7 +343,7 @@ func _spray() -> void:
 		var o := SporeOrb.make(get_parent(), global_position + Vector2(randf_range(-20.0, 20.0), -96.0), "glob", sap_damage * power, {"floor_y": global_position.y, "tint": SAP})
 		o.velocity = Vector2((_count - 4) * 48.0 + randf_range(-12.0, 12.0), randf_range(-330.0, -230.0))
 		if _count % 3 == 0:
-			Game.sfx("swing", -4.0)
+			Game.sfx("foe_light", -4.0)
 		_count += 1
 	if _t >= SPRAY + 1.3:
 		_end_move()
