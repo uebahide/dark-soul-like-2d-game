@@ -38,7 +38,8 @@ godot --headless --path . res://tools/builder.tscn -- assets   # resources/hungr
 
 ## 墓蜘蛛の待ち場所（もう森にある木・枝・天井）
 - **くも専用の木は生やさない**（ユーザーの決まり 2027-01-01）。scripts/enemies/spider_nest.gd が、くもを置いた場所の近く（横 90 ドットまで）で選ぶ：天井の下なら天井の巣、乗れる枝の木（BoughTree、高さ 120 以上の枝）なら枝の巣、絵に描きこまれた木なら幹、何もなければ上から糸。ステージには くもだけ置く
-- 絵の木の場所は resources/trees.json。**地面の絵を作り直したら `python3 tools/art/monsters3d/trees.py stage1_forest [見る絵.png]` を回す**（できた絵から幹を見つける。1秒）。そのあと `test spider_stage` で、どのくもが何を使うか見る
+- 絵の木の場所は resources/trees.json。**地面の絵を作り直したら `python3 tools/art/monsters3d/trees.py stage1_forest [見る絵.png]` を回す**（できた絵から幹を見つける。1秒）。高い木では、地面から 116 ドットの所までおりて つかまる（画面からはみ出さないように。spider_nest.gd の TALL）。そのあと `test spider_stage` で、どのくもが何を使うか見る
 - 巣の絵は `spider_nest.py` → assets/props/spider_web・spider_web_torn・spider_web_roof。BoughTree の形を変えたら spider_nest.gd の BOUGHS も直す
 - はりつく姿は spider.py の `cl`（1＝背中をこちらへ、頭を下へ。0＝立ち姿）。動きは 巣＝cling・wake、幹＝grip・grip_wake、落ちる＝fall
+- 森の敵との戦いは `test forest_fight <敵> <何番め> [撮る秒…]`（落ちないか・倒せるか・何発当たるか）
 - 確かめ：`test spider_nest`（巣・幹・倒したあと）、`spider_film web`／`spider_film trunk`（動く絵のコマ。画面あり、1枚 約4秒。「0 39」「39 78」のように分けて同時にとれる）

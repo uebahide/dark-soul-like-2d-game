@@ -607,7 +607,7 @@ func spider_nest() -> void:
 		e.leash = 2000.0
 		await wait(0.5)
 		var nest := e._nest
-		ok[name_ + "その木で待つ"] = e._mode == "hang" and nest.kind == k and nest.spot.distance_to(c.spot) < 1.0 and e.sprite.animation == ("cling" if k == "web" else "grip")
+		ok[name_ + "その木で待つ"] = e._mode == "hang" and nest.kind == k and absf(nest.spot.x - c.spot.x) < 12.0 and nest.spot.y > c.spot.y - 1.0 and e.sprite.animation == ("cling" if k == "web" else "grip")
 		ok[name_ + "止まっている"] = e.velocity == Vector2.ZERO
 		await shot("nest_%d_wait" % i)
 		if i == 2:
@@ -9746,3 +9746,75 @@ func hit_jolt() -> void:
 		e.queue_free()
 	print("FIEND hit_jolt %d/%d" % [ok, all])
 	get_tree().quit()
+
+
+## 新しい森の、その場所の敵と戦う（かんたんな自動操作）：forest_fight <敵のシーン名> <何番め 0〜> [撮る秒…]。落ちないか・どの技が出るか・何発当たるかを見る
+func forest_fight() -> void:
+	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
+	seed(7)
+	var a := OS.get_cmdline_user_args()
+	await load_stage(0, 6)
+	var p := player()
+	var all := get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is Enemy and n.scene_file_path.get_file() == a[1] + ".tscn")
+	all.sort_custom(func(m: Node2D, n: Node2D) -> bool: return m.global_position.x < n.global_position.x)
+	var b: Enemy = all[int(a[2])]
+	var x0 := b.global_position.x
+	var y0 := b.global_position.y
+	var g := get_viewport().get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(x0 - 260, y0 - 60), Vector2(x0 - 260, y0 + 300), 9))
+	p.global_position = (g.position if not g.is_empty() else b.global_position) + Vector2(0, -24)
+	p._invincible = 0.0
+	var seen := {}
+	var lo := 0.0
+	var hi := 0.0
+	var fall := 0.0
+	var hits := 0
+	var lost := 0.0
+	var far := 0.0          # いちばん遠くで矢が生まれた時の、主人公とのへだたり
+	var old := p.hp
+	var told := false
+	var took := -1.0
+	var shots := Array(a.slice(3))
+	for k in 60 * 60:
+		await get_tree().physics_frame
+		if not is_instance_valid(b) or b.state == Enemy.State.DEAD:
+			took = k / 60.0
+			break
+		var gap := b.global_position.x - p.global_position.x
+		if p.hp < old - 0.5:
+			hits += 1
+			lost += old - p.hp
+			p.hp = 100.0
+		old = p.hp
+		p.stamina = 100.0
+		lo = minf(lo, b.global_position.x - x0)
+		hi = maxf(hi, b.global_position.x - x0)
+		fall = maxf(fall, b.global_position.y - y0)
+		var m: String = str(b.get("_mode")) if str(b.get("_mode")) != "" else str(b.sprite.animation).split("_")[0]
+		if not seen.has(m):
+			seen[m] = absf(gap)
+		far = maxf(far, absf(gap)) if m == "aim" else far
+		var hot := b._tell() > 0.05
+		if hot and not told and absf(gap) < 130.0 and randf() < 0.7:
+			tap("roll", 0.05)
+		elif p.state == Player.State.FREE and absf(gap) < 46.0 and randf() < 0.12:
+			p._set_facing(1 if gap > 0.0 else -1)
+			tap("attack", 0.05)
+		if p.state == Player.State.FREE and absf(gap) > 40.0 and k > 90:
+			Input.action_press("move_right" if gap > 0.0 else "move_left")
+			Input.action_release("move_left" if gap > 0.0 else "move_right")
+		else:
+			Input.action_release("move_right")
+			Input.action_release("move_left")
+		if b.global_position.y < p.global_position.y - 30.0 and absf(gap) < 60.0 and k % 40 == 0:      # 塔の上などにいる
+			tap("jump", 0.3)
+		told = hot
+		if not shots.is_empty() and k >= int(float(shots[0]) * 60.0):
+			RenderingServer.render_loop_enabled = true
+			await shot("ff_%s%s_%s" % [a[1], a[2], shots.pop_front()])
+			RenderingServer.render_loop_enabled = false
+			if shots.is_empty():
+				get_tree().quit()
+				return
+	print("FIEND ", a[1], a[2], " 倒すまで=", took, " 残り=", b.hp if is_instance_valid(b) else 0.0, " 当たった=", hits, " 合計=", lost, " 動いた横=", lo, "〜", hi, " 下=", fall, " 主人公の下=", p.global_position.y - y0, " ねらい最大=", far)
+	print("FIEND   はじめて出た時の へだたり ", seen)
+	_report("forest_fight", {"落ちない": fall < 60.0, "倒せる": took > 0.0})

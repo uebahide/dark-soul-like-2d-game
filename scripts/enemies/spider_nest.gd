@@ -17,6 +17,7 @@ const WEB_AT := Vector2(56, 44)         # そこから見た、巣のまん中
 const BODY := 25.0                      # はりついた くもの、足もとの点から体のまん中まで
 const LOW := 84.0                       # 天井がこれより低いと、ぶら下がらない
 const HIGH := 210.0                     # 天井がこれより高ければ、外とみなす
+const TALL := 116.0                     # 幹では、地面からこの高さまで（これより上は画面からはみ出す）
 const REACH := 90.0                     # 置いた場所から、どれだけ横の木まで使うか
 ## 乗れる枝の木の、巣を張れる枝（地面からの高さが 120 以上）：絵の番号 → [[幹の右なら1・左なら−1, 高さ], …]。build_project.gd の BOUGH_TREES と同じ形
 const BOUGHS := {2: [[1, 128]], 3: [[-1, 128], [1, 160]], 4: [[-1, 128], [1, 144]], 5: [[-1, 144]]}
@@ -122,11 +123,15 @@ func _find_tree(at: Vector2, want: String) -> Dictionary:
 		if d >= near or (want in ["web", "trunk"] and c.kind != want) or taken.any(func(v: Vector2) -> bool: return v.distance_to(c.spot) < 30.0):
 			continue
 		# その真下に地面があって、遠すぎないか
-		var g := _ray(c.spot, c.spot + Vector2(0, 190))
+		var g := _ray(c.spot, c.spot + Vector2(0, 240))
 		if g.is_empty() or g.position.y - c.spot.y < 60.0 or absf(g.position.y - at.y) > 120.0:
 			continue
 		near = d
 		best = c
+		if c.kind == "trunk":      # 高い木では、幹を下へたどって 見える高さに
+			var down := clampi(ceili((g.position.y - TALL - c.spot.y) / 8.0), 0, c.xs.size())
+			if down > 0:
+				best.spot = Vector2(c.xs[down - 1], c.spot.y + down * 8.0)
 	return best
 
 
@@ -149,7 +154,7 @@ func _boughs() -> Array:
 func _trunks() -> Array:
 	if _trees.is_empty() and FileAccess.file_exists(TREES):
 		_trees = JSON.parse_string(FileAccess.get_file_as_string(TREES))
-	return (_trees.get(_level().scene_file_path.get_file().get_basename(), []) as Array).map(func(t: Array) -> Dictionary: return {"kind": "trunk", "spot": Vector2(t[0], t[1])})
+	return (_trees.get(_level().scene_file_path.get_file().get_basename(), []) as Array).map(func(t: Array) -> Dictionary: return {"kind": "trunk", "spot": Vector2(t[0], t[1]), "xs": t.slice(2)})
 
 
 func _level() -> Node:

@@ -3,7 +3,7 @@
   python3 tools/art/monsters3d/trees.py stage1_forest [見る絵.png]      → resources/trees.json（数秒）
 見つけ方：空を背にして、まっすぐ上へ続く 細い物（太さ 9〜24 ドット、高さ 56 ドット以上）＝幹。
 遠くのうすい木と、がけ（高すぎる・明るい・まっ黒）は外す。
-中身：{ステージ: [[x, y], …]}（ゲームのドット。くもの体のまん中が来る所＝幹がふたまたに分かれる すぐ下）"""
+中身：{ステージ: [[x, y, 8ドット下の x, 16ドット下の x, …], …]}（ゲームのドット。x, y＝幹がふたまたに分かれる すぐ下。どの高さに つかまるかは spider_nest.gd が地面から決める）"""
 import os,sys,json,glob,io;sys.dont_write_bytecode=True
 import numpy as np
 from PIL import Image,ImageDraw
@@ -37,9 +37,9 @@ def find(a):
 if __name__=='__main__':
     f=sys.argv[1];im,y0=strip(f);a=np.asarray(im)
     T=[t for t in find(a[...,3]>128) if DARK[0]<np.median([a[t['y']+i*STEP,int(x),0] for i,x in enumerate(t['x'])])<DARK[1]]
-    out=sorted([round(t['x'][DOWN],1),t['y']+y0+DOWN*STEP] for t in T)
+    out=sorted([round(t['x'][DOWN],1),t['y']+y0+DOWN*STEP]+[round(x,1) for x in t['x'][DOWN+1:]] for t in T)
     p=os.path.join(ROOT,'resources','trees.json');old=json.load(open(p)) if os.path.exists(p) else {};old[f]=out
-    open(p,'w').write(json.dumps(old).replace('], [','],\n[')+'\n');print(f,len(out),'本',out)
+    open(p,'w').write(json.dumps(old).replace('], [','],\n[')+'\n');print(f,len(out),'本',[o[:2] for o in out])
     if len(sys.argv)>2:
         o=Image.new('RGBA',im.size,(200,150,140,255));o.alpha_composite(im);d=ImageDraw.Draw(o)
         for t in T: d.line([(x,t['y']+i*STEP) for i,x in enumerate(t['x'])],fill=(255,0,0,255),width=3)
