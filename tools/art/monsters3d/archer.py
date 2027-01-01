@@ -108,4 +108,4 @@ def draw_(q):
         KIT.put({'arr':(V(-.45,0,1.),frame(V(.9135*1,-.0,0)*1,V(0,1,0)))});G['man'].put(hum(q,H_),False)
         for n,o in DYN.items(): o.location=(0,0,-50)
 if __name__=='__main__':
-    run('bone_archer',ANIM,draw_,build,SIZE,k=KS,spp=40,extra=lambda im,n,i:small(im,'bone_arrow',56,18),post=None,clip=lambda q:182 if q.get('low') else None)
+    run('bone_archer',ANIM,draw_,build,SIZE,k=KS,spp=40,extra=lambda im,n,i:small(im,'bone_arrow',56,18),post=None,clip=lambda q:182 if q.get('low') else 184)

@@ -214,6 +214,9 @@ def whole(yaw=0.):
     e=ROOT_[0];e.scale=(1,-1 if LEFT else 1,1);e.rotation_euler=(0,0,math.radians(yaw))
     for o in bpy.data.objects:
         if o.type=='MESH' and o.parent is None: o.parent=e
+def reset_():
+    """前のコマで回した（ふり向き）ぶんを もどしてから、次のコマの部品を置く"""
+    if ROOT_[0] is not None: ROOT_[0].rotation_euler=(0,0,0);bpy.context.view_layer.update()
 def turning(pose,n=5):
     """ふり向きのコマ：pose(u)→コマの数字。反対向きから正面へ"""
     return (30,0,[dict(pose(i/n),yaw_=TURN*(1-ss((i+.5)/n))*1.) for i in range(n)])
@@ -242,17 +245,17 @@ def swoosh(im,segs,col=(.80,.92,1.),al=.9,S=3):
     c[...,3]=m*al;im=im.copy();im.alpha_composite(Image.fromarray((c*255).astype('uint8'),'RGBA'));return im
 def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extra=None):
     """anims＝{動き:(fps,くり返し,[コマの数字…])}。draw(コマの数字)＝部品を置く。setup()＝部品を作る。size＝(W,H,G,X)（1倍の大きさで）。
-    4つに分けて同時に写し、まとめて1枚にする"""
+    4つに分けて同時に写し、まとめて1枚にする。pack を付けると、前に写した絵から まとめ直すだけ"""
     a=sys.argv[1:];W,H,G,X=[int(round(v*2)) for v in size];tmp=f'/tmp/m3/{name}'+('/L' if LEFT else '');os.makedirs(tmp,exist_ok=True)
     fl=[(n,i,q) for n,(f,l,qs) in anims.items() for i,q in enumerate(qs)]
     if a and a[0]=='part':
         part,parts=int(a[1]),int(a[2]);names=a[3].split(',') if len(a)>3 and a[3] else None;step=int(a[4]) if len(a)>4 else 1;K.reset();setup();scene(W,H,G,X,k,spp);r=bpy.context.scene.render
         todo=[t for t in fl if not names or t[0] in names];todo=[t for t in todo if t[1]%step==0]
-        for n,i,q in todo[part::parts]: draw(q);whole(-q.get('yaw_',0));r.filepath=f'{tmp}/{n}_{i:03d}.png';bpy.ops.render.render(write_still=True)
+        for n,i,q in todo[part::parts]: reset_(); draw(q);whole(-q.get('yaw_',0));r.filepath=f'{tmp}/{n}_{i:03d}.png';bpy.ops.render.render(write_still=True)
         return
     names=a[1:] if a and a[0]=='look' else a[1:] if a and a[0]=='some' else [];step=1
     if names and names[-1].isdigit(): step=int(names.pop())
-    ps=[subprocess.Popen([sys.executable,sys.argv[0],'part',str(i),'4',','.join(names),str(step)],stdout=subprocess.DEVNULL) for i in range(4)];bad=[p.wait() for p in ps];assert not any(bad),bad
+    ps=[] if a and a[0]=='pack' else [subprocess.Popen([sys.executable,sys.argv[0],'part',str(i),'4',','.join(names),str(step)],stdout=subprocess.DEVNULL) for i in range(4)];bad=[p.wait() for p in ps];assert not any(bad),bad
     sys.path.insert(0,os.path.join(HERE,'..','monsters'));from PIL import Image
     def one(n,i,q):
         im=finish(f'{tmp}/{n}_{i:03d}.png',clip=(int(clip(q)*float(os.environ.get('BIG','1'))) if callable(clip) and clip(q) is not None else None),**(fin or {}));return post(im,n,i,q) if post else im

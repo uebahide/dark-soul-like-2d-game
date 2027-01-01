@@ -1310,7 +1310,7 @@ func grave_troll() -> void:
 	await shot("troll_3_take")
 	await wait(0.35)
 	await shot("troll_4_throw")
-	ok["墓石がへる"] = e.graves == 2 and str(e.sprite.animation).ends_with("_2")
+	ok["墓石がへる"] = e.graves == 2 and e._stones.filter(func(s: AnimatedSprite2D) -> bool: return s.visible).size() == 2
 	await wait(0.8)
 	ok["投げた墓石が当たる"] = p.hp < 100.0
 	print("FIEND 墓石=", 100.0 - p.hp)
@@ -9133,6 +9133,31 @@ func foe_row() -> void:
 		e.sprite.pause()
 	await wait(0.3)
 	await shot("row_" + args[2].get_slice(":", 0))
+	get_tree().quit()
+
+
+## 立つ・歩く絵の足の底が、体の当たりの四角の下の線（＝地面）に来ているか。＋＝地面より下、−＝浮いている（ゲームの1ドットの単位）
+func feet_line() -> void:
+	for n: String in ["skeleton", "skeleton_fiend", "orc", "archer", "troll", "crawler", "hand", "wolf", "spider", "boss_grave_wolf"]:
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+		get_tree().current_scene.add_child(e)
+		await get_tree().process_frame
+		var line := GroundShadows.foot_box(e).position.y
+		var out := "FIEND 足 %s " % n
+		for a: String in ["idle", "walk", "attack", "turn", "death"]:
+			if not e.sprite.sprite_frames.has_animation(a):
+				continue
+			var lo := 99.0
+			var hi := -99.0
+			for i in e.sprite.sprite_frames.get_frame_count(a):
+				var tex := e.sprite.sprite_frames.get_frame_texture(a, i) as AtlasTexture
+				var y := tex.margin.position.y + tex.region.size.y + e.sprite.offset.y - (tex.get_size().y * 0.5 if e.sprite.centered else 0.0)
+				var g := (e.sprite.global_transform * Vector2(0.0, y)).y - line
+				lo = minf(lo, g)
+				hi = maxf(hi, g)
+			out += " %s %.1f〜%.1f" % [a, lo, hi]
+		print(out)
+		e.queue_free()
 	get_tree().quit()
 
 
