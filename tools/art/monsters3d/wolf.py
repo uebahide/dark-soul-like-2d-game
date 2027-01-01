@@ -19,4 +19,24 @@ def build():
     for g in(1,-1): b.add('fk',Sdf(.5*u).ball(b.T(1.5,-.9,g*2.7),(8.6*u,1.55*u,4.3*u)).mesh('fk','flank',.25*u),('hip','loi','rib','che'))
     mat('hfur',(.17,.15,.14),(.060,.052,.054),.75,.6,26,ao=.04,aod=.9,stretch=(.35,1,1));head(KIT.add,skin='hfur')
 def draw(q): J=G['b'].put(q);T={};put_head(T,J,q);KIT.put(T)
-if __name__=='__main__': run('hungry_wolf',dense(old('wolf').ANIMS,2),draw,build,SIZE,k=KS,spp=44,clip=lambda q:111)
+_O=old('wolf');P_=_O.Q
+def k(f1,f2,b1,b2,**o): return P_(f1=f1,f2=f2,b1=b1,b2=b2,**dict(dict(hy=-10,hr=0,sway=0),**o))
+def frames():
+    A=_O.ANIMS;st=dict(_O.idle[0],hy=-10,hr=0);w=lambda q,**o:dict(dict(st,**q),**o);I=[w(q) for q in _O.idle]
+    low=k((44,-36),(30,-36),(64,-104),(54,-104),neck=8,head=2,pitch=3,x=-2,jaw=.25,tail=-26,curve=-.8)
+    CR=[(0,st),(.11,k((22,-10),(4,-16),(40,-74),(26,-72),neck=-8,head=8,x=1)),(.27,low),(.37,k((46,-36),(33,-36),(67,-107),(52,-101),neck=9,head=1,pitch=1,x=-3,jaw=.3,tail=-22,curve=-.6)),(.50,k((50,-40),(38,-40),(72,-112),(62,-112),neck=12,head=0,pitch=7,x=-6,jaw=.4,tail=-14,curve=-1.8))]
+    air=k((80,4),(64,4),(-52,-20),(-40,-26),neck=-24,head=-18,pitch=-1,jaw=1.25,tail=-92,curve=.6);sn=k((66,6),(50,6),(-34,-44),(-24,-50),neck=14,head=14,pitch=7,x=3,jaw=.05,tail=-84,curve=-.4);ld=k((46,8),(30,8),(10,-80),(22,-86),neck=-2,head=18,pitch=13,jaw=.05,tail=-96,curve=-1.6)
+    LE=[(0,CR[-1][1]),(.06,k((52,-74),(38,-84),(-22,-24),(-8,-30),neck=-24,head=4,pitch=-17,x=2,jaw=.4,tail=-60,curve=1.4)),(.17,k((88,4),(70,0),(-60,-8),(-46,-12),neck=-14,head=-8,pitch=-11,x=2,jaw=.8,tail=-88,curve=1.4)),(.30,air),(.36,sn),(.44,ld)]
+    BI=[(0,sn),(.07,dict(sn,neck=20,head=20,hy=-34,hr=18,pitch=9)),(.16,dict(sn,neck=6,head=12,hy=22,hr=-22,pitch=6)),(.25,dict(sn,neck=12,head=14,hy=-24,hr=14,pitch=8)),(.34,dict(ld,hy=-10))]
+    T=SK
+    SD=[(0,ld),(.10,k((60,16),(44,14),(66,-88),(54,-92),neck=-26,head=24,pitch=10,x=2,jaw=.15,tail=-70,curve=-2.8)),(T*.42,k((50,12),(36,10),(58,-96),(46,-94),neck=-18,head=18,pitch=4,x=1,jaw=.3,tail=-36,curve=-.8)),(T*.60,k((44,8),(28,6),(52,-88),(38,-84),neck=-24,head=14,pitch=2,jaw=.35,tail=-40,curve=-.2,hy=-22)),(T,st)]
+    b0=w(_O.back[0]);BA=[(0,dict(b0,pitch=-6,neck=-4)),(.08,dict(b0,pitch=-17,f1=(64,-70),f2=(50,-76),b1=(10,-20),b2=(-2,-22),tail=-50)),(.22,dict(b0,pitch=-10,f1=(36,-40),f2=(20,-44),b1=(30,-34),b2=(18,-34))),(.32,k((34,-20),(18,-24),(58,-98),(46,-96),neck=-4,head=10,pitch=-3,jaw=.4,tail=-16,curve=-1.6)),(.5,st)]
+    h=[w(q) for q in _O.howl];HW=[(0,st),(.10,w(_O.up,neck=6,head=18)),(.30,h[0]),(.42,h[1]),(.58,dict(h[1],neck=-63,head=-56)),(.72,h[1]),(.86,dict(h[0],jaw=.5)),(1.1,st)]
+    s_=[w(q) for q in _O.snap];AT=[(0,st),(.10,s_[0]),(.22,dict(s_[1],curve=1.2,pitch=-4)),(.30,dict(s_[2],pitch=3)),(.37,s_[3]),(.46,dict(s_[3],hy=14,hr=-14)),(.56,s_[4]),(.8,st)]
+    u_=[w(q) for q in _O.hurt];HU=[(0,u_[0]),(.06,dict(u_[0],neck=-58,hy=16,curve=1.5)),(.20,u_[1]),(.42,st)];d_=[w(q) for q in _O.death]
+    tl=lambda ks:(lambda t:dict(bline(ks,t),sway=2*math.sin(t*8)))
+    def turn(u): q=bline([(0,w(_O.prowl[0])),(.34,w(_O.prowl[1])),(.67,w(_O.prowl[2])),(1,st)],u);b=math.sin(3.14*u);return dict(q,hy=-10+46*b*(1-u)+20*b,curve=-1.5*b,pitch=2*b)
+    return dict(idle=(10,1,bflow(I,5,True)),walk=(22,1,bflow([w(q) for q in _O.prowl],4,True,dict(neck=-.3,head=-.5))),run=(36,1,bflow([w(q) for q in _O.run],5,True,dict(neck=-.3,head=-.45,tail=-.6))),
+      crouch=once(.52,26,tl(CR)),leap=once(.46,28,tl(LE)),bite=once(.35,28,tl(BI)),skid=once(T,24,tl(SD)),howl=once(1.12,20,tl(HW)),attack=once(.8,28,tl(AT)),back=once(.52,26,tl(BA)),hurt=once(.44,26,tl(HU)),death=(28,0,bflow(d_,4)[:-3]),turn=turning(turn))
+SK=.9
+if __name__=='__main__': run('hungry_wolf',frames(),draw,build,SIZE,k=KS,spp=44,clip=lambda q:111)

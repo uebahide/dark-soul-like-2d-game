@@ -2,6 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from flesh import *
+from motion import *
 H_=dict(th=.37,sh=.35,ua=.33,fa=.31,to=.52,sw=.30,hw=.135,an=.10);KS=1.40;SIZE=(190,130,118,80);KIT=Kit();G={}
 def shape(d,J):
     limb(d,J,(.108,.082),(.088,.056),(.150,.100),(.096,.066),calf=.03,bi=.022,foot=1.35,sd=(.125,.12,.12),k=.03)
@@ -52,7 +53,7 @@ def build():
     for i in range(4): A('ch%d'%i,K.obj('l',*torus(.040,.0115,.6),'iron'))
     for i,(x,y,z,a,L) in enumerate(((-.19,-.10,.30,120,.26),(-.22,.03,.22,100,.24),(-.14,-.04,.43,150,.27),(-.18,.15,.34,126,.22))): A('sp%d'%i,tube(curve([(0,0,0),(0,0,L*.5),(.03,0,L)]),np.linspace(.030,.003,13),'bone',7))
 SP=((-.19,-.10,.30,120),(-.22,.03,.22,100),(-.14,-.04,.43,150),(-.18,.15,.34,126))
-def pose(q): return hum(q,H_)
+def pose(q): return q['J'] if q.get('J') else hum(q,H_)
 def draw(q):
     g=lambda k,d=0:q.get(k,d);J=pose(q);T={}
     if g('only'):
@@ -94,9 +95,40 @@ def frames():
     de=[hu[0],o(lean=26,h=15,hd=30,ca=80,ha=70,nfx=-14,ffx=8,jaw=.6),o(lean=62,h=10,x=2,hd=44,ca=50,ce=0,ka=-4,ha=40,nfx=-20,ffx=-8,jaw=.4,lo=1),o(lean=84,h=6,x=0,hd=70,ca=12,ce=0,ka=0,ha=14,he=0,jaw=.3,lo=1,lF=-84,kF=-4,lB=-80,kB=-8,fF=50,fB=50,lift=.16,ck=1.04,pk=.98)]
     c3=c[3];st=[c3,o(ca=34,ce=6,ka=30,lean=36,nfx=-17,ffx=17,h=19,hd=12,jaw=.7,x=6,tw=24,oF=4),o(ca=34,ce=6,ka=30,lean=42,nfx=-17,ffx=17,h=18,hd=22,jaw=.4,x=6,tw=30,oF=4),o(ca=34,ce=6,ka=30,lean=33,nfx=-17,ffx=17,h=19.4,hd=6,jaw=.9,x=6,tw=20,oF=4)]
     ro=[o(lean=-14,hd=-22,jaw=1.1,ca=116,ce=40,ka=-60,ha=110,he=40,h=22,tw=0,oF=44,oB=44),o(lean=-17,hd=-26,jaw=1.3,ca=122,ce=40,ka=-64,ha=116,he=40,h=21.6,tw=0,oF=48,oB=48)]
-    return dict(idle=(10,1,fill(idle,2,True)),walk=(16,1,fill(walk,2,True)),chop=(24,0,fill([mixq(idle[0],c[0],.5),c[0],c[0],c[1],c[0],c[1],c[2],c3,c3],2)),stuck=(10,1,st),swing=(24,0,fill([mixq(idle[0],s[0],.5),s[0],s[0],s[1],s[1],s[2],s[3],s[3],idle[0]],2)),
-      throw=(20,0,fill([t[0],t[1],t[0],t[1],t[0],t[1],t[2]],2)),hookout=(6,1,[t[2],dict(t[2],jaw=.5)]),pull=(16,1,fill(p,2,True)),eat=(12,1,fill(eat,2,True)),roar=(18,1,fill(ro,2,True)),hurt=(18,0,fill(hu,2)),death=(14,0,fill(de,2)),_hook=(1,0,[o(only=1)]))
+    I=lambda u:hum(flow(idle,5,True)[int(u*20+.5)%20],H_);S0=I(0);F0=dict(idle[0]);hg=lambda a:(math.sin(math.radians(a)),-.1,-math.cos(math.radians(a)))
+    def wk(u): J=arms_from(gait(u,H_,lean=9,drop=.03,stride=1.18,tw=7,spread=1.35,low=.56),S0,1.,.05*math.sin(u*6.283));return dict(F0,J=J,t=u,jaw=.25+.2*max(0,math.sin(u*12.57)),hv=hg(6+22*math.sin(u*6.283-.9)))
+    HK=lambda t,k:hg(spline(k,t)['a'])
+    def hurt(t): q=spline([(0,hu0(hu[0])),(.06,hu0(dict(hu[0],lean=-24))),(.20,hu0(hu[1])),(.45,hu0(idle[0]))],t);return dict(F0,**{k:v for k,v in q.items()},hv=HK(t,[(0,dict(a=40)),(.1,dict(a=70)),(.25,dict(a=-30)),(.45,dict(a=8))]))
+    hu0=lambda q:{k:v for k,v in q.items() if isinstance(v,(int,float))}
+    def chop(t):
+        c=warp([(0,2.30),(.34,2.40),(.44,2.45),(.53,2.74),(.74,2.80),(1.2,3.1)],t);k=spline([(0,dict(l=0,t=0,h=0)),(.38,dict(l=-9,t=-8,h=8)),(.44,dict(l=-10,t=-10,h=8)),(.55,dict(l=7,t=6,h=-8)),(.68,dict(l=1,t=2,h=0)),(.80,dict(l=3,t=3,h=-3)),(1.2,dict(l=0,t=0,h=0))],t)
+        J=mixJ(S0,clip3('Sword_Heavy_Combo',c,k),bl(t,0,.26)*(1-bl(t,.80,1.16)));return dict(F0,J=J,t=t*.8,jaw=.2+.7*bl(t,.2,.42)*(1-bl(t,.55,.9)),hv=HK(t,[(0,dict(a=8)),(.3,dict(a=-35)),(.45,dict(a=-50)),(.62,dict(a=44)),(.8,dict(a=-22)),(1.,dict(a=14)),(1.2,dict(a=8))]))
+    def stuck(t):
+        y=max(0,math.sin(t*9.5))**2*(1-bl(t,.60,.66));k=dict(l=3-22*y,t=3-16*y,h=-3+26*y);A=clip3('Sword_Heavy_Combo',2.81,k);o_=bl(t,.66,.78);B=clip3('Sword_Heavy_Combo',2.95,dict(l=-14*o_,t=-10,h=6));J=mixJ(mixJ(A,B,o_),S0,bl(t,.80,1.18));return dict(F0,J=J,t=t*.8,jaw=.3+.7*y,hv=hg(10+30*math.sin(t*9)*(1-bl(t,.7,1.1))))
+    def sweep(t):
+        c=warp([(0,0),(.34,.12),(.41,.16),(.47,.225),(.56,.28),(.72,.34),(1.15,.53)],t);k=spline([(0,dict(l=0,t=0,h=0)),(.34,dict(l=-6,t=-14,h=12)),(.41,dict(l=-7,t=-16,h=14)),(.54,dict(l=5,t=10,h=-10)),(.7,dict(l=3,t=8,h=-4)),(1.15,dict(l=0,t=0,h=0))],t)
+        J=mixJ(S0,clip3('Sword_Regular_B',c,k),bl(t,0,.22)*(1-bl(t,.72,1.1)));return dict(F0,J=J,t=t*.8,jaw=.2+.6*bl(t,.2,.42)*(1-bl(t,.55,.9)),hv=HK(t,[(0,dict(a=8)),(.38,dict(a=-30)),(.58,dict(a=60)),(.8,dict(a=-26)),(1.15,dict(a=8))]))
+    T2=hum(t[2],H_)
+    def throw(t_):
+        S_=mir(ual('OverhandThrow',warp([(0,.10),(.30,.30),(.44,.36),(.58,.46),(.7,.5)],t_))[0]);J=arms_from(retarget(S_,H_,spread=1.25,low=.56),S0,0);Z=mixJ(S0,J,bl(t_,0,.16));return dict(F0,J=mixJ(Z,T2,bl(t_,.44,.58)),t=t_,jaw=.4+.5*bl(t_,.3,.55),hook=1,hv=hg(20-980*t_ if t_<.5 else -470+170*bl(t_,.5,.6)))
+    def eating(t_): L=flow(eat,8,True);q=L[int(t_*19)%16];return dict(q,J=mixJ(mixJ(S0,hum(q,H_),bl(t_,0,.25)),S0,bl(t_,1.5,1.8)),t=t_)
+    return dict(idle=loop(20,11,lambda u:dict(F0,J=I(u),t=u,jaw=.2+.12*math.sin(u*6.283),hv=hg(8+4*math.sin(u*6.283)))),walk=loop(20,22,wk),chop=once(1.2,30,chop),stuck=once(1.2,30,stuck),swing=once(1.16,30,sweep),
+      throw=once(.62,30,throw),hookout=(8,1,[t[2],dict(t[2],jaw=.7,lean=21),dict(t[2],jaw=.9,lean=21.5),dict(t[2],jaw=.7,lean=21)]),pull=(24,1,flow(p,5,True)),eat=once(1.82,20,eating),roar=(18,1,fill(ro,2,True)),hurt=once(.46,30,hurt),death=(24,0,flow(de,5)[:-3]),
+      turn=turning(lambda u:dict(F0,J=arms_from(gait(.1+.45*u,H_,lean=9,drop=.05,spread=1.35,low=.56),S0),t=u)),_hook=(1,0,[o(only=1)]))
+def clip3(name,c,k):
+    """記録の動きに、ためと行きすぎ（l＝たおす、t＝ねじる、h＝顔の向き）を足して、オークの体に写す"""
+    J=retarget(bend(ual(name,c)[0],k['l'],k['t'],0,k['h']),H_,spread=1.25,low=.56);a,e,h=J['armR']
+    if h[2]<.22: h=V(h[0],h[1],.22);J['armR']=(a,e,h)
+    J['sdir']=land(h+norm(J['hfR'])*.10,J['sdir'],1.0);return J
+TRAIL=dict(chop=(.445,.535),swing=(.42,.53));ANIM={}
+def post(im,n,i,q):
+    if n not in TRAIL: return im
+    a,b=TRAIL[n];t=i/30
+    if not a<t<b+.10: return im
+    e=min(t,b)*30;L=ANIM[n][2];S=[]
+    for j in range(49): f=max(a*30,e-j*3.2/48);k=int(f);S.append(tip(dict(J=mixJ(L[k]['J'],L[min(k+1,len(L)-1)]['J'],f-k))))
+    return swoosh(im,smooth(S,4),(1.,.93,.86),.85*(1-max(0,t-b)/.14))
 def tip(q): J=pose(q);h=J['armR'][2]+norm(J['hfR'])*.10;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.0,.45)]
 if __name__=='__main__':
     K.mat('skin2',(.1,.1,.1)) if False else None
-    A=frames();run('butcher_orc',A,draw,lambda:(mat('skin2',(.275,.215,.145),(.085,.095,.045),.5,.6,9,ao=.06,aod=.85,lo=.30,hi=.6),build()),SIZE,k=KS,spp=40,clip=lambda q:238,post=swinger(A,dict(chop=((11,13),)),tip,(1.,.93,.86)),extra=lambda im,n,i:small(im,'orc_hook',48,40))
+    ANIM.update(frames());run('butcher_orc',ANIM,draw,lambda:(mat('skin2',(.275,.215,.145),(.085,.095,.045),.5,.6,9,ao=.06,aod=.85,lo=.30,hi=.6),build()),SIZE,k=KS,spp=40,clip=lambda q:238,post=post,extra=lambda im,n,i:small(im,'orc_hook',48,40))

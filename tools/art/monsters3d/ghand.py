@@ -2,6 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from m3 import *
+from motion import tl,gloop,gline,turning
 U=.0356;KS=1.;SIZE=(120,99,89.6,48);KIT=Kit();G={}
 FI=((6.,-6.2,-68.,17.,2.1),(13.2,-6.0,-22.5,20.,2.05),(13.6,-2.1,-7.5,23.5,2.15),(13.5,1.9,7.5,22.,2.05),(12.6,5.8,22.5,17.5,1.8));SEG=(.42,.33,.25)
 def hand_frame(q):
@@ -71,4 +72,23 @@ def draw(q):
         T['heap']=(V(0,1.5,-7.5+up*1.25)*u,Ry(3*math.sin(wb*2)))
         for i in range(5): x=-13+i*6.6;y=5+up*1.1+((i*5+wb*3)%7);T['d%d'%i]=(V(x,-3+i%3*2,y)*u,Ry(i*50+wb*40))
     k=up*.45;T['s0']=(V(17,1.5,1.0+k)*u,Ry(14)@Rz(-22));T['s1']=(V(-16.5,-1.0,.5+k)*u,Ry(-16)@Rz(10));KIT.put(T)
-if __name__=='__main__': run('grave_hand',dense(old('hand').ANIMS,2,keep=('mound','burst')),draw,build,SIZE,k=KS,spp=44,clip=lambda q:181)
+def frames():
+    O=old('hand');Q=O.Q;M=O.M_;I=O.idle;i0=I[0];w=lambda q,**o:dict(q,**o);A={};st=('arm',);H0,H1=O.hide;r0,r1=O.rise;U0,U1=O.up;s0,s1=O.slam;R0,R1=O.reach;g0,g1=O.grab;t0,t1=O.throw;P0,P1=O.pain;LM=O.limp
+    LG={'e1':-.03,'e2':-.01,'w':.01,'a':.02,'cu':.04,'sp':.04}      # ひじ → 手首 → 指の順に動く（むちのように）
+    tr=lambda a,b,k,f=75:(lambda t,q:w(q,w=(q['w'][0]+k*math.sin(t*f),q['w'][1]+k*.6*math.sin(t*f*1.3)),a=q['a']+k*2*math.sin(t*f+1)) if a<t<b else q)
+    A['idle']=gloop([I[0],I[1],w(I[0],cu=.02,sp=1.12),I[2]],22,19,{'w':.05,'a':.09,'cu':.16,'sp':.14},st);A['hide']=gloop(O.hide,8,10,{'cu':.1},st)
+    A['rise']=tl(.45,30,[(0,H1),(.06,w(r0,sink=58)),(.15,w(r1,sink=18)),(.23,w(U0,sink=0,sp=1.5,cu=-.2)),(.30,w(U0,a=-98)),(.45,i0)],LG,st)
+    A['slam']=tl(.76,30,[(0,i0),(.10,Q(e1=(-5,23),e2=(8,40),w=(6,53),a=-70,cu=.3,eye=.7)),(.30,w(U0,w=(-15,69))),(.42,w(U1,w=(-21,66),a=-122)),(.49,w(U1,w=(-22,65),a=-126)),(.545,Q(e1=(4,29),e2=(23,40),w=(37,26),a=6,sp=1.2,cu=0,vs=.55,eye=1)),(.58,w(s1,e2=(23,26),w=(37,5),a=2,sp=1.5)),(.66,w(s1,w=(36,7.5),sp=1.2)),(.74,s1)],LG,st,tr(.34,.5,.5))
+    A['flat']=tl(1.34,20,[(0,s1),(.25,w(s1,sp=1.05,cu=.10)),(.42,w(s1,sp=1.4,cu=-.04)),(.50,w(s1,sp=1.1,cu=.16,w=(34,7))),(.72,w(s1,e1=(3,27),e2=(20,27),cu=.05,eye=.5)),(.92,w(s1,sp=1.45,cu=-.06)),(1.02,w(s1,cu=.2,sp=1.,w=(33,8))),(1.18,w(s1,e1=(1,27),e2=(19,28),cu=.12)),(1.3,w(s1,e1=(1,27),e2=(18,29),w=(34,8),cu=.16))],{'cu':.03},st)
+    A['lift_up']=tl(.3,30,[(0,w(s1,e1=(1,27),e2=(18,29),w=(34,8),cu=.16)),(.10,Q(e1=(-7,26),e2=(9,42),w=(27,26),a=10,cu=.4,sp=.8,vs=.6,eye=.8)),(.20,Q(e1=(-10,25),e2=(3,46),w=(7,58),a=-58,cu=.25,eye=.5)),(.3,i0)],{'e1':-.01,'cu':.02},st)
+    op=Q(e1=(1,25),e2=(18,37),w=(33,29),a=-4,sp=1.45,cu=-.05,eye=1)
+    A['grab']=tl(1.26,28,[(0,i0),(.20,w(R0,w=(0,49))),(.40,R0),(.50,w(R1,w=(-10,47),a=-14,sp=1.55)),(.55,w(R1,w=(-10,47),a=-13,sp=1.55)),(.61,op),(.67,g0),(.76,w(g0,cu=.8,sp=.55,w=(25,27))),(.92,w(g0,cu=.7,sp=.6,w=(21,29),e2=(13,36))),(1.06,Q(e1=(-7,24),e2=(7,42),w=(8,50),a=-50,cu=.3)),(1.24,i0)],LG,st,tr(.3,.54,.5))
+    A['hold']=tl(1.0,28,[(0,g0),(.18,g1),(.26,w(g1,cu=.8,sp=.5)),(.40,w(g1,cu=.72,eye=1)),(.5,w(g1,cu=.82)),(.62,t0),(.72,w(t1,sp=1.5)),(.80,w(t1,w=(33,34),a=14)),(1.0,i0)],{'e1':-.02,'cu':.01},st,tr(.2,.5,.6))
+    A['pain']=tl(.56,28,[(0,M(i0,P0,.6)),(.05,w(P0,w=(-17,54),sp=1.6)),(.16,P1),(.26,w(P0,w=(-9,56),a=-112)),(.38,w(P1,w=(-11,52),a=-126,cu=.6)),(.54,P1)],LG,st,tr(.0,.5,.9,60))
+    A['burrow']=tl(.5,28,[(0,P1),(.10,w(U0,e1=(-10,24),w=(-10,66),sp=1.5,cu=-.1,eye=.3,mound=0)),(.22,w(U0,sink=26,sp=1.4,cu=.1,eye=0,mound=1)),(.36,w(P1,sink=66,mound=3)),(.43,w(P1,sink=88,mound=4)),(.44,Q(arm=0,mound=4)),(.5,Q(arm=0,mound=4.6,wob=2))],{'cu':.03},st)
+    A['mound']=(18,1,[Q(arm=0,mound=5+.8*math.sin(6.283*i/12+1),wob=2+1.7*math.sin(6.283*i/12)) for i in range(12)])
+    A['burst']=(26,1,[Q(arm=0,mound=10.5+1.5*math.sin(6.283*i/8+1),wob=3+2.8*math.sin(6.283*i/8)) for i in range(8)])
+    A['hurt']=tl(.36,28,[(0,P0),(.06,w(P0,w=(-17,53),a=-138)),(.17,P1),(.36,i0)],LG,st)
+    A['death']=tl(1.25,24,[(0,P0),(.10,w(P0,w=(-17,54),sp=1.6)),(.26,P1),(.44,w(U0,w=(-6,70),sp=1.5,eye=.4)),(.54,w(U0,w=(-3,69),a=-84,sp=1.4,eye=.2)),(.70,Q(e1=(6,24),e2=(21,27),w=(36,14),a=20,sp=1.,cu=.2,vs=.5,eye=0)),(.77,LM),(.83,w(LM,w=(36.5,7),e2=(24,11))),(.90,LM),(1.18,w(LM,cu=.7,sp=.4))],LG,st,tr(.4,.56,.7))
+    A['turn']=turning(lambda u:gline([(0,i0),(.45,Q(e1=(-8,22),e2=(2,40),w=(-2,54),cu=.35,sp=.85)),(1,i0)],u,{},st));return A
+if __name__=='__main__': run('grave_hand',frames(),draw,build,SIZE,k=KS,spp=44,clip=lambda q:181)

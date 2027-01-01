@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmlxgj16ybu0r"
-path="res://.godot/imported/butcher_orc.png-b7522481921c0c7764bbbc138ba6bfa5.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/sprites/butcher_orc.png"
-dest_files=["res://.godot/imported/butcher_orc.png-b7522481921c0c7764bbbc138ba6bfa5.ctex"]
 
 [params]
 

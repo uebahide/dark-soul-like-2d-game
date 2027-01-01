@@ -3,6 +3,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from m3 import *
+from motion import flow,line,once,loop,bl,turning,LEAD
 U=.0356
 def vv(a,l): a=math.radians(a);return (math.sin(a)*l,math.cos(a)*l)
 def ad(p,q): return (p[0]+q[0],p[1]+q[1])
@@ -72,6 +73,22 @@ class Beast:
         for p in s.parts: p.deform({k:B[k] for k in p.names})
         return J
 HK=1.22
+LEG4=('f1','f2','b1','b2')
+def flat(q):
+    """足の (ももの角度, ひざの角度) を、1つずつの数字にばらす（曲線でつなぐため）"""
+    o={k:v for k,v in q.items() if k not in LEG4}
+    for l in LEG4: o[l+'a'],o[l+'k']=q[l]
+    return o
+def pack_(q):
+    o={k:v for k,v in q.items() if k[:2] not in LEG4 or len(k)==2}
+    for l in LEG4: o[l]=(q[l+'a'],q[l+'k'])
+    return o
+BL=dict(neck=-.25,head=-.4,jaw=0,tail=-.7,sway=0,bell=-.5,arms=-.5)      # 首・しっぽは 体に おくれてついてくる
+def bflow(ps,k,loop=False,lead=None): return [pack_(q) for q in flow([flat(p) for p in ps],k,loop,dict(BL,**(lead or {})))]
+BT=dict(neck=-.015,head=-.03,hr=-.03,hy=-.03,tail=-.07,arms=-.05,bell=-.05)
+def bline(keys,t):
+    """keys＝[(秒, コマの数字)…]"""
+    ks=[(a,flat(q)) for a,q in keys];return pack_(line(ks,min(max(t,ks[0][0]),ks[-1][0]),BT))
 def muzzle(b):
     """むき出しの鼻の骨と、まわりの肉"""
     u=U;m=Sdf(.5*u).cap(b(4.9,0,1.7),b(12.2,0,.75),1.75*u,1.05*u).ball(b(5.6,0,1.6),b(1.9,2.1,1.35));n=Sdf(.5*u).cap(b(6.0,0,1.95),b(12.3,0,1.02),1.50*u,.98*u).ball(b(5.7,0,2.2),b(1.5,1.45,1.0))
@@ -102,4 +119,4 @@ def head(A,big=0,skin='fur',dark='dfur'):
     for g in(1,-1):
         for x,l in((2.6,.9),(3.8,1.),(5.0,1.),(6.2,.9),(8.3,2.3),(9.1,.8)): y=g*(2.0-.155*x);o.append(cone(b(x,y,-.25),b(x,y,-.25+l),(.45 if l>2 else .33)*u,'tooth',5))
     A('jaw',*o,k=HK if big else 1.)
-def put_head(T,J,q,k=1.,jaw=44.): R=J['Rh'];p=J['n1']+R@V(0,0,.0);T['head']=(p,R);T['jaw']=(p+R@(V(1,0,-1.5)*U*k),R@Ry(q['jaw']*jaw))
+def put_head(T,J,q,k=1.,jaw=44.): R=J['Rh']@Rx(q.get('hr',0));p=J['n1']+R@V(0,0,.0);T['head']=(p,R);T['jaw']=(p+R@(V(1,0,-1.5)*U*k),R@Ry(q['jaw']*jaw))

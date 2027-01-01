@@ -73,3 +73,64 @@ def flow(ps,k=2,loop=False,lead=None):
                 d0,d1,d2=Y(a)-Y(a-1),Y(a+1)-Y(a),Y(a+2)-Y(a+1);m=lambda p,q_:0 if p*q_<=0 else 2*p*q_/(p+q_);m0,m1=m(d0,d1),m(d1,d2);q[c]=(2*f**3-3*f*f+1)*Y(a)+(f**3-2*f*f+f)*m0+(-2*f**3+3*f*f)*Y(a+1)+(f**3-f*f)*m1
             o.append(q)
     return o
+def arms_from(J,A,w=1.,sw=0.):
+    """腕と武器は A の姿勢のまま、体は J にする。胸を基準に移すので、体のゆれに ついてくる。sw＝腕の前後のゆれ（m）"""
+    J=dict(J);R=J['Rc']@A['Rc'].T
+    for s,g in(('R',1),('L',-1)):
+        a=J['arm'+s];b=A['arm'+s];S=a[0];e=S+R@(b[1]-b[0]);H=S+R@(b[2]-b[0])+V(sw*g,0,0);n=e-S;L1,L2=np.linalg.norm(b[1]-b[0]),np.linalg.norm(b[2]-b[1]);e,H=K.ik(S,H,L1,L2,n);m=lambda x,y:x*(1-w)+y*w
+        J['arm'+s]=(S,m(a[1],e),m(a[2],H));J['hf'+s]=norm(m(J['hf'+s],R@A['hf'+s]))
+    J['sdir']=norm(J['sdir']*(1-w)+R@A['sdir']*w);return J
+def raise_(J,z):
+    """体ぜんたいを持ち上げる（とびあがり）"""
+    J=dict(J);v=V(0,0,z)
+    for a in('pel','C','neck'): J[a]=J[a]+v
+    for s in'LR': J['leg'+s]=tuple(p+v for p in J['leg'+s][:3])+(J['leg'+s][3],);J['arm'+s]=tuple(p+v for p in J['arm'+s])
+    return J
+def gait(u,h,clip='Walk_Loop',lean=0.,drop=.02,stride=1.,tw=0.,spread=1.,low=0.,T=1.3333):
+    """歩き（人の記録）。u＝0〜1"""
+    return retarget(moves.style(ual(clip,(u%1)*T,True)[0],lean,drop,stride,tw*math.sin(u*6.283)),h,spread=spread,low=low)
+STEP=('str','ar','held','n','low','hook','only','back','head','eye','lo')
+LEAD=dict(lean=.05,tw=.05,x=.03,lF=.03,kF=.03,lB=.03,kB=.03,skr=-.04,hy=-.04)
+def line(keys,t,lead=LEAD):
+    """手で決めたポーズ [(秒,数字の表)…] を、なめらかな曲線でつなぐ。体のひねりは先に、頭は後に動く。矢を持つ・糸など「あるか無いか」の数字は そのまま切りかわる"""
+    i=max(j for j,(a,_) in enumerate(keys) if a<=t+1e-6) if t>=keys[0][0] else 0;j=min(i+1,len(keys)-1);d=keys[j][0]-keys[i][0];q=dict(mixq(keys[i][1],keys[j][1],min(1,(t-keys[i][0])/d) if d>0 else 0))
+    for c in STEP:
+        if c in keys[i][1]: q[c]=keys[i][1][c]
+        else: q.pop(c,None)
+    nm=[c for c in q if c not in STEP and all(isinstance(k.get(c,0),(int,float)) for _,k in keys)];K_=[(a,{c:k.get(c,0) for c in nm}) for a,k in keys];q.update(spline(K_,t,{c:-v for c,v in lead.items()}));return q
+def legs_from(J,g):
+    """足と腰の高さだけ、記録の歩き g からもらう"""
+    J=raise_(J,g['pel'][2]-J['pel'][2]);v=(J['pel']-g['pel'])*V(1,1,0)
+    for s in'LR': a=g['leg'+s];J['leg'+s]=tuple(p+v for p in a[:3])+(a[3],);J['legx'+s]=g['legx'+s];J['shinx'+s]=g['shinx'+s]
+    return J
+
+# ---- 体の形を選ばない道具（足が何本でも、数字の組でも使える） ----
+def flat_(q):
+    """(x,y) や ((x,y),…) を、f.0.1 のような名前の 1つずつの数字にばらす"""
+    o={}
+    def w(n,v):
+        if isinstance(v,(tuple,list)): [w(n+'.%d'%i,x) for i,x in enumerate(v)]
+        else: o[n]=v
+    for k,v in q.items(): w(k,v)
+    return o
+def unflat(o):
+    t={}
+    for k,v in o.items():
+        d=t;p=k.split('.')
+        for a in p[:-1]: d=d.setdefault(a,{})
+        d[p[-1]]=v
+    f=lambda d:tuple(f(d[str(i)]) for i in range(len(d))) if isinstance(d,dict) else d
+    return {k:f(v) for k,v in t.items()}
+def _lg(n,lag): return max(((len(k),v) for k,v in lag.items() if n==k or n.startswith(k+'.')),default=(0,0))[1]
+def gline(keys,t,lag={},step=()):
+    """keys＝[(秒, コマの数字)…]。lag＝{名前:遅れる秒}（先に動くものは −）。step＝切りかわるだけの数字"""
+    ks=[(a,flat_(q)) for a,q in keys];T=[a for a,_ in ks];t=min(max(t,T[0]),T[-1]);i=max(j for j,a in enumerate(T) if a<=t+1e-6)
+    sp=[c for c in ks[0][1] if c.split('.')[0] in step];o=spline([(a,{c:v for c,v in q.items() if c not in sp}) for a,q in ks],t,{c:_lg(c,lag)*min(1,(T[-1]-t)/.12) for c in ks[0][1]})
+    o.update({c:ks[i][1][c] for c in sp});return unflat(o)
+def gloop(ps,n,fps,lag={},step=()):
+    """くり返すポーズを、輪のようにつないだ曲線で n コマに。lag は1周を1とした遅れ"""
+    m=len(ps);ks=[((i-m)/m,ps[i%m]) for i in range(3*m+1)];return (fps,1,[gline(ks,i/n,lag,step) for i in range(n)])
+def tl(T,fps,keys,lag={},step=(),add=None):
+    """1回の動き（秒とポーズの表から）。add(t,q)＝ふるえなどを足す"""
+    def f(t): q=gline(keys,t,lag,step);return add(t,q) or q if add else q
+    return once(T,fps,f)

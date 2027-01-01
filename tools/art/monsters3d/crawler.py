@@ -2,6 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from flesh import *
+from motion import tl,gloop,gline,turning
 H_=dict(th=.40,sh=.38,ua=.60,fa=.58,to=.66,sw=.185,hw=.09,an=.085);KS=1.15;SIZE=(140,80,70,62);U=2/(44.9*KS);KIT=Kit();G={}
 def bones(J,h=H_,R=None): return {k:v for k,v in bones_of(J,h,R).items() if k[:2] not in('th','sh','ft')}
 def shape(d,J):
@@ -68,5 +69,19 @@ def draw(q):
             z=o[2]-L*u*.9;f=V(0,0,-1) if z>.05 else V(-.9,.25*((i%3)-1),-.02);return f+out*.55*(1-u)**2+V(-.16*u,0,0)+V(.10*math.sin(dr+i+u*3),0,0)
         strip('h%d'%i,o,np.cross(V(0,0,1),out)+V(1e-3,0,0),dirs,.030,min(L,max(.12,z0*1.25)),'hair',i,th=.010,n=8,tear=.5)
     for s in 'LR': S,e,H=J['arm'+s];wraps('wa'+s,J,(e,H),(.60,.72),(.050,.036),'rag',.018,3)
-if __name__=='__main__':
-    run('torn_corpse',dense(old('crawler').ANIMS,2),draw,build,SIZE,k=KS,spp=40,clip=lambda q:142)
+def frames():
+    O=old('crawler');Q=O.Q;I=O.idle;i0=I[0];w=lambda q,**o:dict(q,**o);A={};st=('eye',);d=O.dead[0];lk=O.look[0];w0,w1=O.wind;g0,g1=O.grab;b0,b1=O.bite;h0,h1=O.hurt;C=O.crawl;LG=dict(pitch=-.02,x=-.02,h=-.02,nk=.02,hd=.04,jaw=.02)
+    A['idle']=gloop([w(q,drag=.5*math.sin(6.283*i/4)) for i,q in enumerate(I)],18,16,dict(nk=.05,hd=.12,jaw=.06),st)
+    f,l,ps=gloop([w(q,drag=0) for q in C],24,28,dict(pitch=-.04,x=-.04,h=-.05,nk=.06,hd=.10),st);A['walk']=(f,l,[w(q,drag=6.283*i/24,hd=q['hd']+3*math.sin(6.283*i/12)) for i,q in enumerate(ps)])
+    A['dead']=(1.4,1,[d]);A['twitch']=tl(.45,24,[(0,d),(.06,w(d,n=(31,1.8),open=.6)),(.12,d),(.20,w(d,f=(26,1.6),hd=20)),(.25,w(d,f=(24,0),hd=25)),(.33,w(d,n=(31,1.2),open=.5,hd=21)),(.45,d)],{},st)
+    A['wake']=tl(.55,28,[(0,d),(.07,w(d,nk=-4,hd=8,open=.5)),(.12,w(d,nk=0,hd=12)),(.20,w(lk,nk=-34,hd=-12,jaw=.9)),(.27,w(lk,hd=10,jaw=.5)),(.33,w(lk,nk=-36,hd=-14,jaw=1.1,n=(28,2))),(.42,w(lk,h=8.5,pitch=-8,hd=14,jaw=.6,n=(26,1),f=(17,2))),(.55,i0)],LG,st)
+    sk=lambda a,b,k:(lambda t,q:w(q,hd=q['hd']+k*math.sin(t*80),nk=q['nk']+k*.4*math.sin(t*64)) if a<t<b else q)
+    A['attack']=tl(1.12,28,[(0,i0),(.14,Q(h=9.5,pitch=-16,x=-3,n=(14,3),f=(6,0),jaw=.6,nk=-40)),(.30,w0),(.46,w(w1,x=-8,h=12,pitch=-31)),(.50,w(w1,x=-8,h=12,pitch=-31)),(.56,w(g0,x=10,h=11,n=(39,8),f=(38,12))),(.63,w(g1,x=12,h=6.6,pitch=7)),(.72,g1),(.86,w(g1,x=9)),(.98,Q(h=8.4,pitch=-5,x=4,n=(30,2),f=(20,3),nk=-38)),(1.1,i0)],dict(LG,n=.0,f=.015),st,sk(.2,.5,3))
+    A['hold']=(26,1,[w(gline([(0,b1),(.06,w(b1,hd=18,pitch=-4,jaw=.1)),(.13,w(b1,hd=4,x=10)),(.19,w(b1,hd=16)),(.34,b0),(.50,w(b0,hd=-26,jaw=1.25,pitch=-21)),(.62,b1)],i/26,{},st)) for i in range(16)])
+    y=lambda **o:w(g1,**o)
+    A['stuck']=tl(1.25,24,[(0,y(x=9)),(.12,y(hd=10,jaw=.4)),(.24,y(pitch=-2,h=9,x=5,hd=-16,jaw=1.1)),(.32,y(pitch=4,h=7.2,x=8.5,hd=12,jaw=.5)),(.50,y(pitch=-4,h=9.6,x=4,hd=-20,jaw=1.2)),(.58,y(pitch=4,h=7.2,x=8.5,hd=14,jaw=.5)),(.72,y(pitch=3,h=7,x=8,hd=22,jaw=.3)),(.92,y(pitch=-9,h=10.6,x=1,hd=-28,jaw=1.3,n=(37,0),f=(35,0))),(1.0,Q(pitch=-20,h=11,x=-5,hd=-14,jaw=1,n=(24,9),f=(16,8),open=.9)),(1.1,Q(pitch=-7,h=8,x=0,n=(25,0),f=(14,0),hd=16)),(1.25,i0)],LG,st)
+    A['hurt']=tl(.3,28,[(0,h0),(.06,w(h0,x=-8,pitch=-24)),(.16,h1),(.3,i0)],LG,st)
+    A['death']=tl(1.0,24,[(0,h0),(.10,w(h0,x=-7,pitch=-25,nk=-76)),(.28,w(h0,x=-3,pitch=-14,nk=-50,hd=-10,eye=0,n=(28,6),f=(18,5))),(.42,w(d,h=7,pitch=5,x=0,nk=-4,hd=10,eye=0)),(.50,w(d,h=5.8,nk=14,hd=34,eye=0)),(.58,w(d,h=6.5,nk=4,hd=20,eye=0)),(.68,w(d,eye=0)),(.9,w(d,eye=0,hd=27))],dict(nk=.02,hd=.04,n=.03,f=.05),st)
+    def tn(u): q=w(gline([(0,C[0]),(.33,C[2]),(.66,C[4]),(1,i0)],u,{},st),drag=0);return q
+    A['turn']=turning(tn);return A
+if __name__=='__main__': run('torn_corpse',frames(),draw,build,SIZE,k=KS,spp=40,clip=lambda q:142)

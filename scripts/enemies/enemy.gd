@@ -73,6 +73,8 @@ const TURN_TIME := 0.17     ## ふり向く（体を回す）絵の秒数
 ## 道を字でそのまま書いておくと、ブラウザ版を作る道具（only_open.py）が見つけて残す
 const LEFT := {
 	"bone_digger": "res://resources/bone_digger_l_frames.tres",
+	"bone_fiend": "res://resources/bone_fiend_l_frames.tres",
+	"butcher_orc": "res://resources/butcher_orc_l_frames.tres",
 }
 static var _left_cache := {}
 static var wits_on := true  ## false にすると、どの敵も かけひきをしない（1つずつ動きをたしかめるテスト用）
@@ -203,6 +205,7 @@ func _physics_process(delta: float) -> void:
 	_was = state
 	_ai(delta)
 	move_and_slide()
+	_step_back()
 	_update_body()
 	_plant_feet(delta)
 	_bar.queue_redraw()
@@ -869,6 +872,15 @@ func _play(anim: String) -> void:
 		return
 	if sprite.animation != anim and sprite.sprite_frames.has_animation(anim):
 		sprite.play(anim)
+
+
+## 前を向いたまま下がる時は、歩く絵を逆に回す（足が すべって見えないように）
+func _step_back() -> void:
+	var back := str(sprite.animation).begins_with("walk") and velocity.x * facing < -4.0 and not flying
+	if back and sprite.speed_scale > 0.0:
+		sprite.speed_scale = -1.0
+	elif not back and sprite.speed_scale < 0.0:
+		sprite.speed_scale = 1.0
 
 
 ## いま出している絵を まだ変えないか：ふり向きの途中と、攻撃のあと 立ち姿へ なめらかに戻っている途中

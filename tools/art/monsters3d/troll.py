@@ -2,6 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from flesh import *
+from motion import tl,gloop,gline,turning,gait,arms_from,flow,smooth
 H_=dict(th=.40,sh=.36,ua=.46,fa=.46,to=.60,sw=.355,hw=.165,an=.11);KS=2.0;SIZE=(250,176,162,112);KIT=Kit();G={};U=.0222
 # 墓石：胸（または腰）から見た場所、外への角度（後ろへ）、大きさ、どちらについているか
 GR=((-.30,-.12,-.19,66,1.14,'pel'),(-.40,-.06,.13,48,1.34,'che'),(-.24,-.13,.42,22,1.42,'che'))
@@ -43,7 +44,7 @@ def build():
     for i,(x,y,z,a,sc,_) in enumerate(GR): A('gr%d'%i,*stone(sc));A('wd%d'%i,Sdf(.02).ball((0,0,0),(.13,.08,.045)).ball((.05,.02,.01),(.06,.06,.04)).mesh('wd','wound',.012),cone((.03,0,.0),(.06,.01,.10),.018,'bone',6),cone((-.05,.01,.0),(-.07,.0,.08),.016,'bone',6))
     A('rock',*stone(1.2))
     for i in range(5): A('sk%d'%i,*skull(),k=1.35)
-def pose(q): return hum(q,H_)
+def pose(q): return q['J'] if 'J' in q else hum(q,H_)
 def draw(q):
     g=lambda k,d=0:q.get(k,d);J=pose(q);T={};M=G['man']
     if g('only'):
@@ -68,36 +69,68 @@ def draw(q):
     for s in 'LR': S,e,H=J['arm'+s];wraps('wa'+s,J,(e,H),(.66,.80),(.118,.100),'iron',.014,5)
 def norm_mix(A,B):
     x=norm(A[:,0]+B[:,0]);y=A[:,1]+B[:,1];y=norm(y-x*(x@y));return np.column_stack([x,y,np.cross(x,y)])
-def fill2(snap,ps,k):
-    """snap のコマは まぜない（ためている間の ふるえ。同じ絵は1枚ですむ）"""
-    o=fill(ps,k)
-    for i in snap: o[i*k+1]=ps[i]
-    return o
 def o(**k):
     """前の絵の数字から"""
     d=dict(h=36,lean=24,nfx=-13,nfy=0,ffx=15,ffy=0,ca=70,ce=30,ka=17,ha=70,he=26,hd=4,jaw=.15,rock=0,x=0);e={}
     for a in list(k):
         if a not in d: e[a]=k.pop(a)
     d.update(k);q=dict(lean=d['lean'],skr=d['hd'],jaw=d['jaw'],rock=d['rock'],x=d['x']*U,aF=90-d['ca'],eF=d['ce'],wep=90-d['ka'],aB=90-d['ha'],eB=d['he'],oF=22,oB=22,loF=10,loB=10,tw=-10,hy=-16,pk=.4,ck=1.05,n=3,ho=0,**legs(d,H_,34.));q.update(e);return q
+D0=dict(h=36,lean=24,nfx=-13,nfy=0,ffx=15,ffy=0,ca=70,ce=30,ka=17,ha=70,he=26,hd=4,jaw=.15,rock=0,x=0,t=0,tw=-10,hy=-16,oF=22,oB=22,loF=10,loB=10,ywF=0,ww=0,pk=.4,ck=1.05,ho=0,n=0)
+def R_(**k):
+    """前の絵の数字。足は地面の同じ所に残す（x＝腰だけが動く）"""
+    d=dict(D0,**k);d['nfx']-=d['x']*1.;d['ffx']-=d['x']*1.;return d
+ST=('ho','rock','n')
+LG=dict(x=-.03,h=-.03,lean=-.03,tw=-.05,nfx=-.03,ffx=-.03,ca=.01,ce=.02,ka=.03,ywF=0,ww=.02,hd=.03,hy=.03,jaw=.01,ha=.04,he=.06)
 def frames():
-    idle=[o(t=0),o(h=35.4,hd=7,ca=76,ha=72,t=.25),o(h=35,hd=10,ca=78,ha=74,t=.5),o(h=35.4,hd=7,ca=76,ha=72,t=.75)]
-    walk=[o(nfx=-18,ffx=18,h=34.6,tw=-2,ca=70,t=0),o(nfx=-5,nfy=5,ffx=6,h=36,lean=27,ca=76,ha=60,tw=-8,t=.17),o(nfx=12,nfy=3,ffx=-7,h=35.6,lean=26,ca=82,ha=54,tw=-16,t=.33),o(nfx=18,ffx=-17,h=34.6,ca=82,ha=58,tw=-20,t=.5),o(nfx=6,ffx=-4,ffy=5,h=36,lean=27,ca=76,ha=72,tw=-12,t=.67),o(nfx=-8,ffx=13,ffy=3,h=35.6,lean=26,ca=68,ha=82,tw=-6,t=.83)]
-    u=dict(oF=26,tw=-34);s=[o(ca=-98,ce=30,ka=-128,lean=2,nfx=-17,ffx=14,hd=-6,jaw=.6,**u),o(ca=-108,ce=34,ka=-146,lean=-5,nfx=-18,ffx=15,hd=-10,jaw=1,h=35,**u),o(ca=24,ce=12,ka=4,lean=46,nfx=-23,ffx=24,h=28,hd=8,jaw=.7,x=6,tw=26,oF=6),o(ca=32,ce=12,ka=5,lean=50,nfx=-23,ffx=24,h=27,hd=16,jaw=.3,x=6,tw=28,oF=6)]
-    sw=lambda y,**k:o(ca=22,ce=8,ka=-2,ywF=y,ww=y-12,oF=4,**k);p=[sw(-112,lean=16,nfx=-14,ffx=17,jaw=.4,tw=-46),sw(-120,lean=9,nfx=-14,ffx=17,hd=-5,jaw=.6,tw=-54),sw(4,lean=34,nfx=-19,ffx=21,h=31,hd=2,jaw=.7,x=5,tw=22),sw(50,lean=28,nfx=-18,ffx=20,h=32,jaw=.5,x=5,tw=42)]
-    t=[o(ha=-140,he=30,lean=20,hd=10,jaw=.5,tw=16,ho=1,oB=10),o(ha=-112,he=36,lean=6,hd=-6,jaw=.8,nfx=-16,ffx=15,tw=24,oB=16,ho=1),o(ha=-122,he=36,lean=2,hd=-6,jaw=.8,nfx=-16,ffx=15,tw=26,oB=16,ho=1),o(ha=-10,he=0,lean=40,hd=0,jaw=.9,nfx=-20,ffx=22,h=31,ca=96,ka=40,tw=-38,ho=1)]
-    kn=[o(h=20,lean=46,hd=24,jaw=.5,nfx=-22,ffx=17,ca=50,ce=34,ka=-6,ha=74,he=10),o(h=19,lean=50,hd=30,jaw=.7,nfx=-22,ffx=17,ca=52,ce=34,ka=-7,ha=76,he=10)]
-    hu=o(lean=6,hd=-20,jaw=1.1,ca=92,ha=96,h=35,x=-4,tw=-30)
-    de=[hu,kn[1],o(lean=70,h=15,x=4,hd=40,nfx=-32,ffx=-16,ca=40,ce=0,ka=2,ha=36,jaw=.5),o(lean=84,h=6,x=2,hd=60,ca=14,ce=0,ka=0,ha=14,he=0,jaw=.3,lF=-84,kF=-4,lB=-80,kB=-8,fF=50,fB=50,lift=.20,ck=1.04,pk=.98)]
-    b=dict(idle=(8,1,fill(idle,2,True)),walk=(14,1,fill(walk,2,True)),slam=(24,0,fill2({2,3,4,5},[mixq(idle[0],s[0],.5),s[0],s[0],s[1],s[0],s[1],s[1],s[2],s[3],s[3]],2)),down=(10,1,fill([s[3],dict(s[3],skr=22,jaw=.6)],2,True)),
-      sweep=(24,0,fill([mixq(idle[0],p[0],.5),p[0],p[0],p[1],p[1],p[1],p[2],p[3],p[3],idle[0]],2)),take=(18,0,fill2({3,4,5},[mixq(idle[0],t[0],.5),t[0],t[0],t[1],t[2],t[1],t[2],t[3],t[3]],2)),kneel=(10,1,fill(kn,2,True)),hurt=(16,0,fill([hu,mixq(hu,idle[0],.5)],2)),death=(12,0,fill(de,2)))
-    A={}
-    for n in(3,2,1,0):
-        for k,(f,l,ps) in b.items():
-            if k=='take' and n==0: continue
-            A[k+('' if n==3 else '_%d'%n)]=(f,l,[dict(x,n=n-(k=='take' and i>=6),rock=1. if k=='take' and 6<=i<14 else 0.) for i,x in enumerate(ps)])
-    A['_grave']=(1,0,[o(only=1)]);return A
+    """怪物の動き：ねじって ためて 止まり、一気にはじける。終わったら ゆっくり立ち姿へ"""
+    i0=R_();idle=[i0,R_(h=35.4,hd=7,ca=76,ha=72,t=1.57,lean=25),R_(h=34.8,hd=10,ca=78,ha=74,t=3.14,lean=26,tw=-8),R_(h=35.4,hd=7,ca=75,ha=72,t=4.71,lean=25)]
+    w=lambda q,**o:dict(q,**o);lg=LG
+    def mk(T,fps,keys,lag=lg,add=None): f,l,ps=tl(T,fps,keys,lag,ST,add);return (f,l,[o_(w(q,t=q['t']+6.283*(i/fps)*.5)) for i,q in enumerate(ps)])
+    shk=lambda *ab:(lambda t,q:w(q,ca=q['ca']+1.6*math.sin(t*88),lean=q['lean']+.7*math.sin(t*71),hd=q['hd']+2*math.sin(t*95)) if any(a<t<b for a,b in ab) else q)
+    f,l,ps=gloop([w(q,t=0) for q in idle],16,10,dict(hd=.1,ca=.06,ha=.1,jaw=.06),ST);A={'idle':(f,l,[o_(w(q,t=6.283*i/16)) for i,q in enumerate(ps)])}
+    S0=hum(A['idle'][2][0],H_)
+    def wk(u):
+        J=arms_from(gait(u,H_,lean=22,drop=.05,stride=1.0,tw=9,spread=1.5,low=.58),S0,1.,.07*math.sin(u*6.283));return dict(A['idle'][2][0],J=J,t=6.283*u,jaw=.15+.15*max(0,math.sin(u*12.57)))
+    A['walk']=(WF,1,[wk(i/20) for i in range(20)])
+    u=dict(oF=26);hi=R_(ca=-108,ce=34,ka=-146,lean=-7,nfx=-18,ffx=15,hd=-12,jaw=1,h=35.5,tw=-40,hy=-8,**u);c0=R_(ca=92,ce=18,ka=44,lean=33,h=31,hd=12,tw=-22,x=-2,nfx=-15,ffx=15,jaw=.3);hit=R_(ca=24,ce=12,ka=4,lean=46,nfx=-20,ffx=26,h=28,hd=6,jaw=.9,x=5,tw=28,oF=6);dn=R_(ca=32,ce=12,ka=5,lean=51,nfx=-20,ffx=26,h=26.5,hd=17,jaw=.3,x=6,tw=29,oF=6)
+    A['slam']=mk(.86,28,[(0,i0),(.12,c0),(.32,w(hi,ca=-98,lean=0)),(.44,w(hi,lean=-11,ca=-116,tw=-44)),(.52,w(hi,lean=-11,ca=-117,tw=-44)),(.60,hit),(.64,dn),(.71,w(dn,h=28.5,lean=47,hd=8,ca=30)),(.84,dn)],lg,shk((.36,.52)))
+    # こん棒が めりこんで ぬけない：2回ひっぱって、3回目に肩へかつぐ
+    pl=w(dn,h=30,lean=36,hd=-8,jaw=.9,tw=18,x=2);A['down']=mk(1.1,20,[(0,dn),(.16,w(dn,hd=24,jaw=.6,h=26)),(.32,pl),(.42,w(dn,lean=49)),(.56,w(pl,lean=33,h=31)),(.66,w(dn,lean=47,h=27.5)),(.80,R_(ca=52,ce=22,ka=14,lean=18,h=34,hd=-10,jaw=.8,tw=-6,x=-2,nfx=-17,ffx=19)),(.92,R_(ca=78,ce=34,ka=26,lean=20,h=35,hd=2,tw=-16,nfx=-14,ffx=16)),(1.1,i0)],lg)
+    sw=lambda y,**k:R_(**dict(dict(ca=22,ce=8,ka=-2,ywF=y,ww=y-12,oF=4),**k))
+    A['sweep']=mk(1.16,28,[(0,i0),(.12,R_(ca=48,ce=22,ka=10,ywF=-20,ww=-30,oF=14,lean=27,h=34,tw=-4)),(.32,sw(-116,lean=12,nfx=-14,ffx=17,hd=-4,jaw=.5,tw=-52,hy=6)),(.44,sw(-126,lean=7,nfx=-14,ffx=17,hd=-7,jaw=.8,tw=-62,hy=12,x=-2)),(.48,sw(-126,lean=7,nfx=-14,ffx=17,hd=-7,jaw=.8,tw=-62,hy=12,x=-2)),(.56,sw(0,lean=35,nfx=-18,ffx=22,h=31,hd=2,jaw=.9,x=4,tw=20)),(.63,sw(58,lean=30,nfx=-18,ffx=21,h=31.5,jaw=.6,x=5,tw=48,hy=-26)),(.76,sw(66,lean=27,nfx=-18,ffx=21,h=32,jaw=.4,x=4,tw=50,hy=-24)),(.94,R_(ca=44,ce=24,ka=12,ywF=24,ww=14,oF=16,lean=26,h=34.5,tw=12)),(1.14,i0)],lg,shk((.36,.49)))
+    t1=R_(ha=-122,he=36,lean=0,hd=-8,jaw=.9,nfx=-17,ffx=15,tw=28,oB=16,ho=1,x=-2);t0=R_(ha=-140,he=30,lean=20,hd=10,jaw=.5,tw=16,ho=1,oB=10);t3=R_(ha=-10,he=0,lean=42,hd=0,jaw=1,nfx=-19,ffx=24,h=30.5,ca=96,ka=40,tw=-42,ho=1,x=4)
+    gr=lambda q:w(q,rock=1.)
+    A['take']=mk(1.1,26,[(0,i0),(.20,t0),(.30,w(t0,lean=26,ha=-144,jaw=.8)),(GT,gr(w(t0,lean=12,ha=-132))),(.52,gr(w(t1,lean=-4))),(.68,gr(w(t1,lean=-8,ha=-128,tw=32))),(.72,gr(w(t1,lean=-8,ha=-128,tw=32))),(.775,w(t3,ha=-40,lean=32)),(.83,t3),(.92,w(t3,ha=14,lean=38,tw=-38)),(1.1,i0)],dict(lg,ha=.01,he=.02),shk((.56,.72)))
+    k0=R_(h=20,lean=46,hd=24,jaw=.5,nfx=-22,ffx=17,ca=50,ce=34,ka=-6,ha=74,he=10);k1=R_(h=19,lean=50,hd=30,jaw=.7,nfx=-22,ffx=17,ca=52,ce=34,ka=-7,ha=76,he=10);hu=R_(lean=6,hd=-20,jaw=1.1,ca=92,ha=96,h=35,x=-4,tw=-30)
+    A['kneel']=mk(2.4,12,[(0,hu),(.16,w(k1,h=17.5,lean=54)),(.32,w(k0,h=20.5)),(.8,k1),(1.3,k0),(1.75,k1),(1.95,w(k0,h=22,lean=50,hd=14,jaw=.8,ca=44)),(2.2,R_(h=31,lean=36,hd=-4,jaw=.8,nfx=-15,ffx=16)),(2.4,i0)],dict(hd=.06))
+    A['hurt']=mk(.5,24,[(0,hu),(.08,w(hu,lean=0,hd=-28,x=-6)),(.22,R_(lean=18,hd=6,jaw=.7,ca=84,ha=88,h=34.5,x=-2,tw=-18)),(.5,i0)],lg)
+    d3=dict(lF=-84,kF=-4,lB=-80,kB=-8,fF=50,fB=50,lift=.20,ck=1.04,pk=.98);a=[o(**w(hu,n=0)),o(**w(k1,n=0)),o(lean=70,h=15,x=4,hd=40,nfx=-32,ffx=-16,ca=40,ce=0,ka=2,ha=36,jaw=.5),o(lean=84,h=6,x=2,hd=60,ca=14,ce=0,ka=0,ha=14,he=0,jaw=.3,**d3)];A['death']=(22,0,[dict(q,t=i*.15,n=0) for i,q in enumerate(flow(a,6)[:-4])])
+    A['turn']=turning(lambda u_:dict(A['idle'][2][0],J=arms_from(gait(.1+.45*u_,H_,lean=22,drop=.06,spread=1.5,low=.58),S0),t=3*u_))
+    B={}
+    for k,(f,l,ps) in A.items(): B[k]=(f,l,[dict(q,n=0) for q in ps])
+    for g in range(3):
+        for k,(f,l,ps) in A.items(): B['%s_g%d'%(k,g)]=(f,l,[dict(q,n=g+1) for q in ps])
+    ANIM.update(B);B['_grave']=(1,0,[o(only=1)]);return B
+GT=.34;WF=14;ANIM={}
+def o_(d): q=o(**{k:v for k,v in d.items()});return q
 def tip(q): J=pose(q);h=J['armR'][2]+norm(J['hfR'])*.13;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.15,.45)]
-if __name__=='__main__':
-    A=frames();tb={}
-    for n in('','_2','_1','_0'): tb['slam'+n]=((12,15),)
-    run('grave_troll',A,draw,build,SIZE,k=KS,spp=32,clip=lambda q:326,post=swinger(A,tb,tip,(1.,.93,.84)),extra=lambda im,n,i:small(im,'troll_grave',52,60))
+CL=lambda q:326
+def post(im,n,i,q):
+    """墓石は、体の上にかさねる小さな絵に分ける（_g0〜_g2。石が1つ多い絵との ちがいだけ）。4組を1組と少しにして、メモリーを減らす"""
+    if '_g' in n and n[0]!='_':
+        from PIL import Image
+        b,g=n.split('_g');g=int(g);p=b if g==0 else '%s_g%d'%(b,g-1);A=np.asarray(finish('/tmp/m3/grave_troll%s/%s_%03d.png'%('/L' if LEFT else '',p,i),clip=CL(q))).astype(int);B=np.asarray(im).astype(int);m=(np.abs(A[...,:3]-B[...,:3]).max(-1)*(B[...,3]>0)>20)|((A[...,3]==0)&(B[...,3]>0))
+        def nb(m): p=np.pad(m,1).astype(int);return sum(np.roll(p,(a,b),(0,1)) for a in(-1,0,1) for b in(-1,0,1))[1:-1,1:-1]
+        m&=nb(m)>=5
+        # いちばん大きな かたまり（墓石）の近くだけ残す
+        c=np.argwhere(m)
+        if len(c)<30: return Image.fromarray(np.zeros_like(B).astype('uint8'),'RGBA')
+        o=np.median(c,0);far=np.abs(np.argwhere(np.ones_like(m)).reshape(*m.shape,2)-o).max(-1)>70;m&=~far;return Image.fromarray((B*m[...,None]).astype('uint8'),'RGBA')
+    T=dict(slam=(.52,.63),sweep=(.48,.63))
+    if n not in T: return im
+    a,b=T[n];L=ANIM[n][2];t=i/28
+    if not a<t<b+.10: return im
+    e=min(t,b)*28;S=[]
+    for j in range(41): f=max(a*28,e-j*2.6/40);k=int(f);S.append(tip(mixq(L[k],L[min(k+1,len(L)-1)],f-k)))
+    return swoosh(im,smooth(S,3),(1.,.93,.84),.85*(1-max(0,t-b)/.14))
+if __name__=='__main__': run('grave_troll',frames(),draw,build,SIZE,k=KS,spp=32,clip=CL,post=post,extra=lambda im,n,i:small(im,'troll_grave',52,60))

@@ -2,6 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from flesh import *
+from motion import *
 H_=dict(HUM,sw=.19);KS=1.16;SIZE=(130,100,90,56);KIT=Kit();G={}
 def shape(d,J):
     limb(d,J,(.046,.036),(.040,.026),(.074,.048),(.050,.030),calf=.016,bi=.008)
@@ -45,7 +46,7 @@ def bow(T,J,q):
     for i in range(4): T['vb%d'%i]=(P(.0,-.075+i*.05),frame(v,u))
     return st,u
 def draw(q):
-    g=lambda k,d=0:q.get(k,d);J=hum(q,H_);T={}
+    g=lambda k,d=0:q.get(k,d);J=dict(q['J']) if q.get('J') else hum(q,H_);T={}
     B=J['C']+J['Rc']@V(0,0,0);st,u=bow(T,J,q)
     if g('str',1): J=reach(J,'R',st-norm(u)*.03-V(0,.02,0),H_,(-.55,-.5,-.25 if g('dr')>.4 else -.9));J['hfR']=norm(u*.9+V(0,.45,0))
     G['man'].put(J);put_hands(T,J,pal=((.2,1,0),(.2,-1,0)));T['hdL']=(J['armL'][2],frame(J['hfL'],V(.2,-1,-.1)))
@@ -79,12 +80,27 @@ ref=[Q(n=0,str=0,held=1,aF=96,eF=30,ha=120,lean=-4,skr=-26,aB=46,eB=20,ba=-30,ey
 walk=[Q(lF=-26,kF=-18,lB=32,kB=-20,t=0,tw=-40),Q(lF=-16,kF=-56,lB=16,kB=-12,t=.17,tw=-42),Q(lF=18,kF=-56,lB=-4,kB=-12,t=.33,tw=-46,ba=-17),Q(lF=32,kF=-20,lB=-26,kB=-18,t=.5,tw=-50),Q(lF=16,kF=-12,lB=-16,kB=-56,t=.67,tw=-48),Q(lF=-4,kF=-12,lB=18,kB=-56,t=.83,tw=-44,ba=-17)]
 hurt=[Q(lean=-22,skr=-26,str=0,aF=40,eF=50,oF=40,aB=70,eB=30,ba=-44,eye=.2,x=-.10,lF=-8,kF=-28,lB=34,kB=-20),Q(lean=-6,skr=8,str=0,aF=30,eF=50,aB=60,eB=26,ba=-28,x=-.04)]
 death=[hurt[0],Q(lean=20,skr=34,str=0,aF=40,eF=40,aB=56,eB=20,ba=-60,lF=50,kF=-118,lB=34,kB=-104,eye=.2),Q(lean=58,skr=60,str=0,aF=60,eF=20,aB=70,eB=10,ba=-82,lF=30,kF=-112,lB=16,kB=-100,eye=.2,x=.12),Q(lean=84,skr=84,ck=1.04,pk=.96,str=0,aF=92,eF=6,aB=88,eB=6,ba=-88,lF=-78,kF=-12,lB=-82,kB=-8,fF=60,fB=60,x=.34,eye=.1,low=1,lift=.07)]
-ANI=dict(idle=(4,1,idle),walk=(16,1,fill(walk,2,True)),aim=(18,0,fill(aim,2)),loose=(16,0,fill(loose,2)),sky=(8,0,sky),pull=(8,0,pull),stab=(20,0,fill([Q(**dict(pull[2],aF=130)),rd,rd,rd,hit_,hit_,dict(mixq(hit_,pull[3],.5),held=1)],2)),hop=(8,0,hop),empty=(5,1,empty),refill=(6,0,ref),hurt=(10,0,hurt),death=(8,0,death))
+I0=idle[0];T_=lambda ks:(lambda t:dict(line(ks,t),t=t))
+def wk(u): q=dict(line([(k/6,dict(walk[k%6],lF=-16,kF=-14,lB=26,kB=-22)) for k in range(7)],u,{}),t=u);q['tw']=-45+7*math.sin(u*6.283);g=gait(u,H_,'Walk_Loop',lean=6,drop=.05,stride=1.,low=.3);q['J']=legs_from(hum(q,H_),g);return q
+AI=[(0,I0),(.16,aim[0]),(.34,aim[1]),(.52,aim[2]),(.70,aim[3]),(.85,dict(aim[3],dr=.985,lean=-2.6)),(1.02,aim[3]),(1.08,aim[3])]
+LO=[(0,aim[3]),(.03,loose[0]),(.12,dict(loose[0],aF=-72,lean=-7,ba=7)),(.24,loose[1]),(.36,dict(pull[0],aF=90,lean=10,skr=12))]
+SK=[(0,I0),(.14,sky[0]),(.30,sky[1]),(.44,sky[2]),(.56,sky[3]),(.62,sky[4]),(.65,sky[5]),(.78,sky[6]),(.97,dict(pull[0],aF=110,lean=8,skr=8))]
+PU=[(0,dict(pull[0],aF=90,lean=10,skr=12)),(.10,pull[0]),(.22,pull[1]),(.34,pull[2]),(.44,pull[3]),(.56,dict(I0,str=0,n=4,held=1,ha=96)),(.58,I0)]
+SB=[(0,I0),(.14,dict(pull[2],aF=130,lean=6)),(.30,rd),(.385,dict(rd,lean=-12)),(.45,hit_),(.55,dict(hit_,lean=33,x=.13)),(.68,mixq(hit_,pull[3],.35)),(.84,dict(pull[3],str=0)),(.98,I0)]
+SB[-3]=(.68,dict(mixq(hit_,pull[3],.35),held=1,str=0,n=4))
+HO=[(0,hop[0]),(.10,dict(hop[1],dr=.1,ar=1)),(.24,dict(hop[1],dr=1)),(.27,dict(hop[1],dr=-.1,str=0,ar=0,aF=-50,eF=70,oF=30)),(.42,dict(hop[0],str=0,ar=0,lean=14)),(.56,dict(hop[0],str=0,ar=0))]
+EM=[(0,empty[0]),(.35,dict(empty[1],aF=44,eF=62)),(.6,dict(empty[1],aF=20,eF=36,tw=-38)),(.85,empty[3]),(1.1,dict(empty[1],aF=40,eF=30,tw=-52)),(1.4,empty[0])]
+RE=[(0,empty[0]),(.12,ref[0]),(.22,ref[1]),(.36,dict(I0,n=4)),(.37,I0)]
+HU=[(0,hurt[0]),(.06,dict(hurt[0],lean=-28,skr=-34)),(.20,hurt[1]),(.42,I0)]
+DE=[(0,hurt[0]),(.10,dict(hurt[0],lean=-26)),(.34,death[1]),(.62,death[2]),(.84,death[3]),(.92,dict(death[3],lean=82.5)),(1.,death[3])]
+ANI=dict(idle=loop(16,8,lambda u:dict(line([(0,idle[0]),(.25,idle[1]),(.5,idle[2]),(.75,idle[3]),(1,idle[0])],u,{}),t=u)),walk=loop(18,20,wk),aim=once(1.06,20,T_(AI)),loose=once(.37,30,T_(LO)),sky=once(.97,22,T_(SK)),pull=once(.58,24,T_(PU)),stab=once(1.,28,T_(SB)),hop=once(.56,20,T_(HO)),
+  empty=loop(16,11.4,lambda u:dict(line(EM,u*1.4),t=u)),refill=once(.38,24,T_(RE)),hurt=once(.44,26,T_(HU)),death=once(1.02,22,T_(DE)),turn=turning(lambda u:dict(wk(.1+.45*u),t=u)))
 ANIM={}
-for n in(4,3,2,1,0):
+ZERO=('idle','walk','loose','hop','empty','hurt','death')      # 矢が1本もない時に出る動き
+for n in(4,2,0):      # 背中の矢：4本（4・3）、2本（2・1）、なし（archer.gd の _sync_ammo）
     for k,(f,l,ps) in ANI.items():
-        if not n and k in('aim','sky','stab','pull'): ANIM[k+'_0']=ANIM[k+'_1'];continue
-        ANIM[k+('' if n==4 else '_%d'%n)]=(f,l,[dict(p,n=max(0,n+(1 if k not in('aim','sky','stab') and p.get('n',5)==5 else 0) -(0 if k not in('aim','sky','stab') else 0))-(1 if 0 else 0)) for p in ps])
+        if k=='turn' and n<4 or n==0 and k not in ZERO: continue
+        ANIM[k+('' if n==4 else '_%d'%n)]=(f,l,[dict(p,n=max(0,n+(1 if k not in('aim','sky','stab') and p.get('n',5)==5 and n else 0))) for p in ps])
 ANIM['_arrow']=(1,0,[Q(only=1)])
 def draw_(q):
     draw(q)

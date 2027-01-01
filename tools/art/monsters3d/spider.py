@@ -2,6 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from m3 import *
+from motion import tl,gloop,gline,turning
 U=2/44.9;KS=1.;SIZE=(130,92,82,62);KIT=Kit();G={}
 ATT=((8,1),(5,1.4),(1.5,1.4),(-1.8,1.))
 def legbones(p): return {'a':(p[0],p[1],V(0,0,1)+V(.1,.1,0),.5*U),'b':(p[1],p[2],V(0,0,1)+V(.1,.1,0),.3*U),'c':(p[2],p[3],V(1,0,.1),.1*U)}
@@ -67,4 +68,24 @@ def draw(q):
         m=(f[0]-(f[0]-k[0])*.36,f[1]-(f[1]-k[1])*.42+1.5);w=(7.5,9.5,9.5,7.)[i]*(1-.55*min(1,max(0,fy-12)/20) if sy>0 else min(1.,abs(fx)/16+.25));y0=4.2*g*(1 if sy>0 else 1)
         P=[V(o[0],y0,o[1])*U,V(k[0],y0+g*w*.62,k[1])*U,V(m[0],y0+g*w*.9,m[1])*U,V(f[0],y0+g*w,f[1])*U];B=legbones(P)
         for s in G[n]: s.deform({z:B[z] for z in s.names})
-if __name__=='__main__': run('grave_spider',dense(old('spider').ANIMS,2),draw,build,SIZE,k=KS,spp=40,clip=lambda q:167)
+def frames():
+    O=old('spider');Q=O.Q;sh=O.sh;F0,B0=O.F0,O.B0;w=lambda q,**o:dict(q,**o);A={};st=('flip','thr','line','eye');q0=O.idle[0];r0,r1=O.rear;sb=O.stab[0];s0,s1=O.spit;f0,f1=O.flip
+    LG={'f.0':-.01,'b.0':.01,'f.3':.02,'b.3':.02,'ab':.04,'fang':.01}
+    A['idle']=gloop(O.idle,16,16,{'ab':.1},st)
+    # 8本の足が 順番に波うつ歩き
+    A['walk']=gloop(O.walk,14,39,{'f.0':0,'f.1':.05,'f.2':.10,'f.3':.15,'b.0':.03,'b.1':.08,'b.2':.13,'b.3':.18},st)
+    A['hang']=gloop([O.hang[0],w(O.hang[1]),w(O.hang[0],h=34.6,pitch=64),w(O.hang[1],h=33.4)],14,18,{'f.0':0,'f.1':.08,'f.2':.16,'f.3':.24,'b.0':.05,'b.1':.13,'b.2':.21,'b.3':.29},st)
+    l0,l1=O.land;up_=lambda q,a:w(q,f=sh(q['f'],((3,a),(3,a),(-3,a),(-3,a))),b=sh(q['b'],((3,a),(3,a),(-3,a),(-3,a))))
+    A['land']=tl(.55,26,[(0,w(up_(q0,5),h=17,pitch=26,fang=1)),(.06,w(l0,h=6.5,pitch=8)),(.13,w(l0,h=7.5,pitch=4)),(.25,w(l1,h=14)),(.36,w(l1,h=12.6)),(.55,q0)],LG,st)
+    def sh_(t,q):
+        if .3<t<.58: k=1.3*math.sin(t*70);f=q['f'];q['f']=((f[0][0]+k,f[0][1]+k*.6),)+f[1:]
+        return q
+    A['attack']=tl(1.25,26,[(0,q0),(.14,w(q0,h=12.5,x=-3,pitch=4,fang=.5)),(.32,w(r0,x=-3)),(.48,w(r1,x=-5,h=21,pitch=-32)),(.56,w(r1,x=-5,h=21,pitch=-33)),(.63,w(sb,x=9,pitch=12)),(.72,w(sb,x=8,h=12.5)),(.88,w(sb,x=6,h=13.5,fang=.6)),(1.02,w(up_(q0,3),x=3,h=14.5,pitch=2)),(1.22,q0)],LG,st,sh_)
+    A['spit']=tl(1.05,26,[(0,q0),(.20,w(s0,h=16)),(.40,w(s0,ab=-4,pitch=-16,h=18.5)),(.46,w(s0,ab=-4,pitch=-16,h=18.5)),(.52,w(s1,pitch=10,h=12.5,ab=2,x=3)),(.62,w(s1,ab=1,x=2)),(.80,w(q0,h=15.6,fang=.5)),(1.02,q0)],LG,st)
+    e=.17;K=[(0,w(f0,h=25,pitch=-34)),(.11,w(f1,h=8.5,pitch=8)),(.20,w(f0,h=11.5)),(.28,w(f1,h=9.6))]+[(.28+e*(i+1),w((f0,f1)[i%2],h=10+.8*(i%2),pitch=(-4,5)[i%2])) for i in range(6)]
+    K+=[(1.42,w(f1,h=12,pitch=20)),(1.50,w(f0,h=17,pitch=46)),(1.54,w(up_(q0,7),h=19,pitch=-16)),(1.62,w(q0,h=12,fang=.8)),(1.7,q0)]
+    A['flip']=tl(1.7,24,K,{'f.1':.03,'f.2':.05,'f.3':.08,'b.0':.02,'b.1':.05,'b.2':.07,'b.3':.1},st)
+    h0,h1=O.hurt;A['hurt']=tl(.17,30,[(0,h0),(.06,w(h0,x=-5,pitch=-18)),(.17,w(h1,h=14,x=0))],{},st)
+    D=O.death;A['death']=tl(1.0,24,[(0,w(h0,h=20)),(.08,w(D[0],h=22,pitch=-20)),(.20,w(D[1],h=8.5)),(.28,w(D[0],h=11)),(.40,D[1]),(.56,w(D[2],f=f0['f'])),(.74,D[2]),(.80,w(D[2],h=10.4)),(.95,D[3])],{'f.1':.02,'f.2':.04,'f.3':.05,'b.1':.03,'b.2':.05,'b.3':.02},st)
+    W=O.walk;A['turn']=turning(lambda u:w(gline([(0,W[1]),(.33,W[2]),(.66,W[3]),(1,q0)],u,{},st),h=14));return A
+if __name__=='__main__': run('grave_spider',frames(),draw,build,SIZE,k=KS,spp=40,clip=lambda q:167)

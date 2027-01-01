@@ -3,6 +3,7 @@ import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from flesh import hand
 from m3 import *
+from motion import tl,gloop,gline,turning
 U=.0356;KS=1.;SIZE=(96,88,44.8,48);KIT=Kit();G={}
 b=lambda *v:V(*v)*U
 def leaf(vs,fs,p,d,n,L,w):
@@ -62,5 +63,16 @@ def draw(q):
     for i in range(9):
         a=math.radians(60+i*30);o=c+Rh@b(1.6*math.cos(a)*1.+.2,3.0*math.sin(a),4.3-.3*abs(i-4)*.3);fr=i in(0,8);t=q['wing']*.02+i
         strip('h%d'%i,o,Rh@V(-math.sin(a),math.cos(a),0),lambda u:V(0,0,-1)+(Rh@V(math.cos(a),math.sin(a),0))*.9*(1-u)**2+V(-.55*u,0,0)+V(.15*math.sin(t+u*3),0,0),.55*U,(13,15,11,16,14,12,16,13,12)[i]*(.5 if fr else .85)*U,'hair',i,th=.008,tear=.5)
-if __name__=='__main__':
-    A=dense(old('crow').ANIMS,2);q0=dict(A['idle'][2][0],only=1);A['_f']=(1,0,[q0]);run('face_crow',A,draw,build,SIZE,k=KS,spp=44,extra=lambda im,n,i:small(im,'crow_feather',40,18))
+def frames():
+    O=old('crow');Q=O.Q;F=O.fly;P=O.perch;c0,c1=O.caw;d0,d1=O.dive;s0,s1,s2=O.stuck;A={};LG=dict(hd=.03,leg=.05,jaw=.01,y=.02);w=lambda q,**o:dict(q,**o)
+    A['idle']=gloop(F,18,33,dict(hd=.06,leg=.10,y=.05,pitch=.04))
+    # とまっている時：鳥らしく、首だけが すばやく動いて 止まる
+    A['perch']=(14,1,[gline([(0,P[0]),(.45,w(P[0],hd=18)),(.54,P[1]),(.95,w(P[1],hd=28)),(1.10,P[0]),(1.35,P[0]),(1.47,P[2]),(1.72,w(P[2],hd=60)),(1.79,P[3]),(1.93,P[2]),(2.0,P[3]),(2.14,w(P[2],hd=56)),(2.36,P[0])],i/14) for i in range(33)])
+    A['caw']=tl(.5,28,[(0,F[0]),(.07,w(F[2],pitch=-26)),(.17,w(c0,wing=64)),(.30,w(c1,wing=74,hd=-20,jaw=1.25)),(.38,w(c1,wing=62,sp=.95)),(.5,w(d0,pitch=14,wing=44,sp=.78,hd=2,grab=.8))],LG)
+    A['dive']=(28,1,[w(d0,wing=21+4*math.sin(i*2.1),sp=.58+.03*math.sin(i*2.1+1),hd=7+1.5*math.sin(i*1.05)) for i in range(6)])
+    A['stuck']=tl(1.4,24,[(0,w(d0,pitch=58,wing=30,y=2)),(.06,w(s1,pitch=74,wing=-4)),(.16,w(s0,pitch=63,wing=52)),(.30,w(s0,wing=30,sp=.6,pitch=68)),(.42,s2),(.50,w(s1,wing=-34,pitch=60)),(.58,w(s2,pitch=68)),(.66,w(s1,wing=-34,pitch=58)),(.76,w(s2,wing=40,pitch=71,sp=.55)),(.96,w(s0,wing=34,sp=.5,pitch=71,leg=1)),(1.06,w(s2,wing=70,sp=1,pitch=66)),(1.15,w(s1,wing=-46,sp=1,pitch=52,y=0)),(1.24,w(s2,wing=66,sp=1,pitch=40,y=-1)),(1.33,w(s1,wing=-40,sp=1,pitch=8,y=-3)),(1.4,w(F[4],y=-2))],LG)
+    f0,f1=O.fan;A['fan']=tl(.75,28,[(0,F[0]),(.09,w(F[2],pitch=-10)),(.24,w(f0,wing=62)),(.40,w(f0,wing=80,pitch=-40,hd=-8,jaw=.7)),(.46,w(f0,wing=78,pitch=-38,hd=-6,jaw=1)),(.53,w(f1,wing=-38,pitch=2,hd=12,jaw=1)),(.60,w(f1,wing=-46,pitch=0)),(.75,F[0])],LG)
+    A['attack']=A['dive'];h=O.hurt[0];A['hurt']=tl(.3,28,[(0,h),(.06,w(h,wing=74,pitch=-70,x=-5)),(.16,w(h,wing=-20,pitch=-36,sp=.9,hd=-4,jaw=.5)),(.3,F[0])],LG)
+    D=O.death;A['death']=tl(.84,24,[(0,h),(.10,w(h,wing=70,pitch=-30)),(.26,w(D[1],wing=72,pitch=64,eye=1)),(.42,w(D[1],wing=44)),(.60,D[2]),(.68,w(D[2],wing=30,y=4)),(.80,w(D[2],wing=8,sp=.42))],dict(LG,wing=.02))
+    A['turn']=turning(lambda u:w(gline([(0,F[0]),(.3,w(F[2],pitch=-30)),(.6,w(F[3],pitch=-34)),(1,F[0])],u),leg=.5));A['_f']=(1,0,[dict(F[0],only=1)]);return A
+if __name__=='__main__': run('face_crow',frames(),draw,build,SIZE,k=KS,spp=44,extra=lambda im,n,i:small(im,'crow_feather',40,18))
