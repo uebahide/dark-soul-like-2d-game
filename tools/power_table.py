@@ -122,6 +122,11 @@ def level_of(g):
     return 1 + int(g["points"]) // LEVEL_STEP
 
 
+# 敵の顔ぶれが変わっても、強さの倍率を変えないステージ（自動の計算は「まん中の敵」で決まるので、弱い敵を足すと ほかの敵まで強くなってしまう）。
+# 2027-01-01：森の坂に小さい敵を足したら、攻撃が 1.15 → 1.42 に上がったので止めた
+FIXED = {"stage1_forest": {"hp": 1.25, "atk": 1.15}}
+
+
 def main():
     foes = read_enemies()
     stages = {}
@@ -147,6 +152,7 @@ def main():
             "souls": round((1.0 + (OLD_HP[key] - 1.0) * 0.5) * SOULS_UP.get(key, 1.0), 2),
             "goal": {"level": level_of(g), "attack": round(attack), "hp": round(hp), "def": g["def"], "magic": g["magic"], "flask": g["flask"]},
         }
+        stages[key].update(FIXED.get(key, {}))
         for n in set(here):
             b = foes[n]
             if n in ELITES:
