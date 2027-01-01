@@ -1204,7 +1204,7 @@ func new_game(slot := 0) -> void:
 	revive_foes()
 
 
-## かがり火で休む：回復する（ステージを読み直す。倒した敵は倒れたまま → slain）
+## かがり火で休む：回復する（ステージを読み直す。倒した敵も復活する）
 func rest_at(bonfire_id: String) -> void:
 	checkpoint_id = bonfire_id
 	arrive_door = ""
@@ -1214,6 +1214,7 @@ func rest_at(bonfire_id: String) -> void:
 		lit_bonfires.append(bonfire_id)
 	flasks = flasks_max
 	open_rest_menu = true
+	revive_foes()               # 休むと 敵が復活する（2027-01-01 に もどした）
 	save_game()
 	reload_level()
 

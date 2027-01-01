@@ -323,21 +323,12 @@ func build_props() -> void:
 	em.color = Color(1.0, 0.7, 0.3)
 	em.emitting = false
 	b.add_child(em)
-	# 錬成所への扉（かがり火の右どなり。火がともると現れる）
-	var smd := Area2D.new()
-	smd.name = "SmithDoor"
-	smd.collision_layer = 0
-	smd.collision_mask = 2
-	smd.position = Vector2(40, 0)
-	smd.z_index = -4
-	smd.set_script(load("res://scripts/world/smith_door.gd"))
-	b.add_child(smd)
-	col(smd, rect_shape(Vector2(20, 40)), Vector2(0, -20))
-	var smd_sprite := Sprite2D.new()
-	smd_sprite.name = "Sprite"
-	smd_sprite.texture = Art.tex("props/gate_smith")
-	smd_sprite.offset = Vector2(0, -36)
-	smd.add_child(smd_sprite)
+	# 野営（旅の鍛冶屋と魔導士。火がともると現れる。中身は camp.gd が自分で作る）
+	var camp := Node2D.new()
+	camp.name = "Camp"
+	camp.z_index = -2
+	camp.set_script(load("res://scripts/world/camp.gd"))
+	b.add_child(camp)
 	save_scene(b, "res://scenes/props/bonfire.tscn")
 
 	# 霧の門
@@ -1586,8 +1577,8 @@ func place_signs(file: String) -> void:
 					elif g == props_group:
 						if absf(d.x) < 20.0 and absf(d.y) < 34.0 and not (n is Sprite2D and n.name.begins_with("Deco")):
 							bad += 4.0
-					elif n.name.begins_with("Bonfire"):          # 右どなりに錬成所の扉がある
-						if d.x > -92.0 and d.x < 40.0 and absf(d.y) < 40.0:
+					elif n.name.begins_with("Bonfire"):          # 右どなりに野営（鍛冶屋・荷物・雨よけ・魔導士）がある
+						if d.x > -160.0 and d.x < 40.0 and absf(d.y) < 40.0:
 							bad += 50.0
 					elif absf(d.x) < (52.0 if g == points_group else 30.0) and absf(d.y) < 40.0:
 						bad += 50.0
