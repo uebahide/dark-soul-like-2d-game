@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_wv715"]
 script = ExtResource("2_ih1lv")
 damage = 14.0
-use_range = 44.0
+use_range = 33.0
 total = 1.0
 hit_from = 0.6
 hit_to = 0.74
@@ -20,8 +20,8 @@ lunge = 60.0
 script = ExtResource("2_ih1lv")
 anim = "spit"
 damage = 5.0
-use_range = 165.0
-min_range = 70.0
+use_range = 123.75
+min_range = 52.5
 total = 0.85
 hit_from = 0.5
 hit_to = 0.54
@@ -29,7 +29,7 @@ ranged = true
 sfx = ""
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5s4wc"]
-size = Vector2(30, 22)
+size = Vector2(23, 17)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_t7m53"]
 resource_local_to_scene = true
@@ -57,21 +57,22 @@ attack_cooldown = 0.6400000000000001
 attacks = Array[ExtResource("2_ih1lv")]([SubResource("Resource_wv715"), SubResource("Resource_mf3vg")])
 combo_chance = 0.3
 bar_height = 40.0
+look = 0.75
 dens = 2.0
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=1751736252]
-position = Vector2(0, -11)
+position = Vector2(0, -8.5)
 shape = SubResource("RectangleShape2D_5s4wc")
 
 [node name="Visuals" type="Node2D" parent="." unique_id=178601670]
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1643764202]
 material = SubResource("ShaderMaterial_t7m53")
-scale = Vector2(0.5, 0.5)
+scale = Vector2(0.6666667, 0.6666667)
 sprite_frames = ExtResource("4_ih1lv")
 animation = &"idle"
 autoplay = "idle"
-offset = Vector2(6, -72)
+offset = Vector2(4, -54)
 
 [node name="Hitbox" type="Area2D" parent="Visuals" unique_id=556517693]
 collision_layer = 0
@@ -82,10 +83,10 @@ position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_iejlx")
 
 [node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=530155670]
-position = Vector2(23, -4)
+position = Vector2(19.5, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
 [node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1152982041]
 position = Vector2(0, -10)
-target_position = Vector2(23, 0)
+target_position = Vector2(19.5, 0)
