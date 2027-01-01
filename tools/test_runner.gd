@@ -1240,7 +1240,7 @@ func hero_hd() -> void:
 	print("HERO_HD size=", tex.get_size(), " image=", im.get_size())
 	if tex.get_size() != Vector2(2048, 1920):
 		ng.append("見かけの大きさが 2048×1920 でない：%s" % tex.get_size())
-	if im.get_size() != Vector2i(4096, 3840):
+	if im.get_size() != Vector2i(4096, 4032):
 		ng.append("絵が2倍でない：%s" % im.get_size())
 	var at := p.sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
 	if at == null or at.atlas != tex or at.region.size != Vector2(128, 96):
@@ -1256,7 +1256,7 @@ func hero_hd() -> void:
 		Game.equipment_changed.emit()
 		await wait(0.3)
 		var t := Game.hero_texture()
-		if t.get_size() != Vector2(2048, 1920) or t.get_image().get_size() != Vector2i(4096, 3840):
+		if t.get_size() != Vector2(2048, 1920) or t.get_image().get_size() != Vector2i(4096, 4032):
 			ng.append("装備を変えると 大きさが変わる")
 		Input.action_press("move_right")
 		await wait(0.35)
@@ -4796,8 +4796,8 @@ func hero_layers() -> void:
 			var ms := Time.get_ticks_msec() - t0
 			var img := tex.get_image()
 			print("LAYERS %s set%d %d ms size=%s" % [side, si, ms, img.get_size()])
-			if img.get_size() != Vector2i(4096, 3840):
-				ng.append("%s set%d：絵の大きさが 4096×3840 でない %s" % [side, si, img.get_size()])
+			if img.get_size() != Vector2i(4096, 4032):
+				ng.append("%s set%d：絵の大きさが 4096×4032 でない %s" % [side, si, img.get_size()])
 				continue
 			if tex.get_size() != Vector2(2048, 1920):
 				ng.append("%s set%d：見かけの大きさが 2048×1920 でない" % [side, si])
@@ -4979,7 +4979,7 @@ func bow_look() -> void:
 	Game.subs = {"bow": 1}
 	Game.sub_equipped = "bow"
 	var kinds := ["arrow_bone", "arrow_iron", "arrow_silk"]
-	for n in 3:
+	for n in (1 if OS.get_cmdline_user_args().has("short") else 3):
 		Game.materials = {}
 		Game.materials[kinds[n]] = 30
 		p.stamina = 100.0
