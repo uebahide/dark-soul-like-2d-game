@@ -83,6 +83,7 @@ Changes: trimmed, re-pitched, filtered, levelled, light room sound added. Male v
 "Metal footsteps on concrete" by Thimras  https://opengameart.org/content/metal-footsteps-on-concrete
 "RPG Sound Pack" by artisticdude  https://opengameart.org/content/rpg-sound-pack
 "80 CC0 RPG SFX" by rubberduck  https://opengameart.org/content/80-cc0-rpg-sfx
+"Footsteps Leather, Cloth, Armor" by HaelDB  https://opengameart.org/content/footsteps-leather-cloth-armor
 
 
 ----------------------------------------
