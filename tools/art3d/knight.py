@@ -28,11 +28,57 @@ def mats():
     mat("steel",(.62,.67,.76),1,.33,.25); mat("steel2",(.36,.40,.48),1,.42,.3); mat("gold",(.95,.62,.20),1,.3,.1)
     mat("red",(.42,.018,.022),0,.75,.3,scale=30); mat("dark",(.012,.012,.016),0,.8); mat("leather",(.10,.045,.02),0,.6,.2)
     mat("blade",(.86,.90,.97),1,.16); mat("plume",(.62,.03,.025),0,.6,.5,scale=45); mat("blue",(.05,.08,.17),.4,.45,.1)
+    # ---- 装備の形（FORMS）で使う材質
+    mat("hide",(.23,.11,.045),0,.62,.35,scale=26); mat("hide2",(.085,.04,.02),0,.7,.3); mat("brass",(.55,.38,.15),1,.42,.15); mat("hidecloth",(.13,.075,.04),0,.8,.3,scale=30)
+    mat("bone",(.80,.74,.58),0,.5,.3,scale=14); mat("bone2",(.50,.44,.32),0,.6,.35,scale=14); mat("cloth",(.035,.032,.04),0,.85,.2,scale=30); mat("cloth2",(.09,.075,.08),0,.85,.3,scale=30)
+    mat("silk",(.78,.78,.84),0,.55,.25,scale=34); mat("silk2",(.50,.52,.64),0,.6,.25,scale=34); mat("silktrim",(.72,.62,.38),.6,.4,.1)
+    mat("iron",(.17,.18,.21),1,.48,.4,scale=22); mat("iron2",(.075,.08,.095),1,.58,.35,scale=22); mat("rivet",(.42,.44,.50),1,.35,.1); mat("navy",(.045,.055,.10),0,.8,.3,scale=30)
+    mat("ironblade",(.46,.48,.54),1,.26,.12,scale=40); mat("fang",(.92,.86,.66),0,.32,.1); mat("wolf",(.27,.26,.27),0,.95,.9,scale=70); mat("wolf2",(.12,.115,.12),0,.9,.6,scale=50); mat("wolffur",(.62,.60,.56),0,.95,.9,scale=80)
+    mat("ash",(.21,.21,.24),0,.8,.3,scale=30); mat("silkc",(.74,.74,.80),0,.6,.3,scale=30); mat("petal",(.78,.27,.42),0,.7,.3,scale=30)
+    for k,c in IDCOL.items():
+        m=bpy.data.materials.new("id_"+k); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); e=nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value=(*c,1); o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(e.outputs[0],o.inputs[0]); MAT["id_"+k]=m
+# ---- 装備ごとの形。slot＝どの装備の部品か（armor＝よろい、shoes＝くつ、helmet＝かぶと、cape＝マント、weapon＝剣、shield＝盾）
+IDCOL=dict(armor=(1,0,0),shoes=(0,1,0),helmet=(0,0,1),cape=(1,1,0),weapon=(1,0,1),shield=(0,1,1))      # 「どの装備の部品が見えているか」を写す時の色
+SLOT="armor"; REMAP={}; OUTFIT={}
+def use(slot):
+    """これから作る部品が どの装備の物かを決める（材質の入れかえも その装備の pal を使う）"""
+    global SLOT,REMAP; SLOT=slot; REMAP=OUTFIT.get(slot,{}).get("pal",{})
+FORMS={
+    # 剣：L＝長さ、w＝刃の半分のはば、teeth＝ぎざぎざ、curve＝そり
+    "bone_sword":dict(slot="weapon",L=.80,w=.041,teeth=.22,pal=dict(blade="bone",gold="bone2",leather="hide2")),
+    "fang_dagger":dict(slot="weapon",L=.54,w=.047,curve=.11,guard=.13,pal=dict(blade="fang",gold="hide2",leather="hide")),
+    "iron_sword":dict(slot="weapon",L=.90,w=.047,guard=.27,pal=dict(blade="ironblade",gold="iron2",leather="hide2")),
+    # 盾：shape round＝丸、heater＝下がとがった形
+    "bone_shield":dict(slot="shield",shape="round",r=.215,bars=1,pal=dict(gold="bone",blue="bone2",steel="bone")),
+    "hide_shield":dict(slot="shield",shape="round",r=.20,studs=1,pal=dict(gold="hide2",blue="hide",steel="brass")),
+    "iron_shield":dict(slot="shield",shape="heater",scale=1.07,pal=dict(gold="iron2",blue="iron",steel="rivet")),
+    # かぶと
+    "bone_helm":dict(slot="helmet",kind="skull",plume=0,pal=dict(steel="bone",steel2="bone2",gold="bone2")),
+    "hide_hood":dict(slot="helmet",kind="hood",plume=0,pal=dict(steel="hide",steel2="hide2",gold="hide2")),
+    "iron_helm":dict(slot="helmet",kind="great",plume=0,pal=dict(steel="iron",steel2="iron2",gold="rivet")),
+    # よろい：paul＝肩当ての枚数、fauld＝腰の板、plates＝腹の板、skirt＝腰の布の長さ、ribs＝あばらの骨
+    "leather_armor":dict(slot="armor",paul=1,plates=0,pal=dict(steel="hide",steel2="hide2",gold="brass",red="hidecloth",leather="hide2")),
+    "bone_armor":dict(slot="armor",paul=2,plates=0,ribs=1,pal=dict(steel="bone",steel2="cloth",gold="bone2",red="cloth2")),
+    "silk_robe":dict(slot="armor",paul=0,fauld=0,plates=0,skirt=.80,pal=dict(steel="silk",steel2="silk2",gold="silktrim",red="silk",leather="silktrim")),
+    "iron_armor":dict(slot="armor",paul=3,paulk=1.24,pal=dict(steel="iron",steel2="iron2",gold="rivet",red="navy")),
+    # くつ（すねから下）：cuff＝毛皮のふち
+    "hide_shoes":dict(slot="shoes",pal=dict(steel="hide",steel2="hide2",gold="hide2")),
+    "wolf_shoes":dict(slot="shoes",cuff=1,pal=dict(steel="wolf",steel2="wolf2",gold="wolffur")),
+    "silk_shoes":dict(slot="shoes",pal=dict(steel="silk",steel2="silk2",gold="silktrim")),
+    "iron_boots":dict(slot="shoes",pal=dict(steel="iron",steel2="iron2",gold="rivet")),
+    # マント（色だけ）
+    "ash_cape":dict(slot="cape",pal=dict(red="ash")),"silk_cape":dict(slot="cape",pal=dict(red="silkc")),"petal_cape":dict(slot="cape",pal=dict(red="petal")),
+}
+def wear(*forms):
+    """身につける装備の形を決める（build の前に呼ぶ）"""
+    OUTFIT.clear()
+    for f in forms:
+        if f in FORMS: OUTFIT[FORMS[f]["slot"]]=FORMS[f]
 def obj(name,verts,faces,m,smooth=True,coll=None):
-    me=bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in verts],[],faces); me.materials.append(MAT[m]); me.update()
+    me=bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in verts],[],faces); me.materials.append(MAT[REMAP.get(m,m)]); me.update()
     if smooth:
         for p in me.polygons: p.use_smooth=True
-    o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o); return o
+    o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o); o["slot"]=SLOT; return o
 def lathe(name,prof,m,sx=1,sy=1,n=28,bend=None,a0=0,a1=360,ridge=0):
     vs=[];fs=[];full=abs(a1-a0)>=360; k=n if full else n+1
     for r,z in prof:
@@ -60,15 +106,18 @@ class Part:
         R=R*s.k; M=Matrix(((*R[0],p[0]),(*R[1],p[1]),(*R[2],p[2]),(0,0,0,1)))
         for o in s.os: o.matrix_world=M
 def build():
-    P={}
+    P={}; drop=lambda os_:[bpy.data.objects.remove(o,do_unlink=True) for o in os_]
+    AR,SH,HE,WE,SD=[OUTFIT.get(k,{}) for k in("armor","shoes","helmet","weapon","shield")]
     for s in "LR":
+        use("armor")
         # 太もも（z: 0＝股 → THIGH＝ひざ）
         P["thigh"+s]=Part(lathe("th",[(.06,-.03),(.088,.02),(.092,.12),(.080,.26),(.064,.38),(.058,.43)],"steel2"),
             solid(lathe("cuisse",[(.099,.06),(.101,.14),(.090,.26),(.076,.35)],"steel",a0=-115,a1=115),.008), ring("cr",.078,.345,"gold",a0=-115,a1=115,t=.008))
         P["knee"+s]=Part(lathe("kn",[(.001,-.085),(.045,-.07),(.070,-.03),(.074,.005),(.066,.04),(.040,.07),(.001,.08)],"steel",sx=1.08),
             lathe("fan",[(.001,-.012),(.085,-.008),(.085,.008),(.001,.012)],"gold",sx=.5,sy=1.0))
+        use("shoes")
         P["shin"+s]=Part(lathe("sh",[(.056,-.01),(.062,.05),(.070,.12),(.064,.21),(.048,.33),(.044,.40),(.052,.43)],"steel",ridge=.12,bend=lambda p:p+V(-.018*math.sin(min(1,max(0,p[2]/.3))*math.pi),0,0)),
-            ring("gr",.064,.045,"gold",t=.008,ridge=.12))
+            ring("gr",.064,.045,"gold",t=.022 if SH.get("cuff") else .008,ridge=.12))
         # 足（x＝つま先の向き、z＝上）
         vs=[];fs=[];pr=[(-.085,.030,.075),(-.05,.046,.105),(.01,.050,.110),(.07,.053,.085),(.12,.050,.066),(.155,.040,.050)]
         n=14
@@ -91,13 +140,14 @@ def build():
             for i in range(n): a=j*n+i;b=j*n+(i+1)%n; tf.append((a,b,b+n,a+n))
         P["toe"+s]=Part(obj("toe",tv,tf,"steel"))
         P["foot"+s]=Part(foot,*pl)
+        use("armor")
         P["uarm"+s]=Part(lathe("ua",[(.040,-.02),(.056,.04),(.058,.14),(.048,.24),(.044,.29)],"steel2"),solid(lathe("rer",[(.063,.10),(.065,.16),(.055,.235)],"steel",a0=-140,a1=140),.007))
         P["elbow"+s]=Part(lathe("el",[(.001,-.062),(.040,-.045),(.056,0),(.040,.045),(.001,.062)],"steel"),lathe("ef",[(.001,-.009),(.066,-.006),(.066,.006),(.001,.009)],"gold",sx=.62))
         P["farm"+s]=Part(lathe("fa",[(.044,-.01),(.056,.05),(.054,.12),(.042,.21),(.040,.235),(.060,.20)][:5],"steel"),lathe("cuff",[(.040,.17),(.066,.165),(.060,.20),(.043,.255)],"steel2"),ring("cf",.063,.168,"gold",t=.007))
         P["hand"+s]=Part(lathe("ha",[(.001,-.045),(.032,-.035),(.043,0),(.040,.035),(.022,.055),(.001,.06)],"steel2",sx=1.0,sy=.85))
         # 肩当て（3枚重ね）
         sg=1 if s=="L" else -1; os_=[]
-        for k,(r,dz,tilt) in enumerate([(.110,.035,0),(.102,-.018,10),(.092,-.062,18)]):
+        for k,(r,dz,tilt) in enumerate([(.110,.035,0),(.102,-.018,10),(.092,-.062,18)][:AR.get("paul",3)]):
             pf=[(r*math.cos(math.radians(a)),r*.82*math.sin(math.radians(a))) for a in ((85,65,45,25,8,-6) if k==0 else (38,20,5,-8))]
             pf=[(max(.001,a),b) for a,b in pf]
             o=lathe("pa",pf,"steel",sx=1.05,sy=.95); rr=ring("pr",r*.995,-.008 if k<2 else -.011,"gold" if k!=1 else "steel2",sx=1.05,sy=.95,t=.007)
@@ -108,14 +158,16 @@ def build():
         P["paul"+s]=Part(*os_)
     # 腰（z＝上、原点＝腰の中心）
     P["hip"]=Part(lathe("pelv",[(.10,-.09),(.150,-.05),(.158,.02),(.140,.08),(.125,.13)],"steel2",sx=.84),
-        *[solid(lathe("fa%d"%k,[(.150+k*.013,.055-k*.036),(.172+k*.013,.010-k*.036)],"steel",sx=.86),.006) for k in range(3)],
+        *[solid(lathe("fa%d"%k,[(.150+k*.013,.055-k*.036),(.172+k*.013,.010-k*.036)],"steel",sx=.86),.006) for k in range(3 if AR.get("fauld",1) else 0)],
         ring("belt",.150,.075,"leather",sx=.86,t=.020),bevel_box("buck",(.02,.07,.055),"gold",.006,off=(.142,0,.075)))
     # 胸（原点＝背骨のつけ根、z＝上）
     def cb(p): return p+V(.018*math.sin(max(0,min(1,(p[2])/.36))*math.pi),0,0)
     P["chest"]=Part(lathe("cu",[(.118,-.03),(.126,.03),(.150,.10),(.178,.19),(.190,.27),(.180,.34),(.140,.395),(.085,.425),(.060,.44)],"steel",sx=.78,sy=1.02,bend=cb,ridge=.13),
         ring("cw",.121,.0,"gold",sx=.80,sy=1.03,t=.012,bend=cb,ridge=.13),ring("gor",.098,.415,"gold",sx=.86,sy=1.0,t=.010),
         lathe("gorg",[(.105,.405),(.082,.45),(.070,.49),(.074,.505)],"steel2",sx=.92),
-        *[solid(lathe("pl%d"%k,[(.134+k*.012,.055+k*.035),(.150+k*.012,.088+k*.035)],"steel2",sx=.80,sy=1.03,bend=cb,ridge=.13,a0=-70,a1=70),.005) for k in range(2)])
+        *[solid(lathe("pl%d"%k,[(.134+k*.012,.055+k*.035),(.150+k*.012,.088+k*.035)],"steel2",sx=.80,sy=1.03,bend=cb,ridge=.13,a0=-70,a1=70),.005) for k in range(2 if AR.get("plates",1) else 0)],
+        *[ring("rib%d"%k,r,z,"gold",sx=.80,sy=1.03,t=.013,bend=cb,ridge=.13,a0=-105,a1=105) for k,(r,z) in enumerate([(.156,.10),(.178,.175),(.192,.25),(.188,.32)] if AR.get("ribs") else [])])
+    use("helmet")
     # 頭（原点＝首の上、z＝上）：とがったかぶと＋横の目の穴
     def hb(p): return p+V(.012+.10*max(0,(.12-p[2]))*(1 if p[0]>0 else -.3)*(1 if p[2]<.12 else 0),0,0)
     helm=lathe("he",[(.080,-.045),(.100,-.01),(.112,.05),(.118,.11),(.114,.165),(.095,.215),(.062,.250),(.024,.270),(.001,.276)],"steel",sx=1.08,sy=.90,bend=hb,ridge=.16)
@@ -130,10 +182,14 @@ def build():
                 a=math.radians(sgn*(18+j*14)); z=.012+i*.024; r=.1235
                 p=hb(V(math.cos(a)*r*1.10+.20*r*max(0,1-abs(math.sin(a))*2.2),math.sin(a)*r*.92,z)); o=bevel_box("h",(.012,.010,.010),"dark",.002,off=p); holes.append(o)
     P["head"]=Part(helm,vis,slit,brow,comb,*holes)
+    if HE.get("kind"): drop(P["head"].os); P["head"]=Part(*head_form(HE["kind"]))
+    use("weapon")
     # 剣（z＝刃の向き、原点＝にぎり）
     L=.86; w=.034; bl=[V(0,-w,.09),V(.010,0,.09),V(0,w,.09),V(-.010,0,.09),V(0,-w*.72,L-.10),V(.007,0,L-.10),V(0,w*.72,L-.10),V(-.007,0,L-.10),V(0,0,L)]
     bf=[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)]+[(4+i,4+(i+1)%4,8) for i in range(4)]
-    P["sword"]=Part(obj("bl",bl,bf,"blade",False),bevel_box("gd",(.026,.23,.028),"gold",.008,off=(0,0,.085)),lathe("gp",[(.016,-.085),(.019,0),(.016,.075)],"leather"),lathe("pm",[(.001,-.125),(.026,-.112),(.028,-.098),(.001,-.08)],"gold"))
+    if WE: bl,bf=blade_form(WE)
+    P["sword"]=Part(obj("bl",bl,bf,"blade",False),bevel_box("gd",(.026,WE.get("guard",.23),.028),"gold",.008,off=(0,0,.085)),lathe("gp",[(.016,-.085),(.019,0),(.016,.075)],"leather"),lathe("pm",[(.001,-.125),(.026,-.112),(.028,-.098),(.001,-.08)],"gold"))
+    use("shield")
     # 盾（x＝おもて、z＝上）
     def sh(scale,x0,m,nm):
         vs=[];fs=[];N=14;M=9
@@ -146,8 +202,63 @@ def build():
         return solid(obj(nm,vs,fs,m),.012)
     P["shield"]=Part(sh(1,.0,"gold","s1"),sh(.90,.010,"blue","s2"),bevel_box("c1",(.014,.036,.42),"gold",.005,off=(.034,0,-.03)),bevel_box("c2",(.014,.25,.036),"gold",.005,off=(.026,0,.07)),lathe("bo",[(.001,.05),(.03,.045),(.04,.03)],"steel"))
     for v in P["shield"].os[-1].data.vertices: c=v.co.copy(); v.co=(c[2]+.0,c[1],c[0]+.07)
+    if SD.get("shape")=="round": drop(P["shield"].os); P["shield"]=Part(*round_shield(SD))
+    elif SD.get("shape")=="heater":
+        drop(P["shield"].os[2:4]); P["shield"]=Part(*P["shield"].os[:2],P["shield"].os[4],*[bevel_box("rv",(.012,.022,.022),"steel",.004,off=(.022,y,z)) for y,z in((-.13,.17),(.13,.17),(-.10,-.05),(.10,-.05),(0,-.22))])
     P['head'].k=1.14; P['paulL'].k=P['paulR'].k=1.13; P['shield'].k=.94; P['elbowL'].k=P['elbowR'].k=P['kneeL'].k=P['kneeR'].k=1.08; P['sword'].k=1.12; P['handL'].k=P['handR'].k=1.15; P['footL'].k=P['footR'].k=1.06
+    if AR.get("paulk"): P['paulL'].k=P['paulR'].k=AR["paulk"]
+    if SD.get("scale"): P['shield'].k*=SD["scale"]
     return P
+def blade_form(sp):
+    """剣の刃：長さ・はば・ぎざぎざ・そり"""
+    L,w,cv,te=sp.get("L",.86),sp.get("w",.034),sp.get("curve",0),sp.get("teeth",0); n=10; vs=[]; fs=[]
+    for i in range(n+1):
+        u=i/n; z=.09+(L-.19)*u; hw=w*(1-.30*u**1.5)*(1+(te if i%2 and 0<i<n else 0)-(te*.5 if i%2==0 and 0<i<n else 0)); t=.010-.003*u; y=cv*L*u*u
+        vs+=[V(0,y-hw,z),V(t,y,z),V(0,y+hw,z),V(-t,y,z)]
+    vs.append(V(0,cv*L*1.08,L))
+    for i in range(n): fs+=[(i*4+k,i*4+(k+1)%4,i*4+4+(k+1)%4,i*4+4+k) for k in range(4)]
+    fs+=[(n*4+k,n*4+(k+1)%4,n*4+4) for k in range(4)]; return vs,fs
+def round_shield(sp):
+    """丸い盾（x＝おもて、z＝上）"""
+    r=sp.get("r",.20); zc=-.02
+    def disc(rr,x0,m,nm,dome=.045):
+        N=24; vs=[V(x0+dome,0,zc)]; fs=[]; R=[.3,.6,.85,1.0]
+        for q in R: vs+=[V(x0+dome*(1-q*q),math.cos(2*math.pi*i/N)*rr*q,zc+math.sin(2*math.pi*i/N)*rr*q) for i in range(N)]
+        fs+=[(0,1+i,1+(i+1)%N) for i in range(N)]
+        for j in range(len(R)-1): fs+=[(1+j*N+i,1+(j+1)*N+i,1+(j+1)*N+(i+1)%N,1+j*N+(i+1)%N) for i in range(N)]
+        return solid(obj(nm,vs,fs,m),.014)
+    os_=[disc(r,0,"gold","s1"),disc(r*.86,.012,"blue","s2")]
+    boss=lathe("bo",[(.001,.055),(.035,.048),(.050,.03),(.055,.012)],"steel")
+    for v in boss.data.vertices: c=v.co.copy(); v.co=(c[2]+.045,c[1],c[0]+zc)
+    os_.append(boss)
+    if sp.get("bars"): os_+=[bevel_box("b%d"%k,(.016,.034,r*1.62),"gold",.006,taper=lambda p,a=a:Rx(a)@p,off=(.040,0,zc)) for k,a in enumerate((35,-35))]
+    if sp.get("studs"): os_+=[bevel_box("st",(.014,.024,.024),"steel",.005,off=(.030,math.cos(a)*r*.68,zc+math.sin(a)*r*.68)) for a in [2*math.pi*i/8 for i in range(8)]]
+    return os_
+def head_form(kind):
+    """かぶとの形：skull＝骨（角つき）、hood＝皮のずきん、great＝平たい頭の大かぶと"""
+    def hb(p): return p+V(.012,0,0)
+    if kind=="skull":
+        os_=[lathe("he",[(.078,-.04),(.100,-.005),(.112,.05),(.117,.11),(.110,.165),(.088,.21),(.050,.235),(.001,.243)],"steel",sx=1.08,sy=.92,bend=hb),
+            lathe("face",[(.108,-.02),(.1175,.04),(.1205,.085)],"dark",sx=1.09,sy=.92,a0=-62,a1=62,bend=hb),
+            solid(lathe("jaw",[(.118,-.045),(.124,-.005),(.122,.022)],"steel2",sx=1.09,sy=.93,a0=-80,a1=80,bend=hb),.008),
+            ring("br",.1205,.105,"steel",sx=1.09,sy=.93,a0=-85,a1=85,t=.014,bend=hb)]
+        for sg in(1,-1):      # 角：横から出て、上へ そる
+            pr=[(.034,0),(.030,.05),(.022,.10),(.012,.15),(.001,.19)]
+            h=lathe("horn",pr,"steel2",bend=lambda p:p+V(.0,0,0)); 
+            for v in h.data.vertices: c=np.array(v.co); u=c[2]/.19; q=V(c[0]+.02,sg*(.095+c[2]*.75)+c[1]*.6,.13+c[1]*sg*.2+.16*u*u); v.co=q
+            os_.append(h)
+        return os_
+    if kind=="hood":
+        def bk(p): return p+V(.010-.10*max(0,p[2]-.12)**1.0*(1.2),0,0)      # てっぺんは うしろへ たれる
+        return [lathe("he",[(.092,-.075),(.112,-.03),(.121,.04),(.123,.11),(.114,.17),(.090,.215),(.055,.245),(.020,.262),(.001,.266)],"steel",sx=1.10,sy=.95,bend=bk),
+            lathe("face",[(.105,-.03),(.1235,.03),(.1255,.095),(.121,.14)],"dark",sx=1.10,sy=.93,a0=-50,a1=50,bend=bk),
+            solid(lathe("cowl",[(.105,-.045),(.135,-.085),(.170,-.125)],"steel2",sx=1.0,sy=1.12),.010)]
+    # great
+    return [lathe("he",[(.094,-.055),(.108,-.02),(.113,.06),(.115,.17),(.108,.205),(.070,.222),(.001,.226)],"steel",sx=1.10,sy=.93,bend=hb,ridge=.10),
+        lathe("sl",[(.1165,.086),(.1185,.089),(.1185,.107),(.1165,.110)],"dark",sx=1.10,sy=.93,a0=-70,a1=70,bend=hb,ridge=.10),
+        bevel_box("nas",(.012,.022,.21),"gold",.004,off=(.140,0,.075)),
+        ring("tb",.1155,.165,"steel2",sx=1.10,sy=.93,t=.010,bend=hb,ridge=.10),ring("bb",.109,-.02,"steel2",sx=1.10,sy=.93,t=.010,bend=hb,ridge=.10),
+        *[bevel_box("h",(.010,.010,.010),"dark",.002,off=hb(V(math.cos(math.radians(a))*.1165*1.10+.012*max(0,1-abs(math.sin(math.radians(a)))*2.2),math.sin(math.radians(a))*.1165*.93,z))) for a in(22,38,-22,-38) for z in(.02,.05)]]
 def ik(a,b,l1,l2,pole):
     d=b-a; L=np.linalg.norm(d); m=(l1+l2)*.999
     if L>m: b=a+d/L*m; d=b-a; L=m
@@ -213,28 +324,29 @@ def place(P,J,cape):
     P["hip"].put(J["pel"],J["Rp"]); P["chest"].put(J["C"],J["Rc"]); P["head"].put(J["neck"],J["Rh"])
     e=J["armR"]; P["sword"].put(e[2]+norm(J.get("hfR",e[2]-e[1]))*.06,frame(J["sdir"],np.cross(J["sedge"],J["sdir"])))
     S,e,H=J["armL"]; P["shield"].put((e*.35+H*.65)+J["shn"]*.075,frame(J["shup"],J["shn"]))
-    W,Hh=CAPE; dyn("cape",cape.reshape(-1,3),[(j*W+i,j*W+i+1,(j+1)*W+i+1,(j+1)*W+i) for j in range(Hh-1) for i in range(W-1)],"red",.010)
-    n,m=20,5; ab=[]
+    use("cape"); W,Hh=CAPE; dyn("cape",cape.reshape(-1,3),[(j*W+i,j*W+i+1,(j+1)*W+i+1,(j+1)*W+i) for j in range(Hh-1) for i in range(W-1)],"red",.010)
+    use("armor"); n,m=20,5; ab=[]
     for j in range(m):
         u=j/(m-1)
         for i in range(n):
             a=2*math.pi*i/n; p0=J["pel"]+J["Rp"]@V(math.cos(a)*.118,math.sin(a)*.140,.07); p1=J["C"]+J["Rc"]@V(math.cos(a)*.108,math.sin(a)*.128,.03); ab.append(p0*(1-u)+p1*u+(J["Rp"]@V(0,0,1)-J["Rc"]@V(0,0,1))*.05*math.sin(math.pi*u))
     dyn("belly",ab,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(m-1) for i in range(n)],"steel2",.004)
     # 腰の布：足の動きに押されて開く
-    n,m=30,6; vs=[]
+    n,m=30,6; vs=[]; SKL=OUTFIT.get("armor",{}).get("skirt",.37)
     tl,tr=[norm(J["leg"+s][1]-J["leg"+s][0]) for s in "LR"]; dn=V(0,0,-1)
     for j in range(m):
         t=j/(m-1)
         for i in range(n):
             a=2*math.pi*i/n; w=.5+.5*max(-1,min(1,math.sin(a)*2)); d=norm(norm(tl*w+tr*(1-w))*.75+dn*.55+J["Rp"]@V(math.cos(a)*.16,math.sin(a)*.20,0))
-            p=J["pel"]+J["Rp"]@V(math.cos(a)*.148,math.sin(a)*.168,.0)+d*(.37+.03*math.sin(a*6+J["t"]*8))*t
+            p=J["pel"]+J["Rp"]@V(math.cos(a)*.148,math.sin(a)*.168,.0)+d*(SKL+.03*math.sin(a*6+J["t"]*8))*t
             for s in "LR":
                 A,B=J["leg"+s][0],J["leg"+s][1]; ab=B-A; u=np.clip((p-A)@ab/(ab@ab),0,1); q=A+ab*u; dd=p-q; L=np.linalg.norm(dd)
                 if L<.118: p=q+dd/(L+1e-9)*.118
             vs.append(p)
     dyn("skirt",vs,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(m-1) for i in range(n)],"red",.009)
     # 羽かざり
-    Rh=J["Rh"]; b=J["neck"]+Rh@V(-.02,0,.305); lag=J.get("lag",V(-.5,0,0)); pts=[]; d=norm(Rh@V(-.25,0,1)); p=b.copy(); N=9
+    if not OUTFIT.get("helmet",{}).get("plume",1): return
+    use("helmet"); Rh=J["Rh"]; b=J["neck"]+Rh@V(-.02,0,.305); lag=J.get("lag",V(-.5,0,0)); pts=[]; d=norm(Rh@V(-.25,0,1)); p=b.copy(); N=9
     for k in range(N): pts.append(p.copy()); d=norm(d+(lag*.55+V(0,0,-.17))*(.5+.10*k)+V(0,.05*math.sin(J["t"]*14+k),.05*math.sin(J["t"]*17+k*.8))); p=p+d*.041
     vs=[];M=10
     for k in range(N):

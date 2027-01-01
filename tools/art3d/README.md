@@ -49,4 +49,24 @@ godot --headless --path ../.. -s tools/hero_frames.gd      # resources/player_fr
 - 2倍の絵で 1m ＝ 44.9 ドット。1コマ 256×192（ゲームでは 128×96）、足もとは上から 176
 - カメラは真横から24度まわして、7度上から
 - ゲームのシェーダー（player_look.gdshader）は色を「色×色」で暗く出すので、pack で先に平方根をとって明るくしてあります
-- 装備の重ね絵（assets/sprites/hero/）は前の手描きの主人公用です。立体の主人公用ができるまで、ゲームは重ねません
+- 前の手描きの主人公用の重ね絵（assets/sprites/hero/）は もう使いません（書き出しにも入れていません）
+
+## 装備の見た目（重ね絵）
+装備ごとに主人公を全部写すと多すぎるので、「体」と「着ける物」を別々に写して、ゲームが重ねます。
+- 形は `knight.py` の `FORMS`（名前は scripts/core/items.gd の装備の "form" と同じ。slot＝どの枠か）。`wear("iron_helm", …)` で着せる
+- 写す（1つの形で 右 約2分・左 約2分）：
+```bash
+SIDE=R python anims.py layer 0 1 base          # 体だけ（剣・盾なし）。これは必ず要る
+SIDE=R python anims.py layer 0 1 def_weapon    # 何も装備していない時の剣（def_shield も）
+SIDE=R python anims.py layer 0 1 iron_helm     # 形ごと。SIDE=L でも同じように写す
+python anims.py pack_layers                    # まとめる → hero/lay/r・l/*.hpng、hero/lay/layers.json、hero/player.png・player_l.png
+cp hero/lay/r/*.hpng ../../assets/sprites/hero3d/r/ ; cp hero/lay/l/*.hpng ../../assets/sprites/hero3d/l/
+cp hero/lay/layers.json ../../assets/sprites/hero3d/layers.json
+```
+- よろい・くつ・かぶと：体だけの絵との「ちがう所だけ」の絵になる（色分けの絵で、その装備の所だけに しぼる）
+- 剣・盾：それだけを写して、「体の後ろに置く絵（名前_b）」と「体の前に重ねる絵」に分ける。剣のふりの光も前の絵に入る
+- マント：写さない。体の絵のマントの所だけ色を変える（`anims.py` の `CAPES`）
+- `.hpng` は中身が PNG の絵（コマごとの四角だけを つめてある）。Godot に取りこませず、ゲームが じかに読む（export_presets.cfg の include_filter）
+- 重ねる所：scripts/core/game.gd の `hero_texture`（体 → ちがう所 → 後ろの絵 → 前の絵。約0.1〜0.2秒、4つまで おぼえる）
+- 形の無い装備（まだ作っていない物）は、何も着けていない時の見た目で出ます。足すときは `FORMS` に形を書いて、上の手順で写す
+- 確かめ：`godot --headless … res://tools/test.tscn -- hero_layers`（組み合わせをならべた絵が /tmp/shots/hero_layers_r.png・_l.png に出る）

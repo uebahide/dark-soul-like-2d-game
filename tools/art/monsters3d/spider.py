@@ -3,7 +3,7 @@ import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from m3 import *
 from motion import tl,gloop,gline,turning
-U=2/44.9;KS=1.;SIZE=(130,92,82,62);KIT=Kit();G={}
+U=2/44.9;KS=.75;SIZE=(98,70,62,47);KIT=Kit();G={}
 ATT=((8,1),(5,1.4),(1.5,1.4),(-1.8,1.))
 def legbones(p): return {'a':(p[0],p[1],V(0,0,1)+V(.1,.1,0),.5*U),'b':(p[1],p[2],V(0,0,1)+V(.1,.1,0),.3*U),'c':(p[2],p[3],V(1,0,.1),.1*U)}
 def build():
@@ -52,13 +52,21 @@ def build():
         for m,sd in(('hair',n),('hair2',n+9)): x,rt=tufts(o,m,46,lambda p:1.9*u,lambda p,n:V(1,0,-.3),w=.24*u,lift=1.3,seed=sd,tries=40,where=lambda p,n:p[0]<20*u);L.append(Skin('lh',x,B,.35*u,rt))
         for c,r,k in((p[1],1.28,'a'),(p[2],.95,'b')): q=Sdf().ball(c,r*u).mesh('bd','band',.25*u);L.append(Skin('bd',q,{k:B[k]},.3*u))
         G[n]=L
+# はりつく姿（幹・巣）：背中をこちらへ、頭を下へ。cl＝1で はりつく、0で ふつうの立ち姿（間は はがれて落ちるところ）
+_a=math.radians(K.CAMYAW);NC=V(math.sin(_a),-math.cos(_a),.10);NC=norm(NC);DN=norm(V(0,0,-1)-NC*(V(0,0,-1)@NC));CL=np.stack([DN,np.cross(NC,DN),NC],1)      # 体の前→下、体の上→カメラ
+CLEG=((24,27),(66,25),(112,26),(152,31))      # 足の向き（頭の方から何度）と 長さ
+def slerp(u,tw=0.,tip=0.):
+    R=CL@Rz(tw)@Ry(tip);a=Matrix(np.eye(3).tolist()).to_quaternion();b=Matrix(R.tolist()).to_quaternion();return np.array(a.slerp(b,u).to_matrix())
 def draw(q):
     sy=-1 if q['flip']>=.5 else 1;R=Ry(q['pitch'])@(Rx(180) if sy<0 else np.eye(3));O=V(q['x']*U,0,(q['h']+1)*U);a=math.radians(q['pitch']);o2=(q['x'],q['h']+1)
     T2=lambda x,y:(o2[0]+x*math.cos(a)-y*sy*math.sin(a),o2[1]-(x*math.sin(a)+y*sy*math.cos(a)))      # 横から見た場所（zは上が＋）
-    T={'thx':(O,R)};c=O+R@(V(-15.2,0,3.2-q['ab'])*U);Ra=R@Rx(0)@Ry(-6);T['abd']=(c,Ra);T['silk']=(c,Ra);T['skull']=(c+Ra@(V(-.2,-8.6*sy,2.4)*U),Ra@Rz(-84*sy)@Ry(-10))
+    T={'thx':(O,R)};c=O+R@(V(-15.2,0,3.2-q['ab'])*U);Ra=R@Rx(0)@Ry(-6);T['abd']=(c,Ra);T['silk']=(c,Ra);T['skull']=(c+Ra@(V(-.2,-8.6*sy,2.4)*U),Ra@Rz(-84*sy)@Ry(-10));cl=q.get('cl',0)
+    if cl>0: Rr=Ra@Rx(-90*cl);T['abd']=T['silk']=(c,Rr);T['skull']=(c+Rr@(V(-.2,-8.6,2.4*(1-cl))*U),Rr@Rz(-84)@Rx(90*cl)@Ry(-10*(1-cl)))
     fa=q['fang']
     for n,g in(('fgR',-1),('fgL',1)): T[n]=(O+R@(V(11.4,g*1.5,-1.6)*U),R@Rz(g*6)@Ry(8-fa*40))
     if fa>.6 and sy>0: T['drop']=(O+R@(V(13.4+fa*5.,-1.6,-10.6+fa*1.6)*U),np.eye(3))
+    M=slerp(cl,q.get('tw',0),q.get('tip',0));c0=V(0,0,(q['h']+1)*U);c1=V(q.get('cx',0)*U,0,(q.get('ch',q['h'])+1)*U)
+    if cl>0: T={k:(c1+M@(p-c0),M@r) for k,(p,r) in T.items()}
     KIT.put(T);hang=q['thr']>=.5
     for n in range(8):
         far=n>3;i=n%4;g=1 if far else -1;fx,fy=(q['b'] if far else q['f'])[i];at=ATT[i];o=T2(*at);f=(o2[0]+fx,(1.2+fy-.9) if sy>0 else o2[1]+fy)
@@ -66,7 +74,13 @@ def draw(q):
         if hang or sy<0: k=(o[0]+dx*.62+(4 if dx>0 else -4)*(1 if not far else .6),o[1]+dy*.42)
         else: k=(o[0]+dx*.42,max(o[1],f[1])+bend-abs(dx)*.06)
         m=(f[0]-(f[0]-k[0])*.36,f[1]-(f[1]-k[1])*.42+1.5);w=(7.5,9.5,9.5,7.)[i]*(1-.55*min(1,max(0,fy-12)/20) if sy>0 else min(1.,abs(fx)/16+.25));y0=4.2*g*(1 if sy>0 else 1)
-        P=[V(o[0],y0,o[1])*U,V(k[0],y0+g*w*.62,k[1])*U,V(m[0],y0+g*w*.9,m[1])*U,V(f[0],y0+g*w,f[1])*U];B=legbones(P)
+        P=[V(o[0],y0,o[1])*U,V(k[0],y0+g*w*.62,k[1])*U,V(m[0],y0+g*w*.9,m[1])*U,V(f[0],y0+g*w,f[1])*U];
+        if cl>0:
+            an,L_=CLEG[i];wv=q.get('lg',(0,)*8)[n];an=math.radians(an+wv*.9+(3 if far else -2));L_=L_*q.get('sp',1)+wv*.25;d=V(math.cos(an),g*math.sin(an),0);lo=-q['h']-1+o2[1];A_=V(at[0],g*3.4,o2[1]-.4);up=V(0,0,1)
+            C_=[A_,A_+d*L_*.40+up*(7+wv*.3),A_+d*L_*.76+up*(1.5-.2*abs(wv)),A_+d*L_*1.02-up*6.5]
+            P=[c1+M@((a_*(1-cl))+(b_*U)*cl-c0) for a_,b_ in zip(P,C_)]
+        B=legbones(P)
+        if cl>0: z_=M@V(0,0,1);B={k:(v[0],v[1],z_+V(.1,.1,0),v[3]) for k,v in B.items()}
         for s in G[n]: s.deform({z:B[z] for z in s.names})
 def frames():
     O=old('spider');Q=O.Q;sh=O.sh;F0,B0=O.F0,O.B0;w=lambda q,**o:dict(q,**o);A={};st=('flip','thr','line','eye');q0=O.idle[0];r0,r1=O.rear;sb=O.stab[0];s0,s1=O.spit;f0,f1=O.flip
@@ -87,5 +101,16 @@ def frames():
     A['flip']=tl(1.7,24,K,{'f.1':.03,'f.2':.05,'f.3':.08,'b.0':.02,'b.1':.05,'b.2':.07,'b.3':.1},st)
     h0,h1=O.hurt;A['hurt']=tl(.17,30,[(0,h0),(.06,w(h0,x=-5,pitch=-18)),(.17,w(h1,h=14,x=0))],{},st)
     D=O.death;A['death']=tl(1.0,24,[(0,w(h0,h=20)),(.08,w(D[0],h=22,pitch=-20)),(.20,w(D[1],h=8.5)),(.28,w(D[0],h=11)),(.40,D[1]),(.56,w(D[2],f=f0['f'])),(.74,D[2]),(.80,w(D[2],h=10.4)),(.95,D[3])],{'f.1':.02,'f.2':.04,'f.3':.05,'b.1':.03,'b.2':.05,'b.3':.02},st)
+    # はりついて待つ・気づいて ふるえる・はがれて落ちる
+    tau=2*math.pi;cq=lambda **o:w(q0,cl=1,h=15,ch=34,pitch=0,fang=.3,**o)
+    def wait(u):
+        s_=math.sin(tau*u);tap=max(0,math.sin(tau*(u*2-.15)))**3 if .05<u<.6 else 0      # 息をする。ときどき 前足で さぐる
+        return cq(tw=1.5*s_,ab=.5*s_,lg=(-5*tap,1.5*s_,0,0,-3*max(0,math.sin(tau*(u*2-.45)))**3 if u<.75 else 0,0,-1.*s_,0))
+    A['cling']=(8,1,[wait(i/14) for i in range(14)])
+    A['wake']=(24,1,[w(cq(tw=2.5*math.sin(tau*i/6*2),tip=-3-2*math.sin(tau*i/6),lg=tuple(5*math.sin(tau*i/6*2+k*1.7) for k in range(8)),sp=.95),fang=.5+.5*math.sin(tau*i/6),ch=33) for i in range(6)])
+    def fall(u):
+        if u<.18: return w(cq(tw=0,tip=-8*u/.18,sp=.95-.25*u/.18),ch=34-6*u/.18)
+        k=(u-.18)/.82;e=ss(k);return w(up_(q0,6+5*(1-e)),cl=max(0,1-e*1.02),h=15+3*e,ch=28+(17-28)*e,pitch=14*e,sp=.72,tw=-30*math.sin(math.pi*e),fang=1)
+    A['fall']=(26,0,[fall(i/8) for i in range(9)])
     W=O.walk;A['turn']=turning(lambda u:w(gline([(0,W[1]),(.33,W[2]),(.66,W[3]),(1,q0)],u,{},st),h=14));return A
-if __name__=='__main__': run('grave_spider',frames(),draw,build,SIZE,k=KS,spp=40,clip=lambda q:167)
+if __name__=='__main__': run('grave_spider',frames(),draw,build,SIZE,k=KS,spp=40,clip=lambda q:126 if not q.get('cl') else None)

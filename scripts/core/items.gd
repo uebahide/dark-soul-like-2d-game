@@ -65,7 +65,7 @@ const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "
 ## defense=防御力＋点、mind=魔力＋点（かがり火で上げる数字に足す。効き方は game.gd）。盾で守ったとき：guard_mp=MP＋、guard_hp=HP＋、
 ## thorns=敵に返すダメージ（攻撃力に対する割合）、parry=ぴったり防御の時間＋秒（どれも読むのは player.gd）
 ## drop_up=敵が落とす素材の数＋割合（game.gd の loot_count）、from=材料になる前の装備（作るとなくなり、新しい物に育つ）
-## kind=アイコンの形、tint=色（下の TINTS の名前）、form=主人公に重ねる形の絵（assets/sprites/hero/ のファイル名。無ければ色だけ変わる）、
+## kind=アイコンの形、tint=色（下の TINTS の名前）、form=主人公に重ねる形の名前（立体の主人公用の絵は assets/sprites/hero3d/r・l/<form>.hpng。作り方は tools/art3d/README.md。前の手描き用は assets/sprites/hero/ のファイル名。無ければ色だけ変わる）、
 ## plume=かぶとの羽の色（TINTS の名前）、reach=剣のとどく距離（1.0 がふつう。長い剣ほど大きい）
 const EQUIPMENT := {
 	# ---- 剣
