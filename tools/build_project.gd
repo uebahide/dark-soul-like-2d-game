@@ -2527,7 +2527,7 @@ func build_level_forest() -> void:
 	spikes(257, S2 + 9)
 	spikes(269, S2 + 9)
 	# 崖くずれ：坂の上の 落石の山から、岩がころがってくる
-	gadget("snowball", 365, G, {"look": "boulder", "speed": -96.0, "travel": 76.0 * T, "every": 4.6, "damage": 14.0, "range_x": 1290.0, "range_y": 380.0})
+	gadget("snowball", 365, G, {"look": "boulder", "speed": -96.0, "travel": 76.0 * T, "every": 6.0, "damage": 14.0, "range_x": 1290.0, "range_y": 380.0})
 	stand("rockslide", 364, -4, 4)
 	for q in [[295, 1], [305, 0], [327, 1], [350, 0]]:
 		stand("rockslide", q[0], -4, 5).flip_h = q[1] == 1

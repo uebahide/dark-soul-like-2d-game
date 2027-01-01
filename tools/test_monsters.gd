@@ -9818,3 +9818,86 @@ func forest_fight() -> void:
 	print("FIEND ", a[1], a[2], " 倒すまで=", took, " 残り=", b.hp if is_instance_valid(b) else 0.0, " 当たった=", hits, " 合計=", lost, " 動いた横=", lo, "〜", hi, " 下=", fall, " 主人公の下=", p.global_position.y - y0, " ねらい最大=", far)
 	print("FIEND   はじめて出た時の へだたり ", seen)
 	_report("forest_fight", {"落ちない": fall < 60.0, "倒せる": took > 0.0})
+
+
+## 道を通しで歩いて戦う（かんたんな自動操作）：path_run <はじめの列> <おわりの列> <乱数の種> [norock か、岩の間の秒]。体力をどれだけ失うか・だれに何回当たるか
+func path_run() -> void:
+	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
+	var a := OS.get_cmdline_user_args()
+	seed(int(a[3]))
+	await load_stage(0, 6)
+	var p := player()
+	var space := get_viewport().get_world_2d().direct_space_state
+	var rocks := get_tree().get_nodes_in_group("snowballs")
+	if a.size() > 4 and a[4] == "norock":
+		for r in rocks: r.queue_free()
+		rocks = []
+	elif a.size() > 4:
+		for r in rocks: r.every = float(a[4])
+	var near0 := get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is Enemy and absf(n.global_position.x - float(a[1]) * 16.0) < 400.0)
+	var gy: float = near0[0].global_position.y if not near0.is_empty() else p.global_position.y
+	var top := space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(float(a[1]) * 16.0, gy - 130), Vector2(float(a[1]) * 16.0, gy + 400), 1))
+	p.global_position = top.position + Vector2(0, -20)
+	p._invincible = 0.0
+	var old := p.hp
+	var full := p.hp
+	var lost := 0.0
+	var by := {}
+	var kills := {}
+	var alive := {}
+	var told := false
+	var jumped := 0
+	var k := 0
+	var tired := {}
+	while p.global_position.x < float(a[2]) * 16.0 and k < 60 * 150:
+		k += 1
+		await get_tree().physics_frame
+		var best: Enemy = null
+		var bd := 170.0
+		for n in get_tree().get_nodes_in_group("enemies"):
+			var e := n as Enemy
+			if e == null:
+				continue
+			if e.state == Enemy.State.DEAD:
+				if alive.has(e): kills[e.scene_file_path.get_file().get_basename()] = kills.get(e.scene_file_path.get_file().get_basename(), 0) + 1; alive.erase(e)
+				continue
+			var d := e.global_position.distance_to(p.global_position)
+			if d < 170.0: alive[e] = true
+			if d < bd and (tired.get(e, 0) < 60 * 9 or not e.flying) and absf(e.global_position.y - p.global_position.y) < 120.0:
+				bd = d
+				best = e
+		if p.hp < old - 0.5:
+			var rock := false
+			for r: Snowball in rocks:
+				for b in r._balls:
+					rock = rock or (absf(b.global_position.x - p.global_position.x) < 30.0 and absf(b.global_position.y - p.global_position.y) < 40.0)
+			var w := "岩" if rock else (best.scene_file_path.get_file().get_basename() if best != null else "なぞ%d,%d" % [int(p.global_position.x / 16.0), int(p.global_position.y / 16.0)])
+			by[w] = by.get(w, 0) + 1
+			lost += old - p.hp
+			p.hp = full
+		old = p.hp
+		if best != null: tired[best] = tired.get(best, 0) + 1
+		var free := p.state == Player.State.FREE
+		for r: Snowball in rocks:                       # 岩はとびこえる
+			for b in r._balls:
+				var gx: float = b.global_position.x - p.global_position.x
+				if b.gone <= 0.0 and gx > 0.0 and gx < 52.0 and p.is_on_floor() and free and randf() < 0.25:
+					tap("jump", 0.25)
+					jumped += 1
+		var hot := best != null and best._tell() > 0.05
+		if hot and not told and bd < 110.0 and randf() < 0.65:
+			tap("roll", 0.05)
+		told = hot
+		var gap := best.global_position.x - p.global_position.x if best != null else 999.0
+		if free and absf(gap) < 44.0 and randf() < 0.12:
+			p._set_facing(1 if gap > 0.0 else -1)
+			tap("attack", 0.05)
+		if best != null and best.global_position.y < p.global_position.y - 34.0 and absf(gap) < 50.0 and k % 45 == 0:
+			tap("jump", 0.25)
+		var go := (signf(gap) if absf(gap) > 36.0 else 0.0) if best != null else 1.0
+		if not free: go = 0.0
+		for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:
+			if d[1]: Input.action_press(d[0])
+			else: Input.action_release(d[0])
+	print("FIEND 列", a[1], "〜", a[2], " 種", a[3], " 岩", a[4] if a.size() > 4 else "あり", " 秒=", k / 60, " 着いた列=", int(p.global_position.x / 16.0), " 失った体力=", roundi(lost), "/", roundi(full), " 当たった=", by, " 倒した=", kills, " 岩をとんだ=", jumped)
+	_report("path_run", {"通れる": p.global_position.x >= float(a[2]) * 16.0})
