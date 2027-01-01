@@ -26,7 +26,7 @@ def build():
     # 頭：豚
     s=Sdf(.03).ball((-.01,0,.115),(.135,.125,.125)).ball((.05,0,.075),(.115,.108,.085)).cap((.07,0,.065),(.165,0,.055),.072,.058).ball((-.03,0,.02),(.12,.13,.09),k=.05)
     for g in(1,-1): s.cap((.098,g*.018,.146),(.072,g*.100,.172),.030,.026,k=.014).ball((.055,g*.085,.045),(.06,.045,.05)).ball((.112,g*.052,.126),(.038,.030,.024),k=.008,sub=1).ball((.02,g*.11,.02),(.07,.05,.06))
-    sn=Sdf(.012).cap((.175,0,.057),(.205,0,.054),.060,.058);[sn.ball((.228,g*.023,.060),(.022,.014,.019),k=.005,sub=1) for g in(1,-1)];[sn.cap((.15+i*.018,-.045,.10),(.15+i*.018,.045,.10),.012,.012,k=.006) for i in range(2)]
+    sn=Sdf(.012).cap((.165,0,.055),(.196,0,.050),.054,.049);[sn.ball((.222,g*.021,.055),(.028,.014,.020),k=.005,sub=1) for g in(1,-1)];[sn.cap((.15+i*.018,-.045,.10),(.15+i*.018,.045,.10),.012,.012,k=.006) for i in range(2)]
     o=[s.mesh('head','skin2',.008),sn.mesh('snout','pink',.006),Sdf().ball((.10,0,.125),(.03,.07,.03)).mesh('d','dark',.01)]
     for g in(1,-1):
         o.append(Sdf(.01).cap((-.02,g*.10,.18),(-.055,g*.165,.235),.040,.010,sq=(1,.45,1)).cap((-.055,g*.165,.235),(-.02,g*.215,.215),.022,.006,sq=(1,.5,1)).mesh('ear','pink',.006));o.append(Sdf().ball((.118,g*.050,.128),.0115).mesh('e','eye',.005))
@@ -105,4 +105,4 @@ def frames():
 def tip(q): J=pose(q);h=J['armR'][2]+norm(J['hfR'])*.10;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.0,.45)]
 if __name__=='__main__':
     K.mat('skin2',(.1,.1,.1)) if False else None
-    A=frames();run('butcher_orc',A,draw,lambda:(mat('skin2',(.275,.215,.145),(.085,.095,.045),.5,.6,9,ao=.06,aod=.85,lo=.30,hi=.6),build()),SIZE,k=KS,spp=40,clip=lambda q:238,post=swinger(A,dict(chop=((11,13),),swing=((9,13),)),tip,(1.,.93,.86)),extra=lambda im,n,i:small(im,'orc_hook_',48,40))
+    A=frames();run('butcher_orc',A,draw,lambda:(mat('skin2',(.275,.215,.145),(.085,.095,.045),.5,.6,9,ao=.06,aod=.85,lo=.30,hi=.6),build()),SIZE,k=KS,spp=40,clip=lambda q:238,post=swinger(A,dict(chop=((11,13),),swing=((9,13),)),tip,(1.,.93,.86)),extra=lambda im,n,i:small(im,'orc_hook',48,40))

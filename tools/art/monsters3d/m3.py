@@ -164,6 +164,29 @@ def mixq(a,b,u):
     o={}
     for k in set(a)|set(b): x,y=a.get(k,b.get(k)),b.get(k,a.get(k));o[k]=(x+(y-x)*u) if isinstance(x,(int,float)) and isinstance(y,(int,float)) else tuple(float(m)+(float(n)-float(m))*u for m,n in zip(x,y)) if isinstance(x,tuple) and isinstance(y,tuple) and len(x)==3 and not isinstance(x[0],str) else (x if u<.5 else y)
     return o
+def mixr(a,b,u):
+    """前の絵の数字（中に組が入っていてもよい）をまぜる"""
+    if isinstance(a,dict): return {k:mixr(a[k],b[k],u) for k in a}
+    if isinstance(a,(tuple,list)): return tuple(mixr(x,y,u) for x,y in zip(a,b)) if isinstance(b,(tuple,list)) and len(a)==len(b) else (a if u<.5 else b)
+    return a+(b-a)*u if isinstance(a,(int,float)) and isinstance(b,(int,float)) else (a if u<.5 else b)
+def old(file):
+    """前の絵のスクリプト（tools/art/monsters/）を読む。動きの数字（ANIMS）をそのまま使うため"""
+    import importlib.util as U;d=os.path.join(ROOT,'tools','art','monsters');sys.path.insert(1,d);sp=U.spec_from_file_location('old_'+file,os.path.join(d,file+'.py'));m=U.module_from_spec(sp);sp.loader.exec_module(m);return m
+def dense(anims,k=2,keep=()):
+    """コマを k 倍に（時間は同じ）。keep＝そのままにする動き"""
+    o={}
+    for n,(f,l,ps) in anims.items():
+        if n in keep or len(ps)<2: o[n]=(f,l,list(ps));continue
+        q=[]
+        for i in range(len(ps)): b=ps[(i+1)%len(ps)] if l or i+1<len(ps) else ps[i];q+=[mixr(ps[i],b,j/k) for j in range(k)]
+        o[n]=(f*k,l,q)
+    return o
+def tubes(name,pts,rs,m,n=7,up=(0,0,1)):
+    """コマごとに形の変わる管"""
+    pts=[V(*p) for p in pts];N=len(pts);rs=[rs]*N if not hasattr(rs,'__len__') else rs;vs=[]
+    for i,(p,r) in enumerate(zip(pts,rs)):
+        t=norm(pts[min(i+1,N-1)]-pts[max(i-1,0)]);F=frame(t,V(*up)+V(.013,.007,.003));vs+=[p+F@V(math.cos(2*math.pi*j/n)*r,math.sin(2*math.pi*j/n)*r,0) for j in range(n)]
+    return dyn(name,vs,[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(N-1) for j in range(n)]+[tuple(range(n))[::-1],tuple(range((N-1)*n,N*n))],m)
 def fill(ps,k=2,loop=False,ease=None):
     """ポーズの間をうめて k 倍のコマにする。元のコマの時刻は ずれない（当たりの時間が変わらないように）"""
     o=[];n=len(ps)
@@ -213,7 +236,7 @@ def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extr
     ps=[subprocess.Popen([sys.executable,sys.argv[0],'part',str(i),'4',','.join(names),str(step)],stdout=subprocess.DEVNULL) for i in range(4)];bad=[p.wait() for p in ps];assert not any(bad),bad
     sys.path.insert(0,os.path.join(HERE,'..','monsters'));from PIL import Image
     def one(n,i,q):
-        im=finish(f'{tmp}/{n}_{i:03d}.png',clip=(clip(q)*1 if callable(clip) and clip(q) is not None else None),**(fin or {}));return post(im,n,i,q) if post else im
+        im=finish(f'{tmp}/{n}_{i:03d}.png',clip=(int(clip(q)*float(os.environ.get('BIG','1'))) if callable(clip) and clip(q) is not None else None),**(fin or {}));return post(im,n,i,q) if post else im
     if a and a[0]=='look':
         ims=[one(*t) for t in fl if (not names or t[0] in names) and t[1]%step==0];c=int(os.environ.get('COLS','6'));bb=[i.getbbox() for i in ims if i.getbbox()];bx=(min(b[0] for b in bb)-4,min(b[1] for b in bb)-4,max(b[2] for b in bb)+4,max(b[3] for b in bb)+4);W,H=bx[2]-bx[0],bx[3]-bx[1];ims=[i.crop(bx) for i in ims];o=Image.new('RGBA',(W*c,H*((len(ims)+c-1)//c)),(118,106,112,255))
         for i,im in enumerate(ims):
