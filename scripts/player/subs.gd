@@ -133,6 +133,8 @@ static func _simple_hit(e: Enemy, id: String) -> void:
 static func _bow_hit(e: Enemy, unit: float, lv: int) -> void:
 	SubFx.put(e.get_parent(), WeaponTraits.center(e), "arrow_hit", {"life": 0.3})
 	sound("bow", "hit")
+	if Items.ARROWS[Game.arrow_shot].has("slow") and e.state != Enemy.State.DEAD:      # 糸の矢
+		WeaponStatus.on(e).slow(Items.ARROWS[Game.arrow_shot]["slow"], 0.5)
 	if lv >= 3 and e.state != Enemy.State.DEAD:
 		WeaponStatus.on(e).burn(unit * 0.12)
 

@@ -888,7 +888,7 @@ func spell_menu() -> void:
 	Game.spell_equipped = "barrier"
 	for id in Game.SUBWEAPONS:
 		Game.subs[id] = 1
-		Game.materials["arrow"] = 30
+		Game.materials["arrow_bone"] = 30
 	Game.sub_equipped = "hookshot"
 	if "sub" in OS.get_cmdline_user_args():      # サブ武器のほう
 		hold("ring_sub", true)
@@ -952,7 +952,7 @@ func sub_movie() -> void:
 			d.poise_max = 40.0
 		await wait(0.2)
 		Game.subs = {id: lv}
-		Game.materials["arrow"] = 30
+		Game.materials["arrow_bone"] = 30
 		Game.sub_equipped = id
 		for i in 36:
 			if i == 2 or (id == "knife" and i in [9, 16]):
@@ -982,7 +982,7 @@ func sub_movie() -> void:
 func use_sub(id: String, lv: int, sec: float) -> void:
 	var p := player()
 	Game.subs[id] = lv
-	Game.materials["arrow"] = 30
+	Game.materials["arrow_bone"] = 30
 	Game.sub_equipped = id
 	p.stamina = 100.0
 	p.tools._cool = 0.0
@@ -1186,7 +1186,7 @@ func loot_real() -> void:
 	var ng := []
 	var kinds: Array = LootDrop.STUFF.keys()
 	for m in Game.MATERIALS:
-		if (Game.REFINED.has(m) == LootDrop.STUFF.has(m) and m != "arrow") or (not Game.REFINED.has(m) and not LootTable.ROWS.has(m)):
+		if (Game.REFINED.has(m) == LootDrop.STUFF.has(m) and not Items.ARROWS.has(m)) or (not Game.REFINED.has(m) and not LootTable.ROWS.has(m)):
 			ng.append("表にない " + m)
 	for f in LootDrop.FEEL:
 		for s in (["coin1", "coin2", "coin3"] if f == "coin" else [f]):
@@ -2084,7 +2084,7 @@ func forest_lap() -> void:
 			l.remove_from_group("loot")
 			l.queue_free()
 		laps.append(got)
-	for m in ["gold", "bone", "fang", "hide", "silk", "iron", "arrow"]:
+	for m in ["gold", "bone", "fang", "hide", "silk", "iron", "arrow_bone", "arrow_iron"]:
 		var n := laps.map(func(g): return int(g.get(m, 0)))
 		n.sort()
 		print("LOOT 森1周 ", m, " 平均 ", n.reduce(func(a, b): return a + b) / 20.0, " 少ない周 ", n[0], " 多い周 ", n[19])
@@ -2098,10 +2098,10 @@ func arrows_test() -> void:
 	Game.new_game()
 	Game.go_dev_room()
 	await wait(1.0)
-	if Game.arrow_drop("archer") != 0: ng.append("弓がないのに落とす")
+	if Game.arrow_drop("archer")[1] != 0: ng.append("弓がないのに落とす")
 	Game.materials = {"bone": 9, "fang": 9}
 	Game.gold = 500
-	if Game.can_refine("arrow"): ng.append("弓がないのに作れる")
+	if Game.can_refine("arrow_bone"): ng.append("弓がないのに作れる")
 	Game.give_sub("bow")
 	if Game.arrows() != 10: ng.append("弓についてくる矢 %d" % Game.arrows())
 	Game.sub_equipped = "bow"
@@ -2115,10 +2115,10 @@ func arrows_test() -> void:
 	await tap("sub")
 	await wait(0.9)
 	if Game.arrows() != 7: ng.append("Lv2 %d" % Game.arrows())
-	Game.materials["arrow"] = 17
+	Game.materials["arrow_bone"] = 17
 	await wait(0.1)
 	await shot("arrow_hud")
-	Game.materials["arrow"] = 0
+	Game.materials["arrow_bone"] = 0
 	var said := []
 	Game.loot.connect(func(t): said.append(t))
 	p.stamina = 100.0
@@ -2126,19 +2126,60 @@ func arrows_test() -> void:
 	await wait(0.3)
 	if said.size() != 1 or p.state == Player.State.ATTACK or p.stamina < 99.0: ng.append("0本 %s" % [said])
 	await shot("arrow_none")
+	# 種類：威力・糸の矢の足どめ・なくなったら次の矢・えらぶ
+	var hurt := {}
+	for a in Items.ARROWS:
+		Game.materials = {a: 3}
+		Game.subs["bow"] = 1
+		var e := dummy(90.0, 100000.0, "orc")
+		await wait(0.2)
+		var speed := e.move_speed
+		p.stamina = 100.0
+		p.facing = 1
+		await tap("sub")
+		await wait(0.8)
+		hurt[a] = [snappedf(100000.0 - e.hp, 0.1), snappedf(e.move_speed / speed, 0.01)]
+		if Game.material_count(a) != 2: ng.append("へらない " + a)
+		e.queue_free()
+		await wait(0.2)
+	print("LOOT 矢の威力と足の速さ ", hurt)
+	if absf(hurt["arrow_iron"][0] / hurt["arrow_bone"][0] - 1.5) > 0.1 or hurt["arrow_silk"][1] > 0.8 or hurt["arrow_iron"][1] < 1.0: ng.append("種類の効果")
+	Game.materials = {"arrow_bone": 5, "arrow_iron": 1, "bone": 9, "fang": 9, "silk": 4, "iron": 4}
+	Game.arrow_equipped = "arrow_iron"
+	Game.use_arrow()
+	if Game.arrow_shot != "arrow_iron" or Game.current_arrow() != "arrow_bone": ng.append("次の矢にならない")
+	Game.materials["arrow_iron"] = 4
+	Game.materials["arrow_silk"] = 12
+	Game.next_arrow()
+	if Game.current_arrow() != "arrow_silk": ng.append("えらべない " + Game.current_arrow())
+	hold("ring_sub", true)
+	await wait(0.5)
+	await tap("ui_down", 0.03)
+	await wait(0.1)
+	if Game.current_arrow() != "arrow_bone": ng.append("輪でえらべない " + Game.current_arrow())
+	await tap("ui_down", 0.03)
+	await wait(0.1)
+	await shot("arrow_ring")
+	hold("ring_sub", false)
+	await wait(0.3)
+	if Game.sub_equipped != "bow" or Game.ring_open: ng.append("輪がとじない")
+	Game.arrow_equipped = "arrow_bone"
 	# 落とす敵
 	for file in ["archer", "skeleton", "wolf", "orc", "soldier", "skeleton_fiend", "spider"]:
 		var hit := 0
 		var all := 0
+		var iron := 0
 		for i in 2000:
-			var n := Game.arrow_drop(file)
+			var n: int = Game.arrow_drop(file)[1]
+			iron += int(Game.arrow_drop(file)[0] == "arrow_iron")
 			hit += int(n > 0)
 			all += n
-		print("LOOT 矢 ", file, " ", hit / 20.0, "％ 1体に平均 ", all / 2000.0)
+		print("LOOT 矢 ", file, " ", hit / 20.0, "％ 1体に平均 ", all / 2000.0, " 鉄 ", iron / 20.0, "％")
 		if (hit > 0) != (file in ["archer", "skeleton"]): ng.append("落とす敵 " + file)
-	Game.materials["arrow"] = 2
-	LootDrop.spawn(get_tree().current_scene, p.global_position + Vector2(34, -20), "arrow", 4)
-	LootDrop.spawn(get_tree().current_scene, p.global_position + Vector2(34, -20), "bone", 2)
+	Game.materials["arrow_bone"] = 2
+	LootDrop.spawn(get_tree().current_scene, p.global_position + Vector2(34, -20), "arrow_bone", 4)
+	LootDrop.spawn(get_tree().current_scene, p.global_position + Vector2(74, -20), "arrow_iron", 3)
+	LootDrop.spawn(get_tree().current_scene, p.global_position + Vector2(114, -20), "arrow_silk", 3)
 	await wait(1.4)
 	await shot("arrow_drop")
 	for l in get_tree().get_nodes_in_group("loot"):
@@ -2150,39 +2191,66 @@ func arrows_test() -> void:
 	# 作る
 	var menu := CanvasLayer.new()
 	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
-	menu.set("last_tab", 7)
+	menu.set("last_tab", 8)
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
-	menu._index = menu._ids.find("arrow")
+	menu._index = menu._ids.find("arrow_bone")
 	menu._refresh()
-	if menu._ids[0] != "arrow" or menu._desc.get_line_count() > 2: ng.append("画面")
+	if menu._ids[0] != "arrow_bone" or menu._desc.get_line_count() > 2: ng.append("画面")
 	await wait(0.3)
 	await shot("arrow_smith")
 	var gold: int = Game.gold
 	var bone := Game.material_count("bone")
-	menu._decide("arrow")
+	menu._decide("arrow_bone")
 	if Game.arrows() != 16 or Game.gold != gold - 20 or Game.material_count("bone") != bone - 2: ng.append("作った %d" % Game.arrows())
-	menu._decide("arrow")
-	menu._decide("arrow")
-	menu._decide("arrow")
+	menu._decide("arrow_bone")
+	menu._decide("arrow_bone")
+	menu._decide("arrow_bone")
 	menu._refresh()
 	if Game.arrows() != 30 or menu._state.text != "もう持てない": ng.append("上限 %d %s" % [Game.arrows(), menu._state.text])
+	menu._set_tab(7)
+	if menu._ids.has("arrow_bone"): ng.append("素材のタブに矢がある")
 	menu._close()
 	await wait(0.2)
-	Game.give_loot({"arrow": 5}, 0)
+	# 持ち物
+	var inv := CanvasLayer.new()
+	inv.set_script(load("res://scripts/ui/inventory_menu.gd"))
+	get_tree().current_scene.add_child(inv)
+	for i in inv.TABS.size():
+		inv._tab = i
+		inv._on_tabs = false
+		inv._refresh()
+		if inv._ids.has("arrow_bone") != (inv.TABS[i]["name"] == "消耗品"): ng.append("持ち物のタブ " + inv.TABS[i]["name"])
+		if inv.TABS[i]["name"] == "消耗品":
+			inv._index = 1
+			inv._refresh()
+			await wait(0.2)
+			await shot("arrow_inv")
+			inv._index = 0
+			inv._refresh()
+			await wait(0.1)
+			await shot("arrow_inv2")
+	inv.queue_free()
+	get_tree().paused = false
+	Game.give_loot({"arrow_bone": 5}, 0)
 	if Game.arrows() != 30: ng.append("上限をこえた")
+	Game.arrow_equipped = "arrow_iron"
 	# セーブ
-	Game.materials["arrow"] = 13
+	Game.materials["arrow_bone"] = 13
 	Game.save_game()
 	Game.materials = {}
 	Game.load_game()
-	if Game.arrows() != 13: ng.append("セーブ %d" % Game.arrows())
-	Game.materials.erase("arrow")
+	if Game.arrows("arrow_bone") != 13 or Game.arrow_equipped != "arrow_iron": ng.append("セーブ %d" % Game.arrows())
+	Game.materials.erase("arrow_bone")
 	Game.save_game()
 	Game.load_game()
-	if Game.arrows() != 10: ng.append("前のセーブ %d" % Game.arrows())
+	if Game.arrows("arrow_bone") != 10: ng.append("前のセーブ %d" % Game.arrows())
+	Game.materials = {"arrow": 21}
+	Game.save_game()
+	Game.load_game()
+	if Game.arrows("arrow_bone") != 21 or Game.materials.has("arrow"): ng.append("1種類のころのセーブ")
 	Game.subs = {}
-	Game.materials.erase("arrow")
+	Game.materials.erase("arrow_bone")
 	Game.save_game()
 	Game.load_game()
 	if Game.arrows() != 0: ng.append("弓なしのセーブ %d" % Game.arrows())

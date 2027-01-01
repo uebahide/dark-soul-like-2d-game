@@ -73,3 +73,29 @@ OTHER DEALINGS IN THE SOFTWARE.
 男性の声は、この録音の高さと声の太さを変えて、男性の声にしたものです。
 
 Changes: trimmed, re-pitched, filtered, levelled, light room sound added. Male voice: pitch and formants lowered.
+
+
+----------------------------------------
+主人公の鎧の足音（step_armor*.wav・step_dash*.wav・land_armor*.wav・armor_move*.wav）
+
+次の録音を、切り出し・高さ・音量を変えて重ねています（tools/art/armor_steps.py）。どれも CC0 で、作者名をのせる決まりはありません。
+
+"Metal footsteps on concrete" by Thimras  https://opengameart.org/content/metal-footsteps-on-concrete
+"RPG Sound Pack" by artisticdude  https://opengameart.org/content/rpg-sound-pack
+"Fantasy weapons and apparel sfx library" by Vehicle  https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+
+
+----------------------------------------
+剣と打撃の音（swing・swing_heavy・hit・clang・slam・land・roll・weapon_*_swing・weapon_*_hit）
+
+次の録音を、切り出し・高さ・音量を変えて重ねています（tools/art/heavy_sfx.py）。どれも CC0 で、作者名をのせる決まりはありません。
+
+"20 Sword Sound Effects (Attacks and Clashes)" by StarNinjas  https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+"Fantasy weapons and apparel sfx library" by Vehicle  https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library
+"RPG Sound Pack"・"Swishes Sound Pack" by artisticdude  https://opengameart.org/content/rpg-sound-pack  https://opengameart.org/content/swishes-sound-pack
+"80 CC0 RPG SFX" by rubberduck  https://opengameart.org/content/80-cc0-rpg-sfx
+"50 RPG sound effects" by Kenney  https://opengameart.org/content/50-rpg-sound-effects
+"3 Melee sounds" by remaxim  https://opengameart.org/content/3-melee-sounds
+"Punch" by qubodup  https://opengameart.org/content/punch
+"Fleshy bone break/snap sfx" by Zane Little Music  https://opengameart.org/content/fleshy-bone-breaksnap-sfx
+"Metal footsteps on concrete" by Thimras  https://opengameart.org/content/metal-footsteps-on-concrete

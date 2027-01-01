@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## 持ち物の画面。I か Tab で開く。
-## 上のタブ（ステータス・武器・防具・アクセサリー・素材・サブ・魔法）は、左右の矢印か Q／W（Tab）で切りかえる。
+## 上のタブ（ステータス・武器・防具・アクセサリー・素材・消耗品・サブ・魔法）は、左右の矢印か Q／W（Tab）で切りかえる。
 ##   ・タブの行にいる間（ステータスのタブ、または格子のいちばん上で「上」）：左右でタブが動く。「下」で格子へ
 ##   ・格子の中：矢印で物を選ぶ。左はし・右はしで さらに左右を押すと、となりのタブへ
 ## 選んだ物の効果と、装備したあとのステータスが右に出る。E：装備する／はずす　D・Esc・I：とじる
@@ -13,6 +13,7 @@ const TABS := [
 	{"name": "防具", "slots": ["armor", "shield", "helmet", "shoes"]},
 	{"name": "アクセサリー", "slots": ["accessory"]},
 	{"name": "素材", "slots": []},
+	{"name": "消耗品", "slots": [], "use": true},      # 回復びんと、items.gd の CONSUMABLES
 	{"name": "サブ", "slots": [], "kind": "sub"},      # サブ武器（G）
 	{"name": "魔法", "slots": [], "kind": "spell"},    # 魔法（F）
 ]
@@ -20,7 +21,7 @@ const MATERIAL_INFO := {
 	"bone": "骸骨や 墓の手が落とす", "fang": "狼・こうもり・カラスなどが落とす", "hide": "オーク・魚人などが落とす",
 	"silk": "蜘蛛が落とす", "iron": "兵士・弓兵・槍兵などが落とす", "steel": "重い騎士や聖騎士が落とす",
 	"magic": "目玉・どろどろが落とす", "spirit": "司祭・亡霊・死神が落とす", "ember": "火のこうもり・鍛冶屋が落とす",
-	"scale": "氷の竜・初代の王・この先の強敵が落とす", "arrow": "弓のたま。弓兵と骸骨が落とす。錬成所でも作れる",
+	"scale": "氷の竜・初代の王・この先の強敵が落とす",
 }
 const COLS := 5
 const ROWS := 4
@@ -78,6 +79,7 @@ func _ready() -> void:
 		_grid_nodes.append(cell)
 		var icon := TextureRect.new()
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE      # 絵は2倍の細かさ。大きさは size で決める
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.position = Vector2(1, 1)
 		icon.size = Vector2(24, 24)
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -179,7 +181,7 @@ func _pic(tex: Texture2D, pos: Vector2, mod := Color.WHITE) -> void:
 func _paint() -> void:
 	var c := _canvas
 	# ---- タブの行 ----
-	var pad := 19.0
+	var pad := 14.0
 	var total := 0.0
 	for t in TABS:
 		total += UiSkin.width(t["name"]) + pad
@@ -344,7 +346,7 @@ func _icon(id: String) -> Texture2D:
 	# 一度読んだ絵は持っておく（_paint で描く絵は、だれかが持っていないと 白い四角になる）
 	if not _icon_kept.has(id):
 		var path := "res://assets/icons/%s.png" % id
-		_icon_kept[id] = load(path) if ResourceLoader.exists(path) else null
+		_icon_kept[id] = UiSkin.tex("flask") if id == "flask" else (load(path) if ResourceLoader.exists(path) else null)
 	return _icon_kept[id]
 
 
@@ -364,7 +366,12 @@ func _is_status_tab() -> bool:
 
 
 func _is_material_tab() -> bool:
-	return TABS[_tab]["slots"].is_empty() and not _is_status_tab() and _kind() == ""
+	return TABS[_tab]["slots"].is_empty() and not _is_status_tab() and _kind() == "" and not _is_use_tab()
+
+
+## 消耗品のタブか
+func _is_use_tab() -> bool:
+	return TABS[_tab].get("use", false)
 
 
 ## "sub"（サブ武器のタブ）、"spell"（魔法のタブ）、それ以外は ""
@@ -388,7 +395,12 @@ func _refresh() -> void:
 	if _is_material_tab():
 		# 手に入れた物だけを出す（まだ持っていない素材は見せない）
 		for id in ["gold", "souls"] + Game.MATERIALS.keys():
-			if _count(id) > 0:
+			if _count(id) > 0 and not Items.CONSUMABLES.has(id):
+				_ids.append(id)
+	elif _is_use_tab():
+		_ids = ["flask"]
+		for id in Items.CONSUMABLES:      # 骨の矢は、弓を手に入れたら 0本でも出す
+			if _count(id) > 0 or (id == "arrow_bone" and Game.sub_level("bow") > 0):
 				_ids.append(id)
 	elif _kind() == "sub":
 		for id in Game.SUBWEAPONS:
@@ -428,6 +440,9 @@ func _refresh() -> void:
 		_refresh_tool(_ids[_index])
 		return
 	var id: String = _ids[_index]
+	if _is_use_tab():
+		_refresh_use(id)
+		return
 	if _is_material_tab():
 		_show_stars(int(Game.RARITY.get(id, 0)))
 		_name.text = "%s　×%d" % [_item_name(id), _count(id)]
@@ -497,12 +512,31 @@ func _show_cell(cell_i: int, i: int) -> void:
 		if _ids[i] == (Game.sub_equipped if _kind() == "sub" else Game.current_spell()):
 			_marks[cell_i].visible = true
 			_cells[cell_i].add_theme_stylebox_override("panel", UiSkin.box("slot_on", 3, 3))
-	elif _is_material_tab():
+	elif _is_material_tab() or _is_use_tab():
 		if _count(_ids[i]) <= 0:
 			_icons[cell_i].modulate = Color(0.35, 0.35, 0.4, 0.7)
+		elif _is_use_tab() and _ids[i] == Game.current_arrow():      # いま使う矢
+			_marks[cell_i].visible = true
+			_cells[cell_i].add_theme_stylebox_override("panel", UiSkin.box("slot_on", 3, 3))
 	elif Game.is_equipped(_ids[i]):
 		_marks[cell_i].visible = true
 		_cells[cell_i].add_theme_stylebox_override("panel", UiSkin.box("slot_on", 3, 3))
+
+
+## 消耗品のタブの右がわ
+func _refresh_use(id: String) -> void:
+	if id == "flask":
+		_name.text = "回復びん　%d／%d" % [Game.flasks, Game.flasks_max]
+		_desc.text = "飲むと、HPが回復する"
+		_stats[0].text = "かがり火で休むと、いっぱいにもどる"
+	else:
+		_name.text = "%s　%d／%d本" % [Game.MATERIALS[id], Game.material_count(id), Items.ARROW_MAX]
+		_desc.text = Items.ARROWS[id]["desc"]
+		_stats[0].text = {"arrow_bone": "弓兵と骸骨が落とす", "arrow_iron": "弓兵が落とす"}.get(id, "敵は落とさない")
+		_action.text = "使っている" if Game.current_arrow() == id else ("E：この矢を使う" if _count(id) > 0 else "")
+		_stats[1].text = "錬成所の「消耗品」で、10本ずつ作れる"
+	for s in _stats:
+		s.add_theme_color_override("font_color", C_DIM)
 
 
 ## サブ武器・魔法のタブの右がわ
@@ -544,6 +578,8 @@ func _count(id: String) -> int:
 		return Game.gold
 	if id == "souls":
 		return Game.souls
+	if id == "flask":
+		return Game.flasks
 	return Game.material_count(id)
 
 
@@ -625,6 +661,11 @@ func _input(event: InputEvent) -> void:
 			Game.sub_equipped = _ids[_index]
 			Game.sfx("ui", -4.0)
 			Game.save_game()
+		elif not _ids.is_empty() and _is_use_tab():
+			if Items.ARROWS.has(_ids[_index]) and _count(_ids[_index]) > 0:
+				Game.arrow_equipped = _ids[_index]
+				Game.sfx("ui", -4.0)
+				Game.save_game()
 		elif not _ids.is_empty() and _kind() == "spell":
 			Game.spell_equipped = _ids[_index]
 			Game.sfx("ui", -4.0)

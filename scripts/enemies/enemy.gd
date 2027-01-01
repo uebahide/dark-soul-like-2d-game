@@ -767,8 +767,14 @@ func _die(dir: float) -> void:
 
 func _finish_death(dir: float) -> void:
 	_enter(State.DEAD)
-	velocity = Vector2(dir * 70.0, -60.0 if not flying else 0.0)
+	# とどめの手ごたえ：大きく ふき飛び、白く光り、光の輪が広がる（kill_fx.gd）
+	velocity = Vector2(dir * 150.0, -120.0 if not flying else -30.0)
 	sprite.play("death")
+	KillFx.burst(self, dir, 1.6 if (elite or self is Boss) else 1.0)
+	var flash := create_tween()
+	sprite.modulate = Color(3.0, 3.0, 3.0)
+	flash.tween_property(sprite, "modulate", Color(1, 1, 1), 0.22)
+	Game.sfx("slam", -9.0, 0.1)
 	set_deferred("collision_layer", 0)
 	# 声があれば、いつもの音は小さくして重ねる
 	Game.sfx("enemy_death", -12.0 if EnemyVoice.play(self, "death") else -4.0)
@@ -787,7 +793,8 @@ func _finish_death(dir: float) -> void:
 			count = int(chance) + int(randf() < fmod(chance, 1.0))
 		count = Game.loot_count(count, self is Boss)      # 素材が増える指輪（game.gd）
 		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
-		Game.drop_loot(global_position, "arrow", Game.arrow_drop(scene_file_path.get_file().get_basename()), 0)      # 弓兵と骸骨は矢も落とす
+		var arrow := Game.arrow_drop(scene_file_path.get_file().get_basename())
+		Game.drop_loot(global_position, arrow[0], arrow[1], 0)      # 弓兵と骸骨は矢も落とす
 		if not self is Boss:
 			var carried := Game.carry_loot(2 if elite else 1)      # 前のステージ・前のワールドの素材
 			for m in carried:

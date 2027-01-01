@@ -20,7 +20,7 @@ const MATERIALS := {
 	"hardbone": "かたい骨材", "leather": "なめし革", "ingot": "鉄ののべ棒", "alloy": "鋼の合金", "crystal": "魔力の結晶", "dragoncore": "竜炎の核",
 	"shellpowder": "貝の粉", "seacloth": "海の布", "shellplate": "甲らの板", "coralsteel": "さんご鋼", "goldbar": "金ののべ棒", "moonpearl": "月の真珠", "seaheart": "海王の心",
 	"venomleather": "毒の革", "sporemed": "胞子の薬", "thornthread": "いばらの糸", "amberorb": "こはくの玉", "beetlesteel": "甲虫の鋼", "floweroil": "花の精油", "heartstone": "大樹の心臓石",
-	"arrow": "矢",      # 弓のたま。素材と同じしくみで数える（下の ARROW_◯◯）
+	"arrow_bone": "骨の矢", "arrow_iron": "鉄の矢", "arrow_silk": "糸の矢",      # 弓のたま。数は素材と同じしくみで数えるが、画面では「消耗品」（下の CONSUMABLES）
 }
 ## 素材のレア度（1＝よく手に入る 〜 5＝とてもめずらしい）。持ち物の説明に ★ で出る
 const RARITY := {
@@ -31,14 +31,16 @@ const RARITY := {
 	"hardbone": 2, "leather": 3, "ingot": 3, "alloy": 4, "crystal": 4, "dragoncore": 5,
 	"shellpowder": 2, "seacloth": 3, "shellplate": 3, "coralsteel": 3, "goldbar": 4, "moonpearl": 4, "seaheart": 5,
 	"venomleather": 3, "sporemed": 3, "thornthread": 3, "amberorb": 4, "beetlesteel": 4, "floweroil": 4, "heartstone": 5,
-	"arrow": 1,
+	"arrow_bone": 1, "arrow_iron": 2, "arrow_silk": 2,
 }
 ## 錬成素材の作り方。gold＝お金、mats＝材料（ふつうの素材でも、ほかの錬成素材でもいい）。
 ## 錬成所の「素材」タブにこの順でならぶ。1行足せば、作れる素材が増える（名前は MATERIALS、星は RARITY にも足す）。
 ## 第2・第3ワールドの錬成素材は、第1ワールドの素材も使う。
 ## make＝1回でできる数（書かなければ1つ）
 const REFINED := {
-	"arrow": {"gold": 20, "mats": {"bone": 2, "fang": 1}, "make": 10},      # 弓を持っている人にだけ出す
+	"arrow_bone": {"gold": 20, "mats": {"bone": 2, "fang": 1}, "make": 10},
+	"arrow_iron": {"gold": 60, "mats": {"iron": 2}, "make": 10},
+	"arrow_silk": {"gold": 40, "mats": {"silk": 2}, "make": 10},
 	"hardbone": {"gold": 60, "mats": {"bone": 6, "fang": 3}},
 	"leather": {"gold": 80, "mats": {"hide": 5, "silk": 2}},
 	"ingot": {"gold": 100, "mats": {"iron": 6}},
@@ -61,11 +63,20 @@ const REFINED := {
 	"heartstone": {"gold": 1200, "mats": {"heartwood": 1, "amberorb": 2, "beetlesteel": 1, "dragoncore": 1}},
 }
 
+## 消耗品（使うとなくなる物）。持ち物と錬成所では「素材」でなく「消耗品」のタブに出す（ユーザーの希望 2027-01-01）。
+## 足すときは、MATERIALS・RARITY・（作れるなら）REFINED にも1行足して、ここに名前を足す
+const CONSUMABLES := ["arrow_bone", "arrow_iron", "arrow_silk"]
 ## 矢（ユーザーの希望 2027-01-01：「錬成か、敵を倒したら手に入る」「落とす敵は弓兵と骸骨剣士ぐらい」）
-const ARROW_MAX := 30           ## 持てる数
-const ARROW_START := 10         ## 弓を手に入れたとき（と、前のセーブで弓を持っている人）にもらえる数
-## 矢を落とす敵：[確率, 少なくとも, 多くて]。弓を持っている間だけ、いつもの素材とは別に落とす
-const ARROW_DROPS := {"archer": [0.9, 3, 5], "skeleton": [0.5, 2, 3]}
+## 種類（ユーザーの希望 2027-01-01：「種類があるように。骨の矢、鉄の矢、とか」）。power＝弓の威力の倍率、slow＝当たった敵をおそくする秒
+const ARROWS := {
+	"arrow_bone": {"power": 1.0, "desc": "軽くて作りやすい、ふつうの矢"},
+	"arrow_iron": {"power": 1.5, "desc": "重い鉄の矢じり。威力が1.5倍"},
+	"arrow_silk": {"power": 0.8, "slow": 3.0, "desc": "糸がからんで、敵の足が3秒おそくなる"},
+}
+const ARROW_MAX := 30           ## 種類ごとに持てる数
+const ARROW_START := 10         ## 骨の矢。弓を手に入れたとき（と、前のセーブで弓を持っている人）にもらえる数
+## 矢を落とす敵：[確率, 少なくとも, 多くて, 鉄の矢になる確率]。弓を持っている間だけ、いつもの素材とは別に落とす
+const ARROW_DROPS := {"archer": [0.9, 3, 5, 0.5], "skeleton": [0.5, 2, 3, 0.0]}
 
 const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "ヘルメット", "shoes": "シューズ", "accessory": "アクセサリー"}
 ## 錬成できる装備。gold=お金、souls=残り火、mats=素材。

@@ -10,9 +10,9 @@ const C_GOLD := Color(0.95, 0.78, 0.4)
 const C_DIM := Color(0.74, 0.71, 0.66)
 const C_BAD := Color(1.0, 0.6, 0.53)
 const C_CAN := Color(0.62, 1.0, 0.55)      # いま作れる物
-## タブ：[画面に出す名前, 中身, しるしの絵]。中身は EQUIPMENT の slot の名前か、"sub"（サブ武器の改造）、"refine"（素材の錬成）
+## タブ：[画面に出す名前, 中身, しるしの絵]。中身は EQUIPMENT の slot の名前か、"sub"（サブ武器の改造）、"refine"（素材の錬成）、"use"（消耗品）
 const TABS := [["武器", "weapon", "iron_sword"], ["よろい", "armor", "steel_armor"], ["盾", "shield", "iron_shield"], ["かぶと", "helmet", "iron_helm"], ["くつ", "shoes", "hide_shoes"],
-	["アクセ", "accessory", "gold_ring"], ["サブ武器", "sub", "sub_boomerang"], ["素材", "refine", "ingot"]]
+	["アクセ", "accessory", "gold_ring"], ["サブ武器", "sub", "sub_boomerang"], ["素材", "refine", "ingot"], ["消耗品", "use", "arrow_iron"]]
 const TREE := Rect2(6, 36, 260, 112)       # 樹を見せる場所
 const CELL := Vector2(46, 38)              # 樹の1ますの大きさ
 const GRID_COLS := 5                       # サブ武器と素材の、横の数
@@ -79,9 +79,12 @@ func _make_lists() -> void:
 			for id in Game.SUBWEAPONS:
 				if Game.sub_level(id) > 0:
 					ids.append(id)
+		elif kind == "use":
+			if Game.sub_level("bow") > 0:      # 矢は、弓を持っている人にだけ（ネタバレ防止）
+				ids.append_array(Items.CONSUMABLES)
 		elif kind == "refine":
 			for id in Game.REFINED:
-				if id == "arrow" and Game.sub_level("bow") <= 0:      # 矢は、弓を持っている人にだけ
+				if Items.CONSUMABLES.has(id):
 					continue
 				if Game.material_count(id) > 0 or Game.world_unlocked(Game.material_world(id)):
 					ids.append(id)
@@ -153,7 +156,7 @@ func _kind() -> String:
 
 
 func _is_gear() -> bool:
-	return _kind() != "sub" and _kind() != "refine"
+	return _kind() not in ["sub", "refine", "use"]
 
 
 func _set_tab(t: int) -> void:
@@ -178,7 +181,7 @@ func _set_tab(t: int) -> void:
 func _can_make(id: String, kind: String) -> bool:
 	if kind == "sub":
 		return Game.can_upgrade(id)
-	if kind == "refine":
+	if kind == "refine" or kind == "use":
 		return Game.can_refine(id)
 	return not Game.owned.has(id) and not Game.craft_secret(id) and Game.can_craft(id)
 
@@ -195,13 +198,17 @@ func _refresh() -> void:
 	_place = {}
 	_hero_box.visible = _is_gear()
 	_state.add_theme_color_override("font_color", C_DIM)
-	if _ids.is_empty():   # サブ武器のタブだけ：まだ1つも持っていないとき
+	if _ids.is_empty() and _kind() == "use":
+		_name.text = "消耗品"
+		_desc.text = "使うと なくなる物を、ここで作れる。\nいま作れる物は、まだない"
+		_state.text = ""
+	elif _ids.is_empty():   # サブ武器：まだ1つも持っていないとき
 		_name.text = "サブ武器（改造）"
 		_desc.text = "まだ1つも持っていない。\n手に入れると、ここで改造できる"
 		_state.text = ""
 	elif _kind() == "sub":
 		_refresh_upgrade(_ids[_index])
-	elif _kind() == "refine":
+	elif _kind() == "refine" or _kind() == "use":
 		_refresh_refine(_ids[_index])
 	else:
 		_refresh_equipment(_ids[_index])
@@ -348,12 +355,13 @@ func _refresh_refine(id: String) -> void:
 	_name.text = Game.MATERIALS[id]
 	_desc.text = "錬成素材。装備 %d種に使う。\n足りないときは、装備と一緒に作られる" % uses
 	_show_cost(Game.REFINED[id])
-	if id == "arrow":
-		_desc.text = "弓のたま。1回で%d本できる（%d本まで持てる）。\n弓兵と骸骨も落とす" % [Game.REFINED[id]["make"], Items.ARROW_MAX]
-	if id == "arrow" and Game.arrows() >= Items.ARROW_MAX:
+	var arrow := Items.ARROWS.has(id)
+	if arrow:
+		_desc.text = "%s。\n1回で%d本できる" % [Items.ARROWS[id]["desc"], Game.REFINED[id]["make"]]
+	if arrow and Game.material_count(id) >= Items.ARROW_MAX:
 		_say_state("もう持てない")
 	elif Game.can_refine(id):
-		_say_state("E：%d本作る" % Game.REFINED[id]["make"] if id == "arrow" else "E：1つ作る", true)
+		_say_state("E：%d本作る" % Game.REFINED[id]["make"] if arrow else "E：1つ作る", true)
 	else:
 		_say_short(Game.REFINED[id])
 
@@ -430,10 +438,10 @@ func _draw_back() -> void:
 
 func _draw_top() -> void:
 	_key(_top, Vector2(6, 10), "Q", "")
-	_key(_top, Vector2(256, 10), "W", "")
+	_key(_top, Vector2(280, 10), "W", "")
 	for i in TABS.size():
 		var on := i == _tab
-		var box := Rect2(25 + i * 28.5, 4 if on else 5, 26, 26).abs()
+		var box := Rect2(25 + i * 28.0, 4 if on else 5, 26, 26).abs()
 		box.position = box.position.round()
 		if on:
 			_top.draw_rect(box.grow(1), Color(0.55, 0.3, 0.1, 0.55 + 0.15 * sin(_t * 3.0)))
@@ -444,7 +452,7 @@ func _draw_top() -> void:
 		if _tab_can[i]:           # 作れる物があるタブ
 			_top.draw_rect(Rect2(box.position + Vector2(19, 1), Vector2(6, 6)), Color(0.02, 0.08, 0.02))
 			_top.draw_rect(Rect2(box.position + Vector2(20, 2), Vector2(4, 4)), C_CAN)
-	_text(_top, Vector2(280, 23), TABS[_tab][0], C_GOLD)
+	_text(_top, Vector2(303, 23), TABS[_tab][0], C_GOLD)
 	var x := 474.0 - _wide(str(Game.souls))
 	_text(_top, Vector2(x, 23), str(Game.souls), C_TEXT)
 	_top.draw_texture_rect(_tex("souls"), Rect2(x - 19, 9, 16, 16), false)
@@ -582,7 +590,7 @@ func _draw_info() -> void:
 	_info.draw_circle(Vector2.ZERO, 30.0, Color(0.25, 0.19, 0.17))
 	_info.draw_set_transform(Vector2.ZERO)
 	# 右：強さ
-	_head(_info, Rect2(STATS.position + Vector2(1, 1), Vector2(STATS.size.x - 2, 16)), "強さ" if gear else ("改造" if _kind() == "sub" else "素材"))
+	_head(_info, Rect2(STATS.position + Vector2(1, 1), Vector2(STATS.size.x - 2, 16)), "強さ" if gear else {"sub": "改造", "use": "消耗品"}.get(_kind(), "素材"))
 	if gear:
 		for i in _stats.size():
 			_draw_stat(_stats[i], Rect2(STATS.position + Vector2(1, 18 + i * 18.5), Vector2(STATS.size.x - 2, 18)), i % 2 == 0)
@@ -593,7 +601,7 @@ func _draw_info() -> void:
 			var lv := Game.sub_level(id)
 			rows = [["いま", "Lv %d" % lv]] + ([["改造後", "Lv %d" % (lv + 1)]] if lv < 3 else [])
 		else:
-			rows = [["持ち数", "%d" % Game.material_count(id) if id != "arrow" else "%d/%d" % [Game.arrows(), Items.ARROW_MAX]]]
+			rows = [["持ち数", "%d" % Game.material_count(id) if not Items.ARROWS.has(id) else "%d/%d" % [Game.material_count(id), Items.ARROW_MAX]]]
 		for i in rows.size():
 			_info.draw_rect(Rect2(STATS.position + Vector2(1, 22 + i * 22), Vector2(STATS.size.x - 2, 20)), Color(1, 1, 1, 0.04))
 			_text(_info, STATS.position + Vector2(8, 37 + i * 22), rows[i][0], C_DIM)
@@ -802,7 +810,7 @@ func _decide(id: String) -> void:
 		return
 	if _kind() == "sub":
 		done = Game.upgrade_sub(id)
-	elif _kind() == "refine":
+	elif _kind() == "refine" or _kind() == "use":
 		done = Game.refine(id)
 	elif Game.owned.has(id):
 		Game.toggle_equip(id)
@@ -824,7 +832,7 @@ func _decide(id: String) -> void:
 func _cost_of(id: String) -> Dictionary:
 	match _kind():
 		"sub": return Game.upgrade_cost(id)
-		"refine": return Game.REFINED[id]
+		"refine", "use": return Game.REFINED[id]
 	return Game.craft_cost(id)
 
 

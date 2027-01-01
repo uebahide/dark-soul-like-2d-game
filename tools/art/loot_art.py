@@ -220,20 +220,25 @@ def gold(A):       # 持ち物のお金：重なった金貨
     for x,y,c,d,l in ((8,17.6,(176,176,186),(84,84,100),WHITE),(15.4,17.4,GOLD,GOLDD,GOLDL),(12,13.4,GOLD,GOLDD,GOLDL)):
         A.g(dk(c,.6),(x-6,y),(x+6,y),(x+5.6,y+2.4),(x,y+4.4),(x-5.6,y+2.4),rad=.8,lines=.3,ang=90);A.g(c,*[(x+6*sn(a),y+3*cs(a)) for a in np.linspace(0,6.28,20)],rad=1,blot=.3,blotc=d);A.glow(d,*[(x+4.2*sn(a),y+2*cs(a),.25) for a in np.linspace(0,6.28,16)],k=.8,blur=.15);A.hl(*[(x+5.4*sn(a),y+2.6*cs(a),.25) for a in np.linspace(3,5,8)],c=l,k=.9)
     B=I();coin(B);m=np.asarray(Image.fromarray(np.dstack([B.rgb.clip(0,255),B.a*255]).astype('uint8'),'RGBA').resize((88,88),Image.LANCZOS),'f');z=(slice(8,96),slice(80,168));k=m[...,3:]/255;A.rgb[z]=A.rgb[z]*(1-k)+m[...,:3]*k;A.a[z]=np.maximum(A.a[z],k[...,0])
-def shaft(A,a,b,k=1.):      # 矢1本：a＝羽のはし、b＝先
+ARROW=dict(bone=((232,216,172),(150,108,64),(96,66,42)),iron=(STEEL,(206,200,190),(150,48,44)),silk=((84,88,112),(226,226,240),(104,84,150)))      # 矢の種類：[矢じり, 羽の右, 羽の左]
+def shaft(A,a,b,kind,k=1.):      # 矢1本：a＝羽のはし、b＝先
     d=np.hypot(b[0]-a[0],b[1]-a[1]);u=((b[0]-a[0])/d,(b[1]-a[1])/d);v=(-u[1],u[0]);P_=lambda t,o:(a[0]+u[0]*t+v[0]*o,a[1]+u[1]*t+v[1]*o)
     A.t(dk((150,106,64),k),P_(0,0)+(.62,),P_(d-3,0)+(.58,),rad=.6,blot=.3,blotc=LEAD)
-    for o,c in ((1,(206,200,190)),(-1,(150,48,44))): A.g(dk(c,k),P_(.3,.3*o),P_(-.5,2.3*o),P_(4.4,2.2*o),P_(6.4,.4*o),rad=.5,drop=.3,lines=.3,ang=45)
+    for o,c in ((1,ARROW[kind][1]),(-1,ARROW[kind][2])): A.g(dk(c,k),P_(.3,.3*o),P_(-.5,2.3*o),P_(4.4,2.2*o),P_(6.4,.4*o),rad=.5,drop=.3,lines=.3,ang=45)
     A.t(CORD,P_(6.6,0)+(.8,),P_(7.3,0)+(.8,),rad=.5,drop=.2);A.t(CORD,P_(d-4.4,0)+(.8,),P_(d-3.6,0)+(.8,),rad=.5,drop=.2)
-    A.g(dk(STEEL,k),P_(d,0),P_(d-3.2,1.9),P_(d-4.3,1.7),P_(d-3.5,0),P_(d-4.3,-1.7),P_(d-3.2,-1.9),rad=.5,drop=.3);fine(A,WHITE,P_(d-.3,0),P_(d-3.3,0),r=.2,k=.9)
-def arrow(A): shaft(A,(3.6,20.4),(21.6,2.4))
-def arrows(A):
-    shaft(A,(8.2,21.4),(21.8,6.6),.8);shaft(A,(2.6,15.8),(17.2,2.2),.8);shaft(A,(3.6,20.4),(21.4,2.6))
+    A.g(dk(ARROW[kind][0],k),P_(d,0),P_(d-3.2,1.9),P_(d-4.3,1.7),P_(d-3.5,0),P_(d-4.3,-1.7),P_(d-3.2,-1.9),rad=.5,drop=.3);fine(A,WHITE,P_(d-.3,0),P_(d-3.3,0),r=.2,k=.9)
+    if kind=='silk':      # 矢じりの下に まいた糸と、たれた はし
+        A.t((214,214,228),P_(d-8.2,0)+(.95,),P_(d-6,0)+(1.1,),rad=.9,drop=.3)
+        for t in (8.2,7.3,6.4): fine(A,(120,116,146),P_(d-t,-1.3),P_(d-t+.5,1.3),r=.15,k=.8)
+        A.t((226,226,240),P_(d-8,.8)+(.3,),P_(d-9.4,2)+(.25,),P_(d-11,1.8)+(.15,),rad=.3,drop=.2)
+def arrow(A,kind): shaft(A,(3.6,20.4),(21.6,2.4),kind)
+def arrows(A,kind):
+    shaft(A,(8.2,21.4),(21.8,6.6),kind,.8);shaft(A,(2.6,15.8),(17.2,2.2),kind,.8);shaft(A,(3.6,20.4),(21.4,2.6),kind)
     A.t(LEA,(8.4,11.8,1),(12.4,15.8,1),rad=.9,blot=.4,blotc=LEAD);A.hl((9,11.8,.25),(12,14.6,.25),k=.5)
-RAW=dict(bone=bone,fang=fang,hide=hide,silk=silk,iron=iron,steel=steel,magic=magic,spirit=spirit,ember=ember,scale=scale,shell=shell,seaweed=seaweed,crabshell=crabshell,jelly=jelly,coral=coral,doubloon=doubloon,pearl=pearl,mermaid=mermaid,deeplight=deeplight,seaking=seaking,abyssiron=abyssiron,toadskin=toadskin,venom=venom,spore=spore,thorn=thorn,amber=amber,beetle=beetle,petal=petal,mist=mist,leaf=leaf,heartwood=heartwood,glowstone=glowstone,arrow=arrow)
+RAW=dict(bone=bone,fang=fang,hide=hide,silk=silk,iron=iron,steel=steel,magic=magic,spirit=spirit,ember=ember,scale=scale,shell=shell,seaweed=seaweed,crabshell=crabshell,jelly=jelly,coral=coral,doubloon=doubloon,pearl=pearl,mermaid=mermaid,deeplight=deeplight,seaking=seaking,abyssiron=abyssiron,toadskin=toadskin,venom=venom,spore=spore,thorn=thorn,amber=amber,beetle=beetle,petal=petal,mist=mist,leaf=leaf,heartwood=heartwood,glowstone=glowstone,**{"arrow_"+k:(lambda A,k=k:arrow(A,k)) for k in ARROW})
 MADE=dict(hardbone=hardbone,leather=lambda A:roll_(A,LEA,LEAD,CORD),ingot=lambda A:ingot_(A,(118,120,130),WHITE),alloy=lambda A:ingot_(A,(150,166,196),WHITE,GOLD),crystal=crystal,dragoncore=core,shellpowder=pouch,seacloth=cloth,shellplate=shellplate,coralsteel=lambda A:ingot_(A,(190,84,92),(255,214,206)),goldbar=lambda A:ingot_(A,GOLD,GOLDL),moonpearl=moonpearl,seaheart=lambda A:heart_(A,(38,96,150),(18,40,90),(220,250,255),(130,230,255)),venomleather=lambda A:roll_(A,(92,112,52),(40,46,30),(150,96,190)),sporemed=lambda A:bottle(A,(150,96,176),(236,206,250)),thornthread=spool,amberorb=lambda A:pearl_(A,(224,128,26),12,12,8.8,(255,230,120)),beetlesteel=lambda A:ingot_(A,(44,104,88),(150,250,190),(120,70,170)),floweroil=lambda A:bottle(A,(206,76,116),(255,214,150)),heartstone=lambda A:heart_(A,(150,62,44),(70,26,26),(255,236,170),(255,170,80)),gold=gold)
-ICON=dict(arrow=arrows)      # 持ち物の絵だけ 別に描く物（落ちているのは1本、持ち物は たば）
-SIZE=dict(arrow=.8,hide=.78,toadskin=.76,fang=.56,pearl=.52,doubloon=.42,venom=.58,scale=.62,shell=.56,crabshell=.7,jelly=.58,seaking=.72,heartwood=.74,thorn=.72,bone=.68,petal=.56,amber=.56,ember=.6,abyssiron=.6,glowstone=.6)
+ICON={"arrow_"+k:(lambda A,k=k:arrows(A,k)) for k in ARROW}      # 持ち物の絵だけ 別に描く物（落ちているのは1本、持ち物は たば）
+SIZE=dict(arrow_bone=.76,arrow_iron=.76,arrow_silk=.76,hide=.78,toadskin=.76,fang=.56,pearl=.52,doubloon=.42,venom=.58,scale=.62,shell=.56,crabshell=.7,jelly=.58,seaking=.72,heartwood=.74,thorn=.72,bone=.68,petal=.56,amber=.56,ember=.6,abyssiron=.6,glowstone=.6)
 ROWS=list(RAW)+['coin_gold','coin_silver','coin_copper']
 HD=2      # 絵の細かさ。ゲームでは 1/HD の大きさで置く（画面での大きさは 24 と 20 のまま）
 def finish(rgb,a,w,h,lift=.72):

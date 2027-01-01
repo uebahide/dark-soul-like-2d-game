@@ -21,7 +21,7 @@ const STUFF := {
 	"gold": "coin", "doubloon": "coin", "iron": "metal", "steel": "metal", "abyssiron": "metal", "bone": "bone", "fang": "bone", "venom": "bone", "shell": "bone", "coral": "bone", "crabshell": "bone", "beetle": "bone",
 	"magic": "gem", "amber": "gem", "pearl": "gem", "seaking": "gem", "scale": "gem", "mermaid": "gem", "ember": "gem", "glowstone": "gem",
 	"hide": "soft", "silk": "soft", "petal": "soft", "leaf": "soft", "spore": "soft", "toadskin": "wet", "seaweed": "wet", "jelly": "wet", "deeplight": "wet",
-	"arrow": "wood", "thorn": "wood", "heartwood": "wood", "spirit": "air", "mist": "air",
+	"arrow_bone": "wood", "arrow_iron": "wood", "arrow_silk": "wood", "thorn": "wood", "heartwood": "wood", "spirit": "air", "mist": "air",
 }
 ## 自分で光る物
 const GLOW := {

@@ -100,6 +100,10 @@ var _invincible := 0.0
 var _healed := false
 var _coyote := 0.0
 var _step_t := 0.0
+var _step_frame := -1            # 前のコマ（足が地面につくコマに入った時に 足音を鳴らす）
+var _step_skip := false
+var _armor_last := {}            # 音の名前 → 前に鳴らした番号（同じ番号を続けない）
+const STEP_FRAMES := {"run": [4, 12], "sprint": [4, 12], "guard_walk": [5, 11]}     ## 足が地面につくコマ（tools/art3d/anims.py の動きから）
 var _was_on_floor := true
 var _flash := 0.0
 var _heal_fx: HealGlow                  # 回復の光（飲んでいる間だけ持っている）
@@ -235,7 +239,11 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor():
 		if not _was_on_floor and state != State.DEAD:
-			Game.sfx("land", -8.0)
+			if is_swimming():
+				Game.sfx("land", -8.0)
+			else:
+				_armor_sound("land_armor", 2, -2.0)          # 鎧ごと どしんと降りる
+				_step_skip = true                            # すぐ後の1歩は 鳴らさない
 			if fall_speed > 230.0:
 				_land_t = 0.28           # 高い所から降りたら、着地の絵を出す（動きは止めない）
 		if state != State.ROLL and state != State.HURT:
@@ -389,10 +397,9 @@ func _state_free(delta: float) -> void:
 			_recover = ""
 		if absf(velocity.x) > 12.0:
 			_land_t = 0.0
-			_step_t -= delta
-			if _step_t <= 0.0:
-				_step_t = 0.18 if dashing else 0.27
-				Game.sfx("step", -11.0 if dashing else -14.0, 0.15)
+			_footstep(dashing)
+		else:
+			_step_frame = -1
 	else:
 		_jump2_t = maxf(0.0, _jump2_t - delta)
 		_turn_t = 0.0
@@ -749,9 +756,9 @@ func _check_hits(a: Dictionary) -> void:
 			# 手ごたえ：重い攻撃ほど長く止まり、大きくゆれる。とどめと反撃は、さらに強く
 			var stop: float = HIT_STOP.get(_attack, 0.06)
 			var power := 4.0 if _attack in ["heavy", "plunge"] else (3.0 if _attack == "attack3" else 2.0)
-			if body is Enemy and (body as Enemy).hp <= 0.0:
-				stop += 0.05
-				power += 1.5
+			if body is Enemy and (body as Enemy).hp <= 0.0:      # とどめ：長く止まり、大きくゆれる
+				stop += 0.10
+				power += 3.0
 			if _empowered:
 				stop += 0.06
 				power += 2.0
@@ -1131,3 +1138,30 @@ func _wall_side() -> int:
 	if test_move(global_transform, Vector2(-3, 0)):
 		return -1
 	return 0
+
+
+## 鎧の足音：走る絵の「足が地面についたコマ」で鳴らす（音は音楽担当の step_armor・step_dash）
+func _footstep(dash: bool) -> void:
+	var marks: Array = STEP_FRAMES.get(String(sprite.animation), [])
+	var f := sprite.frame
+	if f == _step_frame:
+		return
+	_step_frame = f
+	if not marks.has(f) or is_swimming():
+		return
+	if _step_skip:
+		_step_skip = false
+		return
+	if dash:
+		_armor_sound("step_dash", 4, -2.0)
+	else:
+		_armor_sound("step_armor", 6, -3.0)
+
+
+## 番号つきの音を、同じ番号を続けずに鳴らす（鎧がこすれる音 armor_move も これで）
+func _armor_sound(base: String, count: int, volume: float) -> void:
+	var k := randi_range(1, count)
+	if k == int(_armor_last.get(base, 0)):
+		k = k % count + 1
+	_armor_last[base] = k
+	Game.sfx("%s%d" % [base, k], volume, 0.05)
