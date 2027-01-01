@@ -6,17 +6,14 @@ pack-<中身のしるし>.wasm をいくつか作り、index.html に「読み�
 まざって開けなくなるのを防ぐため（2026-12-31 に起きた）。中身が同じ部品は同じ名前なので、送り直さなくてよい。
 送る順：新しい名前の部品を先に送る（古い index.html は古い部品を読むので、こわれない）→ 最後に index.html を送り、
 いらなくなった古い部品を消す。
-1つにおさまるときは、今までどおり pack.wasm だけ。何度実行してもよい。"""
+1つにおさまるときも、名前としくみは同じ。何度実行してもよい。"""
 import hashlib, re, sys, pathlib
 
 pck = pathlib.Path(sys.argv[1]).read_bytes()
 out = pathlib.Path(sys.argv[2])
 chunk = int(float(sys.argv[3]) * 1024 * 1024) if len(sys.argv) > 3 else 24 * 1024 * 1024
 parts = [pck[i:i + chunk] for i in range(0, len(pck), chunk)]
-if len(parts) > 1:
-    names = ["pack-%s.wasm" % hashlib.sha256(d).hexdigest()[:10] for d in parts]
-else:
-    names = ["pack.wasm"]
+names = ["pack-%s.wasm" % hashlib.sha256(d).hexdigest()[:10] for d in parts]
 for old in out.glob("pack*.wasm"):
     if old.name not in names:
         old.unlink()
@@ -29,7 +26,7 @@ html = re.sub(r"\n?/\* split:begin \*/.*?/\* split:end \*/\n?", "\n", html, flag
 html = html.replace("startSplit({", "engine.startGame({")
 html = re.sub(r'"mainPack":"[^"]*"', '"mainPack":"%s"' % names[0], html)
 html = re.sub(r'"pack[^"]*\.wasm":[0-9]+', '"%s":%d' % (names[0], len(parts[0])), html)
-if len(parts) > 1:
+if parts:      # 1つにおさまるときも、進みぐあいの字と やり直しのために 同じしくみを使う
     code = """
 /* split:begin */
 // データが大きいので、いくつかのファイルに分けてある。全部とってきて1つにつなぎ、ゲームへ渡す。
