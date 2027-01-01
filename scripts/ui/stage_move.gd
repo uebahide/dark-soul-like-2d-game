@@ -28,6 +28,7 @@ var _phase := ""
 var _t := 0.0
 var _ct := 0.0            # 札が出てからの時間
 var _with_card := true
+var _hop := Callable()    # 同じステージの中を移るとき（小道・ほら穴）、画面が まっ暗な間にすること
 var _from: Node2D = null
 var _hero: Player = null
 var _old_scene: Node = null
@@ -90,6 +91,19 @@ func start(from: Node2D, with_card: bool) -> void:
 	if not enabled:
 		Game.reload_level()
 		return
+	_hop = Callable()
+	_begin(from, with_card)
+
+
+## 同じステージの中の別の場所へ移る（side_way.gd）。閉じ方・開き方はステージ移動と同じ。暗い間に swap を呼ぶ。札は出さない
+func hop(from: Node2D, swap: Callable) -> void:
+	if busy:
+		return
+	_hop = swap
+	_begin(from, false)
+
+
+func _begin(from: Node2D, with_card: bool) -> void:
 	busy = true
 	_with_card = with_card
 	_from = from
@@ -117,7 +131,7 @@ func _process(delta: float) -> void:
 
 
 func _step_out() -> void:
-	var total := OUT_T if _with_card else OUT_QUICK
+	var total := OUT_T if _with_card or _hop.is_valid() else OUT_QUICK
 	var k := clampf(_t / total, 0.0, 1.0)
 	if is_instance_valid(_from):
 		_center = _spot(_from, _center)
@@ -134,7 +148,11 @@ func _step_out() -> void:
 		_phase = "load"
 		_t = 0.0
 		_wait = 0
-		Game.reload_level()
+		if _hop.is_valid():
+			_old_scene = null          # ステージは そのまま。主人公とカメラだけ動かす
+			_hop.call()
+		else:
+			Game.reload_level()
 
 
 func _step_load() -> void:

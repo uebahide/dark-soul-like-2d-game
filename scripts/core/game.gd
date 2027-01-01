@@ -194,6 +194,12 @@ const VOICE_CHANCE := {"attack": 0.5, "jump": 0.34, "dodge": 0.34, "cast": 0.7} 
 const VOICE_CREDIT := "声：SkyRae（CC BY 3.0、OpenGameArt）。加工あり"     # 録音の作者名とライセンス。必ず画面に出す（assets/audio/CREDITS.txt）
 const VOICE_CUT := ["hurt", "death"]               # 前の声の途中でも割りこむ場面
 var hero_voice := "male"
+
+# --- 難しさ ---
+# ユーザー（2027-01-01 22:13）「現在の難易度よりもう少し敵のダメージ量が減った普通モードも」「普通モードでは攻撃での体力（スタミナ）の減りももう少し少なく」
+# hurt＝受けるダメージの倍率、tire＝攻撃で使うスタミナの倍率。hard が もとの難しさ。セーブとは別の設定なので、いつでも変えられる（タイトル・一時停止の N）
+const LEVELS := {"normal": {"name": "普通", "hurt": 0.7, "tire": 0.7}, "hard": {"name": "難しい", "hurt": 1.0, "tire": 1.0}}
+var difficulty := "hard"
 var _voice_player: AudioStreamPlayer
 var _voice_last := {}                              # 場面ごとの、前に鳴らした番号（同じ番号を続けない）
 var _music: AudioStreamPlayer
@@ -1270,6 +1276,14 @@ func move_stage(from: Node2D = null, card := true) -> void:
 	mover.start(from, card)
 
 
+## 同じステージの中の別の場所へ、ステージ移動と同じ画面で移る。まっ暗な間に swap を呼ぶ
+func move_inside(from: Node2D, swap: Callable) -> void:
+	if mover == null:
+		mover = StageMove.new()
+		add_child(mover)
+	mover.hop(from, swap)
+
+
 func reload_level() -> void:
 	ring_open = false
 	Engine.time_scale = 1.0
@@ -1354,11 +1368,11 @@ func toggle_air() -> void:
 	save_settings()
 
 
-## ゲーム全体の設定（声・光の演出）。セーブデータを消しても残る
+## ゲーム全体の設定（声・光の演出・難しさ）。セーブデータを消しても残る
 func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"hero_voice": hero_voice, "air": Air.enabled}))
+		f.store_string(JSON.stringify({"hero_voice": hero_voice, "air": Air.enabled, "difficulty": difficulty}))
 
 
 func load_settings() -> void:
@@ -1369,6 +1383,22 @@ func load_settings() -> void:
 		hero_voice = str(data["hero_voice"])
 	if data is Dictionary and data.has("air"):
 		Air.enabled = bool(data["air"])
+	if data is Dictionary and LEVELS.has(str(data.get("difficulty", ""))):
+		difficulty = str(data["difficulty"])
+
+
+func difficulty_name() -> String:
+	return LEVELS[difficulty]["name"]
+
+
+func difficulty_mult(what: String) -> float:
+	return LEVELS[difficulty][what]
+
+
+func next_difficulty() -> void:
+	difficulty = "hard" if difficulty == "normal" else "normal"
+	save_settings()
+	sfx("ui", -4.0)
 
 
 ## 音楽を流す。"" を渡すと止める

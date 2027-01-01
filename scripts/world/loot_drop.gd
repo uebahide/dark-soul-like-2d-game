@@ -1,6 +1,7 @@
 class_name LootDrop
 extends Interactable
 ## 敵が落とした お金や素材。敵の体から飛び散り、はねて転がって地面に止まる。近づいて E で拾う。
+## 宝箱の お金と素材も同じ（chest.gd）。
 ## 1つの LootDrop が、お金か素材1種類ぶん。絵は1個ずつ別々に動く（_pieces）。拾う数は amount。
 ## 近くに落ちている物は、1回でまとめて拾う。ステージを出る・休む・死ぬと消える。
 ## 絵は assets/sprites/loot.png（tools/art/loot_art.py）、音は loot_◯◯.wav（tools/art/loot_sounds.py）。
@@ -33,6 +34,7 @@ static var _last_sound := 0     # 音が重なりすぎないようにする
 
 var kind := "gold"     ## "gold" か、素材の名前（Game.MATERIALS のキー）
 var amount := 1
+var from_chest := false
 var _t := 0.0
 var _vel := Vector2.ZERO
 var _floor_y := 0.0
@@ -48,7 +50,8 @@ var _sounds := 0
 
 
 ## 敵のいた場所から、すぐ下の地面に散らばる。地面が無い場所（穴の上）では false を返す
-static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int) -> bool:
+## chest＝宝箱から：箱の口から1つずつ高く飛び出す。拾わずに離れても なくならない（_exit_tree）
+static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int, chest := false) -> bool:
 	var space := (parent as Node2D).get_world_2d().direct_space_state
 	var hit := _down(space, pos + Vector2(0, -6), 406.0)
 	if hit.is_empty():
@@ -56,6 +59,7 @@ static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int) -> bo
 	var d := LootDrop.new()
 	d.kind = kind_
 	d.amount = amount_
+	d.from_chest = chest
 	d.collision_layer = 0
 	d.collision_mask = 2
 	d.z_index = 3
@@ -69,7 +73,7 @@ static func spawn(parent: Node, pos: Vector2, kind_: String, amount_: int) -> bo
 	parent.add_child(d)
 	d.global_position = Vector2(pos.x, minf(pos.y - 8.0, d._floor_y))
 	d._look_ground(space)
-	d._scatter(1.0)
+	d._scatter(1.3 if chest else 1.0)
 	return true
 
 
@@ -118,7 +122,7 @@ func _scatter(power: float) -> void:
 	if first:
 		var n := clampi(2 + int(sqrt(amount) * 0.5), 3, 14) if kind == "gold" else clampi(amount, 1, 8)
 		for i in n:
-			_pieces.append({"row": _coin() if kind == "gold" else kind, "at": Vector2(randf_range(-6, 6), randf_range(-20, -4)), "f": randf() * 8.0, "shine": randf_range(0.3, 2.5)})
+			_pieces.append({"row": _coin() if kind == "gold" else kind, "at": Vector2(randf_range(-5, 5), -4.0) if from_chest else Vector2(randf_range(-6, 6), randf_range(-20, -4)), "f": randf() * 8.0, "shine": randf_range(0.3, 2.5)})
 	var high := maxf(_floor_y - global_position.y, 0.0)
 	for i in _pieces.size():
 		var p := _pieces[i]
@@ -134,7 +138,7 @@ func _scatter(power: float) -> void:
 		p.still = false
 		p.hits = 0
 		p.deep = randf_range(0.0, 2.5)      # 手前と奥
-		p.wait = randf_range(0.0, 0.06) if first else 0.0
+		p.wait = randf_range(0.0, 0.4 if from_chest else 0.06) if first else 0.0
 	_pieces.sort_custom(func(a, b): return a.deep < b.deep)
 
 
@@ -245,6 +249,14 @@ func _drop_again() -> void:
 	_scatter(0.4)
 
 
+## 宝箱の中身は1回きりなので、拾わずに休んだり やられたりしたときは、そのまま持ち物に入れる
+func _exit_tree() -> void:
+	if from_chest and _taker == null and amount > 0:
+		Game.give_loot({} if kind == "gold" else {kind: amount}, amount if kind == "gold" else 0)
+		amount = 0
+		Game.save_game()
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if _taker != null:
@@ -275,7 +287,7 @@ func _fall(delta: float) -> void:
 		for p in _pieces:             # 絵の位置は、この場所からのずれなので、動いたぶん戻す
 			p.at.y -= y - global_position.y
 		global_position.y = y
-	if _t >= READY_TIME and global_position.y >= _floor_y:
+	if _t >= (1.0 if from_chest else READY_TIME) and global_position.y >= _floor_y:
 		_landed = true
 		# 落ちたとき、もう上に立っているプレイヤーにも気づく
 		for b in get_overlapping_bodies():

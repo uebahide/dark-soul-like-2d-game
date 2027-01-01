@@ -643,7 +643,7 @@ func is_roll_invincible() -> bool:
 func _start_attack(attack_name: String) -> void:
 	var a: Dictionary = ATTACKS[attack_name]
 	_empowered = _counter_t > 0.0 and float(a["power"]) > 0.0      # 見切りのあとの一撃
-	_use_stamina(a["stamina"])
+	_use_stamina(a["stamina"] * Game.difficulty_mult("tire"))
 	var dir := _move_input()
 	if dir != 0.0:
 		_set_facing(1 if dir > 0.0 else -1)
@@ -833,7 +833,7 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 	if is_roll_invincible():
 		_just_dodge()
 		return false
-	damage *= Game.enemy_damage()    # 敵の攻撃の重さ（ステージやボスごとの倍率。resources/power.json）
+	damage *= Game.enemy_damage() * Game.difficulty_mult("hurt")    # 敵の攻撃の重さ（ステージやボスごとの倍率。resources/power.json）
 	if tools.absorb_hit():       # 魔法のバリア
 		_invincible = 0.5
 		return true

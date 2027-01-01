@@ -5097,3 +5097,142 @@ func ledge_look() -> void:
 				ng.append("%s 登れない" % c)
 	print("ledge_look NG=", ng, " found ", found, " tried ", tried)
 	get_tree().quit()
+
+
+## ほら穴の中から見た出口3つを写す（入口の まん中に 浮いた物がないか）
+func cave_mouths() -> void:
+	await start_level()
+	await wait(1.0)
+	for w in get_tree().get_nodes_in_group("side_ways"):
+		if String(w.way_id).ends_with("_in"):
+			var at: Vector2 = w.global_position
+			print("mouth ", w.way_id, " ", at)
+			for n in get_tree().current_scene.find_children("*", "Node2D", true, false):
+				if n.global_position.distance_to(at + Vector2(0, -16)) < 40.0:
+					print("   near ", n.name, " ", n.get_class(), " ", n.global_position - at)
+			await tele(at.x / 16.0 + (3.0 if String(w.way_id) == "cave_0_in" else -3.0), at.y / 16.0 - 1.0)
+			await wait(0.6)
+			await shot(String(w.way_id))
+	print("cave_mouths NG=[]")
+	get_tree().quit()
+
+
+## 宝箱（loot）：中身が飛び出す → 拾うと入る。拾わずに離れても入る
+func chest_spill() -> void:
+	await start_level()
+	var ng := []
+	var p := player()
+	p._invincible = 9999.0
+	var boxes := get_tree().current_scene.find_children("*", "Chest", true, false).filter(func(c): return String(c.content).begins_with("loot:"))
+	for i in boxes.size():
+		var c: Chest = boxes[i]
+		c.guard_group = ""
+		await tele(c.global_position.x / 16.0 - 2.0, c.global_position.y / 16.0 - 0.5)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(c.global_position) < 400.0:
+				e.queue_free()
+		await wait(0.5)
+		var gold := Game.gold
+		c.interact(p)
+		for k in 3:
+			await wait(0.3)
+			if i == 0:
+				await shot("spill_%d" % k)
+		await wait(1.5)
+		if i == 0:
+			await shot("spill_3")
+		var ds := get_tree().get_nodes_in_group("loot")
+		print("SPILL ", c.content, " 落ちた物=", ds.map(func(d): return [d.label(), (d.global_position - c.global_position).round()]), " 持ち物=", Game.gold - gold)
+		if ds.is_empty() or Game.gold != gold:
+			ng.append("drop %s" % c.content)
+		if ds.is_empty():
+			continue
+		if i == 0:          # 拾わずに離れる
+			for d in ds:
+				d.queue_free()
+			await wait(0.1)
+		else:
+			ds[0].interact(p)
+		await wait(0.6)
+		if Game.gold - gold < int(c.content.split(":")[1]) or Game.material_count(c.content.split(":")[2]) <= 0:
+			ng.append("get %s" % c.content)
+		if not get_tree().get_nodes_in_group("loot").is_empty():
+			ng.append("left %s" % c.content)
+	print("chest_spill NG=", ng)
+	get_tree().quit()
+
+
+## 小道の出入り：丸く閉じて開く画面
+func side_move() -> void:
+	await start_level()
+	var p := player()
+	var w: SideWay = get_tree().get_nodes_in_group("side_ways").filter(func(x): return x.way_id == "hill_a")[0]
+	await tele(w.global_position.x / 16.0 - 1.0, w.global_position.y / 16.0 - 0.5)
+	await wait(3.5)
+	var from := p.global_position
+	w.interact(p)
+	for k in 6:
+		await wait(0.25)
+		await shot("side_%d" % k)
+	await wait(1.0)
+	print("side_move NG=", [] if p.global_position.distance_to(from) > 1000.0 and p.controllable and p._invincible == 0.0 and p.visuals.modulate == Color.WHITE and not Game.mover.busy else ["move"])
+	get_tree().quit()
+
+
+## 難しさ：普通は 受けるダメージと攻撃のスタミナが3割少ない。タイトルと一時停止で変えられ、読み直しても残る
+func difficulty() -> void:
+	var ng := []
+	var before := Game.difficulty
+	var got := {}
+	for d in ["hard", "normal"]:
+		Game.difficulty = d
+		await start_level()
+		await wait(1.0)
+		var p := player()
+		p._invincible = 0.0
+		var hp: float = p.hp
+		p.take_hit(20.0, p.global_position.x + 20.0)
+		got[d] = [hp - p.hp]
+		await wait(1.5)
+		p.stamina = Game.max_stamina()
+		p._start_attack("attack1")
+		got[d].append(Game.max_stamina() - p.stamina)
+		await wait(0.8)
+	print("DIFF ", got)
+	for i in 2:
+		if absf(got.normal[i] / got.hard[i] - 0.7) > 0.03:
+			ng.append("倍率 %d" % i)
+	Game.difficulty = "hard"
+	for k in ["pause", ""]:
+		if k != "":
+			tap(k, 0.1)
+		else:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_N
+			ev.pressed = true
+			Input.parse_input_event(ev)
+		await get_tree().create_timer(0.3, true).timeout
+	if Game.difficulty != "normal":
+		ng.append("一時停止")
+	await shot("diff_pause")
+	Game.difficulty = "hard"
+	Game.load_settings()
+	if Game.difficulty != "normal":
+		ng.append("設定が残らない")
+	get_tree().paused = false
+	Game.go_to_title()
+	await wait(0.6)
+	var t = get_tree().current_scene
+	for i in t._items.size():
+		if t._items[i]["id"] == "level":
+			t._index = i
+	t._refresh()
+	await shot("diff_title")
+	tap("interact", 0.1)
+	await wait(0.3)
+	if Game.difficulty != "hard":
+		ng.append("タイトル")
+	Game.difficulty = before
+	Game.save_settings()
+	print("difficulty NG=", ng)
+	get_tree().quit()

@@ -70,11 +70,14 @@ func interact(_player: Player) -> void:
 		Game.add_accessory_slot(true)
 	elif content.begins_with("loot:"):
 		var part := content.split(":")
-		var mats := {}
+		var goods := {"gold": int(part[1])}
 		for i in range(2, part.size() - 1, 2):
-			mats[part[i]] = int(part[i + 1])
-		Game.give_loot(mats, int(part[1]))
-		Game.sfx("soul", 0.0)
+			goods[part[i]] = int(part[i + 1])
+		Game.sfx("loot_wood", 0.0)
+		_show()
+		release()
+		_spill(goods)
+		return          # セーブは 拾ったとき（拾う前に ゲームを閉じても、次に もう一度開けられる）
 	elif _is_book():
 		Game.learn_spell(id, true)
 	else:
@@ -82,3 +85,12 @@ func interact(_player: Player) -> void:
 	Game.save_game()
 	_show()
 	release()
+
+
+## お金と素材が 箱から飛び出して、まわりに落ちる。拾うのは loot_drop.gd
+## ユーザー（2027-01-01 22:06）「宝箱を開けて素材とかを手に入れる時、ちゃんとアイテムをドロップして欲しい」
+func _spill(goods: Dictionary) -> void:
+	for kind: String in goods:
+		var n: int = goods[kind]
+		if n > 0 and not LootDrop.spawn(get_parent(), global_position, kind, n, true):
+			Game.give_loot({} if kind == "gold" else {kind: n}, n if kind == "gold" else 0)

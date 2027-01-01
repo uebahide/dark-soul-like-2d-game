@@ -158,7 +158,7 @@ func fire_sub() -> void:
 		return
 	var info: Dictionary = Game.SUBWEAPONS[id]
 	_cool = info["cool"] * (0.65 if id == "gun" and lv >= 2 else 1.0)
-	player._use_stamina(info["stamina"])
+	player._use_stamina(info["stamina"] * Game.difficulty_mult("tire"))
 	if id == "bow":
 		Game.use_arrow()
 	Subs.use(player, id, lv, _atk(Items.ARROWS[Game.arrow_shot]["power"] if id == "bow" else 1.0))        # 中身は subs.gd
