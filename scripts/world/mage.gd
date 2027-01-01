@@ -46,7 +46,7 @@ static func frames() -> SpriteFrames:
 		return _frames
 	_frames = SpriteFrames.new()
 	_frames.remove_animation("default")
-	var tex: Texture2D = Art.tex("sprites/camp_mage")
+	var tex: Texture2D = load("res://assets/sprites/camp_mage.tres")      # 道を全部書く（ブラウザ版を作る道具が、使う絵を この字で見つける）
 	for a in ANIMS:
 		_frames.add_animation(a)
 		_frames.set_animation_speed(a, ANIMS[a][2])

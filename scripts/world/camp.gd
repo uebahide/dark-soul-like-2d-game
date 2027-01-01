@@ -121,7 +121,7 @@ static func smith_frames() -> SpriteFrames:
 	_smith_frames.add_animation("idle")
 	_smith_frames.set_animation_speed("idle", 4.8)
 	_smith_frames.set_animation_loop("idle", true)
-	var tex := Art.tex("sprites/camp_smith")
+	var tex: Texture2D = load("res://assets/sprites/camp_smith.tres")      # 道を全部書く（ブラウザ版を作る道具が、使う絵を この字で見つける）
 	for i in 8:
 		var t := AtlasTexture.new()
 		t.atlas = tex
