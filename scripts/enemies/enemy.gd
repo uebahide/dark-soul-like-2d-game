@@ -188,7 +188,7 @@ func _physics_process(delta: float) -> void:
 	_hint_wait -= delta
 	_t += delta
 	_turn_t = maxf(0.0, _turn_t - delta)
-	if _turn_t <= 0.0 and state == State.ATTACK and _attack != null and sprite.animation == "turn":
+	if _turn_t <= 0.0 and state == State.ATTACK and _attack != null and _act() == "turn":
 		_attack_pose(_t)       # ふり向き終わったら、攻撃の絵に追いつく
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_steady = maxf(0.0, _steady - delta)
@@ -544,7 +544,7 @@ func _start_attack(a: AttackData) -> void:
 	_plan_feint(a)
 	EnemyVoice.play(self, "attack")
 	_enter(State.ATTACK)
-	if _turn_t <= 0.0 or sprite.animation != "turn":      # ふり向いている途中なら、まず体を回しきる（攻撃の時間は変わらない）
+	if _turn_t <= 0.0 or _act() != "turn":      # ふり向いている途中なら、まず体を回しきる（攻撃の時間は変わらない）
 		_attack_pose(0.0)
 	var rect := hit_shape.shape as RectangleShape2D
 	if rect:
@@ -895,9 +895,14 @@ func _step_back() -> void:
 
 ## いま出している絵を まだ変えないか：ふり向きの途中と、攻撃のあと 立ち姿へ なめらかに戻っている途中
 func _hold_pose(anim: String) -> bool:
-	if anim == "idle" and _attack != null and sprite.animation == _attack.anim and sprite.is_playing() and state in [State.RECOVER, State.CHASE, State.IDLE] and not sprite.sprite_frames.get_animation_loop(_attack.anim):
+	if anim == "idle" and _attack != null and _act() == _attack.anim and sprite.is_playing() and state in [State.RECOVER, State.CHASE, State.IDLE] and not sprite.sprite_frames.get_animation_loop(_attack.anim):
 		return true
-	return _turn_t > 0.0 and sprite.animation == "turn" and anim in ["idle", "walk", "run"]
+	return _turn_t > 0.0 and _act() == "turn" and anim in ["idle", "walk", "run"]
+
+
+## いまの動きの名前（矢や墓石の数・第2形態の印 _2 などは のぞく）
+func _act() -> String:
+	return str(sprite.animation).get_slice("_", 0)
 
 
 func _set_facing(dir: int) -> void:
@@ -908,7 +913,7 @@ func _set_facing(dir: int) -> void:
 	visuals.scale = Vector2(dir * _size, _size)
 	_use_sheet()
 	# 歩いている・立っている時は、体を回す絵をはさむ（一瞬で うら返らないように）
-	if turned and state in [State.IDLE, State.CHASE, State.RECOVER] and _t_all > 0.1 and is_on_floor() and (sprite.animation in ["idle", "walk", "run", "turn"] or (_attack != null and sprite.animation == _attack.anim)) and sprite.sprite_frames.has_animation("turn"):
+	if turned and state in [State.IDLE, State.CHASE, State.RECOVER] and _t_all > 0.1 and is_on_floor() and (_act() in ["idle", "walk", "run", "turn"] or (_attack != null and _act() == _attack.anim)) and sprite.sprite_frames.has_animation("turn"):
 		_turn_t = TURN_TIME
 		sprite.play("turn")
 		sprite.frame = 0

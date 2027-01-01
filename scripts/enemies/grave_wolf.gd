@@ -57,6 +57,9 @@ func _base() -> String:
 
 
 func _play(anim: String) -> void:
+	# ふり向きの途中と、攻撃のあと 立ち姿へ戻っている途中は、絵を変えない
+	if anim in ["idle", "walk"] and sprite.is_playing() and (_turn_t > 0.0 and _base() == "turn" or anim == "idle" and _base() in ["slash", "sweep", "slam", "skid", "roar"]):
+		return
 	if _base() != anim:
 		sprite.play(anim)
 
@@ -230,9 +233,6 @@ func _do_toll(_delta: float) -> void:
 		if phase >= 2:
 			GraveArm.make(get_parent(), Vector2(clampf(x + player.facing * 62.0, arena_left - 40.0, arena_right + 40.0), y), 16.0 * power)
 		player.shake(1.5)
-	if _t > 1.15 and _base() == "roar" and not sprite.is_playing():
-		sprite.play("roar")
-		sprite.frame = 3
 	if _t >= 3.0:
 		_end_move()
 
