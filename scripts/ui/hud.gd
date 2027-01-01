@@ -36,6 +36,7 @@ var _toast_box: PanelContainer
 var ring: ToolRing
 var _tool_icons: Array[TextureRect] = []
 var _tool_keys: Array[Label] = []
+var _arrow_label: Label            # 弓を選んでいるときの、矢の残り（アイコンの右下）
 var _tool_shown := ["", ""]
 var _st_back: NinePatchRect
 var _flask_label: Label
@@ -151,6 +152,10 @@ func _build() -> void:
 		root.add_child(ic)
 		_tool_icons.append(ic)
 		_tool_keys.append(_label(root, Vector2(75 + i * 42, 39), Vector2(20, 20), "G" if i == 0 else "F", UiSkin.FS, Color(0.7, 0.7, 0.75)))
+
+	_arrow_label = _label(root, Vector2(50, 43), Vector2(21, 14), "", UiSkin.FS_S, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	_arrow_label.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.04))
+	_arrow_label.add_theme_constant_override("outline_size", 4)
 
 	# お金と残り火（右下）。しるし＋数字
 	UiSkin.image(root, "fade_plate", Vector2(396, 228))
@@ -307,6 +312,10 @@ func _process(delta: float) -> void:
 		if tool_ids[i] != "" and _tool_shown[i] != tool_ids[i]:
 			_tool_shown[i] = tool_ids[i]
 			_tool_icons[i].texture = load("res://assets/icons/%s_18.png" % tool_ids[i])      # この大きさ（18）用の絵
+	_arrow_label.visible = Game.sub_equipped == "bow"
+	_arrow_label.text = str(Game.arrows())
+	_arrow_label.modulate = Color(1.0, 0.5, 0.42) if Game.arrows() <= 3 else Color.WHITE
+	_tool_icons[0].modulate = Color(0.4, 0.4, 0.45) if Game.sub_equipped == "bow" and Game.arrows() <= 0 else Color.WHITE
 	if spell != "":
 		_tool_icons[1].modulate = Color.WHITE if Game.mp >= float(Game.SPELLS[spell]["mp"]) else Color(0.4, 0.4, 0.45)
 
