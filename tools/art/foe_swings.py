@@ -17,8 +17,9 @@ from real_magic import lay
 MEGA, SLOW = 'qubodup-megaswosh1.wav', 'qubodup-slomo1.wav'
 # 名前：(長さ, 大きさ, [(録音, 何秒に, 大きさ, 高さ, そのほか)])
 T = {
-    'foe_club': (.52, .17, [(MEGA, .03, 1.0, .72, dict(a=.05, z=.2)), ('swish_3.wav', .05, .50, .60, dict(hi=1800, a=.03)), ('swing2.wav', .08, .40, .55, dict(hi=1600)),
-                            ('creak2.ogg', .0, .07, .8, dict(length=.15, hi=1500))]),
+    # きしむ音（creak2.ogg）は1つの高さだけの音で、「電子音が入っている」と言われた → 使わない
+    'foe_club': (.52, .17, [(MEGA, .03, 1.0, .72, dict(a=.05, z=.2)), ('swish_4.wav', .0, .60, .75, dict(lo=90, hi=3000, a=.03)),
+                            ('cloth-heavy.wav', .03, .30, .7, dict(hi=2500, a=.03)), ('swing2.wav', .08, .40, .55, dict(hi=1600))]),
     'foe_cleaver': (.34, .16, [(MEGA, .0, .60, 1.0, dict(a=.03, z=.12)), ('swish-7.wav', .0, .45, .8, dict(hi=6000)),
                                ('knife-unsheathe-03.wav', .03, .62, .78, dict(length=.14, lo=900, hi=8000, a=.01, z=.06)), ('seax-unsheathe-02.wav', .03, .35, .8, dict(length=.12, lo=700, hi=7000, a=.01, z=.06))]),
     'foe_claw': (.34, .14, [('swing3.wav', .01, .8, .95, {}), ('swish-7.wav', .0, .40, .85, dict(hi=4500)), ('swish-9.wav', .05, .40, .8, dict(hi=4500)), ('qubodup-megaswosh2.wav', .0, .5, 1.1, dict(a=.02))]),
