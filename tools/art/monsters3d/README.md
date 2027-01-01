@@ -33,3 +33,5 @@ godot --headless --path . res://tools/builder.tscn -- assets   # resources/hungr
 - トロールの墓石は `_g0`〜`_g2`（石だけの小さな絵）を体の上にかさねる（`troll.gd` の `_stones_on`）。4組を1組にしてメモリーを減らすため。
 - 絵を入れかえたら `--import` → `godot -s tools/enemy_frames.gd -- 名前…`。絵を書いている途中に `--import` しないこと（.import が valid=false になり、絵が消える）。
 - 見る：`test foe_film stage1_forest <シーン> 9`（頭なし＝記録、画面あり＝背景の写真）→ `film.py <シーン> 出す.gif`。
+- コマごとに、`reset_()` で親（ROOT_）の回転と うら返しを もどしてから部品を置く。もどさないと、左向きの絵で武器の手が入れかわり、ふり向きの次のコマがずれる（2027-01-01 に直した）。
+- 大きいボスは、`run(..., same=)` で ゆっくりな所を2コマに1枚にして、1枚 4096 におさめる。

@@ -131,7 +131,7 @@ def place(J,q):
     for i,p in enumerate(P): t=P[min(i+1,10)]-P[max(i-1,0)];T['v%d'%i]=(p,frame(t,Rc@V(1,0,0)))
     if g('head',1)>=.5:
         hp,Rh=(V(*q['sk']),Ry(g('skr'))@Rz(g('hy'))) if q.get('sk') else (J['neck']+J['Rh']@V(.01,0,-.03),J['Rh']);T['head']=(hp,Rh);k=ST['skull'];T['jaw']=(hp+Rh@V(-.005,0,.080)*k,Rh@Ry(g('jaw')*8+3))
-    w=norm(J['sdir']);hd=J['armR'][2]+norm(J['hfR'])*.085;T['wep']=(hd,frame(w,norm(np.cross(V(-.15,1,0),w))+V(0,.25,0)));S,e,H=J['armL'];yn=math.radians(g('shy',-22));ny=V(math.cos(yn),math.sin(yn),g('shz',.08));T['shd']=(J['C']+J['Rc']@V(-.19,0,.20),J['Rc']@Rz(180)) if g('back') else (e*.35+H*.65+norm(ny)*.07,frame(V(g('shr',-.10),0,1),ny))
+    w=norm(J['sdir']);hd=J['armR'][2]+norm(J['hfR'])*.085;T['wep']=(hd,frame(w,norm(np.cross(V(-.15,1,0),w))+V(0,.25,0)));S,e,H=J['armL'];yn=math.radians(24-g('shy',-22) if LEFT else g('shy',-22));ny=V(math.cos(yn),math.sin(yn),g('shz',.08));T['shd']=(J['C']+J['Rc']@V(-.19,0,.20),J['Rc']@Rz(180)) if g('back') else (e*.35+H*.65+norm(ny)*(.12 if LEFT else .07),frame(V(g('shr',-.10),0,1),ny))
     if not ST.get('shield',1): T['shd']=HIDE
     return T
 def cloth(T,J,q,on=True):
