@@ -993,6 +993,43 @@ func hd_look() -> void:
 	get_tree().quit()
 
 
+## ステージ全体の地図の材料：level_map <ステージ> → /tmp/shots/map_<番号>.png（1マス16ドット、よこ1920ずつ）と map.json（敵・宝・かがり火の位置）
+func level_map() -> void:
+	RenderingServer.render_loop_enabled = false      # 待つ間は描かない（--fixed-fps が要る）
+	var a := OS.get_cmdline_user_args()
+	Air.enabled = false
+	var p := await open_stage("res://scenes/levels/%s.tscn" % a[1], "x")
+	var level := get_tree().current_scene
+	var rows := []
+	for g in ["Enemies", "Checkpoints", "Hazards"]:
+		for n in level.get_node(g).get_children():
+			if n is Node2D:
+				var d := {"group": g, "node": str(n.name), "x": n.global_position.x / 16.0, "y": n.global_position.y / 16.0, "file": n.scene_file_path.get_file().get_basename(), "groups": n.get_groups().map(func(q): return str(q))}
+				for k in ["display_name", "enemy_name", "boss_name", "content", "amount", "bonfire_id", "elite", "key_id", "text"]:
+					if n.get(k) != null:
+						d[k] = str(n.get(k))
+				rows.append(d)
+	FileAccess.open("/tmp/shots/map.json", FileAccess.WRITE).store_string(JSON.stringify(rows, " "))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	p.visible = false
+	level.get_node("Hud").visible = false
+	level.get_node("Background").visible = false
+	RenderingServer.set_default_clear_color(Color(0.62, 0.56, 0.62))
+	get_window().content_scale_size = Vector2i(1920, 1080)
+	var cam := Camera2D.new()
+	level.add_child(cam)
+	cam.make_current()
+	var ground: TileMapLayer = level.get_node("Ground")
+	var used := ground.get_used_rect()
+	for i in ceili(used.size.x * 16.0 / 1920.0):
+		cam.global_position = Vector2(960 + 1920 * i, used.end.y * 16.0 - 540.0)
+		await wait(0.2)
+		await _one_shot("map_%d" % i)
+	get_tree().quit()
+
+
 # 鍵のかかった扉：かぎなしでは通れない → 鍵の敵をたおす → 開いて通れる。key_door <はじめ> <数>（NG=[] なら合格）
 func key_door() -> void:
 	var a := OS.get_cmdline_user_args()
