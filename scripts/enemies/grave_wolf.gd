@@ -233,6 +233,9 @@ func _do_toll(_delta: float) -> void:
 		if phase >= 2:
 			GraveArm.make(get_parent(), Vector2(clampf(x + player.facing * 62.0, arena_left - 40.0, arena_right + 40.0), y), 16.0 * power)
 		player.shake(1.5)
+	if _t > 1.15 and _base() == "roar" and not sprite.is_playing() and _t < 2.9:      # 短い ほえ声の絵の時は、くり返す
+		sprite.play("roar")
+		sprite.frame = 3
 	if _t >= 3.0:
 		_end_move()
 
