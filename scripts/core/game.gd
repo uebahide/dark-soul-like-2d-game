@@ -140,6 +140,8 @@ var owned: Array = []   # 錬成した装備（EQUIPMENT のキー）
 var extra_equip := {}   # 装備の効果に、その場だけ足す数（キー → 数）。テストで使う。セーブはしない
 var equipped := {}      # 装備中 {"weapon": "bone_sword", …}。アクセサリーは "accessory"・"accessory2"・"accessory3"
 var accessory_slots := 1    # アクセサリーを付けられる数（1〜3）。add_accessory_slot() で増える
+var arrow_equipped := "arrow_bone"      # えらんでいる矢（items.gd の ARROWS）
+var arrow_shot := "arrow_bone"          # さいごに うった矢の種類（subs.gd が読む）
 var subs := {}              # 持っているサブ武器とレベル {"bow": 1, …}
 var sub_equipped := ""      # いま装備しているサブ武器
 var spells: Array = []      # 覚えた魔法（SPELLS のキー。光の刃は技として覚える）
@@ -518,21 +520,42 @@ func material_count(id: String) -> int:
 	return int(materials.get(id, 0))
 
 
-## 矢の数。弓は1回うつと1本へる（Lv2で2本飛ぶときも、使うのは1本）
-func arrows() -> int:
-	return material_count("arrow")
+## いま使う矢の種類（items.gd の ARROWS）。えらんだ矢が0本なら、持っているほかの矢。どれも無ければ、えらんだ矢のまま
+func current_arrow() -> String:
+	if material_count(arrow_equipped) > 0:
+		return arrow_equipped
+	for a in Items.ARROWS:
+		if material_count(a) > 0:
+			return a
+	return arrow_equipped
 
 
+## いま使う矢の数（kind を書けば、その種類の数）
+func arrows(kind := "") -> int:
+	return material_count(kind if kind != "" else current_arrow())
+
+
+## 矢を1本使う（Lv2で2本飛ぶときも1本）。うった種類は arrow_shot に残る
 func use_arrow() -> void:
-	materials["arrow"] = maxi(0, arrows() - 1)
+	arrow_shot = current_arrow()
+	materials[arrow_shot] = maxi(0, material_count(arrow_shot) - 1)
+	if material_count(arrow_shot) == 0 and arrows() > 0:
+		loot.emit("%sがなくなった。つぎは %s" % [MATERIALS[arrow_shot], MATERIALS[current_arrow()]])
 
 
-## 敵を倒したときに落とす矢の数（落とさないなら0）。file＝敵のシーンのファイル名
-func arrow_drop(file: String) -> int:
+## 持っている矢の中で、次（dir=1）か前（-1）の種類にする
+func next_arrow(dir := 1) -> void:
+	var have := Items.ARROWS.keys().filter(func(a): return material_count(a) > 0)
+	if have.size() > 0:
+		arrow_equipped = have[posmod(have.find(current_arrow()) + dir, have.size())]
+
+
+## 敵を倒したときに落とす矢：[種類, 数]（落とさないなら数は0）。file＝敵のシーンのファイル名
+func arrow_drop(file: String) -> Array:
 	if sub_level("bow") <= 0 or not Items.ARROW_DROPS.has(file):
-		return 0
+		return ["", 0]
 	var d: Array = Items.ARROW_DROPS[file]
-	return randi_range(d[1], d[2]) if randf() < d[0] else 0
+	return ["arrow_iron" if randf() < d[3] else "arrow_bone", randi_range(d[1], d[2]) if randf() < d[0] else 0]
 
 
 ## 敵を倒したとき：お金と素材を、その場の地面に落とす（拾うのは scripts/world/loot_drop.gd）。
@@ -556,13 +579,13 @@ func give_loot(mats: Dictionary, money: int) -> void:
 		gold += money
 		parts.append("お金＋%d" % money)
 	for m in mats:
-		if m == "arrow":      # 矢は持てる数が決まっている
-			var n := mini(int(mats[m]), Items.ARROW_MAX - arrows())
+		if Items.ARROWS.has(m):      # 矢は持てる数が決まっている
+			var n := mini(int(mats[m]), Items.ARROW_MAX - material_count(m))
 			if n > 0:
-				materials[m] = arrows() + n
-				parts.append("矢＋%d" % n)
+				materials[m] = material_count(m) + n
+				parts.append("%s＋%d" % [MATERIALS[m], n])
 			else:
-				parts.append("矢は もう持てない（%d本）" % Items.ARROW_MAX)
+				parts.append("%sは もう持てない" % MATERIALS[m])
 		elif MATERIALS.has(m) and int(mats[m]) > 0:
 			materials[m] = material_count(m) + int(mats[m])
 			parts.append("%s＋%d" % [MATERIALS[m], mats[m]])
@@ -613,7 +636,7 @@ func can_refine(id: String) -> bool:
 	var r: Dictionary = REFINED.get(id, {})
 	if r.is_empty() or gold < int(r.get("gold", 0)):
 		return false
-	if id == "arrow" and (sub_level("bow") <= 0 or arrows() >= Items.ARROW_MAX):
+	if Items.ARROWS.has(id) and (sub_level("bow") <= 0 or material_count(id) >= Items.ARROW_MAX):
 		return false
 	for m in r["mats"]:
 		if material_count(m) < int(r["mats"][m]):
@@ -630,7 +653,7 @@ func refine(id: String) -> bool:
 	for m in r["mats"]:
 		materials[m] = material_count(m) - int(r["mats"][m])
 	materials[id] = material_count(id) + int(r.get("make", 1))
-	if id == "arrow":
+	if Items.ARROWS.has(id):
 		materials[id] = mini(materials[id], Items.ARROW_MAX)
 	stats_changed.emit()
 	save_game()
@@ -979,7 +1002,7 @@ func give_sub(id: String, show := false) -> void:
 		return
 	subs[id] = 1
 	if id == "bow":
-		materials["arrow"] = maxi(arrows(), Items.ARROW_START)
+		materials["arrow_bone"] = maxi(material_count("arrow_bone"), Items.ARROW_START)
 	if sub_equipped == "":
 		sub_equipped = id
 	show_get(show, "サブ武器を手に入れた", SUBWEAPONS[id]["name"], "G で使う。T で切りかえ（長押しで えらぶ輪）", _icon_path("sub_" + id), Color(1.0, 0.85, 0.5))
@@ -1196,7 +1219,7 @@ func new_game(slot := 0) -> void:
 	checkpoint_id = ""
 	arrive_door = ""
 	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1; quality = {}; goal_item = ""
-	world_spots = {}; subs = {}; sub_equipped = ""; spells = []; spell_levels = {}; spell_equipped = ""; mp = max_mp()
+	world_spots = {}; subs = {}; sub_equipped = ""; arrow_equipped = "arrow_bone"; spells = []; spell_levels = {}; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
 	has_drop = false
@@ -1413,7 +1436,7 @@ func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength, "defense": defense, "magic": magic,
 		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots, "quality": quality, "goal_item": goal_item,
-		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
+		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "arrow_equipped": arrow_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
 		"lit_bonfires": lit_bonfires, "defeated_bosses": defeated_bosses,
@@ -1538,8 +1561,14 @@ func load_game(slot := 0) -> bool:
 		goal_item = ""
 	world_spots = data.get("world_spots", {})
 	subs = data.get("subs", {})
-	if sub_level("bow") > 0 and not materials.has("arrow"):      # 矢に数がなかったころのセーブ
-		materials["arrow"] = Items.ARROW_START
+	arrow_equipped = str(data.get("arrow_equipped", "arrow_bone"))
+	if not Items.ARROWS.has(arrow_equipped):
+		arrow_equipped = "arrow_bone"
+	if materials.has("arrow"):      # 矢が1種類だったころのセーブ
+		materials["arrow_bone"] = int(materials["arrow"])
+		materials.erase("arrow")
+	if sub_level("bow") > 0 and not materials.has("arrow_bone"):      # 矢に数がなかったころのセーブ
+		materials["arrow_bone"] = Items.ARROW_START
 	sub_equipped = str(data.get("sub_equipped", ""))
 	spells = data.get("spells", [])
 	spell_levels = data.get("spell_levels", {})

@@ -1,26 +1,31 @@
 class_name SpiderNest
 extends Node2D
-## 墓蜘蛛の待ち場所（くもが自分で出す。ステージには くもだけ置けばよい）
-## ・web＝外：古い木と枝の間の巣の まん中で待つ　・trunk＝外：古い木の幹に はりついて待つ
-## ・roof＝天井がある所：天井の巣から 糸でぶら下がる　・floor＝どれも無理な時：地面にいる
-## くもを倒したあと（読み直して くもがいない時）も、木と やぶれた巣は残る。
-## 絵は tools/art/monsters3d/spider_nest.py。下の数字は その絵の半分（ゲームのドット）
+## 墓蜘蛛の待ち場所（くもが自分で出す。ステージには、木のそばか 天井の下に くもだけ置けばよい）
+## くも専用の木は生やさない（ユーザーの決まり 2027-01-01）。もう森にある物だけを使う：
+## ・web＝乗れる枝の木（BoughTree）の、幹と枝のすき間に張った巣
+## ・trunk＝地面の絵に描きこまれた太い木の幹（場所は resources/trees.json。tools/art/monsters3d/trees.py が書く）
+## ・roof＝天井（橋の下・洞くつ）の巣から 糸でぶら下がる
+## ・thread＝近くに木も天井もない外：上の方の枝から 長い糸でぶら下がる　・floor＝どれも無理：地面にいる
+## くもがいなくなっても、やぶれた巣は残る。巣の絵は tools/art/monsters3d/spider_nest.py
 
-const TREE := "res://assets/props/spider_tree.tres"
 const WEB := "res://assets/props/spider_web.tres"
 const WEB_TORN := "res://assets/props/spider_web_torn.tres"
 const ROOF := "res://assets/props/spider_web_roof.tres"
-const SHEET := Vector2(240, 260)        # 木と巣の絵の大きさ。まん中の列が幹、下から14が地面
-const WEB_AT := Vector2(56, -106)       # 幹の根もとから見た、巣のまん中
-const TRUNK_AT := Vector2(1, -96)       # 幹に はりつく場所
-const BACK := 8.0                       # 木は 道の奥がわに立つ（そのぶん上に写る）
+const TREES := "res://resources/trees.json"
+const WEB_ORIGIN := Vector2(5, 6)       # 巣の絵の中で、幹のまん中の線と 枝の上の面が交わる所
+const WEB_AT := Vector2(56, 44)         # そこから見た、巣のまん中
 const BODY := 25.0                      # はりついた くもの、足もとの点から体のまん中まで
 const LOW := 84.0                       # 天井がこれより低いと、ぶら下がらない
 const HIGH := 210.0                     # 天井がこれより高ければ、外とみなす
+const REACH := 90.0                     # 置いた場所から、どれだけ横の木まで使うか
+## 乗れる枝の木の、巣を張れる枝（地面からの高さが 120 以上）：絵の番号 → [[幹の右なら1・左なら−1, 高さ], …]。build_project.gd の BOUGH_TREES と同じ形
+const BOUGHS := {2: [[1, 128]], 3: [[-1, 128], [1, 160]], 4: [[-1, 128], [1, 144]], 5: [[-1, 144]]}
+
+static var _trees := {}
 
 var spider: GraveSpider
 var kind := ""
-var ceiling := 0.0                      # roof のときの天井の高さ
+var spot := Vector2.ZERO                # くもの体のまん中が来る所
 var _web: Sprite2D
 var _base := Vector2.ZERO
 var _t := 0.0
@@ -29,7 +34,7 @@ var _torn := false
 
 
 func _ready() -> void:
-	z_index = -3
+	z_index = -1
 	add_to_group("spider_nests")
 
 
@@ -37,74 +42,118 @@ func _physics_process(delta: float) -> void:
 	if kind == "":
 		_choose()
 		return
+	if _web == null:
+		return
 	_t += delta
 	_shake = maxf(_shake - delta * 2.0, 0.0)
-	if _web != null:
-		_web.position = _base + Vector2(sin(_t * 47.0), cos(_t * 39.0)) * 1.4 * _shake
-		_web.skew = sin(_t * 1.1) * (0.03 if _torn else 0.006)
+	_web.position = _base + Vector2(sin(_t * 47.0), cos(_t * 39.0)) * 1.4 * _shake
+	_web.skew = sin(_t * 1.1) * (0.03 if _torn else 0.006)
 
 
 func _ray(from: Vector2, to: Vector2, mask := 1) -> Dictionary:
 	return get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, mask))
 
 
+## 上にある本当の天井（カラスの止まり木のような、下からぬけられる足場は数えない）
+func _roof(at: Vector2) -> Dictionary:
+	var q := PhysicsRayQueryParameters2D.create(at + Vector2(0, -20), at + Vector2(0, -HIGH), 1)
+	for i in 6:
+		var hit := get_world_2d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or not hit.collider is StaticBody2D:
+			return hit
+		var body: StaticBody2D = hit.collider
+		if not body.is_shape_owner_one_way_collision_enabled(body.shape_find_owner(hit.shape)):
+			return hit
+		q.exclude = q.exclude + [hit.rid]
+	return {}
+
+
 func _choose() -> void:
 	var alive := is_instance_valid(spider) and spider.is_inside_tree() and spider.state != Enemy.State.DEAD
 	var want: String = spider.perch if is_instance_valid(spider) else ""
-	var ground := _ray(global_position + Vector2(0, -20), global_position + Vector2(0, 60), 9)
-	if not ground.is_empty():
-		global_position.y = ground.position.y
-	var at := global_position
-	var roof := _ray(at + Vector2(0, -20), at + Vector2(0, -HIGH))
-	if want == "floor" or (not roof.is_empty() and at.y - roof.position.y < LOW):
+	# 本当の地面（層1）。枝や板の上に置かれていても、その下の地面から数える
+	var ground := _ray(global_position + Vector2(0, -20), global_position + Vector2(0, HIGH + 40.0))
+	if want == "floor" or ground.is_empty():
 		kind = "floor"
 		return
-	if not roof.is_empty():
-		kind = "roof"
-		ceiling = roof.position.y
-		_web = _sprite(ROOF, Vector2(-50, 0))
-		_base = Vector2(0, ceiling - at.y)
-		if alive:
-			spider.settle(self, Vector2(at.x, ceiling))
-		else:
-			_web.modulate.a = 0.6
+	var at: Vector2 = ground.position
+	var roof := _roof(at)
+	if roof.is_empty():
+		var tree := _find_tree(at, want)
+		if not tree.is_empty():
+			kind = tree.kind
+			spot = tree.spot
+			if kind == "web":
+				_base = (tree.corner as Vector2) - global_position
+				_web = _sprite(WEB, -WEB_ORIGIN)
+				_web.scale.x *= tree.side
+				_web.position = _base
+			_settle(alive, spot + Vector2(0, BODY))
+			return
+		roof = _ray(at + Vector2(0, -20), at + Vector2(0, -HIGH), 9)      # 木の橋の床など
+	if roof.is_empty():
+		kind = "thread"
+		_settle(alive, at + Vector2(0, -HIGH - 60.0))
 		return
-	# 外：巣と幹を かわるがわる。巣は 右と左も かわるがわる
-	var n := 0
-	for o in get_tree().get_nodes_in_group("spider_nests"):
-		if o != self and (o as SpiderNest).kind in ["web", "trunk"]:
-			n += 1
-	kind = want if want in ["web", "trunk"] else ("web" if n % 2 == 0 else "trunk")
-	var side := 1.0 if n % 4 < 2 else -1.0
-	var root := at
-	if kind == "web":
-		# くもの真上が巣のまん中になるように、幹を横へずらす。そこに地面がなければ反対へ
-		var ok := false
-		for s: float in [side, -side]:
-			var x := at.x - WEB_AT.x * s
-			var g := _ray(Vector2(x, at.y - 50), Vector2(x, at.y + 50), 9)
-			var wall := _ray(at + Vector2(0, -60), Vector2(x, at.y - 60))
-			if not g.is_empty() and absf(g.position.y - at.y) < 22.0 and wall.is_empty():
-				root = g.position
-				side = s
-				ok = true
-				break
-		if not ok:
-			kind = "trunk"
-	root.y -= BACK
-	_base = root - at
-	var tree := _sprite(TREE, Vector2(-SHEET.x / 2.0, 14.0 - SHEET.y))
-	tree.position = _base
-	tree.scale.x *= side
-	if kind == "web":
-		_web = _sprite(WEB, Vector2(-SHEET.x / 2.0, 14.0 - SHEET.y))
-		_web.scale.x *= side
-		_web.position = _base
+	if at.y - roof.position.y < LOW:
+		kind = "floor"
+		return
+	kind = "roof"
+	_web = _sprite(ROOF, Vector2(-50, 0))
+	_base = roof.position - global_position
+	_web.position = _base
+	_settle(alive, roof.position)
+
+
+func _settle(alive: bool, at: Vector2) -> void:
 	if alive:
-		var spot := WEB_AT if kind == "web" else TRUNK_AT
-		spider.settle(self, root + Vector2(spot.x * side, spot.y + BODY))
+		spider.settle(self, at)
 	else:
 		tear()
+
+
+## 近くの木を探す：{kind, spot, corner, side}。なければ空
+func _find_tree(at: Vector2, want: String) -> Dictionary:
+	var best := {}
+	var near := REACH
+	var taken: Array = get_tree().get_nodes_in_group("spider_nests").filter(func(o: SpiderNest) -> bool: return o != self and o.kind in ["web", "trunk"]).map(func(o: SpiderNest) -> Vector2: return o.spot)
+	for c: Dictionary in _boughs() + _trunks():
+		var d := absf(c.spot.x - at.x)
+		if d >= near or (want in ["web", "trunk"] and c.kind != want) or taken.any(func(v: Vector2) -> bool: return v.distance_to(c.spot) < 30.0):
+			continue
+		# その真下に地面があって、遠すぎないか
+		var g := _ray(c.spot, c.spot + Vector2(0, 190))
+		if g.is_empty() or g.position.y - c.spot.y < 60.0 or absf(g.position.y - at.y) > 120.0:
+			continue
+		near = d
+		best = c
+	return best
+
+
+func _boughs() -> Array:
+	var out := []
+	var props := _level().get_node_or_null("Props")
+	if props == null:
+		return out
+	for n in props.get_children():
+		if not (n is Sprite2D and n.name.begins_with("BoughTree") and n.texture != null):
+			continue
+		var k := int(n.texture.resource_path.get_file().get_basename().trim_prefix("bough_tree"))
+		var foot: Vector2 = n.global_position + Vector2(0, n.texture.get_height() / 2.0 - 4.0)
+		for b in BOUGHS.get(k, []):
+			var corner := foot - Vector2(0, b[1])
+			out.append({"kind": "web", "side": float(b[0]), "corner": corner, "spot": corner + WEB_AT * Vector2(b[0], 1)})
+	return out
+
+
+func _trunks() -> Array:
+	if _trees.is_empty() and FileAccess.file_exists(TREES):
+		_trees = JSON.parse_string(FileAccess.get_file_as_string(TREES))
+	return (_trees.get(_level().scene_file_path.get_file().get_basename(), []) as Array).map(func(t: Array) -> Dictionary: return {"kind": "trunk", "spot": Vector2(t[0], t[1])})
+
+
+func _level() -> Node:
+	return get_tree().current_scene
 
 
 func _sprite(path: String, offset: Vector2) -> Sprite2D:

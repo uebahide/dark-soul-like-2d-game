@@ -931,7 +931,7 @@ func dark_play() -> void:
 	Game.mp = 50.0
 	await tap("sub")
 	Game.subs["bow"] = 1
-	Game.materials["arrow"] = 30
+	Game.materials["arrow_bone"] = 30
 	Game.sub_equipped = "bow"
 	await wait(0.2)
 	if p.tools.torch_lit:

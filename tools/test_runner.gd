@@ -1326,7 +1326,7 @@ func tools() -> void:
 			foe.hp = 9999.0
 			foe.set_physics_process(false)
 			Game.subs[id] = lv
-			Game.materials["arrow"] = 30
+			Game.materials["arrow_bone"] = 30
 			Game.sub_equipped = id
 			p.stamina = 100.0
 			p.tools._cool = 0.0
@@ -3081,7 +3081,7 @@ func skin() -> void:
 	Game.spells = ["fire_ball"]
 	Game.spell_equipped = "fire_ball"
 	Game.subs = {"bow": 1}
-	Game.materials["arrow"] = 30
+	Game.materials["arrow_bone"] = 30
 	Game.sub_equipped = "bow"
 	Game.souls = 1015
 	Game.gold = 286

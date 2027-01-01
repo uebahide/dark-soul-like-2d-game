@@ -161,7 +161,7 @@ func fire_sub() -> void:
 	player._use_stamina(info["stamina"])
 	if id == "bow":
 		Game.use_arrow()
-	Subs.use(player, id, lv, _atk(1.0))        # 中身は subs.gd
+	Subs.use(player, id, lv, _atk(Items.ARROWS[Game.arrow_shot]["power"] if id == "bow" else 1.0))        # 中身は subs.gd
 
 
 # ---------------------------------------------------------------- 魔法
