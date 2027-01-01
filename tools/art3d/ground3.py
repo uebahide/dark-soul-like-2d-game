@@ -60,7 +60,7 @@ class Ground:
         else: F=sd[:,None,:]+sl*.045+np.clip(yy-1.3,0,2)*n1*.16                       # 奥は少し のぼる
         way=np.clip((1.25-np.abs(yy))/.35,0,1)*(1-side[:,None,:])*(1-ceil[:,None,:]) if NAT else 0;amp=.035*(1-.85*way)+.25*np.maximum(side,ceil*.5)[:,None,:];F=F+(n1*.7+n2*.45)*amp
         rut=(.4 if NAT else 1)*-.045*np.exp(-((np.abs(yy)-.42)/.16)**2)*s.road[s.col(X)][None,None,:]*(1-side[:,None,:]);F+=rut+(.3 if NAT else 1)*.05*np.exp(-((np.abs(yy)-1.02)/.18)**2)*(1-side[:,None,:])           # わだちと 道のふち
-        inside=np.clip(1-ind/.6,0,1)[:,None,:];wall=(yy-1.55)+n1*.35+n2*.2;F=np.where(inside>0,np.maximum(F,wall-(1-inside)*9),F)            # 洞くつの 奥の壁
+        inside=np.clip(1-ind/.6,0,1)[:,None,:];wall=np.minimum(yy-1.55,.9)+n1*.35+n2*.2;F=np.where(inside>0,np.maximum(F,wall-(1-inside)*9),F)            # 洞くつの 奥の壁
         fr=(yy-FRONT)+(n1*.5+n2*.35)*(.05+.29*np.clip((sd[:,None,:]-.15)/.9,0,1) if NAT else .34);F=np.minimum(F,fr)
         for e in(slice(0,6),slice(-6,None)): F[:,:,e]=np.where(inside[:,:,e]>0,1.*(yy[:,:,e]>FRONT)-.5,F[:,:,e])          # 洞くつの はしを ふさぐ（横から光が入ると、となりの絵と 明るさが ちがってしまう）
         F[:,-1,:]=-1;F[:,0,:]=-1

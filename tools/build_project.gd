@@ -1216,6 +1216,7 @@ func natural_slopes(file: String) -> void:
 		if stone:
 			add_slabs(body, line, y * T, a * T, b * T)
 		lift_things(line, y * T)
+		fit_pool(line, y * T)
 	print("SLOPES ", file, " ", slopes)
 
 
@@ -2359,6 +2360,29 @@ func deck(x0: int, x1: int, y: int) -> void:
 		stand_extra[Vector2i(x, y)] = true
 		for k in 2:
 			air_walls[Vector2i(x, y + k)] = true
+
+## 洞くつの水の底を、坂になった地面の形に合わせる（水が 土の上に はみ出さないように）
+func fit_pool(line: PackedVector2Array, y: float) -> void:
+	for w in props_group.get_children():
+		if not w is Polygon2D or not String(w.name).begins_with("CavePool") or absf(w.polygon[2].y - y) > 1.0:
+			continue
+		var top: float = w.polygon[0].y
+		var size: Vector2 = w.texture.get_size()
+		var low := PackedVector2Array()
+		for q in line:
+			if q.y > top + 0.3:
+				low.append(q + Vector2(0, 2))
+		if low.size() < 3:
+			continue
+		var pts := PackedVector2Array([Vector2(low[0].x, top), Vector2(low[-1].x, top)])
+		low.reverse()
+		pts.append_array(low)
+		var uvs := PackedVector2Array()
+		for q in pts:
+			uvs.append(Vector2((q.x - low[-1].x) / 16.0, (q.y - top) / (y - top)) * size)
+		w.polygon = pts
+		w.uv = uvs
+
 
 ## 洞くつの水たまり（見た目だけ。足首くらい）
 func cave_pool(x0: int, x1: int, top: float, bottom: float) -> void:

@@ -22,15 +22,17 @@ def strip(f):
     return o,y0
 def runs(row):
     d=np.diff(np.r_[0,row.astype(int),0]);return list(zip(np.where(d==1)[0],np.where(d==-1)[0]))
+def row_at(row,x): return bool(row[int(x)])
 def find(a):
     live=[];done=[]
     for y in range(0,a.shape[0],STEP):
         rs=[((s+e-1)/2,e-s) for s,e in runs(a[y]) if WMIN<=e-s<=WMAX];nl=[]
         for t in live:
             c=[r for r in rs if abs(r[0]-t['x'][-1])<=4.5 and .72<r[1]/t['w'][-1]<1.4]
-            if c: r=min(c,key=lambda r:abs(r[0]-t['x'][-1]));rs.remove(r);t['x'].append(float(r[0]));t['w'].append(int(r[1]));nl.append(t)
+            if c: r=min(c,key=lambda r:abs(r[0]-t['x'][-1]));rs.remove(r);t['miss']=0;t['x'].append(float(r[0]));t['w'].append(int(r[1]));nl.append(t)
+            elif t['miss']<2 and row_at(a[y],t['x'][-1]): t['miss']+=1;t['x'].append(t['x'][-1]);t['w'].append(t['w'][-1]);nl.append(t)   # 枝の付け根で太く見える段（2段まで）は とばす
             else: done.append(t)
-        live=nl+[dict(y=y,x=[float(r[0])],w=[int(r[1])]) for r in rs]
+        live=nl+[dict(y=y,x=[float(r[0])],w=[int(r[1])],miss=0) for r in rs]
     return [t for t in done+live if LONG<=(len(t['x'])-1)*STEP<=TALL]
 if __name__=='__main__':
     f=sys.argv[1];im,y0=strip(f);a=np.asarray(im)
