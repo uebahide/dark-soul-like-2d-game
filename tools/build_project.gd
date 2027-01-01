@@ -2646,7 +2646,7 @@ func build_level_forest() -> void:
 	old.call("404_28")
 	chest(379, F - 1, "loot:300:bone:4:fang:2")      # ほら穴の西のはし
 	treasure("souls", 382, F - 1, 250)
-	chest(532, F - 1, "loot:400:bone:3:magic:1")      # ほら穴の東のはし
+	chest(532, F - 1, "loot:350:bone:3:magic:1")      # ほら穴の東のはし
 	treasure("souls", 529, F - 1, 250)
 	chest(693, TF - 14, "loot:500:silk:3:magic:1")
 

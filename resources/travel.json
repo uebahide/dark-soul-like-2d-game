@@ -60,6 +60,11 @@
      "what": "loot"
     },
     {
+     "id": "forest_chest_350",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
      "id": "forest_chest_500",
      "kind": "chest",
      "what": "loot"
@@ -96,6 +101,16 @@
     },
     {
      "id": "forest_souls_404_28",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_382_48",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_529_48",
      "kind": "souls",
      "what": "souls"
     },
