@@ -793,7 +793,8 @@ func _finish_death(dir: float) -> void:
 			count = int(chance) + int(randf() < fmod(chance, 1.0))
 		count = Game.loot_count(count, self is Boss)      # 素材が増える指輪（game.gd）
 		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
-		Game.drop_loot(global_position, "arrow", Game.arrow_drop(scene_file_path.get_file().get_basename()), 0)      # 弓兵と骸骨は矢も落とす
+		var arrow := Game.arrow_drop(scene_file_path.get_file().get_basename())
+		Game.drop_loot(global_position, arrow[0], arrow[1], 0)      # 弓兵と骸骨は矢も落とす
 		if not self is Boss:
 			var carried := Game.carry_loot(2 if elite else 1)      # 前のステージ・前のワールドの素材
 			for m in carried:

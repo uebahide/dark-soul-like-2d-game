@@ -4,6 +4,7 @@ class_name ToolRing
 ## ・短く押す → 次の物に切りかえる
 ## ・長押し → 時間がゆっくりになり、主人公のまわりに 持っている物が輪になって出る。
 ##   左右キーで選び、キーをはなすと決定。
+##   弓を選んでいるときは、上下キーで矢の種類もえらべる。
 ## 切りかえると、主人公の頭の上に しばらく名前が出る。
 ## キーは scripts/core/game.gd の _ready（ring_spell・ring_sub）で決めている。
 
@@ -29,6 +30,7 @@ var _desc: Label
 var _help: Label
 var _pop_icon: TextureRect
 var _pop_label: Label
+var _arrow_icon: TextureRect      # 弓を選んでいるとき：矢の絵
 
 
 func _ready() -> void:
@@ -44,6 +46,8 @@ func _ready() -> void:
 	_pop_icon = _icon()
 	_pop_label = _label(16, Color(1.0, 0.94, 0.65))
 	_pop_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_arrow_icon = _icon()
+	_arrow_icon.size = Vector2(20, 20)
 	_hide_all()
 
 
@@ -128,9 +132,17 @@ func _process(delta: float) -> void:
 			# 近い向きへ回す
 			var diff := fposmod(_sel - _turn + n * 0.5, float(n)) - n * 0.5
 			_turn += diff * minf(1.0, real * 16.0)
+		if _on_bow() and (Input.is_action_just_pressed("ui_down") or Input.is_action_just_pressed("ui_up")):
+			Game.next_arrow(1 if Input.is_action_just_pressed("ui_down") else -1)
+			Game.sfx("ui", -8.0)
 	_pop_t = maxf(0.0, _pop_t - real)
 	_layout()
 	queue_redraw()
+
+
+## 輪で弓を選んでいるか（矢の種類もえらべる）
+func _on_bow() -> bool:
+	return kind == "sub" and not _ids.is_empty() and _ids[_sel] == "bow"
 
 
 func _open(k: String) -> void:
@@ -185,6 +197,7 @@ func _hide_all() -> void:
 	for l in [_name, _desc, _help, _pop_label]:
 		l.visible = false
 	_pop_icon.visible = false
+	_arrow_icon.visible = false
 
 
 ## 主人公の画面上の位置（輪のまん中）
@@ -222,10 +235,15 @@ func _layout() -> void:
 		_name.position = Vector2(c.x - 150, c.y - 106)
 		_desc.visible = true
 		_desc.text = "%s\n%s" % [info["desc"], ("MP %d" % int(info["mp"])) if kind == "spell" else ("Lv%d" % Game.sub_level(id))]
+		if _on_bow():
+			_desc.text = "%s\n%s %d本" % [info["desc"], Game.MATERIALS[Game.current_arrow()], Game.arrows()]
+			_arrow_icon.visible = true
+			_arrow_icon.texture = load("res://assets/icons/%s.png" % Game.current_arrow())
+			_arrow_icon.position = Vector2(c.x - 62, c.y + 72)
 		_desc.size = Vector2(170, 34)
 		_desc.position = Vector2(c.x - 85, c.y + 58)
 		_help.visible = true
-		_help.text = "左右キー：選ぶ　キーをはなす：決定"
+		_help.text = "左右キー：選ぶ　キーをはなす：決定" if not _on_bow() else "左右キー：選ぶ　上下キー：矢の種類　キーをはなす：決定"
 		_help.size = Vector2(_vs.x, 16)
 		_help.position = Vector2(0, _vs.y - 18)
 	elif _pop_t > 0.0:

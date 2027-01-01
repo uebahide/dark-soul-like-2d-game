@@ -2,7 +2,7 @@ class_name LootTable
 ## tools/art/loot_art.py が書き出す表。手で直さない。
 ## ROWS＝loot.png の行、FOOT＝絵の中心から下のはしまで、REST＝寝て止まれるコマ
 
-const ROWS: Array[String] = ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "shell", "seaweed", "crabshell", "jelly", "coral", "doubloon", "pearl", "mermaid", "deeplight", "seaking", "abyssiron", "toadskin", "venom", "spore", "thorn", "amber", "beetle", "petal", "mist", "leaf", "heartwood", "glowstone", "arrow", "coin_gold", "coin_silver", "coin_copper"]
+const ROWS: Array[String] = ["bone", "fang", "hide", "silk", "iron", "steel", "magic", "spirit", "ember", "scale", "shell", "seaweed", "crabshell", "jelly", "coral", "doubloon", "pearl", "mermaid", "deeplight", "seaking", "abyssiron", "toadskin", "venom", "spore", "thorn", "amber", "beetle", "petal", "mist", "leaf", "heartwood", "glowstone", "arrow_bone", "arrow_iron", "arrow_silk", "coin_gold", "coin_silver", "coin_copper"]
 const FOOT := {
 	"bone": [7.0, 3.0, 7.0, 7.5, 7.0, 3.0, 6.5, 8.0],
 	"fang": [5.0, 5.5, 3.0, 4.0, 6.0, 6.5, 4.5, 2.0],
@@ -36,7 +36,9 @@ const FOOT := {
 	"leaf": [7.0, 4.5, 5.0, 7.0, 5.5, 4.0, 4.0, 3.0],
 	"heartwood": [6.5, 6.5, 6.5, 6.0, 5.5, 6.0, 6.0, 6.0],
 	"glowstone": [5.5, 6.0, 5.0, 5.0, 5.0, 4.5, 5.0, 6.0],
-	"arrow": [8.5, 2.0, 7.5, 9.5, 7.5, 2.0, 8.0, 9.5],
+	"arrow_bone": [7.5, 2.0, 7.0, 9.5, 7.0, 2.0, 8.0, 9.5],
+	"arrow_iron": [7.5, 2.0, 7.0, 9.5, 7.0, 2.0, 8.0, 9.5],
+	"arrow_silk": [7.5, 2.0, 7.0, 9.5, 7.0, 2.0, 8.0, 9.5],
 	"coin_gold": [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 3.0],
 	"coin_silver": [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 3.0],
 	"coin_copper": [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 3.0],
@@ -74,7 +76,9 @@ const REST := {
 	"leaf": [6, 7],
 	"heartwood": [0, 1, 2, 3, 4, 5, 6, 7],
 	"glowstone": [0, 1, 2, 3, 4, 5, 6, 7],
-	"arrow": [1, 5],
+	"arrow_bone": [1, 5],
+	"arrow_iron": [1, 5],
+	"arrow_silk": [1, 5],
 	"coin_gold": [6, 7],
 	"coin_silver": [6, 7],
 	"coin_copper": [6, 7],
