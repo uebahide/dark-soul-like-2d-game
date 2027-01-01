@@ -4966,3 +4966,60 @@ func kill_look() -> void:
 	await still("kill_3")
 	print("kill_look NG=", ng, " foes ", before)
 	get_tree().quit()
+
+
+## 弓：矢が まっすぐ飛び、決まった長さで落ちて地面に刺さるか。矢の種類で色が変わるか
+func bow_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.5)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.subs = {"bow": 1}
+	Game.sub_equipped = "bow"
+	var kinds := ["arrow_bone", "arrow_iron", "arrow_silk"]
+	for n in 3:
+		Game.materials = {}
+		Game.materials[kinds[n]] = 30
+		p.stamina = 100.0
+		p.tools._cool = 0.0
+		p._set_facing(1)
+		await wait(0.4)
+		var x0 := p.global_position.x
+		await tap("sub")
+		var arrow: SubFx = null
+		var far := 0.0
+		var drop := 0.0
+		var y0 := 0.0
+		var seen := false
+		var fell := false
+		for i in 240:
+			await get_tree().physics_frame
+			for c in p.get_parent().get_children():
+				if c is SubFx and c.kind == "arrow" and arrow == null:
+					arrow = c
+					seen = true
+					y0 = c.global_position.y
+			if arrow != null and is_instance_valid(arrow):
+				far = arrow.global_position.x - x0
+				drop = arrow.global_position.y - y0
+				if n == 0 and i == 30:
+					await still("bow_1_fly")
+				if n == 0 and drop > 6.0 and not fell:
+					fell = true
+					await still("bow_2_fall")
+			elif seen:
+				break
+		var stuck := p.get_parent().get_children().filter(func(c): return c is SubFx and c.kind == "arrow_stuck" and c.arrow == kinds[n])
+		print("bow ", kinds[n], " far ", snappedf(far, 1.0), " drop ", snappedf(drop, 1.0), " stuck ", stuck.size())
+		if not seen:
+			ng.append("矢が出ない")
+		elif far < Subs.BOW_RANGE or far > Subs.BOW_RANGE + 160.0:
+			ng.append("%s 飛んだ長さが変 %d" % [kinds[n], far])
+		elif stuck.is_empty():
+			ng.append("%s 地面に刺さらない" % kinds[n])
+		if n == 0:
+			await still("bow_3_stuck")
+	print("bow_look NG=", ng)
+	get_tree().quit()
