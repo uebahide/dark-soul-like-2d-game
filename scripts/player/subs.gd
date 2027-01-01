@@ -13,6 +13,7 @@ const KNIFE_BURST := 0.35       ## 剣で斬ったとき、刺さったナイフ
 ## 道具を持つ手の位置（足もとから。主人公の絵 tools/art/hero.py の aim・throw に合わせてある）
 const HAND_AIM := Vector2(14, -33)
 const HAND_THROW := [Vector2(-10, -33), Vector2(-11, -34), Vector2(-11, -36), Vector2(5, -39), Vector2(14, -37), Vector2(22, -22)]   # コマごと
+const HAND_THROW_L := [Vector2(-15, -31), Vector2(-14, -34), Vector2(-12, -35), Vector2(-1, -37), Vector2(9, -35), Vector2(22, -22)]   # 左向きの絵での位置（数字は右向きと同じ向き）
 ## 弾が出る高さ。手は小さい敵の頭より高いので、弾の当たりは下へ 広げてある（BOX は 中心のずれ）
 const SHOT := Vector2(22, -28)
 const BOX := Vector2(0, 6)
@@ -58,7 +59,7 @@ static func _pose(p: Player, want: String, other: String) -> String:
 ## 道具の絵を、手のコマに合わせて動かす
 static func _follow_hand(fx: SpellFx, _delta: float, p: Player) -> void:
 	if p.sprite.animation == "throw":
-		var h: Vector2 = HAND_THROW[mini(p.sprite.frame, HAND_THROW.size() - 1)]
+		var h: Vector2 = (HAND_THROW_L if p.facing < 0 else HAND_THROW)[mini(p.sprite.frame, HAND_THROW.size() - 1)]
 		fx.position = Vector2(fx.dir * h.x, h.y)
 
 

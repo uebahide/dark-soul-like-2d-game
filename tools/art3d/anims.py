@@ -15,6 +15,8 @@ A = moves.MovePlan(2 + GRIP)                     # 走り：A 力強い走り
 B = moves.MovePlan(5 if DASH == 3 else 2 + GRIP)  # ダッシュ：B 盾をかまえた突進
 B.base = 2
 M = np.diag([1, -1, 1.])
+SIDE = os.environ.get('SIDE', 'R')               # R＝右向きの絵、L＝左向き用（体の左前から写して、左右をうら返す。ゲームが うら返して出すと、剣は右手のまま）
+ADD = 180 - 2 * K.CAMYAW                         # 左向き用：カメラと光を 体のまわりに回す角度（右向きの絵と 鏡うつしの位置になる）
 
 
 def mir(S):
@@ -37,7 +39,7 @@ def _guard(S, sw=0.0):
     """盾を体の前に立てて、その後ろで剣を引いてかまえる（盾の面が見えるよう、少し手前へ向ける）"""
     R = S['ch'][1].T; d = lambda v: R @ norm(V(*v))
     S = arm(S, 'R', V(.04 + .01 * sw, -.29, -.03), .92, d((.42, .0, .91)), d((.75, .1, -.4)), V(-.5, -.8, -.3))
-    return arm(S, 'L', V(.40 + .01 * sw, -.03, .25), .97, d((.05, .0, 1)), d((-.35, -.93, .0)), V(-.2, .9, -.6))
+    return arm(S, 'L', V(.40 + .01 * sw, -.03, .25), .97, d((.05, .0, 1)), d((.35 if SIDE == 'L' else -.35, -.93, .0)), V(-.2, .9, -.6))      # 盾の面は カメラのほうへ少し向ける
 
 
 def guard(t):
@@ -107,9 +109,39 @@ ANIMS = [
     ('throw', 6, 18, 0, clip('OverhandThrow', [(0, .15), (.333, .38)], True), 0),
     ('plunge', 2, 8, 1, plunge, 0),
 ]
+def recover(name, dur):
+    """ふり終わりの姿から、立ち姿へ なめらかに戻る（攻撃のあとに出す）"""
+    a = next(x for x in ANIMS if x[0] == name); end = a[4](a[1] / a[2]); rest = A.still(0)
+    def f(t):
+        u = min(1, max(0, t / dur)); e = ss(u) ** .85                 # ゆっくり動き出して、ゆっくり おさまる
+        S = mixS(end, rest, e); k = math.sin(math.pi * u)
+        return bend(S, 2.5 * k)
+    return f
+
+
+def turn(back=False, dur=6 / 30):
+    """ふり向き：腰を少し落として、頭から先に回る。back＝左向きから右向きへ"""
+    def f(t):
+        u = min(1, max(0, t / dur)); e = ss(u); k = math.sin(math.pi * u); sg = 1 if back else -1
+        S = mixS(A.still(0), A.run(.12), .22 * k); S = style(S, 5 * k, .035 * k)
+        S = bend(S, 0, sg * 24 * k, 0, sg * 22 * k)
+        return moves.turnS(S, (-ADD + ADD * e) if back else -ADD * e)      # 左向きの絵は、右のカメラで見ると 体を ADD 度 回した姿と同じ
+    return f
+
+
+RECOVER = 6          # 戻りのコマ数
+for _n, _d in [('attack1', .30), ('attack2', .30), ('attack3', .32), ('heavy', .34), ('attack1_g', .32), ('attack2_g', .32), ('attack3_g', .34), ('heavy_g', .36)]:
+    ANIMS.append((_n + '_r', RECOVER, RECOVER / _d, 0, recover(_n, _d), 0))
+ANIMS.append(('turn', 5, 30, 0, turn(), 0))
+EXTRA = [('turn_b', 5, 30, 0, turn(True), 0)]     # 右のカメラで写すだけの物（左向き → 右向き。表には「turn」として入る）
+FR = OUT if SIDE == 'R' else OUT + '/L'           # 写したコマの置き場
 COLS, W, H, PX, CZ = 16, 256, 192, 256 / 5.7, 1.80
 LIGHT = .70          # ゲームの中では 主人公の明かりで約1.4倍に明るくなるので、そのぶん暗く作る
-SW = lambda name: 1.45 if name.endswith('_g') else 1.12      # 大剣は剣を大きく
+def SW(name, u=0.0):
+    """剣の大きさ。大剣の動き（_g）は大きく。その戻り（_g_r）は、立ち姿の大きさへ もどす"""
+    if name.endswith('_g'): return 1.45
+    if name.endswith('_g_r'): return 1.45 + (1.12 - 1.45) * ss(min(1, u))
+    return 1.12
 
 
 def times(a, f):
@@ -118,14 +150,16 @@ def times(a, f):
     return t % T if loop else min(max(t, 0), T)
 
 
-def scr(q):
-    x, y = K.project(q); return np.array([128 + x * PX, 96 - (y - CZ) * PX])
+def scr(q, side='R'):
+    """体のまわりの点 → コマの中の位置。side L は、うら返した後の絵での位置"""
+    x, y = K.project(q) if side == 'R' else K.project(q, ADD)
+    return np.array([128 + (x if side == 'R' else -x) * PX, 96 - (y - CZ) * PX])
 
 
-def blade(a, t):
+def blade(a, t, side='R'):
     """（切っ先・刃の中ほど・手）の画面の位置と、切っ先の本当の位置"""
-    S = a[4](t); J = moves.toJ(S, t); g = J['armR'][2] + norm(J['hfR']) * .06; L = .95 * SW(a[0]) / 1.12
-    return scr(g + J['sdir'] * L), scr(g + J['sdir'] * .40), scr(g), g + J['sdir'] * L, scr(J['armL'][2])
+    S = a[4](t); J = moves.toJ(S, t); g = J['armR'][2] + norm(J['hfR']) * .06; L = .95 * SW(a[0], t * a[2] / a[1]) / 1.12; c = lambda q: scr(q, side)
+    return c(g + J['sdir'] * L), c(g + J['sdir'] * .40), c(g), g + J['sdir'] * L, c(J['armL'][2])
 
 
 def fin(path):
@@ -140,29 +174,29 @@ def fin(path):
 
 def render(part, parts, only=None):
     import bpy
-    K.reset(); K.mats(); P = K.build(); K.scene(W, H, 5.7, 52, cz=CZ); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = 1 if parts > 2 else 2
-    todo = sorted([a for a in ANIMS if not only or a[0] in only], key=lambda a: -a[1]); load = [0] * parts; mine = []
+    K.reset(); K.mats(); P = K.build(); K.scene(W, H, 5.7, 52, cz=CZ, add=0 if SIDE == 'R' else ADD); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = 1 if parts > 2 else 2
+    todo = sorted([a for a in ANIMS + EXTRA if (not only or a[0] in only) and (SIDE == 'R' or not a[0].startswith('turn'))], key=lambda a: -a[1]); load = [0] * parts; mine = []
     for a in todo:
         k = load.index(min(load)); load[k] += a[1] * (2 if a[3] else 1.3)
         if k == part: mine.append(a)
     for a in mine:
-        name, n, fps, loop, fn, v = a; T = n / fps; sub = max(1, round(120 / fps)); sim = K.Sim(); lag = V(0, 0, 0); os.makedirs(f'{OUT}/{name}', exist_ok=True)
-        P['sword'].k = SW(name)
+        name, n, fps, loop, fn, v = a; T = n / fps; sub = max(1, round(120 / fps)); sim = K.Sim(); lag = V(0, 0, 0); os.makedirs(f'{FR}/{name}', exist_ok=True)
         for f in list(range(-n if loop else -max(2, int(.4 * fps)), n)):
             for k in range(sub):
                 t = (f + (k + 1) / sub) / fps; t = t % T if loop else min(max(t, 0), T)
                 J = moves.toJ(fn(t), t); w = V(-4.2 * 2.3 * v - .3, 0, .8 * abs(v)); cape = sim.step(J, w, 1 / (fps * sub), 1); lag += (w * .11 - lag) * .12
             J['lag'] = lag
             if f >= 0:
-                K.place(P, J, cape); r.filepath = f'{OUT}/{name}/{f:02d}.png'; bpy.ops.render.render(write_still=True)
+                P['sword'].k = SW(name, (f + 1) / n)
+                K.place(P, J, cape); r.filepath = f'{FR}/{name}/{f:02d}.png'; bpy.ops.render.render(write_still=True)
         print('done', name, n, flush=True)
 
 
 def pack():
     from PIL import Image, ImageDraw
 
-    def trail(im, a, f):
-        t = times(a, f); dt = .0045; q = [blade(a, max(0, t - k * dt)) for k in range(15)]; S = 4; o = Image.new('L', (W * S, H * S)); d = ImageDraw.Draw(o); hit = False
+    def trail(im, a, f, side='R'):
+        t = times(a, f); dt = .0045; q = [blade(a, max(0, t - k * dt), side) for k in range(15)]; S = 4; o = Image.new('L', (W * S, H * S)); d = ImageDraw.Draw(o); hit = False
         for k in range(13, -1, -1):
             x, y = q[k], q[k + 1]; sp = np.linalg.norm(x[3] - y[3]) / dt
             if sp < 11: continue
@@ -170,21 +204,28 @@ def pack():
         if not hit: return im
         g = np.asarray(o.resize((W, H), Image.LANCZOS)).astype(float) / 255; g = np.round(g * 7) / 7; c = np.zeros((H, W, 4)); c[..., 0] = .86 + .14 * g; c[..., 1] = .90 + .10 * g; c[..., 2] = 1; c[..., 3] = g * .92
         im = im.copy(); im.alpha_composite(Image.fromarray((c * 255).astype('uint8'), 'RGBA')); return im
-    total = sum(a[1] for a in ANIMS); sheet = Image.new('RGBA', (W * COLS, H * -(-total // COLS))); meta = {'w': 128, 'h': 96, 'cols': COLS, 'anims': {}}; pts = {}; i = 0; box = [W, H, 0, 0]
-    for a in ANIMS:
-        name, n, fps, loop, fn, v = a; meta['anims'][name] = {'start': i, 'n': n, 'fps': round(fps, 3), 'loop': loop}; pts[name] = []
-        for f in range(n):
-            im = fin(f'{OUT}/{name}/{f:02d}.png')
-            if name.startswith('attack') or name.startswith('heavy'): im = trail(im, a, f)
-            im = im.crop((0, 4, W, H + 4))                # 足もとを y=176 に（ゲームの 88×2）
-            px = np.asarray(im).astype(float) / 255; px[..., :3] = np.sqrt(px[..., :3] * LIGHT); im = Image.fromarray((px * 255 + .5).astype('uint8'), 'RGBA')   # ゲームの player_look.gdshader は「色×色」で暗く出すので、先に平方根で明るくしておく。主人公の明かり（PointLight2D）で白くとぶぶんは LIGHT で先に引く
-            bb = im.getbbox(); box = [min(box[0], bb[0]), min(box[1], bb[1]), max(box[2], bb[2]), max(box[3], bb[3])]
-            sheet.paste(im, ((i % COLS) * W, (i // COLS) * H)); i += 1
-            tip, mid, hand, _, lh = blade(a, times(a, f)); ang = math.degrees(math.atan2(tip[1] - hand[1], tip[0] - hand[0]))
-            g = lambda p: [round((p[0] - 128) / 2, 1), round((p[1] - 180) / 2, 1)]      # ゲームの大きさで、足もとを 0 に
-            pts[name].append({'hand': g(hand), 'left': g(lh), 'angle': round(ang)})
-    sheet.save(f'{OUT}/player.png'); json.dump({'meta': meta, 'points': pts}, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)
-    print('frames', total, 'sheet', sheet.size, 'bbox in cell', box)
+    total = sum(a[1] for a in ANIMS); meta = {'w': 128, 'h': 96, 'cols': COLS, 'anims': {}}; pts = {'R': {}, 'L': {}}
+    for side in 'RL':
+        sheet = Image.new('RGBA', (W * COLS, H * -(-total // COLS))); i = 0; box = [W, H, 0, 0]
+        for a in ANIMS:
+            name, n, fps, loop, fn, v = a
+            pts[side][name] = []
+            if side == 'R': meta['anims'][name] = {'start': i, 'n': n, 'fps': round(fps, 3), 'loop': loop}
+            for f in range(n):
+                # ふり向き（turn）は右のカメラで写した本当の回る姿。右の絵には「左 → 右」、左の絵には「右 → 左」を うら返して入れる（ゲームは左向きの絵を うら返して出す）
+                if name == 'turn': im = fin(f'{OUT}/turn_b/{f:02d}.png') if side == 'R' else fin(f'{OUT}/turn/{f:02d}.png').transpose(Image.FLIP_LEFT_RIGHT)
+                elif side == 'R': im = fin(f'{OUT}/{name}/{f:02d}.png')
+                else: im = fin(f'{OUT}/L/{name}/{f:02d}.png').transpose(Image.FLIP_LEFT_RIGHT)
+                if (name.startswith('attack') or name.startswith('heavy')) and not name.endswith('_r'): im = trail(im, a, f, side)
+                im = im.crop((0, 4, W, H + 4))                # 足もとを y=176 に（ゲームの 88×2）
+                px = np.asarray(im).astype(float) / 255; px[..., :3] = np.sqrt(px[..., :3] * LIGHT); im = Image.fromarray((px * 255 + .5).astype('uint8'), 'RGBA')   # ゲームの player_look.gdshader は「色×色」で暗く出すので、先に平方根で明るくしておく。主人公の明かり（PointLight2D）で白くとぶぶんは LIGHT で先に引く
+                bb = im.getbbox(); box = [min(box[0], bb[0]), min(box[1], bb[1]), max(box[2], bb[2]), max(box[3], bb[3])]
+                sheet.paste(im, ((i % COLS) * W, (i // COLS) * H)); i += 1
+                tip, mid, hand, _, lh = blade(a, times(a, f), side); ang = math.degrees(math.atan2(tip[1] - hand[1], tip[0] - hand[0]))
+                g = lambda p: [round((p[0] - 128) / 2, 1), round((p[1] - 180) / 2, 1)]      # ゲームの大きさで、足もとを 0 に
+                pts[side][name].append({'hand': g(hand), 'left': g(lh), 'angle': round(ang)})
+        sheet.save(f"{OUT}/{'player' if side == 'R' else 'player_l'}.png"); print(side, 'frames', total, 'sheet', sheet.size, 'bbox in cell', box)
+    json.dump({'meta': meta, 'points': pts['R'], 'points_l': pts['L']}, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)      # points_l＝左向き用の絵での位置（ゲームが うら返す前。右向きと同じ向きの数字）
 
 
 def sheet_preview(names, out):
@@ -194,7 +235,7 @@ def sheet_preview(names, out):
     for r, a in enumerate(rows):
         ids = list(range(a[1])) if a[1] <= 12 else [round(k * (a[1] - 1) / 11) for k in range(12)]
         for c, f in enumerate(ids):
-            im.alpha_composite(fin(f'{OUT}/{a[0]}/{f:02d}.png').crop((53, 42, 203, 192)), (c * cw, r * 150))
+            im.alpha_composite((fin(f'{FR}/{a[0]}/{f:02d}.png').transpose(Image.FLIP_LEFT_RIGHT) if SIDE == 'L' else fin(f'{FR}/{a[0]}/{f:02d}.png')).crop((53, 42, 203, 192)), (c * cw, r * 150))
         d.text((3, r * 150 + 2), a[0], fill=(255, 255, 160))
     im.convert('RGB').save(out)
 

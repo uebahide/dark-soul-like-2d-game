@@ -52,7 +52,7 @@ func accessories() -> void:
 	Game.toggle_equip("ash_cape")
 	must.call("3個", Game.equipped, {"accessory": "bone_charm", "accessory2": "finder_ring", "accessory3": "ash_cape"})
 	must.call("効果の合計", [Game.equip("hp"), Game.equip("drop_up"), Game.equip("regen")], [25.0, 0.25, 0.35])
-	must.call("マントの形", Game.hero_texture() != null and "ash_cape" in Game._hero_key, true)
+	must.call("マントの形", Game.hero_texture() != null and "ash_cape" in str(Game._hero_cache.keys()), true)
 	Game.toggle_equip("gold_ring")
 	must.call("あふれる", Game.equipped, {"accessory": "finder_ring", "accessory2": "ash_cape", "accessory3": "gold_ring"})
 	Game.toggle_equip("ash_cape")
