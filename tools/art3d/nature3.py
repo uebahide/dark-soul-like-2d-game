@@ -8,8 +8,11 @@ for _n in set(P3.__dict__)-_k: del P3.__dict__[_n]
 P3.EXTRA=_e
 S=PX/2
 # 場所ごとの こさ（始まりの x, 木の間, 木の奥ゆき, 手前の墓の間, 奥の墓の間, 遠い木の間）。0＝置かない。はじめは まばらな野原、進むほど濃い林、墓地、壊れた建物、城
-ZONES=[(0,250,(2.7,6.2),200,170,210),(520,100,(2.6,6.6),70,62,120),(1540,104,(3.,8),130,100,105),(3090,112,(2.6,7),140,110,115),(3700,118,(2.6,7),110,90,125),(4480,165,(2.6,7),0,300,170),(5860,54,(2.6,8.4),52,30,50),(8745,300,(3.,7),0,0,0),(9650,480,(4.5,8),330,230,0),(11400,900,(5,8),0,0,0),(11834,0,(3,7),0,0,0)]
-PITS=[(6101,6187),(6773,6859),(8405,8491)]                                       # 地下への くずれた穴
+ZONES=[(0,250,(2.7,6.2),200,170,210),(520,100,(2.6,6.6),70,62,120),(1540,104,(3.,8),130,100,105),(3090,112,(2.6,7),140,110,115),(3700,118,(2.6,7),110,90,125),(4480,165,(2.6,7),0,300,170),(5860,54,(2.6,8.4),52,30,50),(8745,300,(3.,7),0,0,0),(9650,480,(4.5,8),330,230,0),(11400,900,(5,8),0,0,0),(11834,0,(3,7),0,0,0),(12800,86,(2.8,7.5),150,130,92)]
+PITS=[]                                       # 地下への穴（いまは無い。ほら穴の入口にした）
+SIDES=[(3112,1),(4544,1),(13072,-1),(14192,1)]                                # 丘へのびる小道の入口（x, まがる向き）。build_project.gd の side_way と同じ列
+CAVES=[6152,6848,8456];INNER=[(6048,40),(6896,40),(8528,40)]                   # ほら穴の入口（道の奥）と、中から見た出口（x, 床の行）
+VALE=(12992,14272)                                                          # 丘の向こうの 忘れられた小道
 GAPS=[(3425,3712),(3998,4486),(8740,9650),(11834,12824)]+PITS
 END=11834;SPIDER=(1352,2360,3272);YARD=(5860,8740);TOWN=(9700,11750)                                     # 大狼の広場の手前／集団墓地／城下町
 BAKE=('gravestone','cross','dead_tree','big_tree','big_tree2','road_fence','road_lantern','road_sign','rockslide','rubble')      # 絵の中に いっしょに写す飾り（ゲームからは外す。build_project.gd の BAKED と同じ）
@@ -18,7 +21,55 @@ def layout(d):
     """置き場所。layout_forest.json に しまってある物を使う（飾りや看板を少し動かしても、ほかの木が ずれないように）。まるごと作り直す時は そのファイルを消して layout0 の結果を しまい直す"""
     f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'layout_forest.json');o=[tuple(q) for q in json.load(open(f))] if os.path.exists(f) else layout0(d)
     camp=[p['x'] for p in d['props'] if p['t']=='bonfire' and p['x']<END]          # かがり火の野営（鍛冶屋・荷物・魔導士）の場所は あけておく
-    return [q for q in o if not any(c-40<q[1]<c+172 and q[2]<7 for c in camp)]
+    o+=vale()
+    big={'tree':1.1,'yew':1.3,'fence':1.7,'log':1.5,'stump':.7,'lantern':.45,'bush':.7}
+    def off(q):                                                                  # 小道と ほら穴の前は あける
+        r=big.get(q[0],.5)
+        for x,d_ in SIDES:
+            if abs(q[1]-x)<(1.25+r)*S and q[2]<2.9: return q[0]!='lantern'
+            if 2.9<=q[2]<9 and abs(q[1]-bend(x,d_,q[2]))<(.6+r)*S: return True
+        return any(abs(q[1]-x)<(1.9+r)*S and q[2]<4.2 for x in CAVES) and q[0]!='lantern'
+    return [q for q in o if not any(c-40<q[1]<c+172 and q[2]<7 for c in camp) and not off(q)]
+def bend(x,d,y):
+    """小道の まん中（奥ゆき y m の所の x ドット）"""
+    return x+d*S*(.95*(1-math.cos(max(0,y-1.2)*.55)))
+def onpath(px,y,w=.52): return y>.9 and any(abs(px-bend(x,d,y))<w*S*(1-.03*y) for x,d in SIDES)
+def vale():
+    """丘の向こうの谷の木と墓（build_project.gd の鬼火・庵・宝と かさならない所）"""
+    R=random.Random(812);o=[];x=VALE[0]+20;keep=[(13580,14010)]
+    while x<VALE[1]-30:
+        x+=R.uniform(58,112)
+        if x<VALE[1]-20: y=R.uniform(2.9,7.6) if not any(a<x<b for a,b in keep) else R.uniform(5.2,7.8);o.append(('tree',x,y,R.randrange(40)))
+    for t,n in(('bush',7),('log',2),('stump',4),('thin',5),('grave',5),('cross',3),('fence',4)):
+        for _ in range(n): o.append((t,R.uniform(VALE[0]+40,VALE[1]-40),R.uniform(2.2,6),R.randrange(3)))
+    o=[q for q in o if q[0]=='tree' or not(any(a<q[1]<b for a,b in keep) and q[2]<4)]
+    o+=[('lantern',c*16,1.4,0) for c in(821,837,866,882.5)]
+    return [q+(7000+i,) for i,q in enumerate(o)]
+def waygate(R):
+    """小道の入口：かたむいた丸太の柱2本と横木、つるした小さな灯り、行き先の板"""
+    os=[log(V(-1.02,0,-.4),V(-.93,.03,2.35),.105,.085,'bark',R),log(V(1.0,.05,-.4),V(.90,.02,2.2),.11,.085,'bark',R),log(V(-1.32,.0,2.16),V(1.25,-.03,2.02),.08,.065,'bark',R)]
+    os+=[log(V(-.94,.02,1.72),V(-.55,.0,2.12),.04,.035,'bark',R),log(V(.92,.02,1.60),V(.55,.0,2.03),.04,.035,'bark',R)]
+    b=box((.62,.05,.26),'wood',(0,0,0),.02);os.append(put(b,(-.42,-.08,1.80),K.Ry(-5)));os+=[log(V(-.62,-.06,1.9),V(-.62,-.03,2.12),.012,.012,'dark',R),log(V(-.24,-.06,1.9),V(-.24,-.03,2.1),.012,.012,'dark',R)]
+    os+=[log(V(.42,-.02,1.76),V(.42,-.02,2.04),.01,.01,'dark',R),box((.15,.15,.20),'lampg',(.42,-.02,1.65),.02),box((.20,.20,.035),'dark',(.42,-.02,1.77),.01),box((.18,.18,.03),'dark',(.42,-.02,1.54),.01)]
+    for sx in(-1.02,1.0): os+=[put(rock(R,R.uniform(.12,.24),'mossd'),(sx+R.uniform(-.3,.3),R.uniform(-.25,.2),.02),K.Rz(R.uniform(0,360))) for _ in range(6)]
+    return os
+def cavemouth(R,inner=False):
+    """ほら穴の入口：ごつごつの岩が つみ重なった口。inner＝中から見た出口（外の光がさす）"""
+    w,h=.66,1.80;n=16;pts=[(-w,-.3),(-w,h-w*1.1)]+[(-math.cos(i*math.pi/n)*w*(1+.07*math.sin(i*2.3)),h-w*1.1+math.sin(i*math.pi/n)*w*1.1*(1+.06*math.cos(i*3.1))) for i in range(1,n)]+[(w,h-w*1.1),(w,-.3)]
+    os=[K.obj('hole',[V(x*1.12,.10,z*1.05) for x,z in pts],[tuple(range(len(pts)))],'holeL' if inner else 'holeD',False)];m=['cave','cave','stone2'] if inner else ['stone2','stone2','mossd','cave']
+    for i in range(30):                                                          # 口のふちの岩
+        u=i/29;k=u*(len(pts)-1);a=int(min(k,len(pts)-2));f=k-a;x=pts[a][0]*(1-f)+pts[a+1][0]*f;z=max(0,pts[a][1]*(1-f)+pts[a+1][1]*f);r=R.uniform(.17,.34);q=norm(V(x,0,z-h*.45));os.append(put(rock(R,r,R.choice(m)),(x+q[0]*r*.62,R.uniform(-.22,.05),z+q[2]*r*.62),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(0,360))))
+    if inner: return os+[put(rock(R,R.uniform(.08,.16),'cave'),(R.uniform(-1.2,1.2),R.uniform(-.5,-.1),.03)) for _ in range(6)]
+    T_=lambda x:3.05*math.exp(-abs(x/1.95)**2.6)+.1
+    for i in range(110):                                                         # まわりの岩山（大きな岩を 奥から つむ）
+        x=R.uniform(-2.5,2.5);top=T_(x);z=R.uniform(0,1)**.75*top;r=R.uniform(.34,.74)*(1.1-.2*abs(x))
+        if abs(x)<w+r*.8 and z<h+r*.35:
+            if R.random()<.5: x=math.copysign(w+r*R.uniform(.8,1.1),x)
+            else: z=h+r*.5+R.uniform(0,.4);r=min(r,.55)
+        os.append(put(rock(R,r,R.choice(m),18),(x,R.uniform(.12,.95),z-r*.25),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(-30,30))))
+    for i in range(12): x=R.choice([-1,1])*R.uniform(.75,2.2);os.append(put(rock(R,R.uniform(.07,.2),'stone2'),(x,R.uniform(-.75,-.2),.03),K.Rz(R.uniform(0,360))))
+    for i in range(9): x=R.uniform(-1.5,1.5);os.append(put(tuft(R,14,.14,.06,R.uniform(.2,.36),0),(x,-.1,T_(x)-.08),None))
+    return os
 def layout0(d):
     """森ぜんたいの置き場所。(形, 横の位置, 奥ゆき m, 種類, 乱数の種)。どの絵から作っても同じになる"""
     P=d['props'];top=[p for p in P if not(6030<p['x']<8560 and p['y']>620)];R=random.Random(4);o=[];px=lambda *ts:[p['x'] for p in top if p['t'] in ts]
@@ -102,11 +153,26 @@ def dress(G,d,back,front,i):
         elif t=='stump': T=Tube();T.limb([V(0,0,-.2),V(0,0,.25),V(.02,0,.55),V(.03,0,.72)],[.42,.33,.30,.29],18,.13,2);roots(T,R,.3,7,2.8,.5);plant([T.obj(),put(K.lathe('ct',[(.001,0),(.27,0)],'cut',n=18),(.03,0,.725))],px,y);skirt(px,y-.3,1.1,6)
         elif t=='thin': T=Tube();r=.085;pts=[V(.12*math.sin(u*4+k),0,-.1+2.1*u) for u in np.linspace(0,1,12)];T.limb(pts,[r*(1.3-.7*u) for u in np.linspace(0,1,12)],12,.1,k);roots(T,R,r,5,2.5,.5);[grow(T,R,pts[j],norm(V(R.choice([-1,1])*R.uniform(.5,1),R.uniform(-.4,.4),.8)),R.uniform(.8,1.4),.04,3,.3,.03,(2,3),.006) for j in(5,7,8,10,11)];plant([T.obj()],px,y);skirt(px,y-.05,.6,6)
         elif t=='bush': T=Tube();[grow(T,R,V(R.uniform(-.15,.15),0,-.05),norm(V(R.uniform(-.8,.8),R.uniform(-.4,.4),1)),R.uniform(.5,.9),.026,3,.35,.03,(2,3),.005) for _ in range(6)];plant([T.obj()],px,y);skirt(px,y-.05,.6,6)
+    glow('lampg',(1,.60,.22),3.5);glow('holeL',(.30,.25,.42),.42);glow('holeD',(.0035,.003,.003),1.)
+    for x,_d in SIDES:
+        if not lo-60<x<hi+60: continue
+        R=random.Random(x);h=at(x,1.9);place(o_:=waygate(R),((x-G.x0)/S,1.9,h),None,1.14);back.extend(o_);light_pt(((x-G.x0)/S+.42,1.55,h+1.6),26,(1,.55,.22),.1)
+        for k_ in range(26):                                                     # 小道のふちの石
+            y=1.3+k_*.28;q=bend(x,_d,y)+R.choice([-1,1])*S*R.uniform(.5,.66)
+            if lo<q<hi and y<8.5: back.append(put(rock(R,R.uniform(.05,.13),'stone2'),((q-G.x0)/S,y,at(q,y)+.01),K.Rz(R.uniform(0,360))))
+    for x in CAVES:
+        if not lo-90<x<hi+90: continue
+        R=random.Random(x);h=min(at(max(lo,min(hi,x+q)),2.3) for q in(-30,0,30));place(o_:=cavemouth(R),((x-G.x0)/S,2.35,h-.05),None,1.06);back.extend(o_)
+    for x,row in INNER:
+        if not lo-60<x<hi+60: continue
+        R=random.Random(x);h=G.at(x,.6,(row-1.5)*16)
+        if h is None: continue
+        place(o_:=cavemouth(R,True),((x-G.x0)/S,1.15,h));back.extend(o_);light_pt(((x-G.x0)/S,.5,h+1.2),40,(.55,.60,1),.3)
     # 草：かたまって生える。奥の斜面と 道の両わき
     import ground3 as GG
     for R,px in GG.spots(G,24,501):
         y=R.choice([R.uniform(1.0,1.7),R.uniform(1.0,3),R.uniform(1.5,9)])
-        if math.sin(px*.05+y*2.1)+math.sin(px*.019-y*1.3)<-.35 or G.at(px,y) is None: continue
+        if math.sin(px*.05+y*2.1)+math.sin(px*.019-y*1.3)<-.35 or G.at(px,y) is None or onpath(px,y): continue
         back.append(put(tuft(R,R.randint(6,16),.10,.08,R.uniform(.15,.36)*(1 if y<4 else .8),0,R.choice(['blade','blade','blade','blade2'])),((px-G.x0)/S,y,at(px,y))))
     for R,px in GG.spots(G,3.6,502):
         y=R.uniform(-1.48,-1.02)
@@ -132,7 +198,7 @@ def dress(G,d,back,front,i):
             for i_ in range(18): X=R.gauss(0,.45);on(X,1.35+R.uniform(-.14,.5),max(0,.30*(1-abs(X))*R.random()),R.uniform(.09,.24)*(1.15-.5*min(1.5,abs(X))))
     for u,mir in((377,1),(424,0),(526,0)):                                         # くずれた穴：岩だなの ふちと下に、落ちて ひっかかった岩
         R=random.Random(u)
-        for a,b,r0,r1 in((5,8,0,1),(0,3,3,4),(5,8,6,7),(0,2,9,10),(4,8,12,14)):
+        for a,b,r0,r1 in((5,8,6,7),(0,2,9,10),(4,8,12,14)):
             left=a<2;edge=(b+1 if left else a)*16
             for n in range(20):
                 if n<9: qx,qy,rr=edge+R.gauss(-3 if left else 3,5),(r0+R.uniform(.25,r1-r0+1))*16,R.uniform(.16,.38)          # 先っぽ
@@ -148,6 +214,12 @@ def dress(G,d,back,front,i):
         h=G.at(x,5)
         if h is None: continue
         o=MO4.yewtree(random.Random(sd),sd%7) if yw and YARD[0]<x<YARD[1] else bigtree(random.Random(sd),sd%7);place(o,((x-G.x0)/S,y,h-1.9+dz),None,1.15 if yw and YARD[0]<x<YARD[1] else .86);mid+=o
+    x=VALE[0]-40                                                                # 丘の向こうの 遠くの木立
+    while x<VALE[1]+40:
+        x+=92*RM.uniform(.7,1.3);sd,y,dz=RM.randrange(9999),RM.uniform(11,17),RM.uniform(-.3,.3)
+        if not lo<x<hi: continue
+        h=G.at(min(VALE[1]-8,max(VALE[0]+8,x)),5)
+        if h is not None: o=bigtree(random.Random(sd),sd%7);place(o,((x-G.x0)/S,y,h-1.9+dz),None,.86);mid+=o
     x=TOWN[0]-60                                                                # 遠くの 町なみ（かすむ）
     while x<TOWN[1]:
         x+=RM.uniform(120,200);n,y,dz,sd,sc=RM.choice(['town_house3','town_house4','ruin_house1','ruin_house2','town_chapel','ruin_house2','town_house3']),RM.uniform(12,16),RM.uniform(-.2,.5),RM.randrange(9999),RM.uniform(.85,1.1)

@@ -16,6 +16,11 @@ def noise3(P,f,seed):                        # なめらかな3Dのでこぼこ�
     from mathutils import noise as mn
     R=np.random.RandomState(seed);g=R.uniform(-1,1,(32,32,32)).astype('f4');q=[(c*f)%32 for c in P];return nd.map_coordinates(g,q,order=1,mode='grid-wrap',prefilter=False)
 def fbm(P,f,seed,o=3): return sum(noise3(P,f*2.1**i,seed+i)*.5**i for i in range(o))
+def branch(px,y):
+    """丘へのびる小道（nature3.SIDES）の 道の度合い"""
+    import nature3 as NN;o=np.zeros(len(px))
+    for x,d in NN.SIDES: q=x+d*S*(.95*(1-np.cos(np.maximum(0,y-1.2)*.55)));o=np.maximum(o,np.clip((.56*(1-.03*y)-np.abs(px-q)/S)/.16,0,1)*(y>.8))
+    return o
 class Ground:
     def __init__(s,d,x0,w=CW,bottom=None):
         s.x0=x0-MG;s.w=w+2*MG;g=np.array([c for c in d['ground'] if s.x0//T-1<=c[0]<=(s.x0+s.w)//T+1]);rows=g[:,1]
@@ -26,14 +31,14 @@ class Ground:
             if sh[0][0]<s.x0+s.w and max(p[0] for p in sh)>s.x0: q.polygon([(p[0]-s.x0,p[1]-top) for p in sh],fill=255)
         for u,mir in((377,1),(424,0),(526,0)):      # くずれた穴：岩だなの下は 壁ぎわほど厚く、ごつごつ（見た目だけ。当たりは マスのまま）
             jr=random.Random(u)
-            for a0,b0,r0,dn in((5,8,6,3.0),(0,3,3,2.9),(0,2,9,2.6),(4,8,0,2.2)):
+            for a0,b0,r0,dn in((5,8,6,3.0),(0,2,9,2.6)):
                 lf=a0<2;w0,e0=(-.2,b0+1) if lf else(9.2,a0);n=6;pl=[(w0,r0),(e0,r0),(e0+(.18 if lf else -.18),r0+.35)]
                 for j in range(1,n+1): t=j/n;pl.append((e0+(w0-e0)*t+jr.uniform(-.14,.14),r0+.75+(dn-.75)*t**1.25+jr.uniform(-.28,.28)))
                 q.polygon([((u+(9-x if mir else x))*T-s.x0,(34+y)*T-top) for x,y in pl],fill=255)
         a=np.asarray(m)>0;last=min(len(a),(rows.max()+1)*T-top);a=a[:last]
         fl=[int(np.argmax(~a[::-1,x])) for x in range(4*T,s.w-4*T,T)];cut=max(0,last-max([q for q in fl if q<1100] or [last])-300);a=a[cut:];top+=cut;s.top=top;last-=cut             # 空まで とどく かべは、見える高さで切る
         if (s.x0<0): a[:,:-s.x0]=a[:,-s.x0:-s.x0+1]                                     # 左はしの外
-        xe=800*T-s.x0
+        xe=896*T-s.x0
         if xe<s.w: a[:,xe:]=a[:,xe-1:xe]
         air=np.argwhere(~a);low=air[:,0].max();s.h=min(last,low+112);a=a[:s.h];s.mask=a
         s.back=np.zeros_like(a)
@@ -66,7 +71,7 @@ class Ground:
         F[:,-1,:]=-1;F[:,0,:]=-1
         v,f,_,_=marching_cubes(F,0,spacing=(vx,vy,vx));v=v[:,[2,1,0]];v[:,1]+=Y[0];v[:,2]*=-1/CP;s.v=v;s.f=f
         # 点ごとの色の種：赤＝道、緑＝表面からの深さ、青＝洞くつ
-        iy=np.clip((-v[:,2]*S*CP).astype(int),0,s.h-1);ix=s.col(v[:,0]);dep=s.sdf[iy,ix];c=np.zeros((len(v),4));c[:,0]=s.road[ix]*np.clip((1.12-np.abs(v[:,1]))/.25,0,1);c[:,1]=np.clip(dep/3.2,0,1);c[:,2]=np.clip(1-s.ind[iy,ix]/1.5,0,1);c[:,3]=1
+        iy=np.clip((-v[:,2]*S*CP).astype(int),0,s.h-1);ix=s.col(v[:,0]);dep=s.sdf[iy,ix];c=np.zeros((len(v),4));c[:,0]=s.road[ix]*np.clip((1.12-np.abs(v[:,1]))/.25,0,1);c[:,0]=np.maximum(c[:,0],branch(v[:,0]*S+s.x0,v[:,1]) if NAT else 0);c[:,1]=np.clip(dep/3.2,0,1);c[:,2]=np.clip(1-s.ind[iy,ix]/1.5,0,1);c[:,3]=1
         me=bpy.data.meshes.new('g');me.from_pydata(v.tolist(),[],f.tolist());me.update();a=me.color_attributes.new('k','FLOAT_COLOR','POINT');a.data.foreach_set('color',c.astype('f4').ravel());me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));me.materials.append(ground_mat());o=bpy.data.objects.new('g',me);bpy.context.scene.collection.objects.link(o)
         nv=[x.co for x in me.vertices];s.tree=BVHTree.FromPolygons(nv,f.tolist());return o
     def at(s,px,y=0,fromz=None):             # 世界の点（ゲームのドット px）の地面の高さ
@@ -118,7 +123,7 @@ T0=time.time()
 def tick(n): print('  %.1f %s'%(time.time()-T0,n),flush=True)
 def run(f,i,dry=False,spp=40):
     d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;P3.fresh();R=random.Random(i*7+1);G=Ground(d,x0);g=G.mesh();tick('mesh');W=G.w/S;back=[g];front=[]
-    out=lambda px: 0<=px<=800*T
+    out=lambda px: 0<=px<=896*T
     def add(o,px,y,dz=0,Rm=None):
         z=G.at(px,y)
         if z is None: return
@@ -139,7 +144,7 @@ def run(f,i,dry=False,spp=40):
     back.append(Tt.obj('bark'))
     tick('rocks')
     for n,a,b,h,m in((9,1.02,1.7,.20,'blade'),(26,1.5,7,.17,'blade'),(9,1.3,7,.24,'blade2'),(5,-1.5,-1.02,.13,'blade')):
-        o=blades(G,int(h*1000)+n,n,a,b,h,m,lambda px,y:True)
+        o=blades(G,int(h*1000)+n,n,a,b,h,m,lambda px,y:not(NAT and __import__('nature3').onpath(px,y)))
         if o: back.append(o)
     lf=[];ff=[]                                                                     # 落ち葉
     for R,px in spots(G,26,4):
