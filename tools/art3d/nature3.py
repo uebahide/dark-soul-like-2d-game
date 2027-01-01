@@ -1,6 +1,6 @@
 """見本（hero-3d の森の一場面）の自然さを、精密な部品で作る：木は地面から生え、墓は奥ゆきをばらして かたむけて うめる。根もとに土の盛り上がり・こけ・草"""
 from b3 import *
-import props3 as P3
+import props3 as P3,json
 from props3 import *
 _k=set(P3.__dict__);_s=dict(SIZE);_e=P3.EXTRA if hasattr(P3,'EXTRA') else None
 import more4 as MO4                                                            # 黒い木と、遠くの町の家
@@ -15,6 +15,11 @@ END=11834;SPIDER=(1352,2360,3272);YARD=(5860,8740);TOWN=(9700,11750)            
 BAKE=('gravestone','cross','dead_tree','big_tree','big_tree2','road_fence','road_lantern','road_sign','rockslide','rubble')      # 絵の中に いっしょに写す飾り（ゲームからは外す。build_project.gd の BAKED と同じ）
 def zone(x): return [z for z in ZONES if x>=z[0]][-1]
 def layout(d):
+    """置き場所。layout_forest.json に しまってある物を使う（飾りや看板を少し動かしても、ほかの木が ずれないように）。まるごと作り直す時は そのファイルを消して layout0 の結果を しまい直す"""
+    f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'layout_forest.json');o=[tuple(q) for q in json.load(open(f))] if os.path.exists(f) else layout0(d)
+    camp=[p['x'] for p in d['props'] if p['t']=='bonfire' and p['x']<END]          # かがり火の野営（鍛冶屋・荷物・魔導士）の場所は あけておく
+    return [q for q in o if not any(c-40<q[1]<c+172 and q[2]<7 for c in camp)]
+def layout0(d):
     """森ぜんたいの置き場所。(形, 横の位置, 奥ゆき m, 種類, 乱数の種)。どの絵から作っても同じになる"""
     P=d['props'];top=[p for p in P if not(6030<p['x']<8560 and p['y']>620)];R=random.Random(4);o=[];px=lambda *ts:[p['x'] for p in top if p['t'] in ts]
     far=lambda x,L,r: all(abs(x-q)>r for q in L);free=lambda x,r: all(not(a-r<x<b+r) for a,b in GAPS)

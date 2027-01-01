@@ -1059,6 +1059,8 @@ func ground3d(file: String) -> void:
 		n.position.y -= LIFT.get(t, 0)
 		if t in BAKED and not ceiling_over(n.position):
 			var lights := n.get_children()
+			if points_group.get_children().any(func(q): return q.get("bonfire_id") != null and n.position.x > q.position.x - 40.0 and n.position.x < q.position.x + 172.0):
+				lights = []                 # かがり火の野営の場所は あけてある（nature3.py の layout と同じ）
 			for l in lights:
 				n.remove_child(l)
 				l.owner = null
@@ -2478,11 +2480,11 @@ func build_level_forest() -> void:
 	spikes(257, S2 + 9)
 	spikes(269, S2 + 9)
 	# 崖くずれ：坂の上の 落石の山から、岩がころがってくる
-	gadget("snowball", 368, G, {"look": "boulder", "speed": -96.0, "travel": 79.0 * T, "every": 4.6, "damage": 14.0, "range_x": 1290.0, "range_y": 380.0})
-	stand("rockslide", 370.5, -4, 4)
+	gadget("snowball", 365, G, {"look": "boulder", "speed": -96.0, "travel": 76.0 * T, "every": 4.6, "damage": 14.0, "range_x": 1290.0, "range_y": 380.0})
+	stand("rockslide", 364, -4, 4)
 	for q in [[290, 1], [305, 0], [327, 1], [350, 0]]:
 		stand("rockslide", q[0], -4, 5).flip_h = q[1] == 1
-	deco("rubble", [288, 296, 301, 313, 318, 330, 338, 346, 358, 364, 372])
+	deco("rubble", [288, 296, 301, 313, 318, 330, 338, 346, 358, ])
 
 	# ---- 1 の わき道：林の大木の枝の上
 	climb_tree(1, 106.5)
@@ -2558,9 +2560,9 @@ func build_level_forest() -> void:
 	stand("ruin_house1", 680.5, -8, 3)
 	stand("ruin_wall", 688.5, -7, 3).flip_h = true
 	stand("ruin_tower", 696, -8, 3)
-	stand("ruin_house2", 705.5, -9, 3)
-	stand("town_house3", 714, -8, 4).flip_h = true
-	stand("town_house4", 727, -8, 4).flip_h = true
+	stand("ruin_house2", 704, -9, 3)
+	stand("town_house3", 723, -8, 4).flip_h = true
+	stand("ruin_wall", 731, -7, 3).flip_h = true
 	stand("ruin_wall", 736, -7, 3)
 	deco("rubble", [617, 624, 635, 645, 660, 673, 686, 701, 709, 720, 733])
 	var TF := 32                       # 塔の根もと
@@ -2581,8 +2583,8 @@ func build_level_forest() -> void:
 
 	bonfire(11, "forest_1", true)
 	bonfire(182, "forest_2")
-	bonfire(374, "forest_3")
-	bonfire(538, "forest_5")      # 石の橋の前（森を長くしたときに足した）
+	bonfire(372, "forest_3")
+	bonfire(534, "forest_5")      # 石の橋の前（森を長くしたときに足した）
 	bonfire(708, "forest_4")
 	boss_room(GX, C, "boss_grave_wolf", "grave_wolf", "forest", next_path("forest"), false)
 	# 宝物の名前（pickup_id）は、作り直す前のまま（古いセーブで 2回取れないように）
@@ -2657,7 +2659,7 @@ func build_level_forest() -> void:
 		dump_map("forest", 800)
 	print("forest:")
 	check_route(Vector2i(8, 63), {"bonfire2": Vector2i(182, 57), "bough chest": Vector2i(166, 49), "valley cache": Vector2i(223, S1 + 8), "ravine cache": Vector2i(264, S2 + 8),
-		"ravine out": Vector2i(280, S2 - 1), "bonfire3": Vector2i(374, G - 1), "cave pool": Vector2i(461, F + 1), "cave chest": Vector2i(391, F - 1), "troll": Vector2i(574, G - 1),
+		"ravine out": Vector2i(280, S2 - 1), "bonfire3": Vector2i(372, G - 1), "cave pool": Vector2i(461, F + 1), "cave chest": Vector2i(391, F - 1), "troll": Vector2i(574, G - 1),
 		"bonfire4": Vector2i(708, 31), "gate": Vector2i(747, C - 1), "tower1": Vector2i(697, TF - 4), "!tower2": Vector2i(695, TF - 9), "!sky chest": Vector2i(694, TF - 14)})
 	check_route(Vector2i(264, S2 + 8), {"ravine out east": Vector2i(281, S2 - 1), "ravine out west": Vector2i(250, S2 - 1)})
 	check_route(Vector2i(420, F - 1), {"cave out west": Vector2i(420, G - 1), "cave out east": Vector2i(536, G - 1)})
