@@ -49,9 +49,9 @@ def skull(S):
     return o,oj
 def weapon(A):
     """さびた剣（z＝先、x＝刃の向き）・板の盾（x＝おもて、z＝上）・さびたかぶと"""
-    L=.98;vs=[];fs=[];N=15;r=np.random.RandomState(6)
+    bl,bw,nt=ST.get('blade',(.98,.036,1.));L=bl;vs=[];fs=[];N=int(15*max(1,bl));r=np.random.RandomState(6)
     for i in range(N):
-        u=i/(N-1);w=.036*(1-.25*u)*(1 if u<.86 else max(.02,(1-u)/.14));n1,n2=(r.rand(2)<.3)*r.rand(2)*.014*(u<.85)
+        u=i/(N-1);w=bw*(1-.25*u+ST.get('belly',0)*math.sin(u*3.1)*u)*(1 if u<.86 else max(.02,(1-u)/.14));n1,n2=(r.rand(2)<.3)*r.rand(2)*.014*nt*(u<.85)
         vs+=[(-w+n1,0,.10+u*(L-.10)),(0,.0095*(1-u*.6),.10+u*(L-.10)),(w-n2,0,.10+u*(L-.10)),(0,-.0095*(1-u*.6),.10+u*(L-.10))]
     for i in range(N-1):
         for j in range(4): a=i*4+j;b=i*4+(j+1)%4;fs.append((a,b,b+4,a+4))
@@ -65,7 +65,7 @@ def weapon(A):
     o=K.solid(K.obj('sh',vs,fs,'plank',False),.018);rim=[vs[i] for i in range(M)]+[vs[j*M+M-1] for j in range(1,N)]+[vs[j*M] for j in range(N-1,0,-1)]
     A('shd',o,tube(rim+rim[:1],.0125,'iron',7,cap=False),Sdf().ball((.012,0,.02),(.030,.062,.062)).mesh('boss','iron',.007),K.bevel_box('b1',(.012,.37,.030),'iron',.004,off=(.006,0,.13)),K.bevel_box('b2',(.012,.33,.030),'iron',.004,off=(.008,0,-.09)))
 def build():
-    S=ST;mat('bone',S['bone'],S['stain'],.62,.35,17,ao=.07,aod=.82,lo=.30,hi=.56);mat('tooth',tuple(min(1,c*1.25) for c in S['bone']),S['stain'],.45,0,30,ao=.02,aod=.7)
+    S=ST;mat('bone',S['bone'],S['stain'],.62,.35,17,ao=.07,aod=.82,lo=S.get('lo',.30),hi=S.get('lo',.30)+.26);mat('tooth',tuple(min(1,c*1.25) for c in S['bone']),S['stain'],.45,0,30,ao=.02,aod=.7)
     mat('eye',S['eye'],emit=S['eyeE']);mat('rag',S['rag'],S['rag2'],.95,.6,26,ao=.08);mat('iron',S['iron'],S['iron2'],.55,.5,24,metal=.55,ao=.05,aod=.6);mat('edge',(.50,.47,.45),(.20,.10,.06),.42,.3,22,metal=.45,ao=0,lo=.32,hi=.5)
     mat('wood',S['wood'],tuple(c*.35 for c in S['wood']),.8,.6,14,stretch=(1,1,.12));mat('link',S['link'],emit=3.2);mat('plank',(.19,.11,.06),(.05,.028,.018),.85,.6,9,stretch=(1,5,.35),ao=.04);mat('soil',(.105,.062,.04),(.03,.018,.014),.95,.9,22,ao=.05);mat('stone',(.17,.14,.12),(.07,.05,.045),.9,.5,20);mat('core',(.022,.012,.012),(.008,.005,.006),.9,0,20,ao=0);mat('flesh',(.20,.05,.035),(.06,.015,.012),.5,.5,40)
     if S['claw']: mat('claw',(.55,.44,.33),(.2,.1,.06),.4,.2,30,ao=0)
@@ -125,13 +125,14 @@ def place(J,q):
             dyn_link=[e+u*L*t+w*math.sin(math.pi*t)*.05 for t in np.linspace(0,1,9)]
         else: T['fa'+s]=(e,frame(H-e,out)); dyn_link=None
         if s=='R': KIT.link=dyn_link
-        T['hdO' if s=='L' and g('back') else 'hd'+s]=(H,frame(J['hf'+s],np.cross(norm(J['hf'+s]),V(0,1,0)) if s=='R' else out*-1))
+        T['hdO' if s=='L' and (g('back') or not ST.get('shield',1)) else 'hd'+s]=(H,frame(J['hf'+s],np.cross(norm(J['hf'+s]),V(0,1,0)) if s=='R' else out*-1))
     Rc,C,pel=J['Rc'],J['C'],J['pel'];T['hip']=(pel,J['Rp']);T['chest']=(C,Rc)
     a=pel+J['Rp']@V(-.055,0,.06);b=C+Rc@V(-.088,0,.10);c=C+Rc@V(-.085,0,.38);d=J['neck']+J['Rh']@V(-.02,0,.02);P=curve([a,b,(b+c)/2,c,d],5);P=[P[int(round(i*(len(P)-1)/10))] for i in range(11)]
     for i,p in enumerate(P): t=P[min(i+1,10)]-P[max(i-1,0)];T['v%d'%i]=(p,frame(t,Rc@V(1,0,0)))
     if g('head',1)>=.5:
         hp,Rh=(V(*q['sk']),Ry(g('skr'))@Rz(g('hy'))) if q.get('sk') else (J['neck']+J['Rh']@V(.01,0,-.03),J['Rh']);T['head']=(hp,Rh);k=ST['skull'];T['jaw']=(hp+Rh@V(-.005,0,.080)*k,Rh@Ry(g('jaw')*8+3))
-    w=norm(J['sdir']);hd=J['armR'][2]+norm(J['hfR'])*.085;T['wep']=(hd,frame(w,norm(np.cross(V(-.15,1,0),w))+V(0,.25,0)));S,e,H=J['armL'];yn=math.radians(g('shy',-22));ny=V(math.cos(yn),math.sin(yn),g('shz',.08));T['shd']=(J['C']+J['Rc']@V(-.19,0,.20),J['Rc']@Rz(180)) if g('back') else (e*.35+H*.65+norm(ny)*.07,frame(V(g('shr',-.10),0,1),ny));return T
+    w=norm(J['sdir']);hd=J['armR'][2]+norm(J['hfR'])*.085;T['wep']=(hd,frame(w,norm(np.cross(V(-.15,1,0),w))+V(0,.25,0)));S,e,H=J['armL'];yn=math.radians(g('shy',-22));ny=V(math.cos(yn),math.sin(yn),g('shz',.08));T['shd']=(J['C']+J['Rc']@V(-.19,0,.20),J['Rc']@Rz(180)) if g('back') else (e*.35+H*.65+norm(ny)*.07,frame(V(g('shr',-.10),0,1),ny))
+    if not ST.get('shield',1): T['shd']=HIDE;return T
 def cloth(T,J,q,on=True):
     off=V(0,0,0) if on else V(0,0,-50);pel,Rp=J['pel'],J['Rp'];sw=q.get('sway',0);back=-V(1,0,0)*(.12+.2*abs(sw))
     for i,(x,y,w,L) in enumerate(((.10,-.06,.05,.24),(.08,-.11,.045,.34),(.0,-.135,.05,.26),(-.07,-.11,.05,.36),(-.10,0,.07,.30),(-.07,.11,.05,.28),(.06,.10,.05,.30),(.115,.02,.045,.20))):
@@ -140,6 +141,11 @@ def cloth(T,J,q,on=True):
     Rc,C=J['Rc'],J['C']
     for i,(x,y,w,L) in enumerate(((-.115,-.05,.05,.24),(-.12,.03,.07,.34),(-.10,.11,.06,.24))):
         t=C+Rc@V(x,y,.385)+off;strip('sh%d'%i,t,Rc@V(0,1,0),lambda u:norm(V(0,0,-1)*(.5+u)+Rc@V(-.55*(1-u)-.15,0,-.2)+V(.1,0,0)*math.sin(q.get('t',0)*6.28+i+u*2)),w,L*ST.get('ragl',1),'rag',20+i)
+def hair(T,q):
+    if not ST['hair']: return
+    a,Rh=T.get('head',HIDE);k=ST['skull'];t=q.get('t',0)*6.28;far=a[2]<-10
+    for i,(x,y,z,w,L) in enumerate(((-.02,-.070,.20,.030,.44),(-.06,-.062,.19,.034,.56),(-.10,-.040,.18,.034,.62),(-.118,.0,.17,.036,.66),(-.10,.040,.18,.034,.58),(-.06,.062,.19,.034,.5),(-.02,.070,.20,.030,.42),(.03,-.070,.19,.018,.30),(-.07,-.03,.225,.03,.42),(-.07,.03,.225,.03,.4))):
+        b=a+Rh@V(x,y,z)*k;n=norm(Rh@V(x,y*1.3,.06));fl=q.get('hairv',V(-.15,0,0));strip('hair%d'%i,b,norm(np.cross(n,V(0,0,1)))*1,lambda u:n*(1-u)**2*.8+V(0,0,-1)*(.35+u*2.2)+V(*fl)*u*1.5+V(.16,0,0)*math.sin(t+i*.9+u*3)*u,w,(L*k*.8) if not far else .01,'hair',50+i,th=.012,tear=.3)
 def belt(J,on=True):
     vs=[];n=20;pel=J['pel'];Rp=J['Rp']
     for z in(.045,.085):
@@ -187,7 +193,7 @@ def draw(q):
     if 'heap' in q: T=heap(T,q['heap'],q.get('spread',0),q.get('shake',0),q.get('head',1))
     if q.get('soilonly'): T={}
     if q.get('only'): T={k:T[k] for k in('head','jaw')}
-    KIT.put(T);on='heap' not in q and not q.get('soilonly') and not q.get('only');cloth(T,J,q,on);belt(J,on);link(KIT.link if on else None);soil(q.get('soil',0),q)
+    KIT.put(T);on='heap' not in q and not q.get('soilonly') and not q.get('only');cloth(T,J,q,on);belt(J,on);link(KIT.link if on else None);soil(q.get('soil',0),q);hair(T,q)
     if 'heap' in q:      # 布も くずれ落ちる
         pel=T['hip'][0];J2=dict(J,pel=V(.1,0,.10),Rp=Rz(20)@Ry(80),C=V(-.25,0,.05),Rc=Ry(75));u=q['heap']
         cloth(T,dict(J2,pel=J['pel']*(1-u)+J2['pel']*u,C=J['C']*(1-u)+J2['C']*u),q,True)
