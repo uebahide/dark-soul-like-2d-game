@@ -68,8 +68,8 @@ func _build() -> void:
 	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", UiSkin.FS, Color(0.6, 0.6, 0.66))
 
 	_help = Panel.new()
-	_help.position = Vector2(60, 26)
-	_help.size = Vector2(360, 222)
+	_help.position = Vector2(60, 12)
+	_help.size = Vector2(360, 250)
 	var sb := UiSkin.panel_box()
 	_help.add_theme_stylebox_override("panel", sb)
 	_help.visible = false
@@ -82,7 +82,9 @@ func _build() -> void:
 攻撃 A　　強攻撃 S
 回避 D　　走る シフト／C
 防御 W　　守った直後の一撃が強い
-回復 Q　　調べる E\n一時停止　Esc\n主人公の声の録音：SkyRae\n（CC BY 3.0、OpenGameArt）。加工あり"
+回復 Q　　調べる E\n一時停止　Esc\n主人公の声の録音：SkyRae\n（CC BY 3.0、OpenGameArt）。加工あり
+ボタンの形：Lorc・Delapouite・DarkZaitzev
+（CC BY 3.0、game-icons.net）。加工あり"
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
 

@@ -18,10 +18,20 @@
 #tc .b.mag { border-color: #9471cc; } #tc .b.sub { border-color: #c2913d; } #tc .b.grd { border-color: #93a1b3; }
 #tc .b.dn { filter: brightness(1.75); transform: scale(.93); border-color: #f4d98f; }
 #tc .b.hide { display: none; }
+/* アイコンつきのボタン（絵は tools/art/button_art.py → assets/ui/buttons。add_touch.py が BTN_ART に差しこむ） */
+#tc .b.art { background: center / 100% 100% no-repeat; border: 0; box-shadow: 0 2px 6px rgba(0,0,0,.6); overflow: visible; }
+#tc .b.art .l { position: absolute; left: 50%; bottom: -7%; transform: translateX(-50%); padding: .16em .6em; border-radius: 1em; font-size: .92em;
+	color: #f2ebde; background: rgba(14,11,17,.92); border: 1.5px solid var(--edge, #b8995c); }
+#tc .b.art .k { display: none; }
+#tc .b.art.on { filter: brightness(1.6); box-shadow: 0 0 0 3px #f4d98f; }
+#tc .b.atk { --edge: #cc4233; } #tc .b.roll { --edge: #568fe0; } #tc .b.heal { --edge: #47a861; }
+#tc .b.mag { --edge: #996beb; } #tc .b.sub { --edge: #db9e47; } #tc .b.grd { --edge: #9ea8bd; }
 #tc .b.on { background: rgba(244, 217, 143, .38); border-color: #f4d98f; }
 #tc #dp { position: absolute; border-radius: 50%; box-sizing: border-box; left: 50%; top: 50%; transform: translate(-50%, -50%);
 	background: radial-gradient(circle at 50% 40%, #3b3843, #1d1b23 75%); border: 2px solid #8d7b52;
 	box-shadow: 0 2px 8px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12); }
+#tc #dp.art { background: center / 100% 100% no-repeat; border: 0; }
+#tc #dp.art i { background: transparent; } #tc #dp.art i.on { background: #ffe39a; opacity: .9; }
 #tc #dp i { position: absolute; width: 17%; height: 17%; background: #a99a78; opacity: .75; }
 #tc #dp i.u { left: 41.5%; top: 6%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 #tc #dp i.d { left: 41.5%; bottom: 6%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -31,6 +41,7 @@
 #tc #kn { position: absolute; left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%;
 	background: radial-gradient(circle at 35% 30%, #6a6574, #34313c); border: 2px solid #b9a777; box-sizing: border-box; }
 #tc.land .b, #tc.land #dp { opacity: .6; }
+#tc.land .b.art, #tc.land #dp { opacity: .85; }
 #tc.land .b.dn { opacity: .95; }
 </style>
 <div id="tc"><div id="dpw"><div id="dp"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div id="kn"></div></div></div></div>
@@ -106,7 +117,10 @@
 		['dev2', '道具', '2', 'Digit2', 'pill hide', 1.1, 0.66, 'TR', 1.4, 6.45],
 		['dev3', '地図', '3', 'Digit3', 'pill hide', 1.1, 0.66, 'TR', 2.6, 6.45]
 	];
+	var ART = /*BTN_ART*/{}/*BTN_END*/; // ボタンの名前 → 絵（data URL）
+	var ARTOF = { jump: 'jump', attack: 'attack', roll: 'roll', heavy: 'heavy', guard: 'guard', heal: 'heal', sub: 'sub', ringT: 'ring', magic: 'skill', ringR: 'ring', interact: 'interact', dash: 'dash' };
 	var DPAD = { size: 2.6, pad: 0.3, x: 0.05, y: 0.2 }; // 十字パッド（左下）。pad はさわれる範囲のよゆう
+	if (ART.pad) { dp.classList.add('art'); dp.style.backgroundImage = 'url(' + ART.pad + ')'; }
 	var btns = [];
 	DEFS.forEach(function (d) {
 		var el = document.createElement('div');
@@ -114,6 +128,7 @@
 		el.innerHTML = '<span class="l"></span>' + (d[2] ? '<span class="k"></span>' : '');
 		el.firstChild.textContent = d[1];
 		if (d[2]) { el.lastChild.textContent = d[2]; }
+		if (ART[ARTOF[d[0]]]) { el.classList.add('art'); el.style.backgroundImage = 'url(' + ART[ARTOF[d[0]]] + ')'; }
 		el._p = null;
 		tc.appendChild(el);
 		btns.push({ el: el, d: d });

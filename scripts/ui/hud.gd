@@ -208,7 +208,7 @@ func _build() -> void:
 	_boss_lag = UiSkin.stretch(_boss_box, "bar_lag", Vector2(90, 233), Vector2(300, 7))
 	_boss_bar = UiSkin.stretch(_boss_box, "bar_hp", Vector2(90, 233), Vector2(300, 7))
 
-	# キーの案内（いちばん下）
+	# キーの案内（コントローラーの形）
 	_keys = KeyGuide.new()
 	root.add_child(_keys)
 
@@ -346,13 +346,15 @@ func _process(delta: float) -> void:
 	_toast_box.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
 	_toast_box.visible = _toast_time > 0.0
 
-	# キーの案内が出ている間は、下にある物を その上へ
-	var up := KeyGuide.TALL if _keys.shown() else 0.0
-	_purse.position.y = -up
-	_boss_box.position.y = -maxf(0.0, up - 14.0)
-	var fight := 24.0 if _boss_box.visible and up > 0.0 else 0.0      # ボスの名前とHPに重ならないように
-	_toast_box.get_parent().position.y = 242.0 - up - fight
-	_prompt_box.get_parent().position.y = 194.0 - fight
+	# キーの案内（コントローラーの形）が出ている間は、ボタンと重ならない所へ：お金は右上、知らせはボタンの右、ボスのHPは少し下
+	var keys := _keys.shown()
+	var fight := keys and _boss_box.visible
+	var wide := _keys.wide_touch      # 横向きの携帯：お金がジャンプのボタンに隠れるので、右上のボタンの下へ
+	_purse.position.y = -226.0 if keys else (-196.0 if wide else 0.0)
+	_goal_tag.position.y = 46.0 if keys else (76.0 if wide else 4.0)
+	_goal_box.position = Vector2(196, 26) if keys else Vector2(196 if wide else 280, 32 if wide else 4)
+	_boss_box.position = Vector2(2, 20) if keys else Vector2.ZERO
+	_toast_box.get_parent().position = Vector2(114 if keys else 6, 172 if fight else 242)
 
 	# 調べる案内
 	var target := player.interact_target

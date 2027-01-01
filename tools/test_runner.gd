@@ -5264,8 +5264,12 @@ func key_guide() -> void:
 	var boss := get_tree().get_first_node_in_group("boss") as Boss
 	hud.show_boss(boss)
 	hud._show_loot("骨片＋4　獣の牙＋2")
-	await wait(0.5)
+	Input.action_press("attack")
+	Input.action_press("move_right")
+	await wait(0.3)
 	await shot("keys_full")
+	Input.action_release("attack")
+	Input.action_release("move_right")
 	hud.hide_boss()
 	tap("pause", 0.1)
 	await get_tree().create_timer(0.3, true).timeout
@@ -5290,5 +5294,25 @@ func key_guide() -> void:
 	Game.go_to_title()
 	await wait(0.6)
 	await shot("keys_title")
+	get_tree().current_scene._help.visible = true
+	await wait(0.2)
+	await shot("keys_help")
 	print("key_guide NG=", ng)
+	get_tree().quit()
+
+
+## キーの案内だけ消した画面（ボタンの案を重ねる下絵）
+func guide_bg() -> void:
+	await start_level()
+	var p := player()
+	p._invincible = 9999.0
+	Game.give_sub("bow")
+	Game.learn_spell("fire_ball")
+	await tele(46, 62)
+	var hud: Hud = get_tree().current_scene.find_children("*", "Hud", true, false)[0]
+	hud._keys.modulate.a = 0.0
+	await wait(5.0)
+	hud._banner.visible = false
+	await wait(0.1)
+	await shot("guide_bg")
 	get_tree().quit()

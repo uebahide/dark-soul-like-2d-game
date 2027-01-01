@@ -2,10 +2,13 @@
 """ブラウザ版の index.html に、携帯用の「さわるボタン」を差しこむ。
 使い方： python3 tools/web/add_touch.py <index.html の場所>
 何度実行してもよい（前に入れた分は入れかえる）。"""
-import re, sys, pathlib
+import re, sys, pathlib, base64, json
 
 page = pathlib.Path(sys.argv[1])
 block = (pathlib.Path(__file__).parent / "touch_controls.html").read_text(encoding="utf-8").strip()
+# ボタンの絵（assets/ui/buttons の png）を、文字にして ページの中に入れる
+art = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((pathlib.Path(__file__).parent / "../../assets/ui/buttons").glob("*.png"))}
+block = re.sub(r"/\*BTN_ART\*/.*?/\*BTN_END\*/", lambda m: json.dumps(art), block)
 html = page.read_text(encoding="utf-8")
 html = re.sub(r"\s*<!-- touch:begin.*?<!-- touch:end -->\s*", "\n", html, flags=re.S)
 mark = '<script src="index.js"></script>'
