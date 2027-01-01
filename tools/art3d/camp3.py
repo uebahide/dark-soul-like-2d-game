@@ -85,6 +85,19 @@ def b_camp_staff(R):
     T=Tube();pts=[V(.0,0,-.05),V(.02,0,.6),V(.05,0,1.2),V(.07,0,1.55),V(.13,0,1.72),V(.22,0,1.74),V(.27,0,1.64),V(.24,0,1.55)];T.limb(pts,[.034,.03,.027,.026,.024,.021,.017,.012],8,.1)
     return [T.obj('wood'),put(rock(R,.075,'crystal',12,1.0),(.16,0,1.60)),put(K.lathe('bd',[(.034,-.03),(.04,0),(.034,.03)],'goldy',n=10),(.045,0,1.1)),put(tuft(R,10,.1,.04,.18,0),(0,-.06,0))]
 reg('camp_staff',32,88,4)
+def b_camp_warp(R):
+    """転移の石：古い丸い石の台に、青く光る輪と文字。まわりに かたむいた立ち石と結晶"""
+    os=[put(K.lathe('dais',[(.001,.0),(.78,.0),(.80,.05),(.74,.11),(.001,.12)],'stone2',n=28,sy=.55),(0,0,0))]
+    os+=[put(K.lathe('ring',[(r-.025,.118),(r-.025,.128),(r+.025,.128),(r+.025,.118)],'crystal',n=36,sy=.55),(0,0,0)) for r in(.60,.30)]
+    for i in range(8): a=6.283*i/8+.2;os.append(put(box((.03,.10,.012),'crystal',(0,0,0),.004),(math.cos(a)*.45,math.sin(a)*.45*.55,.124),K.Rz(math.degrees(a)+90)))
+    tp=lambda v:V(v[0]*(1-.35*(v[2]>0)),v[1]*(1-.25*(v[2]>0)),v[2])
+    for x,y,h,ry,rz in((-.86,.30,1.25,-7,12),(.88,.32,1.0,6,-18),(-.98,-.22,.5,-14,30),(.96,-.26,.62,10,-8)):
+        os.append(put(K.bevel_box('ms',(.26,.2,h),'stone2' if h>.9 else 'stone',.06,taper=tp),(x,y,h/2-.04),K.Ry(ry)@K.Rz(rz)))
+        os.append(put(box((.07,.02,.16),'crystal',(0,0,0),.01),(x*.93,y-.105,h*.62),K.Ry(ry)@K.Rz(rz)))
+    os+=[put(rock(R,R.uniform(.05,.08),'crystal',10,1.5),(x,y,.08),K.Ry(R.uniform(-20,20))) for x,y in((-.66,-.34),(.7,-.36),(.2,.44))]
+    os+=[put(rock(R,R.uniform(.06,.1),'moss',14,.5),(R.uniform(-.9,.9),.4,R.uniform(.0,.1))) for _ in range(5)]
+    return os+[put(tuft(R,36,.9,.05,.2,0),(x,-.42,0)) for x in(-.5,.5)]
+reg('camp_warp',124,76,6)
 P3.__dict__.update({k:v for k,v in globals().items() if k.startswith('b_')})
 if __name__=='__main__':
     if 'bonfire' in sys.argv: sys.argv.remove('bonfire');strip(*bonfire(),'dry' in sys.argv)

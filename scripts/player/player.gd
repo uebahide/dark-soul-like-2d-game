@@ -240,7 +240,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		if not _was_on_floor and state != State.DEAD:
 			if is_swimming():
-				Game.sfx("land", -8.0)
+				Game.sfx("land", -16.0)
 			else:
 				_armor_sound("land_armor", 2, -2.0)          # 鎧ごと どしんと降りる
 				_step_skip = true                            # すぐ後の1歩は 鳴らさない
