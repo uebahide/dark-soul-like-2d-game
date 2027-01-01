@@ -67,12 +67,24 @@ func _physics_process(delta: float) -> void:
 	var d := p.global_position - global_position
 	if d.x * signf(speed) > -10.0 and absf(d.x) < range_x and absf(d.y) < range_y:
 		_t += delta
-		if _t >= every:
+		if _t >= every and not _seen():
 			_t = 0.0
 			_spawn()
 	for b: Ball in _balls:
 		_roll(b, p, delta)
 	_balls = _balls.filter(func(b): return not b.is_queued_for_deletion())
+
+
+## ころがり出す所が 画面に映っている（か、もうすぐ映る）間は 出さない。何も無い所から 急に岩が わいて見えないように（ユーザー 2027-01-01）
+func _seen() -> bool:
+	if look != "boulder":
+		return false
+	var c := get_viewport().get_camera_2d()
+	if c == null:
+		return false
+	var half := get_viewport().get_visible_rect().size / c.zoom / 2.0
+	var d := global_position + Vector2(0, -R) - c.get_screen_center_position()
+	return absf(d.x) < half.x + R + 24.0 and absf(d.y) < half.y + R + 24.0
 
 
 func _spawn() -> void:

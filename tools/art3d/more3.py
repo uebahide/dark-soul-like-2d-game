@@ -14,10 +14,10 @@ def limb(T,R,pts,rs,twigs=0,tl=.5,up=.2,n=12):
     for i in range(twigs):
         j=R.randrange(len(q)//4,len(q));s=R.choice([-1,-1,1]) if i%3 else 1;grow(T,R,q[j],norm(V(R.uniform(-.8,.8),R.uniform(-.5,.7),s*R.uniform(.5,1))),tl*R.uniform(.6,1.2),max(.012,r[j]*.3),1,.3,up*s,(1,2),.008)
 def b_perch_tree(R):
-    T=Tube();p=lambda x,y,d=0: pt(x-216,y-304,d);tr=[p(216,308),p(212,270),p(204,230),p(198,186),p(197,148),p(195,112)];limb(T,R,tr,[.30,.23,.19,.175,.16,.12],0,n=18);roots(T,R,.20,6,3.2,.5)
-    limb(T,R,[p(197,166,0),p(170,142),p(132,126),p(92,124.5),p(56,124),p(30,116),p(10,100)],[.14,.125,.10,.085,.07,.045,.015],9,.45,n=12)
-    for d,l,r in((V(-.35,.1,1),1.15,.1),(V(.45,.2,.9),1.2,.10),(V(.05,.4,1),1.2,.09)): grow(T,R,p(196,120),norm(d),l,r,3,.28,.05)
-    return [T.obj()]
+    T=Tube();D=2.2;p=lambda x,y,d=0: pt(x-216,y-304,d);t2=lambda x,y: pt(x-216,y-304-SP*D*PX,D);tr=[t2(216,308),t2(212,270),t2(204,230),t2(198,186),t2(197,148),t2(195,112)];limb(T,R,tr,[.30,.23,.19,.175,.16,.12],0,n=18);T2=Tube();roots(T2,R,.20,6,3.2,.5);rt=put(T2.obj(),(0,D,.04))
+    limb(T,R,[t2(198,176),p(170,142,1.1),p(132,126),p(92,124.5),p(56,124),p(30,116),p(10,100)],[.14,.125,.10,.085,.07,.045,.015],9,.45,n=12)
+    for d,l,r in((V(-.35,.1,1),1.15,.1),(V(.45,.2,.9),1.2,.10),(V(.05,.4,1),1.2,.09)): grow(T,R,t2(196,120),norm(d),l,r,3,.28,.05)
+    return [T.obj(),rt]
 reg('perch_tree',320,312,8,216)
 def moss_on(R,x0,x1,z,n): return [put(rock(R,R.uniform(.05,.11),'moss',14,.5),(R.uniform(x0,x1),R.uniform(-.06,.05),z-.03)) for _ in range(n)]
 # 乗れる枝のある木。k → (種, 幹の長さ, 枝[(足場の はじめ, おわり, 地面からの高さ)…])。単位はゲームのドットで、幹が 0、左は マイナス。build_project.gd の BOUGH_TREES と同じにする
@@ -25,21 +25,21 @@ BT={1:(3,128,[(-88,-24,48),(24,104,80)]),2:(8,172,[(-104,-24,96),(24,104,128)]),
 def bough_tree(k):
     sd,tl,bs=BT[k];W,H=720,int((tl+175)*2)
     def b(R):
-        R=random.Random(sd);T=Tube();B=Tube();p=lambda x,y,d=0: pt(x*2,-y*2,d);r0=.25+tl*.0006;w=[R.uniform(-5,5) for _ in range(7)];w[0]=0;n=7
+        R=random.Random(sd);T=Tube();B=Tube();p=lambda x,y,d=0: pt(x*2,-y*2,d);r0=.25+tl*.0006;w=[R.uniform(-5,5) for _ in range(7)];w[0]=0;n=7;D=2.3;tp=lambda x,y: pt(x*2,-y*2-SP*D*PX,D)      # 幹は 道の奥（2.3m）に立つ。枝だけ 道の上へ のびる
         cx=lambda y: float(np.interp(y/tl,np.linspace(0,1,n),w))                        # 幹は ゆるく くねる
-        limb(T,R,[p(0,-3)]+[p(cx(tl*i/n),tl*i/n) for i in range(1,n+1)],[r0*1.35]+[r0*(1-.58*i/n) for i in range(1,n+1)],0,n=20);roots(T,R,r0*.85,7,3.2,.5)
+        limb(T,R,[tp(0,-3)]+[tp(cx(tl*i/n),tl*i/n) for i in range(1,n+1)],[r0*1.35]+[r0*(1-.58*i/n) for i in range(1,n+1)],0,n=20);T2=Tube();roots(T2,R,r0*.85,7,3.2,.5);rt=put(T2.obj(),(0,D,.04))
         for x0,x1,h in bs:                                                              # 幹の下の方から出て、弓なりに上がって 水平に のび、先は細く 上へ そる
             s=1 if x1>0 else -1;q0,q1=(x0,x1) if s>0 else(-x1,-x0);L=q1-q0;y0=h-R.uniform(21,27);r=r0*(1-.58*y0/tl)*.80;f=lambda u: q0+L*u
-            P=[p(cx(y0)-s*1,y0-2),p(s*q0*.48,y0+(h-y0)*.60),p(s*(q0+2),h-1.5),p(s*f(.28),h-.2,-.05),p(s*f(.62),h-.6,.03),p(s*f(.93),h+.2),p(s*(q1+10),h+6),p(s*(q1+21),h+15+R.uniform(-2,4))]
+            P=[tp(cx(y0)-s*1,y0-9),p(s*q0*.48,y0+(h-y0)*.60,1.35),p(s*(q0+2),h-1.5,.35),p(s*f(.28),h-.2,-.05),p(s*f(.62),h-.6,.03),p(s*f(.93),h+.2),p(s*(q1+10),h+6),p(s*(q1+21),h+15+R.uniform(-2,4))]
             q=[r*1.12,r*.96,r*.84,r*.72,r*.56,r*.38,r*.22,.014]
             P=[P[0]]+[P[i]-V(0,0,q[i]*(.9 if i>1 else 0)) for i in range(1,8)]                 # 足場の線＝枝の上の面
             limb(B,R,P,q,0,n=14)
             for u,sz,uz in((.30,.55,-.9),(.52,.75,.55),(.70,.6,-.7),(.90,.95,.35),(1.02,.8,.6)):           # 小枝：下へ たれるものと、奥へ上がるもの
                 j=p(s*f(u),h-3,.02);grow(B,R,j,norm(V(s*R.uniform(.5,1.),R.uniform(.3,.9) if uz>0 else R.uniform(-.3,.3),uz)),sz*R.uniform(.8,1.25),max(.018,r*(.9-.6*u)*.38),2,.3,.06 if uz>0 else -.04,(1,2),.007)
-        top=p(cx(tl),tl)
+        top=tp(cx(tl),tl)
         for d,l,r in((V(-.75,.1,1),1.75,.42),(V(.7,.2,.95),1.85,.44),(V(.08,.4,1),2.0,.38)): grow(T,R,top-V(0,0,.05),norm(d+V(R.uniform(-.2,.2),0,0)),l*R.uniform(.9,1.15),r0*r,3,.24,.07,(1,2,2))
-        for t,s in((.72,-1),(.86,1)): grow(T,R,p(cx(tl*t),tl*t),norm(V(s,R.uniform(.2,.6),.8)),R.uniform(.8,1.2),r0*.26,3,.3,.05)
-        return [T.obj(),B.obj('barkx')]
+        for t,s in((.72,-1),(.86,1)): grow(T,R,tp(cx(tl*t),tl*t),norm(V(s,R.uniform(.2,.6),.8)),R.uniform(.8,1.2),r0*.26,3,.3,.05)
+        return [T.obj(),B.obj('barkx'),rt]
     nm='bough_tree%d'%k;P3.__dict__['b_'+nm]=b;globals()['b_'+nm]=b;reg(nm,W,H,8)
 for _k in BT: bough_tree(_k)
 def root(n,lid):
@@ -116,8 +116,9 @@ def b_bridge_dangle(R):
     T=Tube();T.limb([pt(20-20+2*math.sin(u*5),u*64) for u in np.linspace(0,1,12)],[.026]*12,7);T.limb([pt(2+4*math.sin(u*4),70+u*28) for u in np.linspace(0,1,8)],[.02]*8,6);return [T.obj('rope'),put(K.bevel_box('pk',(.52,.34,.08),'woodx',.014),pt(-2,62),K.Ry(24)@K.Rz(20))]
 reg('bridge_dangle',40,104,104)
 # ---------- 石積み
-def wall(R,x0,x1,z0,z1,keep,y=0.,t=.5,h=.36,w=(.45,.95),m='brick',bend=None,rough=.10):
-    """石を段々に積む。keep(x,z) が False の所は あき。bend(u,y,z)→位置 で丸い塔にする。目地は少しおくの暗い面"""
+def wall(R,x0,x1,z0,z1,keep,y=0.,t=.5,h=.36,w=(.45,.95),m='brick',bend=None,rough=.10,brk=None):
+    """石を段々に積む。keep(x,z) が False の所は あき。bend(u,y,z)→位置 で丸い塔にする。目地は少しおくの暗い面。
+    上が くずれている所（brk。高さ1m以上の壁は自動）は、段々のままにせず、ななめに割れた石と 小さな かけらで ぎざぎざにする"""
     vs=[];fs=[];mv=[];mf=[];B=bend or (lambda u,q,z:V(u,q,z))
     F=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
     def blk(V_,F_,a,b,c,d,g,y0,y1,j):
@@ -126,19 +127,41 @@ def wall(R,x0,x1,z0,z1,keep,y=0.,t=.5,h=.36,w=(.45,.95),m='brick',bend=None,roug
             for zz in(c+g,d-g):
                 for xx in(a+g,b-g): V_.append(B(xx+R.uniform(-j,j),yy,zz+R.uniform(-j,j)))
         F_.extend(tuple(k+q for q in f) for f in F)
+    def cut(V_,F_,ps,y0,y1):                                                   # 上が割れた石。ps＝前の面の点（左下・右下・右上 … 左上）
+        k=len(V_);n=len(ps)
+        for yy in(y0,y1): V_.extend(B(px_,yy+(R.uniform(-.05,.05) if yy==y1 else 0),pz) for px_,pz in ps)
+        F_.append(tuple(range(k,k+n)));F_.append(tuple(range(k+n,k+2*n))[::-1]);F_.extend((k+q,k+n+q,k+n+(q+1)%n,k+(q+1)%n) for q in range(n))
+    gx=np.arange(x0-.001,x1+.05,.05);zs_=np.arange(z0+.03,z1,.06);tp=np.array([max([z for z in zs_ if keep(min(x,x1),z)] or [z0-.3]) for x in gx]);full=tp>z1-.12;br=(z1-z0>1. if brk is None else brk) and bend is None and not full.all()
+    if br:
+        ph=[R.uniform(0,9) for _ in range(5)];T_=np.where(full,z1+.3,tp+.03);pad=np.pad(T_,9,mode='edge');ker=np.hanning(13);sm=np.convolve(pad,ker/ker.sum(),'same')[9:-9]
+        nz=.13*np.sin(gx*2.3+ph[0])+.11*np.sin(gx*5.1+ph[1])+.075*np.sin(gx*11+ph[2])+.05*np.sin(gx*23+ph[3]);gap=tp<z0;sm=np.minimum(sm,T_+.22)+np.where(full,0,nz);sm=np.where(gap,z0-.3,sm);TP=lambda x: float(np.interp(x,gx,sm))
     z=z0
     while z<z1-.06:
-        hh=min(h*R.uniform(.85,1.18),z1-z);zc=z+hh/2;xs=np.arange(x0,x1+.001,.03);on=[keep(x,zc) for x in xs];i=0
+        hh=min(h*R.uniform(.85,1.18),z1-z);zc=z+hh/2;xs=np.arange(x0,x1+.001,.03)
+        on=[keep(x,zc) or (br and z<TP(x)-.02 and zc>np.interp(x,gx,tp)-.30) for x in xs] if br else [keep(x,zc) for x in xs];i=0
         while i<len(xs):
             if not on[i]: i+=1;continue
             j=i
             while j+1<len(xs) and on[j+1]: j+=1
             a,b=xs[i],xs[j]+.03;i=j+1;x=a if b-a>.3 or b-a>=x1-x0-.05 else b
             while x<b-.02:
-                ww=R.uniform(*w)*(hh/h);e=x+ww if b-x-ww>.22 else b;f=R.uniform(0,rough);blk(vs,fs,x,e,z,z+hh,.018,y-f,y+t,.008);blk(mv,mf,x,e,z,z+hh,-.004,y+.045,y+t-.03,0);x=e
+                ww=R.uniform(*w)*(hh/h);e=x+ww if b-x-ww>.22 else b;f=R.uniform(0,rough)
+                if br and min(TP(q) for q in np.linspace(x,e,6))<z+hh-.01:
+                    nn=max(3,int((e-x)/.11));q=[(u,min(z+hh-.018,TP(u)+R.uniform(-.045,.045))) for u in np.linspace(e-.018,x+.018,nn)]
+                    if max(v for _,v in q)>z+.07:
+                        ps=[(x+.018,z+.018),(e-.018,z+.018)]+[(u,max(z+.035,v)) for u,v in q];cut(vs,fs,ps,y-f,y+t-R.uniform(0,.12));cut(mv,mf,[(x,z),(e,z)]+[(u,max(z+.01,v-.05)) for u,v in q],y+.045,y+t-.06)
+                else: blk(vs,fs,x,e,z,z+hh,.018,y-f,y+t,.008);blk(mv,mf,x,e,z,z+hh,-.004,y+.045,y+t-.03,0)
+                x=e
         z+=hh
     if not vs: return []
-    o=K.obj('wl',vs,fs,m,False);b=o.modifiers.new('b','BEVEL');b.width=.045;b.segments=2;b.limit_method='ANGLE';return [o,K.obj('mo',mv,mf,'mortar',False)]
+    o=K.obj('wl',vs,fs,m,False);b=o.modifiers.new('b','BEVEL');b.width=.045 if not br else .022;b.segments=2;b.limit_method='ANGLE';os=[o,K.obj('mo',mv,mf,'mortar',False)]
+    if br:                                                                     # 割れ口に のこった 小さな石
+        x=x0
+        while x<x1:
+            x+=R.uniform(.05,.17);q=float(np.interp(x,gx,full.astype(float)))
+            if q>.5 or TP(x)<z0+.05: continue
+            r=R.choice([.05,.07,.09,.12,.15])*R.uniform(.8,1.2);os.append(put(rock(R,r,m if m!='brick' else R.choice(['brick','brick','stone2'])),(x,y+R.uniform(.02,t*.9),TP(x)-r*.25),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(-40,40))))
+    return os
 def cyl(cx,r,cy=0.): return lambda u,q,z:V(cx+math.sin(u/r)*(r-q),cy-math.cos(u/r)*(r-q),z)
 def round_tower(R,cx,r,z0,z1,cy=0.,crown=True,keep=None,top=True):
     a=r*math.pi*.62;os=wall(R,-a,a,z0,z1,keep or(lambda x,z:True),0,.3,bend=cyl(cx,r,cy))

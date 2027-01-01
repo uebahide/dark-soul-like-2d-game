@@ -52,7 +52,10 @@ def b_gate_smith(R):
     z=(144-26)/PX;os+=[box((1.0,.09,.56),'woodx',(0,-.34,z),.02),log(V(-.52,-.3,z+.42),V(.52,-.3,z+.42),.03,.03,'iron')]+[log(V(x,-.33,z+.25),V(x,-.31,z+.42),.014,.014,'iron') for x in(-.34,.34)]
     os+=[box((.5,.06,.09),'steely',(-.02,-.42,z+.12),.012),put(K.lathe('hn',[(.045,0),(.03,.1),(.001,.2)],'steely',n=10),(-.26,-.42,z+.12),K.Ry(-90)),box((.17,.06,.13),'steely',(.02,-.42,z+.02),.012),box((.36,.07,.07),'steely',(.02,-.42,z-.08),.012)];return os
 reg('gate_smith',104,148,4)
+import more4 as MO4
+from more4 import *
 def more():
+    MO4.mats()
     extra();glow('void',(.004,.004,.006),1);rich('steely',(.25,.26,.29),(.5,.52,.57),(.75,.77,.82),9,bump=.3,rough=.4)
 P3.EXTRA=more
 # ---------- 火

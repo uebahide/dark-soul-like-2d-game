@@ -20,6 +20,11 @@
      "start": false
     },
     {
+     "id": "forest_5",
+     "boss": false,
+     "start": false
+    },
+    {
      "id": "forest_4",
      "boss": false,
      "start": false
@@ -36,11 +41,11 @@
     "spider",
     "skeleton",
     "hand",
-    "archer",
     "crawler",
     "skeleton_fiend",
-    "orc",
-    "troll"
+    "troll",
+    "archer",
+    "orc"
    ],
    "boss": "grave_wolf",
    "finds": [

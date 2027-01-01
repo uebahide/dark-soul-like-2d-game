@@ -24,10 +24,16 @@ class Ground:
         for c,r in g: q.rectangle((c*T-s.x0,r*T-top,c*T-s.x0+T-1,r*T-top+T-1),fill=255)
         for sh in d['shapes']:
             if sh[0][0]<s.x0+s.w and max(p[0] for p in sh)>s.x0: q.polygon([(p[0]-s.x0,p[1]-top) for p in sh],fill=255)
+        for u,mir in((377,1),(424,0),(526,0)):      # くずれた穴：岩だなの下は 壁ぎわほど厚く、ごつごつ（見た目だけ。当たりは マスのまま）
+            jr=random.Random(u)
+            for a0,b0,r0,dn in((5,8,6,3.0),(0,3,3,2.9),(0,2,9,2.6),(4,8,0,2.2)):
+                lf=a0<2;w0,e0=(-.2,b0+1) if lf else(9.2,a0);n=6;pl=[(w0,r0),(e0,r0),(e0+(.18 if lf else -.18),r0+.35)]
+                for j in range(1,n+1): t=j/n;pl.append((e0+(w0-e0)*t+jr.uniform(-.14,.14),r0+.75+(dn-.75)*t**1.25+jr.uniform(-.28,.28)))
+                q.polygon([((u+(9-x if mir else x))*T-s.x0,(34+y)*T-top) for x,y in pl],fill=255)
         a=np.asarray(m)>0;last=min(len(a),(rows.max()+1)*T-top);a=a[:last]
         fl=[int(np.argmax(~a[::-1,x])) for x in range(4*T,s.w-4*T,T)];cut=max(0,last-max([q for q in fl if q<1100] or [last])-300);a=a[cut:];top+=cut;s.top=top;last-=cut             # 空まで とどく かべは、見える高さで切る
         if (s.x0<0): a[:,:-s.x0]=a[:,-s.x0:-s.x0+1]                                     # 左はしの外
-        xe=556*T-s.x0
+        xe=800*T-s.x0
         if xe<s.w: a[:,xe:]=a[:,xe-1:xe]
         air=np.argwhere(~a);low=air[:,0].max();s.h=min(last,low+112);a=a[:s.h];s.mask=a
         s.back=np.zeros_like(a)
@@ -112,7 +118,7 @@ T0=time.time()
 def tick(n): print('  %.1f %s'%(time.time()-T0,n),flush=True)
 def run(f,i,dry=False,spp=40):
     d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;P3.fresh();R=random.Random(i*7+1);G=Ground(d,x0);g=G.mesh();tick('mesh');W=G.w/S;back=[g];front=[]
-    out=lambda px: 0<=px<=556*T
+    out=lambda px: 0<=px<=800*T
     def add(o,px,y,dz=0,Rm=None):
         z=G.at(px,y)
         if z is None: return

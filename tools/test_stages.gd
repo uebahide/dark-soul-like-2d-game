@@ -1556,6 +1556,75 @@ func waterworks() -> void:
 
 
 ## 森の こわれた橋：走って 穴をとびこえれば渡れるか、割れた板で止まると落ちるか、カラスが枝に止まっているか
+## 坂の岩：ころがり出す所が画面に映っている間は 出ない。坂の下では ちゃんと ころがってくる
+func boulder_play() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	p._invincible = 9999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var s: Snowball = get_tree().get_first_node_in_group("snowballs")
+	for q in [[300, 50, true], [335, 40, true], [350, 38, true], [360, 33, false], [370, 33, false]]:
+		await tele(q[0], q[1])
+		var n := 0
+		var low := 0.0
+		for i in 60 * 14:
+			await get_tree().physics_frame
+			for b in s._balls:
+				if is_instance_valid(b) and not b.has_meta("seen"):
+					b.set_meta("seen", true)
+					n += 1 if i > 60 else 0
+				if is_instance_valid(b):
+					low = minf(low, b.position.x)
+		print("BOULDER 列", q[0], " ", "OK" if (n > 0) == q[2] else "NG", " 出た数=", n, " ころがった遠さ=", snappedf(low / 16.0, 0.1))
+	get_tree().quit()
+
+## くずれた穴（地下の坑道の出入り口）：岩だなを つたって、下から地上へ登れるか。3か所
+func cave_play() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	p._invincible = 9999.0
+	Game.skills = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	for q in [["近道", 377, true, -1.5], ["近道", 377, true, 9.0], ["入り口", 424, false, -1.5], ["入り口", 424, false, 9.5], ["出口", 526, false, -1.5], ["出口", 526, false, 9.5]]:
+		var at := func(x: float) -> float: return q[1] + (9.0 - x if q[2] else x)
+		await tele(at.call(3.0), 48.9)
+		await wait(0.5)
+		var rows := [46.0, 43.0, 40.0, 37.0, 34.0]
+		var to := [4.7, 2.4, 5.7, 3.3, q[3]]
+		if q[2]:
+			to[4] = 9.0 - q[3]
+		var n := 0
+		var tries := 0
+		for i in 1500:
+			await get_tree().physics_frame
+			var x := p.global_position.x / 16.0
+			var y := p.global_position.y / 16.0
+			if p.is_on_floor():
+				var on := 0
+				for k in rows.size():
+					if y < rows[k] + 0.6:
+						on = k + 1
+				n = on
+				if n == 5:
+					break
+			var goal: float = at.call(to[n] if n < 4 or not p.is_on_floor() or i % 50 in range(20, 24) else 3.3)
+			for d in [["move_right", goal > x + 0.25], ["move_left", goal < x - 0.25]]:
+				if d[1]:
+					Input.action_press(d[0])
+				else:
+					Input.action_release(d[0])
+			if p.is_on_floor() and i % 50 == 20:
+				tries += 1
+				Input.action_press("jump")
+			elif i % 50 == 45:
+				Input.action_release("jump")
+		for d in ["move_right", "move_left", "jump"]:
+			Input.action_release(d)
+		print("CAVE ", q[0], " ", "西へ" if q[3] < 0 else "東へ", " ", "OK" if n == 5 else "NG", " とんだ回数=", tries, " ", p.global_position / 16.0)
+	get_tree().quit()
+
 func bridge_play() -> void:
 	RenderingServer.render_loop_enabled = false
 	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
@@ -1596,7 +1665,7 @@ func road_walk() -> void:
 	var best := 0.0
 	var still := 0
 	var jumps := []
-	for i in 9000:
+	for i in 14000:
 		await get_tree().physics_frame
 		var x := p.global_position.x / 16.0
 		if x > best + 0.02:
@@ -1604,17 +1673,17 @@ func road_walk() -> void:
 			still = 0
 		else:
 			still += 1
-		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 258.4) < 0.4 or absf(x - 268.4) < 0.4 or absf(x - 357.6) < 0.3 or absf(x - 420.4) < 0.3):
+		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 258.4) < 0.4 or absf(x - 268.4) < 0.4 or absf(x - 381.6) < 0.3 or absf(x - 423.6) < 0.3 or absf(x - 525.6) < 0.3):
 			if still > 12:
 				jumps.append(snappedf(x, 0.1))
 			tap("jump", 0.3)
-		if still > 400 or x > 503.0:
+		if still > 400 or x > 747.0:
 			break
-	print("ROAD 鍵の扉まで ", "OK" if absf(best - 497.5) < 1.6 else "NG", " ", p.global_position / 16.0, " つまってジャンプした所=", jumps)
-	await tele(494, 20)
+	print("ROAD 鍵の扉まで ", "OK" if absf(best - 741.5) < 1.6 else "NG", " ", p.global_position / 16.0, " つまってジャンプした所=", jumps)
+	await tele(738, 14)
 	for i in 200:
 		await get_tree().physics_frame
-	print("ROAD 外門の上は こえられない ", "OK" if p.global_position.x / 16.0 < 499.0 else "NG", " ", p.global_position / 16.0)
+	print("ROAD 外門の上は こえられない ", "OK" if p.global_position.x / 16.0 < 743.0 else "NG", " ", p.global_position / 16.0)
 	Input.action_release("move_right")
 	get_tree().quit()
 
