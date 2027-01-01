@@ -4703,3 +4703,59 @@ func hero_turn() -> void:
 	await wait(0.8)
 	print("HERO_TURN NG=", ng)
 	get_tree().quit()
+
+
+## 足もとの影（scripts/world/ground_shadows.gd）：主人公と敵が 地面に ちゃんと立って見えるか。
+## 写真（画面あり）：立ち・走り・ジャンプ中。  引数：feet_look [主人公を右へ ずらす量]
+func feet_look() -> void:
+	var ng := []
+	Air.enabled = false
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	var fargs := OS.get_cmdline_user_args()
+	p.global_position.x += float(fargs[1]) if fargs.size() > 1 else 330.0
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf((e as Node2D).global_position.x - p.global_position.x) < 500.0:
+			e.queue_free()
+	await wait(0.1)
+	var made := []
+	for a in [["skeleton", 44.0], ["wolf", -52.0], ["spider", 96.0], ["orc", -110.0]]:
+		var e: Enemy = load("res://scenes/enemies/%s.tscn" % a[0]).instantiate()
+		get_tree().current_scene.add_child(e)
+		e.global_position = p.global_position + Vector2(a[1], -6)
+		e.sight_range = 0.0
+		made.append(e)
+	await wait(0.8)
+	for e in made:
+		e.set_physics_process(false)
+	var lv := get_tree().current_scene
+	var gs: GroundShadows = lv.get_node_or_null("GroundShadows")
+	if gs == null:
+		ng.append("影の層 GroundShadows が無い")
+	elif lv.has_node("Enemies") and gs.get_index() > lv.get_node("Enemies").get_index():
+		ng.append("影の層が 敵より後ろ（手前）にある")
+	if gs != null:
+		var space := gs.get_world_2d().direct_space_state
+		for b in [p] + made:
+			var box := GroundShadows.foot_box(b)
+			var q := PhysicsRayQueryParameters2D.create(Vector2(box.get_center().x, box.position.y - 7.0), Vector2(box.get_center().x, box.position.y + 96.0), GroundShadows.MASK)
+			var hit := space.intersect_ray(q)
+			var gap: float = (hit.position.y - box.position.y) if not hit.is_empty() else 999.0
+			print("FEET %s 足の下の線=%.1f 地面=%.1f（すきま %.1f） はば=%.0f" % [b.name, box.position.y, box.position.y + gap, gap, box.size.x])
+			if b.is_on_floor() and gap > 2.5:
+				ng.append("%s：床に立っているのに 地面まで %.1f ドットある" % [b.name, gap])
+	if absf(p.sprite.offset.y + 39.0) > 0.01:
+		ng.append("主人公の絵の高さが −39 でない：%.1f" % p.sprite.offset.y)
+	await still("feet_1")
+	Input.action_press("move_right")
+	await wait(0.45)
+	Input.action_release("move_right")
+	await still("feet_2_run")
+	await wait(0.4)
+	await tap("jump")
+	await wait(0.28)
+	await still("feet_3_jump")
+	print("FEET done NG=", ng)

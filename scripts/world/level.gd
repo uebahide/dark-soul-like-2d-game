@@ -40,6 +40,7 @@ func _ready() -> void:
 	Game.level_path = scene_file_path
 	canvas_modulate.color = darkness
 	TerrainShade.apply(self, ground)      # リアルな地形の影（terrain.gdshader のステージだけ）
+	GroundShadows.add_to(self)            # 主人公と敵の 足もとの影（ground_shadows.gd）
 	var used := ground.get_used_rect()
 	var ts := ground.tile_set.tile_size
 	_bounds = Rect2(Vector2(used.position * ts), Vector2(used.size * ts))

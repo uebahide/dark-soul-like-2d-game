@@ -465,7 +465,7 @@ func build_player() -> void:
 	v.name = "Visuals"
 	p.add_child(v)
 	var s := anim_sprite("player", "idle")
-	s.offset = Vector2(0, -40)       # 1コマ 128×96、足もとが上から88（tools/art/hero.py の W, H, GROUND）。96÷2−88＝−40
+	s.offset = Vector2(0, -39)       # 1コマ 128×96、足もとが上から88。96÷2−88＝−40 から 1ドット下げて、くつの底を地面の線に しずめる（浮いて見えないように）
 	s.material = flash_material()
 	v.add_child(s)
 	var hb := Area2D.new()
