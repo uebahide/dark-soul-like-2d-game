@@ -4759,3 +4759,90 @@ func feet_look() -> void:
 	await wait(0.28)
 	await still("feet_3_jump")
 	print("FEET done NG=", ng)
+
+
+## 装備の重ね絵（立体の主人公）：いくつかの組み合わせを作って、ならべた絵を /tmp/shots/hero_layers_r.png・_l.png に出す。
+## 頭なしでも回る（絵は ゲームの中で重ねた物を そのまま保存する）。引数：hero_layers [r|l|rl]
+func hero_layers() -> void:
+	var ng := []
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	var p := player()
+	var sf := p.sprite.sprite_frames
+	var fargs := OS.get_cmdline_user_args()
+	var sides: String = fargs[1] if fargs.size() > 1 else "rl"
+	var sets := [
+		{},
+		{"weapon": "bone_sword", "shield": "bone_shield", "helmet": "bone_helm", "armor": "bone_armor", "shoes": "hide_shoes", "accessory": "ash_cape"},
+		{"weapon": "iron_sword", "shield": "iron_shield", "helmet": "iron_helm", "armor": "iron_armor", "shoes": "iron_boots"},
+		{"weapon": "fang_dagger", "shield": "hide_shield", "helmet": "hide_hood", "armor": "leather_armor", "shoes": "wolf_shoes", "accessory": "petal_cape"},
+		{"weapon": "iron_sword", "shield": "bone_shield", "armor": "silk_robe", "shoes": "silk_shoes", "accessory": "silk_cape"},
+	]
+	var cells := [["idle", 0], ["run", 2], ["attack1", 3], ["attack3", 4], ["heavy", 5], ["guard", 0], ["sprint", 2], ["roll", 2], ["turn", 2], ["heal", 3]]
+	for side in sides:
+		var left: bool = side == "l"
+		var out_img := Image.create_empty(256 * cells.size(), 192 * sets.size(), false, Image.FORMAT_RGBA8)
+		out_img.fill(Color(0.27, 0.27, 0.33))
+		var base: Image = null
+		for si in sets.size():
+			Game._hero_cache.clear()
+			Game._hero_cache_order.clear()
+			var t0 := Time.get_ticks_msec()
+			var tex := Game.hero_texture(sets[si], left)
+			var ms := Time.get_ticks_msec() - t0
+			var img := tex.get_image()
+			print("LAYERS %s set%d %d ms size=%s" % [side, si, ms, img.get_size()])
+			if img.get_size() != Vector2i(4096, 3840):
+				ng.append("%s set%d：絵の大きさが 4096×3840 でない %s" % [side, si, img.get_size()])
+				continue
+			if tex.get_size() != Vector2(2048, 1920):
+				ng.append("%s set%d：見かけの大きさが 2048×1920 でない" % [side, si])
+			if si == 0:
+				base = img
+			elif base != null and img.get_data() == base.get_data():
+				ng.append("%s set%d：装備を変えても 絵が同じ" % [side, si])
+			if ms > 1500:
+				ng.append("%s set%d：重ねるのに %d ms かかった" % [side, si, ms])
+			for ci in cells.size():
+				var an: String = cells[ci][0]
+				if not sf.has_animation(an):
+					continue
+				var at := sf.get_frame_texture(an, mini(cells[ci][1], sf.get_frame_count(an) - 1)) as AtlasTexture
+				var reg := Rect2i(Vector2i(at.region.position * 2.0), Vector2i(at.region.size * 2.0))
+				out_img.blend_rect(img, reg, Vector2i(256 * ci, 192 * si))
+		out_img.save_png("/tmp/shots/hero_layers_%s.png" % side)
+	print("LAYERS done NG=", ng)
+
+
+## 装備の見た目を ゲームの画面で写す（立体の主人公の重ね絵）。右向き・左向き・攻撃の3枚。引数：gear_photo [組の番号 0〜2]
+func gear_photo() -> void:
+	Air.enabled = false
+	await start_level()
+	await wait(2.5)
+	var p := player()
+	var fargs := OS.get_cmdline_user_args()
+	var sets := [
+		{"weapon": "bone_sword", "shield": "bone_shield", "helmet": "bone_helm", "armor": "bone_armor", "shoes": "hide_shoes", "accessory": "ash_cape"},
+		{"weapon": "iron_sword", "shield": "iron_shield", "helmet": "iron_helm", "armor": "iron_armor", "shoes": "iron_boots"},
+		{"weapon": "fang_dagger", "shield": "hide_shield", "helmet": "hide_hood", "armor": "leather_armor", "shoes": "wolf_shoes", "accessory": "petal_cape"},
+	]
+	var pick: Dictionary = sets[clampi(int(fargs[1]) if fargs.size() > 1 else 0, 0, sets.size() - 1)]
+	for k in pick:
+		Game.equipped[k] = pick[k]
+	Game.equipment_changed.emit()
+	p.global_position.x += 330.0
+	p.camera.reset_smoothing()
+	await wait(0.5)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf((e as Node2D).global_position.x - p.global_position.x) < 500.0:
+			e.queue_free()
+	await wait(0.3)
+	await still("gear_1_right")
+	await tap("move_left", 0.25)
+	await wait(0.4)
+	await still("gear_2_left")
+	await tap("attack")
+	await wait(0.16)
+	await still("gear_3_attack_left")
+	print("GEAR done left=", p._sheet_left, " keys=", Game._hero_cache.keys())

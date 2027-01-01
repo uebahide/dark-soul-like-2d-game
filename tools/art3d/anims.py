@@ -156,20 +156,29 @@ def scr(q, side='R'):
     return np.array([128 + (x if side == 'R' else -x) * PX, 96 - (y - CZ) * PX])
 
 
-def blade(a, t, side='R'):
+def blade(a, t, side='R', ln=1.0):
     """（切っ先・刃の中ほど・手）の画面の位置と、切っ先の本当の位置"""
-    S = a[4](t); J = moves.toJ(S, t); g = J['armR'][2] + norm(J['hfR']) * .06; L = .95 * SW(a[0], t * a[2] / a[1]) / 1.12; c = lambda q: scr(q, side)
+    S = a[4](t); J = moves.toJ(S, t); g = J['armR'][2] + norm(J['hfR']) * .06; L = .95 * SW(a[0], t * a[2] / a[1]) / 1.12 * ln; c = lambda q: scr(q, side)
     return c(g + J['sdir'] * L), c(g + J['sdir'] * .40), c(g), g + J['sdir'] * L, c(J['armL'][2])
 
 
 def fin(path):
     """仕上げ：コントラストを少し上げ、色を20段にまとめ、まわりに1ドットの暗いふちをつける"""
     from PIL import Image
-    a = np.asarray(Image.open(path).convert('RGBA')).astype(float) / 255; c, al = a[..., :3], a[..., 3]
-    c = np.clip((c - .5) * 1.18 + .60, 0, 1); c = np.round(c * 20) / 20; hard = np.clip((al - .25) / .45, 0, 1); m = al > .35; o = np.zeros_like(m)
-    o[1:] |= m[:-1]; o[:-1] |= m[1:]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
-    out = np.zeros((H, W, 4)); out[..., :3] = c * hard[..., None] + np.array([.05, .03, .05]) * (1 - hard[..., None]); out[..., 3] = np.maximum(hard, (o | m) * 1.0)
-    return Image.fromarray((out * 255).astype('uint8'), 'RGBA')
+    return Image.fromarray((fin_a(np.asarray(Image.open(path).convert('RGBA')).astype(float) / 255)[0] * 255).astype('uint8'), 'RGBA')
+
+
+def grow(m):
+    """白い所を、上下左右に1ドット広げる"""
+    o = m.copy(); o[1:] |= m[:-1]; o[:-1] |= m[1:]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]; return o
+
+
+def fin_a(a):
+    """仕上げ（数字のまま）。返す物：（絵, 中身の所＝ふちでない所）"""
+    c, al = a[..., :3], a[..., 3]
+    c = np.clip((c - .5) * 1.18 + .60, 0, 1); c = np.round(c * 20) / 20; hard = np.clip((al - .25) / .45, 0, 1); m = al > .35; o = grow(m)
+    out = np.zeros((H, W, 4)); out[..., :3] = c * hard[..., None] + np.array([.05, .03, .05]) * (1 - hard[..., None]); out[..., 3] = np.maximum(hard, o * 1.0)
+    return out, m
 
 
 def render(part, parts, only=None):
@@ -190,6 +199,155 @@ def render(part, parts, only=None):
                 P['sword'].k = SW(name, (f + 1) / n)
                 K.place(P, J, cape); r.filepath = f'{FR}/{name}/{f:02d}.png'; bpy.ops.render.render(write_still=True)
         print('done', name, n, flush=True)
+
+
+BODY, WRAP = ('armor', 'shoes', 'helmet', 'cape'), ('weapon', 'shield')      # 体の部品／体をはさんで重ねる物（剣・盾）
+GREAT = ('knight_sword', 'ember_sword', 'dragon_sword', 'anchor_blade', 'heartwood_sword', 'beetle_greatsword')     # 大剣の形
+
+
+def layer_anims(form):
+    """その形で写す動き。ふつうの剣は大剣の動き（_g）が要らず、大剣は ふつうの攻撃が要らない。何も持たない時の剣（def_weapon）は全部"""
+    sl = K.FORMS.get(form, {}).get('slot', form[4:] if form.startswith('def_') else '')
+    if sl != 'weapon' or form == 'def_weapon': return list(ANIMS)
+    g = form in GREAT; att = lambda n: n.startswith('attack') or n.startswith('heavy')
+    return [a for a in ANIMS if not att(a[0]) or (('_g' in a[0]) == g)]
+
+
+def render_layer(part, parts, form, only=None):
+    """装備の重ね絵のもとを写す。form＝base（体だけ）／def_weapon・def_shield（何も持たない時の剣・盾）／FORMS の名前
+    体の部品（よろい・くつ・かぶと）：体だけを写す（NN.png）＋どの装備の部品が見えているかの色分け（NNm.png）
+    剣・盾：それだけを写す（NN.png）＋体に かくれない所（NNm.png の すきとおっていない所）"""
+    import bpy
+    spec = K.FORMS.get(form, {}); slot = spec.get('slot', form[4:] if form.startswith('def_') else 'base'); wrap = slot in WRAP
+    K.reset(); K.mats(); K.wear(form); P = K.build(); K.scene(W, H, 5.7, 52, cz=CZ, add=0 if SIDE == 'R' else ADD); sc = bpy.context.scene; r = sc.render; r.threads_mode = 'FIXED'; r.threads = 1 if parts > 2 else 2
+    todo = sorted([a for a in layer_anims(form) if (not only or a[0] in only) and a[0] != 'turn'] + ([a for a in EXTRA + [x for x in ANIMS if x[0] == 'turn'] if not only or a[0] in only] if SIDE == 'R' else []), key=lambda a: -a[1]); load = [0] * parts; mine = []
+    for a in todo:
+        k = load.index(min(load)); load[k] += a[1] * (2 if a[3] else 1.3)
+        if k == part: mine.append(a)
+    meshes = lambda: [o for o in bpy.data.objects if o.type == 'MESH']
+
+    def show(slots, hold=()):
+        for o in meshes(): o.hide_render = o['slot'] not in slots and o['slot'] not in hold; o.is_holdout = o['slot'] in hold
+    for a in mine:
+        name, n, fps, loop, fn, v = a; T = n / fps; sub = max(1, round(120 / fps)); sim = K.Sim(); lag = V(0, 0, 0); d = f'{FR}/_{form}/{name}'; os.makedirs(d, exist_ok=True)
+        for f in list(range(-n if loop else -max(2, int(.4 * fps)), n)):
+            for k in range(sub):
+                t = (f + (k + 1) / sub) / fps; t = t % T if loop else min(max(t, 0), T)
+                J = moves.toJ(fn(t), t); w = V(-4.2 * 2.3 * v - .3, 0, .8 * abs(v)); cape = sim.step(J, w, 1 / (fps * sub), 1); lag += (w * .11 - lag) * .12
+            J['lag'] = lag
+            if f < 0: continue
+            P['sword'].k = 1.45 if form in GREAT else SW(name, (f + 1) / n)
+            K.place(P, J, cape)
+            show((slot,) if wrap else BODY); sc.cycles.samples = 52; r.filepath = f'{d}/{f:02d}.png'; bpy.ops.render.render(write_still=True)
+            if wrap: show((slot,), BODY); sc.cycles.samples = 6
+            else:
+                keep = {o.name: o.data.materials[0] for o in meshes()}; sc.cycles.samples = 4
+                for o in meshes(): o.data.materials[0] = K.MAT['id_' + o['slot']]
+            r.filepath = f'{d}/{f:02d}m.png'; bpy.ops.render.render(write_still=True)
+            if not wrap:
+                for o in meshes(): o.data.materials[0] = keep[o.name]
+        print('done', form, name, n, flush=True)
+
+
+CAPES = {'ash_cape': (.21, .21, .24), 'silk_cape': (.74, .74, .80), 'petal_cape': (.78, .27, .42)}      # マントは色だけ変える（写し直さない）
+
+
+def pack_layers(sides='RL'):
+    """装備の重ね絵をまとめる → hero/lay/r・l/（body.hpng＝体だけ、<形>.hpng＝前に重ねる絵、<形>_b.hpng＝体の後ろに置く絵）と layers.json（コマごとの [置く x, y, はば, 高さ, 絵の中の x, y]）
+    ゲームの重ね方（scripts/core/game.gd の hero_texture）：盾と剣の「後ろ」→ 体（よろい・くつ・かぶと・マントの差分をはった物）→ 盾と剣の「前」"""
+    from PIL import Image, ImageDraw
+    ids = {k: np.array(c, float) for k, c in K.IDCOL.items()}; names = list(ids); cells = [(a, f) for a in ANIMS for f in range(a[1])]; rows = -(-len(cells) // COLS)
+    forms = [f for f in K.FORMS if K.FORMS[f]['slot'] != 'cape' and os.path.isdir(f'{OUT}/_{f}')]; info = {}
+
+    def raw(side, form, a, f, m=''):
+        name = a[0]; d, flip = (OUT, False) if side == 'R' else (OUT + '/L', True)
+        if name == 'turn': d, name, flip = OUT, ('turn_b' if side == 'R' else 'turn'), side == 'L'
+        p = f'{d}/_{form}/{name}/{f:02d}{m}.png'
+        if not os.path.exists(p): return None
+        x = np.asarray(Image.open(p).convert('RGBA')).astype(float) / 255
+        return x[:, ::-1] if flip else x
+
+    def done(x):
+        """コマの仕上げ：足もとを y=176 に・ゲームの明るさに合わせる → 0〜255 の数字"""
+        o = np.zeros((H, W, 4)); o[:H - 4] = x[4:]; o[..., :3] = np.sqrt(np.clip(o[..., :3], 0, 1) * LIGHT); return (o * 255 + .5).astype('uint8')
+
+    def slots(x):
+        """色分けの絵 → 装備ごとの「見えている所」"""
+        if x is None: return {k: np.zeros((H, W), bool) for k in names}
+        d = np.stack([np.abs(x[..., :3] - ids[k]).sum(2) for k in names], 0); w = d.argmin(0); v = x[..., 3] > .35
+        return {k: v & (w == i) for i, k in enumerate(names)}
+
+    def trail(a, f, side, ln):
+        t = times(a, f); dt = .0045; q = [blade(a, max(0, t - k * dt), side, ln) for k in range(15)]; S = 4; o = Image.new('L', (W * S, H * S)); d = ImageDraw.Draw(o); hit = False
+        for k in range(13, -1, -1):
+            x, y = q[k], q[k + 1]; sp = np.linalg.norm(x[3] - y[3]) / dt
+            if sp < 11: continue
+            hit = True; z = min(1, (sp - 11) / 6); al = int(235 * (1 - k / 14) ** 1.1 * z); w = min(1, .3 + .7 * (1 - k / 14)); ib = lambda p, u: tuple((p[0] * (1 - u) + p[1] * u) * S); d.polygon([ib(x, 0), ib(y, 0), ib(y, w), ib(x, w)], fill=al)
+        if not hit: return None
+        g = np.asarray(o.resize((W, H), Image.LANCZOS)).astype(float) / 255; g = np.round(g * 7) / 7; c = np.zeros((H, W, 4)); c[..., 0] = .86 + .14 * g; c[..., 1] = .90 + .10 * g; c[..., 2] = 1; c[..., 3] = g * .92
+        return c
+
+    def over(dst, src):
+        """src を dst の上に重ねる（すきとおり方も見る）"""
+        a = src[..., 3:4]; da = dst[..., 3:4] * (1 - a); oa = a + da; o = np.zeros_like(dst); o[..., :3] = (src[..., :3] * a + dst[..., :3] * da) / np.maximum(oa, 1e-6); o[..., 3:4] = oa; return o
+    lin = lambda c: np.clip(c, 0, 1) ** 2.2
+    for side in sides:
+        sd = side.lower(); od = f'{OUT}/lay/{sd}'; os.makedirs(od, exist_ok=True); sheets = {}; rects = {}
+
+        def put(name, i, px):
+            """px（0〜255）を、絵 name のコマ i に置く。空でなければ四角をおぼえる"""
+            if not px[..., 3].any(): return
+            if name not in sheets: sheets[name] = Image.new('RGBA', (W * COLS, H * rows)); rects[name] = []
+            x0, y0 = (i % COLS) * W, (i // COLS) * H; sheets[name].paste(Image.fromarray(px, 'RGBA'), (x0, y0)); ys, xs = np.nonzero(px[..., 3]); rects[name].append([int(x0 + xs.min()), int(y0 + ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)])
+        for i, (a, f) in enumerate(cells):
+            b = raw(side, 'base', a, f)
+            if b is None: raise SystemExit(f'体の絵が無い：{side} {a[0]} {f}')
+            bf, bm = fin_a(b); bd = done(bf); bs = slots(raw(side, 'base', a, f, 'm')); put('body', i, bd); flat_back = np.zeros((H, W, 4)); flat_front = []
+            others = lambda sl, ms: np.any([ms[k] for k in names if k != sl], 0)
+            for form in forms + list(CAPES) + ['def_shield', 'def_weapon']:
+                spec = K.FORMS.get(form, {}); sl = spec.get('slot', form[4:])
+                if sl in WRAP:
+                    p = raw(side, form, a, f)
+                    if p is None: continue
+                    pf, pm = fin_a(p); vis = raw(side, form, a, f, 'm')[..., 3] > .5; fa = pf[..., 3] > 0
+                    fi = pm & vis; front = fi | (fa & ~pm & grow(fi)); back = fa & ~front
+                    fr = pf * front[..., None]; bk = pf * back[..., None]
+                    if sl == 'weapon' and (a[0].startswith('attack') or a[0].startswith('heavy')) and not a[0].endswith('_r'):
+                        tr = trail(a, f, side, (1.45 / 1.12 if form in GREAT else 1) * spec.get('L', .86) / .86)
+                        if tr is not None: fr = over(fr, tr)
+                    put(form, i, done(fr)); put(form + '_b', i, done(bk))
+                    if form.startswith('def_'): flat_back = over(flat_back, bk); flat_front.append(fr)
+                    continue
+                if form in CAPES:      # マント：体の絵のマントの所だけ、色を入れかえる
+                    own = bs['cape'] | (grow(bs['cape']) & ~others('cape', bs)); v = b.copy(); shade = lin(b[..., 0]) / .42
+                    v[..., :3] = np.where(own[..., None], np.clip(shade[..., None] * np.array(CAPES[form]), 0, 1) ** (1 / 2.2), b[..., :3]); vm = bm
+                else:
+                    v = raw(side, form, a, f)
+                    if v is None: continue
+                    vs = slots(raw(side, form, a, f, 'm')); own = bs[sl] | vs[sl]; vm = fin_a(v)[1]
+                vd = done(fin_a(v)[0]); reg = own | (grow(grow(own)) & ~(bm & vm)); reg2 = np.zeros((H, W), bool); reg2[:H - 4] = reg[4:]
+                ch = reg2 & (vd != bd).any(2); px = np.zeros((H, W, 4), 'uint8'); px[ch] = vd[ch]; px[ch & (vd[..., 3] == 0)] = (0, 0, 0, 1)      # 消すだけの所は「ほぼ透明な黒」
+                put(form, i, px)
+            # 何も装備していない時の1枚（player.png）も、同じ重ね方で作っておく
+            fl = over(flat_back, bf)
+            for fr in flat_front: fl = over(fl, fr)
+            put('flat', i, done(fl))
+            if i % 64 == 0: print(side, i, '/', len(cells), flush=True)
+        info[sd] = {}
+        for n, im in sheets.items():
+            if n == 'flat': im.save(f"{OUT}/{'player' if side == 'R' else 'player_l'}.png"); continue
+            # コマごとの四角だけを つめた小さな絵（.hpng＝中身は PNG。Godot に取りこませず、ゲームが じかに読む）と、[置く x, y, はば, 高さ, 絵の中の x, y] の表
+            AW = 2048; x = y = rh = 0; place = []
+            for r in rects[n]:
+                if x + r[2] > AW: x = 0; y += rh; rh = 0
+                place.append((x, y)); x += r[2]; rh = max(rh, r[3])
+            at = Image.new('RGBA', (AW, max(1, y + rh))); info[sd][n] = []
+            for r, (px, py) in zip(rects[n], place):
+                at.paste(im.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])), (px, py)); info[sd][n].append([r[0], r[1], r[2], r[3], px, py])
+            at.save(f'{od}/{n}.hpng', format='PNG', optimize=True)
+        print(side, 'sheets', len(sheets), flush=True)
+    old = json.load(open(f'{OUT}/lay/layers.json')) if os.path.exists(f'{OUT}/lay/layers.json') else {}
+    old.update(info); old['size'] = [W * COLS, H * rows]; json.dump(old, open(f'{OUT}/lay/layers.json', 'w'))
 
 
 def pack():
@@ -242,6 +400,8 @@ def sheet_preview(names, out):
 
 if __name__ == '__main__':
     c = sys.argv[1]
-    if c == 'render': render(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(',') if len(sys.argv) > 4 else None)
+    if c == 'layer': render_layer(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split(',') if len(sys.argv) > 5 else None)
+    elif c == 'render': render(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(',') if len(sys.argv) > 4 else None)
     elif c == 'pack': pack()
+    elif c == 'pack_layers': pack_layers(sys.argv[2] if len(sys.argv) > 2 else 'RL')
     elif c == 'view': sheet_preview(sys.argv[3].split(','), sys.argv[2])

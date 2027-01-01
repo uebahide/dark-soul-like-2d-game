@@ -1617,53 +1617,109 @@ func apply_look(material: ShaderMaterial, equip_set: Dictionary = equipped) -> v
 
 
 # ---------------------------------------------------------------- 装備の形
-## 形を重ねる順（あとの物ほど手前）。絵は assets/sprites/hero/（描くプログラムは tools/art/hero_parts.py）
-const SHAPE_ORDER := ["accessory3", "accessory2", "accessory", "armor", "shoes", "helmet", "shield", "weapon"]
+## 主人公の絵は、立体の騎士から写した絵（tools/art3d）。装備の形は assets/sprites/hero3d/r・l/ の絵（.hpng）を重ねて作る：
+##   体（body.png）に、マント・よろい・くつ・かぶとの「変わる所だけの絵」をはる → 盾と剣は、体の後ろに置く絵（_b）と 前に重ねる絵で 体をはさむ
+##   絵の無い形（まだ立体で作っていない装備）は、何も着けていない時の形（def_shield・def_weapon、体はそのまま）で出す
+const SHAPE_ORDER := ["accessory3", "accessory2", "accessory", "armor", "shoes", "helmet", "shield", "weapon"]      ## 見た目にかかわる装備の枠
+const HERO_BODY_SLOTS := ["cape", "armor", "shoes", "helmet"]      ## 体にはる順
+const HERO_WRAP_SLOTS := ["shield", "weapon"]                      ## 体をはさむ物（あとの物ほど手前）
 const HERO_SHEET_W := 2048         ## 主人公の絵（全コマ）の、ゲームでの横はば。絵のファイルは これの2倍の細かさ（16列 × 256ドット。tools/art3d/anims.py の pack）
 var _hero_cache := {}              ## 作った絵（鍵＝向き＋装備の形）。右向き・左向き・錬成所の「作ったあとの姿」の3枚まで持つ
 var _hero_cache_order: Array = []
-var _hero_rects := {}              ## 装備の形ごとの「変わる所の四角」
+var _hero_layers := {}             ## 重ねる絵ごとの「コマごとの四角」（hero3d/layers.json。tools/art3d/anims.py の pack_layers が書く）
+
+
+## その枠に着けている装備の形の名前。重ねる絵が無ければ ""
+func _hero_form(equip_set: Dictionary, slot: String, have: Dictionary) -> String:
+	var form := ""
+	if slot == "cape":
+		for s in ["accessory", "accessory2", "accessory3"]:
+			var it: Dictionary = EQUIPMENT.get(equip_set.get(s, ""), {})
+			if str(it.get("kind", "")) == "cape":
+				form = str(it.get("form", ""))
+	else:
+		form = str(EQUIPMENT.get(equip_set.get(slot, ""), {}).get("form", ""))
+	return form if form != "" and have.has(form) else ""
+
+
+## 重ねる絵を読む（assets/sprites/hero3d/r・l/<名前>.hpng。中身は PNG。Godot に取りこませず じかに読むので、画面のメモリーを使わない）
+func _hero_layer(side: String, layer: String) -> Image:
+	var img := Image.new()
+	img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/sprites/hero3d/%s/%s.hpng" % [side, layer]))
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+func _hero_image(path: String) -> Image:
+	var img: Image = (load(path) as Texture2D).get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	return img
 
 
 ## いまの装備の形を重ねた、主人公の絵（全コマが入った1枚）
 ## left＝左向き用の絵（体の左側から写して うら返してある。ゲームが うら返して出すと、左を向いても剣は右手・盾は左手のまま）
 func hero_texture(equip_set: Dictionary = equipped, left := false) -> Texture2D:
-	var key := "L/" if left else "R/"
-	for slot in SHAPE_ORDER:
-		key += str(EQUIPMENT.get(equip_set.get(slot, ""), {}).get("form", "")) + "/"
+	if _hero_layers.is_empty():
+		var f := FileAccess.open("res://assets/sprites/hero3d/layers.json", FileAccess.READ)
+		if f != null:
+			_hero_layers = JSON.parse_string(f.get_as_text())
+	var side := "l" if left else "r"
+	var have: Dictionary = _hero_layers.get(side, {})
+	var body_forms: Array = []
+	for slot in HERO_BODY_SLOTS:
+		var form := _hero_form(equip_set, slot, have)
+		if form != "":
+			body_forms.append(form)
+	var wraps: Array = []
+	for slot in HERO_WRAP_SLOTS:
+		var form := _hero_form(equip_set, slot, have)
+		wraps.append(form if form != "" else "def_" + slot)
+	var key := side + "/" + "/".join(body_forms) + "//" + "/".join(wraps)
 	if _hero_cache.has(key):
 		_hero_cache_order.erase(key)
 		_hero_cache_order.append(key)
 		return _hero_cache[key]
-	if _hero_rects.is_empty():
-		var f := FileAccess.open("res://assets/sprites/hero/rects.json", FileAccess.READ)
-		if f != null:
-			_hero_rects = JSON.parse_string(f.get_as_text())
-	var base_tex: Texture2D = load("res://assets/sprites/player_l.png" if left else "res://assets/sprites/player.png")
-	var img: Image = base_tex.get_image()
-	img.convert(Image.FORMAT_RGBA8)
-	var rect := Rect2i(Vector2i.ZERO, img.get_size())
-	for slot in SHAPE_ORDER:
-		var item: Dictionary = EQUIPMENT.get(equip_set.get(slot, ""), {})
-		var path := "res://assets/sprites/hero/%s.png" % str(item.get("form", ""))
-		if not ResourceLoader.exists(path):
-			continue
-		var patch: Image = (load(path) as Texture2D).get_image()
-		if patch.get_size() != img.get_size():      # 前の主人公（手描き）用の重ね絵。立体から作った主人公の重ね絵ができるまでは重ねない
-			continue
-		patch.convert(Image.FORMAT_RGBA8)
-		# すきとおっていない所だけ、絵を置きかえる（消すだけの所は、ほぼ透明な黒が入っている）。
-		# 全部をなめると重いので、コマごとの「変わる所の四角」（rects.json。tools/art/hero_parts.py が書く）だけを重ねる
-		var rects: Array = _hero_rects.get(str(item.get("form", "")), [[0, 0, rect.size.x, rect.size.y]])
-		for r in rects:
-			var rr := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
-			img.blit_rect_mask(patch, patch, rr, rr.position)
+	var img: Image
+	if not have.has("body") or (body_forms.is_empty() and wraps == ["def_shield", "def_weapon"]):
+		# 何も着けていない時の姿は、重ねずみの1枚がある
+		img = _hero_image("res://assets/sprites/player_l.png" if left else "res://assets/sprites/player.png")
+	else:
+		# 重ねる絵は「コマごとの四角だけを つめた小さな絵」（.hpng）。表の1行＝[置く x, y, はば, 高さ, 絵の中の x, y]
+		var size: Array = _hero_layers.get("size", [4096, 3840])
+		img = Image.create_empty(int(size[0]), int(size[1]), false, Image.FORMAT_RGBA8)
+		# 1）体
+		var body := _hero_layer(side, "body")
+		for r in have["body"]:
+			img.blit_rect(body, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), Vector2i(int(r[0]), int(r[1])))
+		# 2）体の変わる所だけ置きかえる（消すだけの所は「ほぼ透明な黒」が入っている）
+		for form in body_forms:
+			var patch := _hero_layer(side, form)
+			for r in have[form]:
+				img.blit_rect_mask(patch, patch, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), Vector2i(int(r[0]), int(r[1])))
+		# 3）盾と剣の「体の後ろ」の絵：四角ごとに、後ろの絵を置いてから 体を上に もどす
+		for form in wraps:
+			if have.has(form + "_b"):
+				var back := _hero_layer(side, form + "_b")
+				for r in have[form + "_b"]:
+					var at := Vector2i(int(r[0]), int(r[1]))
+					var src := Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3]))
+					var top := img.get_region(Rect2i(at, src.size))
+					var solid: Image = top.duplicate()
+					solid.convert(Image.FORMAT_RGBA4444)       # 「ほぼ透明な黒」を 本当の透明にした型
+					img.blit_rect_mask(back, back, src, at)
+					img.blit_rect_mask(top, solid, Rect2i(Vector2i.ZERO, src.size), at)
+		# 4）盾と剣の「体の前」の絵（剣のふりの光は すきとおっているので、まぜて重ねる）
+		for form in wraps:
+			if have.has(form):
+				var front := _hero_layer(side, form)
+				for r in have[form]:
+					img.blend_rect(front, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), Vector2i(int(r[0]), int(r[1])))
 	var tex := ImageTexture.create_from_image(img)
 	# 絵は2倍の細かさ。「見かけの大きさ」を もとの大きさにしておくと、コマの切り出し（128×96）も 置く場所も そのままで、細かく出る
 	if img.get_width() != HERO_SHEET_W:
 		tex.set_size_override(Vector2i(HERO_SHEET_W, img.get_height() * HERO_SHEET_W / img.get_width()))
 	_hero_cache[key] = tex
 	_hero_cache_order.append(key)
-	while _hero_cache_order.size() > 3:
+	while _hero_cache_order.size() > 4:
 		_hero_cache.erase(_hero_cache_order.pop_front())
 	return tex
