@@ -12,7 +12,7 @@ def layout(d):
     """森ぜんたいの置き場所。(形, 横の位置, 奥ゆき m, 種類, 乱数の種)。どの絵から作っても同じになる"""
     P=d['props'];top=[p for p in P if not(5290<p['x']<6730 and p['y']>700)];R=random.Random(4);o=[];px=lambda *ts:[p['x'] for p in top if p['t'] in ts]
     far=lambda x,L,r: all(abs(x-q)>r for q in L);free=lambda x,r: all(not(a-r<x<b+r) for a,b in GAPS)
-    lan=px('road_lantern');climb=px('climb_tree1','climb_tree2','perch_tree');fire=px('bonfire');sg=[p['x'] for p in top if p['n'].startswith('Sign')];got=[p['x'] for p in P if p['n'].startswith(('pickup','Chest'))]
+    lan=px('road_lantern');climb=[1704,2016,2408,2712]+px('perch_tree');fire=px('bonfire');sg=[p['x'] for p in top if p['n'].startswith('Sign')];got=[p['x'] for p in P if p['n'].startswith(('pickup','Chest'))]
     tr=[];x=60
     while x<7930:                                                              # 太い木
         z=zone(x);x+=z[1]*R.uniform(.62,1.38)
@@ -37,7 +37,7 @@ def layout(d):
         x+=R.uniform(260,560)
         if free(x,30) and far(x,fire+sg+got+climb,52) and zone(x)[3]: o.append(('graveF',x,-1.28,R.choice([1,2])))
     o+=[('tree',8262,6.2,11),('tree',8618,5.6,23),('tree',8152,5.0,5),('cross',8228,3.4,0),('grave',8330,4.6,1),('grave',8372,2.9,2),('fence',8440,4.6,0),('fence',8504,4.4,0),('cross',8478,5.8,0),('log',8560,3.2,0),('grave',8590,4.9,3),('stump',8668,3.4,0),('grave',8704,4.2,0),('cross',8180,5.9,0),('bush',8410,5.6,1),('bush',8650,2.4,2)]      # 大狼の広場の奥
-    return [q+(1000+i,) for i,q in enumerate(o) if not 5715<q[1]<5806]      # 墓地の まん中の穴
+    return [q+(1000+i,) for i,q in enumerate(o) if not 5715<q[1]<5806 and not(q[0]=='tree' and any(abs(q[1]-t)<46 for t in px('bough_tree1','bough_tree2','bough_tree3','bough_tree4','bough_tree5')))]      # 墓地の まん中の穴
 def bigtree(R,k):
     """画面の上まで のびる太い木。根が地面を つかむ"""
     T=Tube();H=R.uniform(11.5,13.5);r=R.uniform(.33,.46);lean=R.uniform(-.13,.13);n=34;tl=H*R.uniform(.36,.5);pts=[];rs=[]

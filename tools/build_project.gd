@@ -569,21 +569,15 @@ func thin_floor(x0: int, x1: int, y: int) -> void:
 	props_group.add_child(b, true)
 
 
-## 大木と、乗れる枝。x＝幹の列、boughs＝[[左の列, 右の列, 行], …]。枝は幹から のびる（絵は props_real.py の boughs・climb_trees）
-func climb_tree(x: float, fl: int, boughs: Array) -> void:
-	var high := 0
-	for b in boughs:
-		high = maxi(high, (fl - b[2]) * T)
-		thin_floor(b[0], b[1], b[2])
-		var n: int = b[1] - b[0] + 1
-		var right: bool = b[0] > x
-		var gap := roundi(((b[0] - x) if right else (x - b[1] - 1)) * 2.0)
-		var tex: Texture2D = Art.tex("props/bough_%d_%d" % [n, gap])
-		var w := tex.get_width()
-		sprite(props_group, "bough_%d_%d" % [n, gap], Vector2(x * T + (w / 2.0 if right else -w / 2.0), b[2] * T - 22 + 33), -1, "Bough").flip_h = not right
-	var k := 1 if high < 110 else (2 if high < 185 else 3)
-	var h: int = [220, 290, 370][k - 1]
-	sprite(props_group, "climb_tree%d" % k, Vector2(x * T, fl * T + 4 - h / 2.0), -2, "ClimbTree")
+## 乗れる枝のある木（幹と枝で1枚の絵）。k → 枝 [幹から足場の左はし, 右はし, 地面からの高さ]（マス）。形は tools/art3d/more3.py の BT と同じにする
+## 枝は長くしない：足場は5マスまで。遠くへは、木を足して つなぐ
+const BOUGH_TREES := {1: [[-5.5, -1.5, 3], [1.5, 6.5, 5]], 2: [[-6.5, -1.5, 6], [1.5, 6.5, 8]], 3: [[-6.5, -1.5, 8], [1.5, 6.5, 10]], 4: [[-6.5, -1.5, 8], [1.5, 6.5, 9]], 5: [[-6.5, -0.5, 9]]}
+func climb_tree(k: int, x: float) -> void:
+	var fl := fy(x)
+	for b in BOUGH_TREES[k]:
+		thin_floor(int(x + b[0]), int(x + b[1]) - 1, fl - b[2])
+	var h: int = Art.tex("props/bough_tree%d" % k).get_height()
+	sprite(props_group, "bough_tree%d" % k, Vector2(x * T, fl * T + 4 - h / 2.0), -2, "BoughTree")
 
 
 func back(x0: int, y0: int, x1: int, y1: int) -> void:
@@ -2430,16 +2424,17 @@ func build_level_forest() -> void:
 	spikes(269, S2 + 9)
 	# 崖くずれ：坂の上の 落石の山から、岩がころがってくる
 	gadget("snowball", 317, G, {"look": "boulder", "speed": -92.0, "travel": 29.0 * T, "every": 3.8, "damage": 14.0, "range_x": 470.0, "range_y": 200.0})
-	stand("rockslide", 318.5, 3, 4)
+	stand("rockslide", 318.5, -4, 4)
 	stand("rockslide", 291, -4, 4).flip_h = true
 	stand("rockslide", 303, -4, 5)
 	deco("rubble", [288, 296, 299, 307, 312, 320])
 
 	# ---- 1 の わき道：林の大木の枝の上
-	climb_tree(106.5, fy(106), [[100, 104, 60], [108, 114, 58]])
-	climb_tree(126, fy(126), [[118, 124, 56], [128, 136, 54]])
-	climb_tree(150.5, fy(150), [[140, 148, 52], [152, 160, 52]])
-	climb_tree(169.5, fy(169), [[162, 168, 50]])
+	climb_tree(1, 106.5)
+	climb_tree(2, 122.5)
+	climb_tree(3, 138.5)
+	climb_tree(4, 154.5)
+	climb_tree(5, 169.5)
 
 	# 木：野原では ぽつぽつ、林に近づくほど こくなる。登ると また まばらに
 	deco("dead_tree", [22, 48, 66, 80, 90, 98, 109, 116, 122, 131, 137, 146, 154, 163, 172, 187, 195, 202, 208, 236, 242, 249, 282, 288, 300, 334, 352, 376, 396, 417, 434, 448, 468, 490, 512])
@@ -2523,7 +2518,7 @@ func build_level_forest() -> void:
 	foes("wolf", [110])
 	perch_tree(131, fy(131))
 	fliers("crow", [[128, fy(131) - 7]])
-	foes_at("spider", [[143, 51]])          # 枝の上
+	foes_at("spider", [[143, 50]])          # 枝の上
 	foes("wolf", [156])
 	# 2 登り道
 	foes("spider", [204])
