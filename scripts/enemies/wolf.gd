@@ -2,8 +2,8 @@ class_name HungryWolf
 extends Enemy
 ## 飢えた狼：すぐには おそってこない。間合いのすぐ外を うろついて、すきをねらう。
 ## ・うろつく（prowl）：近づくと下がる。回復びんを飲む・背中を向けると、すぐ とびかかってくる
-## ・とびかかり（crouch → leap）：低くかまえて光ったら合図。よけると すべって止まる（skid）＝攻めどき
-## ・斬られると、後ろへはねて にげる（back）
+## ・とびかかり（crouch → leap）：低くかまえて光ったら合図。当たっても よけられても、そこで すべって止まる（skid）＝攻めどき
+## ・攻撃のあとは とびのかない。少し止まって（rest）、ジリジリ後ろへ下がるだけ（slink）。その間は攻撃してこない（ユーザーの決まり 2027-01-01）
 ## ・遠ぼえ（howl）：1回だけ。近くの狼を呼び、前と後ろから はさむ。鳴いている間に斬れば止められる
 ## ・とびかかるのは、いつも1匹ずつ。ほかの狼は待っている
 ## 絵は tools/art/monsters/wolf.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
@@ -15,13 +15,17 @@ extends Enemy
 @export var leap_range := 125.0         ## この距離より近いと とびかかる
 @export var crouch_time := 0.5          ## かまえている秒数（合図）
 @export var skid_time := 0.95           ## よけられたとき、すべって動けない秒数
+@export var land_time := 0.85           ## とびかかりが当たったあと、そこで止まっている秒数
+@export var rest_time := 0.55           ## かみついたあと・よろけたあと、止まっている秒数
+@export var slink_time := 1.1           ## そのあと、ジリジリ下がる秒数
+@export var slink_speed := 24.0         ## 下がる速さ（歩きより ずっとおそい）
 @export var skid_bonus := 1.6           ## 動けない間に受けるダメージの倍率
 @export var howl_range := 340.0         ## 遠ぼえが届く距離
 
 const HOWL_TIME := 1.1
 const AIR_TIME := 0.42
 
-var _mode := ""             # crouch / leap / bite / skid / back / howl
+var _mode := ""             # crouch / leap / skid / rest / slink / howl
 var _side := 0              # 主人公のどちら側にいたいか（-1＝左、1＝右）
 var _howled := false
 var _leap_dir := 1
@@ -30,6 +34,12 @@ var _leap_dir := 1
 func _ready() -> void:
 	super._ready()
 	add_to_group("wolves")
+	combo_chance = 0.0      # かみついたら、そこで終わり
+
+
+## とびのく・うしろへ すりぬける（かけひき）は しない
+func _nimble() -> bool:
+	return false
 
 
 func _ai(delta: float) -> void:
@@ -101,10 +111,12 @@ func _state_chase(delta: float) -> void:
 		want = 0.0          # 後ろは がけ
 	if want > 0.0 and not _can_walk(float(toward)):
 		want = 0.0
-	var speed := run_speed if dist > prowl_distance * 2.0 else move_speed
+	var speed := run_speed if dist > prowl_distance * 2.0 else (slink_speed if want < 0.0 else move_speed)
 	velocity.x = move_toward(velocity.x, want * toward * speed, 600.0 * delta)
 	if absf(velocity.x) < 6.0:
 		_play("idle")
+	elif want < 0.0:
+		_walk_back()
 	else:
 		_play("run" if speed == run_speed and want > 0.0 else "walk")
 
@@ -171,22 +183,23 @@ func _do_mode(delta: float) -> void:
 					sprite.play("bite")
 			if _t > 0.1 and is_on_floor():
 				Game.sfx("land", -8.0)
-				if _hit_done:
-					_hop_back()
-				else:
-					_set_mode("skid", "skid")
+				_set_mode("skid", "skid")
 		"skid":
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
 			if not _ground_at(global_position.x + facing * 20.0):
 				velocity.x = 0.0
-			if _t >= skid_time:
-				_side = 0
-				_calm(0.7)
-		"back":
-			if _t > 0.1 and is_on_floor():
-				velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
-				if _t > 0.32:
-					_calm(randf_range(0.35, 0.8))
+			if _t >= (land_time if _hit_done else skid_time):
+				_slink()
+		"rest":
+			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
+			if _t >= rest_time:
+				_slink()
+		"slink":
+			var away := -float(facing)
+			velocity.x = move_toward(velocity.x, away * slink_speed if _ground_at(global_position.x + away * 24.0) else 0.0, 300.0 * delta)
+			_walk_back()
+			if _t >= slink_time:
+				_calm(randf_range(0.3, 0.7))
 		"howl":
 			velocity.x = 0.0
 			if _t >= HOWL_TIME:
@@ -225,11 +238,23 @@ func _leap() -> void:
 	Game.sfx("foe_rush", -4.0)
 
 
-func _hop_back() -> void:
-	_set_mode("back", "back")
-	var away := -facing
-	velocity.y = -120.0
-	velocity.x = away * 190.0 if _ground_at(global_position.x + away * 34.0) and _ground_at(global_position.x + away * 64.0) else 0.0
+## 主人公のほうを向いたまま、ジリジリ後ろへ下がる。今いる側に とどまる
+func _slink() -> void:
+	_side = 0
+	if _player_alive():
+		_set_facing(1 if player.global_position.x >= global_position.x else -1)
+	_set_mode("slink", "idle")
+
+
+## 歩く絵を、ゆっくり逆に回す
+func _walk_back() -> void:
+	if sprite.animation != &"walk" or sprite.get_playing_speed() >= 0.0:
+		sprite.play("walk", -0.55)
+
+
+## かみついたあと：そこで止まる
+func _state_recover(_delta: float) -> void:
+	_set_mode("rest", "idle")
 
 
 ## 口の先が主人公に届いたか
@@ -244,23 +269,21 @@ func _touch() -> bool:
 
 # ---------- ダメージ ----------
 func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90.0) -> bool:
-	return super.take_hit(damage * (skid_bonus if _mode == "skid" else 1.0), from_x, poise_damage, knockback)
+	return super.take_hit(damage * (skid_bonus if _mode == "skid" and not _hit_done else 1.0), from_x, poise_damage, knockback)
 
 
 ## すべっている間は、よろけず そのまま斬られる。とんでいる間も止まらない
 func _can_flinch(poise_damage: float) -> bool:
-	if _mode in ["skid", "leap", "back"]:
+	if _mode in ["skid", "leap"]:
 		return false
 	return super._can_flinch(poise_damage)
 
 
-## よろけたあとは、後ろへはねて間合いをとる
+## よろけたあとも、とびのかない。その場で止まってから下がる
 func _state_hurt(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
 	if _t >= hurt_time:
-		if _player_alive():
-			_set_facing(1 if player.global_position.x >= global_position.x else -1)
-		_hop_back()
+		_set_mode("rest", "idle")
 
 
 # ---------- 合図の光 ----------
