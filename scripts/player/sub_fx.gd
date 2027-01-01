@@ -9,11 +9,18 @@ const IRON := Color8(104, 112, 134)
 const IRON_HI := Color8(206, 216, 234)
 const DARK := Color8(28, 26, 38)
 const GOLD := Color8(236, 184, 72)
+## 矢の色：種類 → [矢じり, 羽, 羽のすじ]
+const ARROW_LOOK := {
+	"arrow_bone": [Color8(232, 222, 196), Color8(140, 96, 60), Color8(196, 160, 116)],
+	"arrow_iron": [Color8(206, 216, 234), Color8(214, 66, 66), Color8(240, 236, 228)],
+	"arrow_silk": [Color8(78, 66, 100), Color8(168, 126, 222), Color8(240, 236, 248)],
+}
 const FIRE := [Color8(210, 50, 16), Color8(255, 140, 30), Color8(255, 235, 130)]
 
 var lv := 1
 var to := Vector2.ZERO      ## くさり・むちの先（この場所から見た位置）
 var fire := false           ## 火の矢か
+var arrow := "arrow_iron"   ## 矢の種類（色を変える。items.gd の ARROWS の名前）
 var hit_k := 0.41           ## 道具を出す瞬間（life の何割のところか）
 
 
@@ -173,17 +180,24 @@ func _draw() -> void:
 		# ================ 弓
 		"arrow":
 			_a = 1.0
+			var look: Array = ARROW_LOOK.get(arrow, ARROW_LOOK["arrow_iron"])
 			for i in 3:
 				_line(-22 - i * 7, (i - 1) * 3, -12, (i - 1) * 2, Color8(200, 215, 240, 110))
 			if fire:
 				for i in 4:
 					_dot(4 - i * 6, sin(_t * 40 + i) * 2, 4 - i, FIRE[mini(i, 1)], 0.8)
 			_line(-13, 0, 6, 0, WOOD_HI, 2)
-			_poly([Vector2(5, -4), Vector2(13, 0), Vector2(5, 4), Vector2(7, 0)], FIRE[2] if fire else IRON_HI)
-			_poly([Vector2(-9, 0), Vector2(-13, -4), Vector2(-18, -4), Vector2(-14, 0), Vector2(-18, 4), Vector2(-13, 4)], Color8(214, 66, 66))
+			if arrow == "arrow_silk":          # 矢に巻いた白い糸
+				_line(-4, 0, 2, 0, look[2], 2)
+			_poly([Vector2(5, -4), Vector2(13, 0), Vector2(5, 4), Vector2(7, 0)], FIRE[2] if fire else look[0])
+			_poly([Vector2(-9, 0), Vector2(-13, -4), Vector2(-18, -4), Vector2(-14, 0), Vector2(-18, 4), Vector2(-13, 4)], look[1])
+			_line(-17, 0, -11, 0, look[2], 1)
 		"arrow_stuck":
-			_line(-15, sin(_t * 60) * 2 * (1.0 - k), 0, 0, WOOD_HI, 2)
-			_poly([Vector2(-11, 0), Vector2(-15, -4), Vector2(-20, -4), Vector2(-16, 0), Vector2(-20, 4), Vector2(-15, 4)], Color8(214, 66, 66))
+			var look: Array = ARROW_LOOK.get(arrow, ARROW_LOOK["arrow_iron"])
+			_a = clampf((life - _t) * 2.0, 0.0, 1.0)          # 消える前に うすくなる
+			var wob := sin(_t * 60) * 2 * maxf(0.0, 1.0 - _t * 2.5)     # 刺さった直後の ふるえ
+			_line(-15, wob, 0, 0, WOOD_HI, 2)
+			_poly([Vector2(-11, wob), Vector2(-15, wob - 4), Vector2(-20, wob - 4), Vector2(-16, wob), Vector2(-20, wob + 4), Vector2(-15, wob + 4)], look[1])
 		"arrow_hit":
 			_star(0, 0, 12, Color8(255, 240, 200))
 			for i in 5:

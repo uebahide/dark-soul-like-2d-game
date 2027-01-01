@@ -323,11 +323,11 @@ func build_props() -> void:
 	em.color = Color(1.0, 0.7, 0.3)
 	em.emitting = false
 	b.add_child(em)
-	# 野営（旅の鍛冶屋と魔導士。火がともると現れる。中身は camp.gd が自分で作る）
+	# 転移の石（火がともると光り、鍛冶場へ飛べる。中身は warp_zone.gd が自分で作る）
 	var camp := Node2D.new()
-	camp.name = "Camp"
+	camp.name = "Warp"
 	camp.z_index = -2
-	camp.set_script(load("res://scripts/world/camp.gd"))
+	camp.set_script(load("res://scripts/world/warp_zone.gd"))
 	b.add_child(camp)
 	save_scene(b, "res://scenes/props/bonfire.tscn")
 

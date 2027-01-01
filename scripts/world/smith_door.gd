@@ -1,16 +1,12 @@
 extends Interactable
-## 錬成所への扉。かがり火の横にあり、火がともっている間だけ使える。
+## 鍛冶場への転移。かがり火の横の「転移の石」（warp_zone.gd）の子で、火がともっている間だけ使える。
 
-@onready var _bonfire := get_parent()
+@onready var _bonfire := get_parent().get_parent()      # 転移の石 → かがり火
 
 
 func _ready() -> void:
 	super._ready()
-	prompt = "錬成所に入る"
-
-
-func _process(_delta: float) -> void:
-	visible = can_interact()
+	prompt = "鍛冶場へ転移する"
 
 
 func can_interact() -> bool:
