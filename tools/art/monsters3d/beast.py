@@ -71,23 +71,35 @@ class Beast:
         if not on: B={k:(a-V(0,0,50),b-V(0,0,50),x,r) for k,(a,b,x,r) in B.items()}
         for p in s.parts: p.deform({k:B[k] for k in p.names})
         return J
+HK=1.22
+def muzzle(b):
+    """むき出しの鼻の骨と、まわりの肉"""
+    u=U;m=Sdf(.5*u).cap(b(4.9,0,1.7),b(12.2,0,.75),1.75*u,1.05*u).ball(b(5.6,0,1.6),b(1.9,2.1,1.35));n=Sdf(.5*u).cap(b(6.0,0,1.95),b(12.3,0,1.02),1.50*u,.98*u).ball(b(5.7,0,2.2),b(1.5,1.45,1.0))
+    for g in(1,-1): n.ball(b(11.4,g*.95,1.35),b(1.3,.45,.5),k=.2*u,sub=1).cap(b(6.2,g*1.3,1.6),b(11,g*1.1,.2),.5*u,.45*u,k=.3*u)
+    n.cap(b(6.4,0,3.5),b(11.6,0,2.05),.12*u,.10*u,k=.15*u,sub=1);return [m.mesh('mt','mouth',.18*u),n.mesh('mz','tooth',.15*u)]
 # ---------- 頭（x＝鼻の向き、単位は U） ----------
 def head(A,big=0,skin='fur',dark='dfur'):
-    u=U;b=lambda *v:V(*v)*u;s=Sdf(.9*u)
+    u=U;b=lambda *v:V(*v)*u;s=Sdf(.9*u);E={}
     s.ball(b(-1,0,.9),b(4.1,3.3,3.7)).ball(b(2.2,0,.6),b(3.6,2.9,3.1)).cap(b(4.6,0,.3),b(12.0,0,-.3),2.0*u,1.35*u,k=1.2*u).ball(b(12.3,0,-.1),b(1.4,1.25,1.25))
     for g in(1,-1):
         s.ball(b(4.3,g*2.05,1.6),b(1.45,1.0,1.0),k=.3*u,sub=1).cap(b(1.6,g*1.5,3.5),b(5.4,g*1.3,2.6),.95*u,.8*u,k=.5*u).ball(b(1.4,g*2.7,-.6),b(2.6,.9,2.0)).ball(b(7.0,g*1.9,-.5),b(2.6,.6,.7),k=.5*u,sub=1)
         for i in range(3): s.cap(b(8+i*1.3,g*1.55,.9),b(7.6+i*1.3,g*1.75,-.6),.22*u,.22*u,k=.2*u)
     o=[s.mesh('head',skin,.20*u),Sdf().ball(b(13.2,0,.35),b(.85,.95,.75)).mesh('nose','dark',.15*u)]
     for g in(1,-1):
-        o+= [Sdf().ball(b(4.3,g*2.05,1.55),b(1.1,.8,.72)).mesh('d','dark',.15*u),Sdf().ball(b(4.6,g*2.42,1.62),b(.60,.50,.48)).mesh('e','eye',.1*u)]
+        o+= [Sdf().ball(b(4.3,g*2.05,1.55),b(1.1,.8,.72)).mesh('d','dark',.15*u),]
+        ey=lambda m:Sdf().ball(b(4.6,g*2.42,1.62),b(.60,.50,.48)).mesh('e',m,.1*u)
+        if big: E.setdefault('eye',[]).append(ey('eye'));E.setdefault('eyr',[]).append(ey('eyr'))
+        else: o.append(ey('eye'))
         e=Sdf(.4*u).cap(b(-2.2,g*1.9,3.2),b(-4.2,g*3.1,8.8),1.75*u,.25*u,sq=(1,.45,1)).cap(b(-1.6,g*2.5,3.6),b(-3.5,g*3.5,7.6),1.0*u,.2*u,k=.2*u,sub=1);o.append(e.mesh('ear',dark,.16*u))
         for x,l,r in((3.6,1.1,.36),(4.8,1.2,.36),(6.1,1.1,.36),(7.4,1.2,.36),(8.8,1.1,.34),(10.9,2.9,.48),(12.2,1.3,.30)): y=g*(1.75-.07*x+(.15 if x<6 else 0));o.append(cone(b(x,y,-.75),b(x-.1,y*1.02,-.75-l),r*u,'tooth',5))
-    s=Sdf(.4*u).ball(b(6.8,0,-1.15),b(5.4,1.35,.32));o.append(s.mesh('pal','mouth',.16*u));A('head',*o,k=1.)
+    s=Sdf(.4*u).ball(b(6.8,0,-1.15),b(5.4,1.35,.32));o.append(s.mesh('pal','mouth',.16*u))
+    if big: o+=muzzle(b)
+    A('head',*o,k=HK if big else 1.)
+    for n,l in E.items(): A(n,*l,k=HK)
     j=Sdf(.6*u)
     for g in(1,-1): j.cap(b(-1,g*2.3,-.3),b(8.6,g*.75,-.9),1.15*u,.72*u)
     j.cap(b(8.4,-.6,-.9),b(8.4,.6,-.9),.8*u,.8*u).ball(b(3.5,0,-1.1),b(3.6,1.8,.8));o=[j.mesh('jaw',skin,.18*u),Sdf().ball(b(4.4,0,-.32),b(4.2,1.25,.4)).mesh('mo','mouth',.15*u),Sdf(.3*u).ball(b(4.6,0,.08),b(3.4,.8,.38)).mesh('tg','tongue',.14*u)]
     for g in(1,-1):
         for x,l in((2.6,.9),(3.8,1.),(5.0,1.),(6.2,.9),(8.3,2.3),(9.1,.8)): y=g*(2.0-.155*x);o.append(cone(b(x,y,-.25),b(x,y,-.25+l),(.45 if l>2 else .33)*u,'tooth',5))
-    A('jaw',*o)
+    A('jaw',*o,k=HK if big else 1.)
 def put_head(T,J,q,k=1.,jaw=44.): R=J['Rh'];p=J['n1']+R@V(0,0,.0);T['head']=(p,R);T['jaw']=(p+R@(V(1,0,-1.5)*U*k),R@Ry(q['jaw']*jaw))

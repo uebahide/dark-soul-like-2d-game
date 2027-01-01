@@ -255,7 +255,7 @@ def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extr
     for n,(fps,loop,qs) in anims.items():
         if n[0]=='_': continue
         an[n]=dict(start=len(al),n=len(qs),fps=fps,loop=loop);al+=[one(n,i,q) for i,q in enumerate(qs)]
-    R._pack(ROOT,name,al,an)
+    if al: R._pack(ROOT,name,al,an)
 def legs(q,h=HUM,u=24.,m=.985):
     """前の絵の足の数字（h＝腰の高さ、nfx/nfy・ffx/ffy＝手前・奥の足の場所。1＝1ドット、u＝足の長さ）→ ももと すねの角度"""
     L=h['th']+h['sh'];o={}

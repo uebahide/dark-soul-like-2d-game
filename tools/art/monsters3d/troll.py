@@ -68,6 +68,11 @@ def draw(q):
     for s in 'LR': S,e,H=J['arm'+s];wraps('wa'+s,J,(e,H),(.66,.80),(.118,.100),'iron',.014,5)
 def norm_mix(A,B):
     x=norm(A[:,0]+B[:,0]);y=A[:,1]+B[:,1];y=norm(y-x*(x@y));return np.column_stack([x,y,np.cross(x,y)])
+def fill2(snap,ps,k):
+    """snap のコマは まぜない（ためている間の ふるえ。同じ絵は1枚ですむ）"""
+    o=fill(ps,k)
+    for i in snap: o[i*k+1]=ps[i]
+    return o
 def o(**k):
     """前の絵の数字から"""
     d=dict(h=36,lean=24,nfx=-13,nfy=0,ffx=15,ffy=0,ca=70,ce=30,ka=17,ha=70,he=26,hd=4,jaw=.15,rock=0,x=0);e={}
@@ -83,13 +88,13 @@ def frames():
     kn=[o(h=20,lean=46,hd=24,jaw=.5,nfx=-22,ffx=17,ca=50,ce=34,ka=-6,ha=74,he=10),o(h=19,lean=50,hd=30,jaw=.7,nfx=-22,ffx=17,ca=52,ce=34,ka=-7,ha=76,he=10)]
     hu=o(lean=6,hd=-20,jaw=1.1,ca=92,ha=96,h=35,x=-4,tw=-30)
     de=[hu,kn[1],o(lean=70,h=15,x=4,hd=40,nfx=-32,ffx=-16,ca=40,ce=0,ka=2,ha=36,jaw=.5),o(lean=84,h=6,x=2,hd=60,ca=14,ce=0,ka=0,ha=14,he=0,jaw=.3,lF=-84,kF=-4,lB=-80,kB=-8,fF=50,fB=50,lift=.20,ck=1.04,pk=.98)]
-    b=dict(idle=(8,1,fill(idle,2,True)),walk=(14,1,fill(walk,2,True)),slam=(24,0,fill([mixq(idle[0],s[0],.5),s[0],s[0],s[1],s[0],s[1],s[1],s[2],s[3],s[3]],2)),down=(10,1,fill([s[3],dict(s[3],skr=22,jaw=.6)],2,True)),
-      sweep=(24,0,fill([mixq(idle[0],p[0],.5),p[0],p[0],p[1],p[1],p[1],p[2],p[3],p[3],idle[0]],2)),take=(18,0,fill([mixq(idle[0],t[0],.5),t[0],t[0],t[1],t[2],t[1],t[2],t[3],t[3]],2)),kneel=(10,1,fill(kn,2,True)),hurt=(16,0,fill([hu,mixq(hu,idle[0],.5)],2)),death=(12,0,fill(de,2)))
+    b=dict(idle=(8,1,fill(idle,2,True)),walk=(14,1,fill(walk,2,True)),slam=(24,0,fill2({2,3,4,5},[mixq(idle[0],s[0],.5),s[0],s[0],s[1],s[0],s[1],s[1],s[2],s[3],s[3]],2)),down=(10,1,fill([s[3],dict(s[3],skr=22,jaw=.6)],2,True)),
+      sweep=(24,0,fill([mixq(idle[0],p[0],.5),p[0],p[0],p[1],p[1],p[1],p[2],p[3],p[3],idle[0]],2)),take=(18,0,fill2({3,4,5},[mixq(idle[0],t[0],.5),t[0],t[0],t[1],t[2],t[1],t[2],t[3],t[3]],2)),kneel=(10,1,fill(kn,2,True)),hurt=(16,0,fill([hu,mixq(hu,idle[0],.5)],2)),death=(12,0,fill(de,2)))
     A={}
     for n in(3,2,1,0):
         for k,(f,l,ps) in b.items():
             if k=='take' and n==0: continue
-            A[k+('' if n==3 else '_%d'%n)]=(f,l,[dict(x,n=n-(k=='take' and i>=5),rock=1. if k=='take' and 5<=i<14 else 0.) for i,x in enumerate(ps)])
+            A[k+('' if n==3 else '_%d'%n)]=(f,l,[dict(x,n=n-(k=='take' and i>=6),rock=1. if k=='take' and 6<=i<14 else 0.) for i,x in enumerate(ps)])
     A['_grave']=(1,0,[o(only=1)]);return A
 def tip(q): J=pose(q);h=J['armR'][2]+norm(J['hfR'])*.13;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.15,.45)]
 if __name__=='__main__':
