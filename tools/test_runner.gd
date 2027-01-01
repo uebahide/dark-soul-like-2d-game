@@ -4988,6 +4988,12 @@ func bow_look() -> void:
 		await wait(0.4)
 		var x0 := p.global_position.x
 		await tap("sub")
+		if n == 0:                  # つがえる → 引く → 放す → 下ろす
+			for k in 4:
+				await wait([0.10, 0.10, 0.10, 0.16][k])
+				if k == 0 and p.sprite.animation != "bow":
+					ng.append("弓の動きが出ない")
+				await still("bow_0_%d" % k)
 		var arrow: SubFx = null
 		var far := 0.0
 		var drop := 0.0
@@ -5022,4 +5028,66 @@ func bow_look() -> void:
 		if n == 0:
 			await still("bow_3_stuck")
 	print("bow_look NG=", ng)
+	get_tree().quit()
+
+
+## 崖の端：つかまる → 登る／はなす。森の地面から、登れる壁をさがして両向きで試す
+func ledge_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.5)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	p._invincible = 0.0
+	var ground: TileMapLayer = get_tree().current_scene.find_child("Ground", true, false)
+	var solid := func(c: Vector2i) -> bool:
+		var td := ground.get_cell_tile_data(c)
+		return td != null and td.get_collision_polygons_count(0) > 0
+	var found := {1: 0, -1: 0}
+	var tried := {1: 0, -1: 0}
+	for c: Vector2i in ground.get_used_cells():
+		for dir in [1, -1]:
+			if tried[dir] >= 6 or not solid.call(c) or not solid.call(c + Vector2i(0, 1)) or not solid.call(c + Vector2i(0, 2)):
+				continue
+			var ok := true
+			for y in range(-4, 1):
+				ok = ok and not solid.call(c + Vector2i(0, y - 1)) and not solid.call(c + Vector2i(dir, y - 1))
+			for y in range(-3, 6):
+				ok = ok and not solid.call(c + Vector2i(-dir, y)) and not solid.call(c + Vector2i(-2 * dir, y))
+			if not ok:
+				continue
+			tried[dir] += 1
+			var at := ground.to_global(ground.map_to_local(c)) + Vector2(-dir * 8.0, -8.0)      # 角
+			p._enter(Player.State.FREE)
+			p._ledge_wait = 0.0
+			p.velocity = Vector2.ZERO
+			p.global_position = at + Vector2(-dir * 9.0, 22.0)
+			p.camera.reset_smoothing()
+			var key := "move_right" if dir > 0 else "move_left"
+			Input.action_press(key)
+			var held := false
+			for i in 40:
+				await get_tree().physics_frame
+				if p.state == Player.State.LEDGE:
+					held = true
+					break
+			if held and found[dir] == 0:
+				await still("ledge_%s_1" % ("r" if dir > 0 else "l"))
+			if held:
+				for i in 60:
+					await get_tree().physics_frame
+					if found[dir] == 0 and p._ledge_climb and i in [22, 32]:
+						await still("ledge_%s_%d" % ["r" if dir > 0 else "l", i])
+					if p.state == Player.State.FREE:
+						break
+			Input.action_release(key)
+			await wait(0.1)
+			var top: bool = p.is_on_floor() and absf(p.global_position.y - at.y) < 3.0
+			print("ledge ", c, " dir ", dir, " held ", held, " top ", top, " off ", (p.global_position - at).round())
+			if held and top:
+				found[dir] += 1
+			elif held:
+				ng.append("%s 登れない" % c)
+	print("ledge_look NG=", ng, " found ", found, " tried ", tried)
 	get_tree().quit()

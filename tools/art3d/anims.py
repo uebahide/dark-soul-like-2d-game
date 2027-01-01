@@ -133,6 +133,100 @@ RECOVER = 6          # 戻りのコマ数
 for _n, _d in [('attack1', .30), ('attack2', .30), ('attack3', .32), ('heavy', .34), ('attack1_g', .32), ('attack2_g', .32), ('attack3_g', .34), ('heavy_g', .36)]:
     ANIMS.append((_n + '_r', RECOVER, RECOVER / _d, 0, recover(_n, _d), 0))
 ANIMS.append(('turn', 5, 30, 0, turn(), 0))
+# ---------- 弓：矢づつから矢を抜いてつがえ、ほおまで引いて放し、ゆっくり下ろす
+BOW_T, BOW_SHOT = .66, .40         # 全部の長さ、放す時刻（scripts/player/subs.gd の BOW_TIME・BOW_SHOT と同じ）
+
+
+def key(ks, t):
+    """(時刻, 位置) の表を、なめらかにつなぐ"""
+    for (a, x), (b, y) in zip(ks, ks[1:]):
+        if t <= b: u = ss((t - a) / (b - a)); return np.asarray(x, float) * (1 - u) + np.asarray(y, float) * u
+    return np.asarray(ks[-1][1], float)
+
+
+def reach(S, s, p, w, f, pole):
+    """手を世界の位置 p へ（体の向きが変わっても ずれない）。w＝親指の側、f＝指の向き、pole＝ひじの向き"""
+    o = dict(S); sh = S['sh' + s][0]; e, h = K.ik(sh, p, .28, .27, pole); o['el' + s] = (e, S['el' + s][1]); o['ha' + s] = (h, S['ha' + s][1]); o['w' + s] = (norm(w), None); o['f' + s] = (norm(f), None); return o
+
+
+def bow(t):
+    S0 = A.still(0); k = float(key([(0, 0), (.14, .85), (.34, 1), (.46, 1), (BOW_T, .15)], t)); kick = math.exp(-max(0, t - BOW_SHOT) * 16) if t > BOW_SHOT else 0
+    S = style(S0, -2 * k - 2 * kick, .035 * k, 1 + .22 * k); S = turnS2(S, -20 * k); S = bend(S, 0, -46 * k, 0, 62 * k)      # 左肩を前へ出して、顔は まとへ
+    c = S['ch'][0]; sl, sr = S['shL'][0], S['shR'][0]; hd = S['hd'][0]
+    aim = np.array([sl[0] + .525, sl[1] * .55 + .02, sl[2] + .035])                                                             # ねらう時の 弓の手
+    low = np.array([c[0] + .36, .16, c[2] - .30]); gp = key([(0, low), (.17, aim - V(.05, 0, .02)), (.36, aim), (.47, aim + V(.01, 0, -.01)), (BOW_T, low)], t) + V(.018, 0, -.01) * kick
+    fw = norm(key([(0, (.75, .05, -.62)), (.17, (1, 0, .0)), (.47, (1, 0, 0)), (BOW_T, (.78, .05, -.60))], t)); up = norm(V(.0, -.16, 1) - fw * (V(.0, -.16, 1) @ fw))
+    cheek = np.array([hd[0] + .055, hd[1] - .115, gp[2] + .012]); rest = gp - fw * .17; quiv = S['pel'][0] + V(-.02, -.24, .20)
+    hand = key([(0, quiv), (.13, rest), (.17, rest), (.34, cheek), (BOW_SHOT, cheek - V(.012, 0, 0)), (.45, cheek + V(-.13, -.05, .0)), (BOW_T, S['pel'][0] + V(.16, -.28, .10))], t)
+    on = .12 <= t <= BOW_SHOT
+    S = reach(S, 'L', gp - fw * .055, up, fw, V(-.1, .6, -.8)); S = reach(S, 'R', hand - fw * .05 if on else hand, V(0, .25, 1) if t < .47 else V(.3, 0, .9), fw if t > .08 else V(.1, 0, -1), V(-.55, -.55, .30))
+
+    def things(J):
+        gl = J['armL'][2] + norm(J['hfL']) * .055; hr = J['armR'][2] + norm(J['hfR']) * .055
+        q = J['pel'] + J['Rp'] @ V(-.03, -.215, .02); Q = J['Rp'] @ K.Ry(-24) @ K.Rx(10)
+        ar = (hr, norm(gl + V(0, -.02, .03) - hr)) if on else ((hr + V(0, 0, -.02), V(.15, 0, -1) * (1 - ss(t / .11)) + fw * ss(t / .11)) if .03 < t < .12 else None)
+        sg = J['pel'] + J['Rp'] @ V(.10, .205, .06); sh = J['C'] + J['Rc'] @ V(-.255, .0, .20)
+        return dict(bow=dict(grip=gl, fw=fw, up=up, nock=hr if on else None, shake=math.sin((t - BOW_SHOT) * 110) * kick, arrow=ar, quiver=(q, Q)),
+                    sword_at=(sg, K.frame(J['Rp'] @ V(-.80, .10, -.60), J['Rp'] @ V(0, 1, 0))), shield_at=(sh, K.frame(J['Rc'] @ V(.05, 0, 1), J['Rc'] @ V(-1, 0, .05))))
+    S['_bow'] = things; return S
+
+
+def turnS2(S, a):
+    """腰から下も少し横を向く（足の場所は そのまま）"""
+    o = dict(S); R = K.Rz(a); c = S['pel'][0]
+    for k, (p, Q) in S.items():
+        if k[:2] in ('an', 'ba'): continue
+        o[k] = (R @ (p - c) + c, R @ Q) if Q is not None else (R @ p, None)
+    for s in 'LR':
+        h, kn, a2 = o['th' + s][0], S['kn' + s][0], S['an' + s][0]; l1, l2 = np.linalg.norm(kn - S['th' + s][0]), np.linalg.norm(a2 - kn); k2, a3 = K.ik(h, a2, l1, l2, R @ norm(kn - (S['th' + s][0] + a2) / 2 + S['pel'][1] @ V(.25, 0, 0))); o['kn' + s] = (k2, S['kn' + s][1])
+    return o
+
+
+ANIMS.append(('bow', 11, 11 / BOW_T, 0, bow, 0))
+
+
+# ---------- 崖の端につかまる（hang）→ よじ登る（climb）
+#   場所は「崖の角」から見た足もとの位置（m）。同じ表が scripts/player/ledge.gd の PATH にある（ゲームは この道にそって主人公を動かす）
+CLIMB_T = .66
+PATH = [(0, (-.32, -1.74)), (.10, (-.32, -1.66)), (.28, (-.24, -.98)), (.42, (-.02, -.50)), (.56, (.26, -.10)), (CLIMB_T, (.36, 0))]
+
+
+def climb_root(t): p = key(PATH, t); return V(p[0], 0, p[1])
+
+
+def leg(S, s, p, pitch=0, pole=(1, 0, .1)):
+    """足首を p（足もとから見た場所）へ。pitch＝つま先の上げ下げ（度）"""
+    o = dict(S); h, k, a = S['th' + s][0], S['kn' + s][0], S['an' + s][0]; l1, l2 = np.linalg.norm(k - h), np.linalg.norm(a - k); k2, a2 = K.ik(h, np.asarray(p, float), l1, l2, V(*pole))
+    up = norm(h - k2); x = norm(V(1, 0, 0) - up * up[0]); T = np.stack([x, np.cross(up, x), up], 1); up2 = norm(k2 - a2); x2 = norm(V(1, 0, .02) - up2 * (V(1, 0, .02) @ up2)); T2 = np.stack([x2, np.cross(up2, x2), up2], 1); F = K.Ry(pitch)
+    o['th' + s] = (h, T); o['kn' + s] = (k2, T2); o['an' + s] = (a2, F); o['ba' + s] = (a2 + F @ V(.14, 0, -.075), F); return o
+
+
+def climb(t, sway=0.0):
+    r = climb_root(t); S = A.still(0)
+    lean = float(key([(0, -4), (.12, 2), (.28, 20), (.42, 44), (.56, 30), (CLIMB_T, 4)], t)); drop = float(key([(0, 0), (.28, .04), (.42, .34), (.56, .22), (CLIMB_T, .0)], t))
+    o = dict(S); pel = S['pel'][0] * V(1, 1, 1) + V(.0, 0, -drop); dd = pel - S['pel'][0]
+    for k_, (p, Q) in S.items():
+        if k_[:2] not in ('an', 'ba', 'kn') and Q is not None: o[k_] = (p + dd, Q)
+    o['pel'] = (pel, K.Ry(lean * .45) @ np.eye(3)); R = o['pel'][1]; o = bend(o, lean * .75, sway * 2, 0, 0)
+    hd = o['hd']; o['hd'] = (hd[0], K.Ry(-min(32, 14 + lean * .5) if t < .45 else 0) @ hd[1])
+    for s, sg in (('L', 1), ('R', -1)):
+        o['th' + s] = (pel + R @ V(0, sg * .095, -.03), o['th' + s][1])
+    top = lambda x, y: V(x, y, .10) - r                                         # 崖の上に置いた足
+    fL = key([(0, (-.10 + .03 * sway, .10, .08)), (.12, (-.16, .10, .16)), (.28, (.10, .12, .36)), (.38, top(.24, .13)), (CLIMB_T, top(.50, .12))], t) if t < .38 else key([(.38, top(.24, .13)), (.50, top(.36, .13)), (CLIMB_T, S['anL'][0])], t)
+    fR = key([(0, (-.02 - .03 * sway, -.10, .05)), (.12, (.06, -.10, .14)), (.28, (-.16, -.10, .10)), (.42, (-.34, -.10, .12)), (.54, (-.20, -.11, .22)), (CLIMB_T, S['anR'][0])], t)
+    o = leg(o, 'L', fL, float(key([(0, 42), (.28, 20), (.38, 0), (CLIMB_T, 0)], t))); o = leg(o, 'R', fR, float(key([(0, 48), (.28, 50), (.46, 62), (CLIMB_T, 0)], t)))
+    for s, sg in (('L', 1), ('R', -1)):
+        g = V(.07, sg * .21, -.03) - r; u = ss((t - .44) / .18); rest = S['ha' + s][0]; p = g * (1 - u) + rest * u
+        o = reach(o, s, p, V(.15, -sg * .95, .1) * (1 - u) + S['w' + s][0] * u, V(.8, 0, .35 - .6 * ss(t / .3)) * (1 - u) + S['f' + s][0] * u, norm(V(-.25, sg * .55, -.9) if t < .3 else V(-.6, sg * .7, .1)))
+
+    def things(J):
+        sg = J['pel'] + J['Rp'] @ V(.10, .205, .06); sh = J['C'] + J['Rc'] @ V(-.255, .0, .20)
+        return dict(sword_at=(sg, K.frame(J['Rp'] @ V(-.62, .10, -.78), J['Rp'] @ V(0, 1, 0))), shield_at=(sh, K.frame(J['Rc'] @ V(.05, 0, 1), J['Rc'] @ V(-1, 0, .05))))
+    o['_bow'] = things; return o
+
+
+ANIMS.append(('hang', 2, 2.2, 1, lambda t: climb(0, math.sin(2 * math.pi * t / (2 / 2.2))), 0))
+ANIMS.append(('climb', 12, 12 / CLIMB_T, 0, climb, 0))
 EXTRA = [('turn_b', 5, 30, 0, turn(True), 0)]     # 右のカメラで写すだけの物（左向き → 右向き。表には「turn」として入る）
 FR = OUT if SIDE == 'R' else OUT + '/L'           # 写したコマの置き場
 COLS, W, H, PX, CZ = 16, 256, 192, 256 / 5.7, 1.80
@@ -201,7 +295,7 @@ def render(part, parts, only=None):
         print('done', name, n, flush=True)
 
 
-BODY, WRAP = ('armor', 'shoes', 'helmet', 'cape'), ('weapon', 'shield')      # 体の部品／体をはさんで重ねる物（剣・盾）
+BODY, WRAP = ('armor', 'shoes', 'helmet', 'cape', 'tool'), ('weapon', 'shield')      # 体の部品／体をはさんで重ねる物（剣・盾）
 GREAT = ('knight_sword', 'ember_sword', 'dragon_sword', 'anchor_blade', 'heartwood_sword', 'beetle_greatsword')     # 大剣の形
 
 
