@@ -11,8 +11,8 @@ const KNIFE_MAX := 5            ## 敵に刺さるナイフの最大の数
 const KNIFE_BURST := 0.35       ## 剣で斬ったとき、刺さったナイフ1本ごとに増える威力
 
 ## 道具を持つ手の位置（足もとから。主人公の絵 tools/art/hero.py の aim・throw に合わせてある）
-const HAND_AIM := Vector2(18, -31)
-const HAND_THROW := [Vector2(-11, -46), Vector2(-15, -42), Vector2(18, -35), Vector2(16, -22)]   # コマごと
+const HAND_AIM := Vector2(14, -33)
+const HAND_THROW := [Vector2(-10, -33), Vector2(-11, -34), Vector2(-11, -36), Vector2(5, -39), Vector2(14, -37), Vector2(22, -22)]   # コマごと
 ## 弾が出る高さ。手は小さい敵の頭より高いので、弾の当たりは下へ 広げてある（BOX は 中心のずれ）
 const SHOT := Vector2(22, -28)
 const BOX := Vector2(0, 6)

@@ -617,7 +617,11 @@ func _start_attack(attack_name: String) -> void:
 	_hit_done.clear()
 	_enter(State.ATTACK)
 	# サブ武器ごとの構えと、手に持つ道具の絵（subs.gd）。魔法は attack2 のまま
-	sprite.play(Subs.begin(self, _cast_kind) if attack_name == "use" else ({"cast": "attack2", "flame": "heavy"}.get(attack_name, attack_name)))
+	var anim: String = Subs.begin(self, _cast_kind) if attack_name == "use" else ({"cast": "attack2", "flame": "heavy"}.get(attack_name, attack_name))
+	# 大剣は、体ごと大きくふる動き（名前の後ろに _g。tools/art3d/anims.py）
+	if attack_name != "use" and Game.weapon_kind() == "greatsword" and sprite.sprite_frames.has_animation(anim + "_g"):
+		anim += "_g"
+	sprite.play(anim)
 	sprite.frame = 0
 
 
