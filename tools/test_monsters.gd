@@ -436,7 +436,11 @@ func wolf() -> void:
 	await wait(0.2)
 	ok["とびかかりが当たる"] = p.hp < before
 	await wait(0.15)
-	ok["当てたら はねて下がる"] = a._mode == "back"
+	ok["当てても そこで止まる"] = a._mode == "skid"
+	var x1 := a.global_position.x
+	await wait(0.6)
+	await shot("wolf_8_land")
+	ok["とびのかない"] = absf(a.global_position.x - x1) < 40.0
 	# よけられる
 	p._invincible = 9999.0
 	await wait(1.0)
@@ -455,7 +459,13 @@ func wolf() -> void:
 	a.take_hit(1.0, p.global_position.x)
 	ok["斬ると よろける"] = a.state == Enemy.State.HURT
 	await wait(0.3)
-	ok["よろけたら はねて下がる"] = a._mode == "back"
+	ok["よろけても とびのかない"] = a._mode == "rest"
+	await wait(0.6)
+	var x2 := a.global_position.x
+	await shot("wolf_7_slink")
+	ok["ジリジリ下がる"] = a._mode == "slink"
+	await wait(0.5)
+	ok["ゆっくり"] = absf(a.global_position.x - x2) > 5.0 and absf(a.global_position.x - x2) < 16.0
 	a.take_hit(999.0, p.global_position.x)
 	await wait(0.8)
 	ok["倒せる"] = a.state == Enemy.State.DEAD
@@ -1207,6 +1217,11 @@ func face_crow() -> void:
 	await shot("crow_4_dive")
 	await wait(0.5)
 	ok["急降下が当たる"] = p.hp < 100.0
+	for k in 10:
+		if e._shot_done: break
+		await wait(0.05)
+	await shot("crow_8_down")
+	ok["当てても 地面に落ちて もがく"] = e._mode == "down" and e._shot_done and absf(e.global_position.y - p.global_position.y + FaceCrow.FEET * e._size) < 3.0
 	print("FIEND 急降下のダメージ=", 100.0 - p.hp)
 	# よけると地面にささる
 	p._invincible = 9999.0
@@ -1239,6 +1254,9 @@ func face_crow() -> void:
 	await shot("crow_6_fan")
 	await wait(0.6)
 	ok["羽が当たる"] = p.hp < 100.0
+	await wait(0.5)
+	await shot("crow_9_sink")
+	ok["羽のあと 低く下りてくる"] = absf(e.global_position.y - p.global_position.y) < 40.0
 	e.take_hit(999.0, p.global_position.x)
 	await wait(0.8)
 	ok["倒すと落ちる"] = e.state == Enemy.State.DEAD and e.is_on_floor()
@@ -9901,3 +9919,48 @@ func path_run() -> void:
 			else: Input.action_release(d[0])
 	print("FIEND 列", a[1], "〜", a[2], " 種", a[3], " 岩", a[4] if a.size() > 4 else "あり", " 秒=", k / 60, " 着いた列=", int(p.global_position.x / 16.0), " 失った体力=", roundi(lost), "/", roundi(full), " 当たった=", by, " 倒した=", kills, " 岩をとんだ=", jumped)
 	_report("path_run", {"通れる": p.global_position.x >= float(a[2]) * 16.0})
+
+
+## 攻撃のすきを測る：foe_gap <敵のシーン名> <種>。50秒の間に「剣が届いて、しかも敵が攻撃していない」時間がどれだけあるか。主人公は歩いて近づくだけ。倒れないように敵の体力は多くする
+func foe_gap() -> void:
+	var a := OS.get_cmdline_user_args()
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	seed(int(a[2]))
+	var p := player()
+	p._invincible = 0.0
+	var e: Enemy = load("res://scenes/enemies/%s.tscn" % a[1]).instantiate()
+	e.position = p.global_position + Vector2(100, -4 if not e.flying else -60)
+	get_tree().current_scene.add_child(e)
+	e.leash = 9000.0
+	e.wits = 0.25
+	Enemy.wits_on = true
+	var open := 0
+	var runs := []          # つづけて斬れる時間（秒）
+	var now := 0
+	var hits := 0
+	var old := p.hp
+	for k in 60 * 50:
+		await get_tree().physics_frame
+		p.stamina = 100.0
+		if p.hp < old - 0.5:
+			hits += 1
+			p.hp = 100.0
+		old = p.hp
+		e.hp = e.max_hp
+		var gap := e.global_position.x - p.global_position.x
+		var up := p.global_position.y - e.global_position.y
+		var busy: bool = str(e.get("_mode")) in ["crouch", "leap", "caw", "dive", "perch"] or e.state == Enemy.State.ATTACK or e._dodge_inv > 0.0
+		if absf(gap) < 50.0 and up > -10.0 and up < 48.0 and not busy and p.state == Player.State.FREE:
+			open += 1
+			now += 1
+		else:
+			if now > 15: runs.append(snappedf(now / 60.0, 0.1))
+			now = 0
+		for d in [["move_right", gap > 34.0], ["move_left", gap < -34.0]]:
+			if d[1]: Input.action_press(d[0])
+			else: Input.action_release(d[0])
+	print("FIEND ", a[1], " 種", a[2], " 斬れる時間=", snappedf(open / 60.0, 0.1), "秒/50秒 すきの回数=", runs.size(), " ", runs, " 当たった=", hits)
+	get_tree().quit()

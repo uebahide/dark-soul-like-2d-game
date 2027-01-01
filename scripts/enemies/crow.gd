@@ -4,7 +4,8 @@ extends Enemy
 ## ・地面で死肉をつついている（perch）。近づくと鳴いて飛び立ち、近くの仲間も いっしょに飛び立つ
 ## ・頭の上をまわって（CHASE）、鳴いてから（caw。黄色い合図）急降下する（dive）
 ## ・よけられて地面にぶつかると、くちばしがささって動けない（stuck）＝攻めどき
-## ・空中で羽を広げて、羽を3本とばす（fan。盾で防げる）
+## ・急降下が当たっても、すぐには逃げない。地面に落ちて しばらく もがく（down）＝攻めどき（ユーザーの決まり 2027-01-01）
+## ・空中で羽を広げて、羽を3本とばす（fan。盾で防げる）。そのあと つかれて、剣の届く高さまで下りてくる（sink）
 ## ・いちどに急降下するのは1羽だけ（_turn）
 ## 絵は tools/art/monsters/crow.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
@@ -14,6 +15,8 @@ extends Enemy
 @export var feather_damage := 7.0       ## 羽1本のダメージ
 @export var warn_time := 0.5            ## 鳴いてから急降下するまでの秒数（合図）
 @export var stuck_time := 1.4           ## くちばしがささっている秒数
+@export var down_time := 1.0            ## 急降下が当たったあと、地面で もがく秒数
+@export var sink_time := 1.5            ## 羽をとばしたあと、低い所を ふらふら飛ぶ秒数
 @export var stuck_bonus := 1.6          ## その間に受けるダメージの倍率
 @export var wake_range := 105.0         ## 飛び立つ距離
 @export var flock_range := 210.0        ## いっしょに飛び立つ仲間の距離
@@ -24,7 +27,7 @@ const BEAK := 21.0                      # ささったとき、体の中心か�
 
 static var _turn := -1000               # 最後に急降下が始まったコマ
 
-var _mode := ""             # perch / caw / dive / stuck / fan / up
+var _mode := ""             # perch / caw / dive / stuck / down / fan / sink / up
 var _set_up := false
 var _dir := Vector2.DOWN
 var _side := 1.0
@@ -110,7 +113,8 @@ func _do_mode(delta: float) -> void:
 				if absf(to.x) < 17.0 * _size and absf(to.y) < 24.0 * _size:
 					if player.take_hit(dive_damage * power * (1.4 if elite else 1.0), global_position.x, 110.0, false):
 						_hit_done = true
-						_fly_away()
+						velocity = Vector2(-facing * 50.0, -40.0)
+						_set_mode("down", "hurt")
 						return
 			if _t > 0.03 and get_slide_collision_count() > 0:
 				if get_slide_collision(0).get_normal().y < -0.6:
@@ -125,13 +129,35 @@ func _do_mode(delta: float) -> void:
 			if _t >= stuck_time:
 				visuals.position.x = 0.0
 				_fly_away()
+		"down":
+			velocity.x = 0.0 if _shot_done else move_toward(velocity.x, 0.0, 120.0 * delta)
+			velocity.y = 0.0 if _shot_done else minf(velocity.y + gravity * delta, 300.0)
+			if not _shot_done:
+				var q := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, FEET * _size + 2.0), 9)
+				var hit := get_world_2d().direct_space_state.intersect_ray(q)
+				if velocity.y > 0.0 and not hit.is_empty():
+					_shot_done = true      # 足が地面についた
+					_t = 0.0
+					global_position.y = hit.position.y - FEET * _size
+					sprite.play("perch")
+				elif _t > 1.2:      # 下に床がない
+					_fly_away()
+			elif _t >= down_time:
+				_fly_away()
+		"sink":
+			if _player_alive():
+				var low := player.global_position.y - 24.0 + sin(_t * 9.0) * 3.0
+				velocity = velocity.move_toward(Vector2(0.0, clampf((low - global_position.y) * 5.0, -90.0, 130.0)), 420.0 * delta)
+				_set_facing(1 if player.global_position.x >= global_position.x else -1)
+			if _t >= sink_time:
+				_fly_away()
 		"fan":
 			velocity = velocity.move_toward(Vector2.ZERO, 500.0 * delta)
 			if _t >= 0.5 and not _shot_done and _player_alive():
 				_shot_done = true
 				_feathers()
 			if _t >= 0.75:
-				_calm(attack_cooldown * randf_range(0.8, 1.3))
+				_set_mode("sink", "idle")
 
 
 ## 鳴いて飛び立つ（仲間からも呼ばれる）
@@ -148,7 +174,7 @@ func fly_up() -> void:
 
 func _fly_away() -> void:
 	visuals.position.x = 0.0
-	velocity = Vector2(-facing * 60.0, -170.0)
+	velocity = Vector2(-facing * 40.0, -110.0)      # ゆっくり飛び立つ（とびのかない）
 	_side = -_side
 	_set_mode("up", "idle")
 
@@ -208,7 +234,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 
 
 func _can_flinch(poise_damage: float) -> bool:
-	return false if state == State.SPECIAL and _mode == "stuck" else super._can_flinch(poise_damage)
+	return false if state == State.SPECIAL and _mode in ["stuck", "down"] else super._can_flinch(poise_damage)
 
 
 func _finish_death(dir: float) -> void:
