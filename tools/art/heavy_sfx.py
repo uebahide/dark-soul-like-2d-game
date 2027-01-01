@@ -98,7 +98,7 @@ blow('clang', .60, [('sword-knife-clash-06.wav', .0, .55, .52, 500, 7500), ('swo
                     ('metal_steps_25.wav', .0, .85, .55, 120), ('qubodupPunch04.flac', .0, .45, .9, 130, 3000)], level=.20)
 # たたきつけ・地ひびき：くだける石と、腹にくる低い音
 blow('slam', 1.0, [('qubodupPunch02.flac', .0, 1.0, .62, 55), ('boots-leather-jump-02.wav', .0, .9, .50, 55, 1500, .33), ('animal melee sound.wav', .0, .9, .70, 90, 2000),
-                   ('item_stone_01.ogg', .01, .5, .55, 120, 5000, .44), ('stones_02.ogg', .06, .28, .55, 200, 5000, .30), ('stones_03.ogg', .16, .16, .6, 300, 5000)], level=.42)
+                   ('item_stone_01.ogg', .01, .5, .55, 120, 5000, .44), ('stones_02.ogg', .06, .28, .55, 200, 5000, .30), ('stones_03.ogg', .16, .16, .6, 300, 5000)], level=.33)
 blow('land', .34, [('boots-leather-jump-03.wav', .0, 1.0, .85, 80, 1500), ('metal_steps_22.wav', .0, .4, .7), ('qubodupPunch03.flac', .0, .4, 1.0, 110, 2500)], level=.20)
 blow('roll', .48, [('cloth-heavy.wav', .0, .7, .8, 100, 5000), ('boots-leather-step-03.wav', .05, .6, .8, 80, 1200), ('chainmail1.wav', .04, .5, .85, 200, 8000),
                    ('armor-light.wav', .20, .4, .85, 200, 8000)], level=.15)
