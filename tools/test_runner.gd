@@ -1238,9 +1238,9 @@ func hero_hd() -> void:
 	var tex := Game.hero_texture()
 	var im := tex.get_image()
 	print("HERO_HD size=", tex.get_size(), " image=", im.get_size())
-	if tex.get_size() != Vector2(2048, 1536):
-		ng.append("見かけの大きさが 2048×1536 でない：%s" % tex.get_size())
-	if im.get_size() != Vector2i(4096, 3072):
+	if tex.get_size() != Vector2(2048, 1920):
+		ng.append("見かけの大きさが 2048×1920 でない：%s" % tex.get_size())
+	if im.get_size() != Vector2i(4096, 3840):
 		ng.append("絵が2倍でない：%s" % im.get_size())
 	var at := p.sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
 	if at == null or at.atlas != tex or at.region.size != Vector2(128, 96):
@@ -1256,7 +1256,7 @@ func hero_hd() -> void:
 		Game.equipment_changed.emit()
 		await wait(0.3)
 		var t := Game.hero_texture()
-		if t.get_size() != Vector2(2048, 1536) or t.get_image().get_size() != Vector2i(4096, 3072):
+		if t.get_size() != Vector2(2048, 1920) or t.get_image().get_size() != Vector2i(4096, 3840):
 			ng.append("装備を変えると 大きさが変わる")
 		Input.action_press("move_right")
 		await wait(0.35)
@@ -1278,7 +1278,8 @@ func hero_hd() -> void:
 	# 作り直しの速さ（装備を1つ変えたときの、絵の重ね直し）
 	t0 = Time.get_ticks_msec()
 	Game.equipped["weapon"] = "iron_sword"
-	Game._hero_old = {}
+	Game._hero_cache.clear()
+	Game._hero_cache_order.clear()
 	Game.hero_texture()
 	print("HERO_HD compose ms=", Time.get_ticks_msec() - t0)
 	await tap("inventory")
@@ -4595,4 +4596,110 @@ func hero3d() -> void:
 	await shot("hero3d_great")
 	await wait(0.7)
 	print("HERO3D NG=", ng)
+	get_tree().quit()
+
+
+## 主人公の動きのつなぎ：攻撃のあとの戻り・ゆるい連撃・ふり向き・左向きの絵（剣は右手のまま）
+func hero_turn() -> void:
+	var ng := []
+	Air.enabled = false
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var sf := p.sprite.sprite_frames
+	for a in ["attack1", "attack2", "attack3", "heavy"]:
+		for an in [a + "_r", a + "_g_r"]:
+			if not sf.has_animation(an):
+				ng.append("戻りの動きが無い：" + an)
+	if not sf.has_animation("turn"):
+		ng.append("ふり向きの動きが無い")
+	var tex_of := func() -> Texture2D: return (sf.get_frame_texture("idle", 0) as AtlasTexture).atlas
+	if tex_of.call() != Game.hero_texture(Game.equipped, false):
+		ng.append("はじめの絵が 右向き用でない")
+	# ---- 攻撃のあと：立ち姿へ戻る絵をはさむ
+	await tap("attack")
+	await wait(0.42)
+	if p.sprite.animation != "attack1_r":
+		ng.append("ふり終わりに 戻りの絵が出ない：%s（状態 %d）" % [p.sprite.animation, p.state])
+	await shot("turn_recover_a")
+	await wait(0.12)
+	await shot("turn_recover_b")
+	await wait(0.4)
+	if p.sprite.animation != "idle":
+		ng.append("戻りのあと 立ち姿にならない：%s" % p.sprite.animation)
+	# ---- 連撃：ふり終わってから押しても つながる（0.5秒まで）。写真をとる時（画面あり）は時間がかかるので とばす
+	if DisplayServer.get_name() == "headless":
+		await tap("attack")
+		await wait(0.55)            # 1段目は 0.38秒。ふり終わって 0.17秒あと
+		await tap("attack")
+		await wait(0.08)
+		if p._attack != "attack2" or p.state != Player.State.ATTACK:
+			ng.append("ふり終わってから押した攻撃が 2段目にならない：%s" % p._attack)
+		await wait(0.6)             # 2段目が終わって 0.3秒あと
+		await tap("attack")
+		await wait(0.08)
+		if p._attack != "attack3" or p.state != Player.State.ATTACK:
+			ng.append("3段目に つながらない：%s" % p._attack)
+		await wait(1.4)
+		await tap("attack")
+		await wait(0.08)
+		if p._attack != "attack1":
+			ng.append("間をあけたのに 1段目にもどらない：%s" % p._attack)
+		# ふっている間の早い時に押しても、消えずに つながる
+		await wait(1.2)
+		await tap("attack")
+		await wait(0.02)
+		await tap("attack")
+		await wait(0.5)
+		if p._attack != "attack2":
+			ng.append("ふり始めに押した攻撃が 2段目にならない：%s" % p._attack)
+		await wait(1.2)
+	# ---- ふり向き：体を回す絵をはさんで、左向き用の絵に変わる
+	hold("move_left", true)
+	await wait(0.05)
+	if p.sprite.animation != "turn" or p.facing != -1:
+		ng.append("ふり向きの絵が出ない：%s 向き %d" % [p.sprite.animation, p.facing])
+	if tex_of.call() != Game.hero_texture(Game.equipped, true):
+		ng.append("左を向いたのに 左向き用の絵でない")
+	await shot("turn_l_a")
+	await wait(0.05)
+	await shot("turn_l_b")
+	await wait(0.05)
+	await shot("turn_l_c")
+	await wait(0.2)
+	if p.sprite.animation != "run":
+		ng.append("ふり向きのあと 走りにならない：%s" % p.sprite.animation)
+	await shot("turn_l_run")
+	hold("move_left", false)
+	await wait(0.5)
+	await shot("turn_l_idle")
+	await tap("attack")
+	await wait(0.2)
+	await shot("turn_l_attack")
+	await wait(0.8)
+	hold("guard", true)
+	await wait(0.3)
+	await shot("turn_l_guard")
+	hold("guard", false)
+	await wait(0.2)
+	hold("move_right", true)
+	await wait(0.07)
+	if p.sprite.animation != "turn" or p.facing != 1 or tex_of.call() != Game.hero_texture(Game.equipped, false):
+		ng.append("右へのふり向きがおかしい：%s 向き %d" % [p.sprite.animation, p.facing])
+	await shot("turn_r_a")
+	await wait(0.06)
+	await shot("turn_r_b")
+	hold("move_right", false)
+	await wait(0.5)
+	# 攻撃しながら向きを変えた時は、ふり向きの絵をはさまない（すぐ ふる）
+	hold("move_left", true)
+	await tap("attack")
+	await wait(0.05)
+	hold("move_left", false)
+	if p.state != Player.State.ATTACK or not String(p.sprite.animation).begins_with("attack"):
+		ng.append("向きを変えながらの攻撃が出ない：%s" % p.sprite.animation)
+	await wait(0.8)
+	print("HERO_TURN NG=", ng)
 	get_tree().quit()

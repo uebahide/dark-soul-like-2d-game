@@ -242,17 +242,18 @@ def place(P,J,cape):
         for i in range(M): a=2*math.pi*i/M; q=.86+.14*math.cos(a*5+k); vs.append(pts[k]+F@V(math.cos(a)*w*q,math.sin(a)*h*q,0))
     dyn("plume",vs,[(k*M+i,k*M+(i+1)%M,(k+1)*M+(i+1)%M,(k+1)*M+i) for k in range(N-1) for i in range(M)]+[tuple(range((N-1)*M,N*M))],"plume",.001)
 CAMYAW,CAMPITCH=24,7
-def scene(w,h,ortho,spp=40,cz=None):
+def scene(w,h,ortho,spp=40,cz=None,add=0):
+    """add＝カメラと光を、体のまわりに回す角度（180 で、体の左側から見た絵＝左向き用）"""
     sc=bpy.context.scene; r=sc.render; r.engine="CYCLES"; sc.cycles.device="CPU"; sc.cycles.samples=spp; sc.cycles.use_denoising=False; sc.cycles.max_bounces=4
     r.resolution_x=w; r.resolution_y=h; r.film_transparent=True; r.image_settings.file_format="PNG"; r.image_settings.color_mode="RGBA"; sc.view_settings.view_transform="Standard"; r.use_persistent_data=True; sc.cycles.pixel_filter_type="BLACKMAN_HARRIS"
     cam=bpy.data.cameras.new("c"); cam.type="ORTHO"; cam.ortho_scale=ortho; co=bpy.data.objects.new("c",cam); sc.collection.objects.link(co); sc.camera=co
-    a,b=math.radians(CAMYAW),math.radians(CAMPITCH); d=V(math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b),math.sin(b)); right=V(math.cos(a),math.sin(a),0); up=np.cross(right,-d); tgt=V(0,0,.0)+up*(cz if cz is not None else ortho*h/w/2-.25)
+    a,b=math.radians(CAMYAW+add),math.radians(CAMPITCH); d=V(math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b),math.sin(b)); right=V(math.cos(a),math.sin(a),0); up=np.cross(right,-d); tgt=V(0,0,.0)+up*(cz if cz is not None else ortho*h/w/2-.25)
     R=np.stack([right,up,d],1); p=tgt+d*12; co.matrix_world=Matrix(((*R[0],p[0]),(*R[1],p[1]),(*R[2],p[2]),(0,0,0,1)))
     def sun(dirv,e,c,ang=12):
-        l=bpy.data.lights.new("s","SUN"); l.energy=e; l.color=c; l.angle=math.radians(ang); o=bpy.data.objects.new("s",l); sc.collection.objects.link(o); z=norm(V(*dirv)); R=frame(z,V(1,0.01,0)); o.matrix_world=Matrix(((*R[0],0),(*R[1],0),(*R[2],0),(0,0,0,1)))
+        l=bpy.data.lights.new("s","SUN"); l.energy=e; l.color=c; l.angle=math.radians(ang); o=bpy.data.objects.new("s",l); sc.collection.objects.link(o); z=norm(Rz(add)@V(*dirv)); R=frame(z,V(1,0.01,0)); o.matrix_world=Matrix(((*R[0],0),(*R[1],0),(*R[2],0),(0,0,0,1)))
     sun((-.35,-.75,1.0),3.6,(1,.97,.92)); sun((1.0,.55,.45),3.2,(1,.66,.36)); sun((-1,.5,.35),1.0,(.5,.62,1))
     wd=bpy.data.worlds.new("w"); sc.world=wd; wd.use_nodes=True; nt=wd.node_tree; bg=nt.nodes["Background"]; tc=nt.nodes.new("ShaderNodeTexCoord"); sp=nt.nodes.new("ShaderNodeSeparateXYZ"); rp=nt.nodes.new("ShaderNodeValToRGB")
     nt.links.new(tc.outputs["Generated"],sp.inputs[0]); mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value=-1; nt.links.new(sp.outputs[2],mr.inputs[0]); nt.links.new(mr.outputs[0],rp.inputs[0]); nt.links.new(rp.outputs[0],bg.inputs[0])
     e=rp.color_ramp.elements; e[0].color=(.02,.018,.02,1); e[0].position=.30; e[1].color=(.55,.62,.80,1); e[1].position=.95; q=e.new(.50); q.color=(.34,.24,.22,1); q=e.new(.62); q.color=(.20,.22,.32,1); bg.inputs[1].default_value=1.0
-def project(p):
-    a,b=math.radians(CAMYAW),math.radians(CAMPITCH); d=V(math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b),math.sin(b)); right=V(math.cos(a),math.sin(a),0); up=np.cross(right,-d); return p@right,p@up
+def project(p,add=0):
+    a,b=math.radians(CAMYAW+add),math.radians(CAMPITCH); d=V(math.sin(a)*math.cos(b),-math.cos(a)*math.cos(b),math.sin(b)); right=V(math.cos(a),math.sin(a),0); up=np.cross(right,-d); return p@right,p@up

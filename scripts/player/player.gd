@@ -87,6 +87,13 @@ var _t := 0.0                # いまの状態になってからの時間
 var _attack := ""            # いま出している攻撃
 var _hit_done: Array = []    # 今回の攻撃ですでに当てた相手
 var _queued := ""            # 先行入力された行動
+var _combo_next := ""        # ふり終わった後も、少しの間は 続きの攻撃につながる（連打しなくても 連撃になる）
+var _combo_t := 0.0
+const COMBO_GRACE := 0.5     ## ふり終わってから、続きの攻撃につながる時間（秒）
+var _recover := ""           # 攻撃のあと、立ち姿へ なめらかに戻る絵（名前の後ろに _r。tools/art3d/anims.py）
+var _turn_t := 0.0           # ふり向きの絵を出す残り時間
+const TURN_TIME := 5.0 / 30.0
+var _sheet_left := false     # いま付けている絵が 左向き用か
 var _queued_time := 0.0
 var _regen_wait := 0.0
 var _invincible := 0.0
@@ -172,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	_queued_time = maxf(0.0, _queued_time - delta)
 	if _queued_time == 0.0:
 		_queued = ""
+	_combo_t = maxf(0.0, _combo_t - delta)
 	_read_buffered_input()
 	_update_flash(delta)
 
@@ -295,6 +303,9 @@ func _read_buffered_input() -> void:
 		if Input.is_action_just_pressed(action):
 			_queued = action
 			_queued_time = 0.22
+			# ふっている間に押した攻撃は、ふり終わるまで おぼえておく（早く連打しなくても 連撃になる）
+			if action == "attack" and state == State.ATTACK and ATTACKS.has(_attack):
+				_queued_time = maxf(0.22, float(ATTACKS[_attack]["time"]) - _t + 0.08)
 
 
 func _take_queued() -> String:
@@ -358,7 +369,10 @@ func _state_free(delta: float) -> void:
 		_jump2_t = 0.0
 		_land_t = maxf(0.0, _land_t - delta)
 		sprite.speed_scale = 1.0
-		if tools.charging:
+		if _turn_t > 0.0:
+			_turn_t -= delta                     # ふり向き：体を回す絵（右向きと左向きの絵の間をつなぐ）
+			_play_or("turn", "idle")
+		elif tools.charging:
 			_play_or("charge", "idle")           # 魔法をためている：手を前に出す
 		elif dashing:
 			_play_or("sprint", "run")            # ダッシュ：前かがみで大またに走る
@@ -367,8 +381,12 @@ func _state_free(delta: float) -> void:
 			sprite.speed_scale = clampf(absf(velocity.x) / run_speed, 0.6, 1.3)     # 足の動きを、進む速さに合わせる
 		elif _land_t > 0.0:
 			_play_or("land", "idle")             # 高い所から降りた：ひざを曲げて受ける
+		elif _recover != "" and sprite.animation == _recover and sprite.is_playing():
+			pass                                 # 攻撃のあと：立ち姿へ戻る絵が終わるまで待つ
 		else:
 			_play("idle")
+		if sprite.animation != _recover:
+			_recover = ""
 		if absf(velocity.x) > 12.0:
 			_land_t = 0.0
 			_step_t -= delta
@@ -377,6 +395,7 @@ func _state_free(delta: float) -> void:
 				Game.sfx("step", -11.0 if dashing else -14.0, 0.15)
 	else:
 		_jump2_t = maxf(0.0, _jump2_t - delta)
+		_turn_t = 0.0
 		if _jump2_t > 0.0 or (velocity.y < 0.0 and sprite.animation == "jump2"):
 			_play_or("jump2", "jump")            # 二段ジャンプ：けってから、ひざを かかえたまま のぼる
 		else:
@@ -485,7 +504,8 @@ func _state_free(delta: float) -> void:
 		"attack":
 			if stamina > 0.0:
 				_take_queued()
-				_start_attack("attack1")
+				# ふり終わった直後なら、続きの攻撃（2段目・3段目）につなげる
+				_start_attack(_combo_next if _combo_t > 0.0 and ATTACKS.has(_combo_next) else "attack1")
 		"heavy":
 			if stamina > 0.0 and is_on_floor():
 				_take_queued()
@@ -700,7 +720,14 @@ func _state_plunge(delta: float, a: Dictionary) -> void:
 
 func _end_attack() -> void:
 	sprite.self_modulate = Color.WHITE
+	_combo_next = str(ATTACKS.get(_attack, {}).get("next", ""))
+	_combo_t = COMBO_GRACE if _combo_next != "" else 0.0
+	var back := String(sprite.animation) + "_r"
 	_enter(State.FREE)
+	# 立ち姿へ、なめらかに戻る（動き出したら すぐやめる。_state_free）
+	if is_on_floor() and sprite.sprite_frames.has_animation(back):
+		_recover = back
+		sprite.play(back)
 
 
 func _check_hits(a: Dictionary) -> void:
@@ -965,6 +992,10 @@ func pop_text(text: String, color: Color) -> void:
 func _enter(new_state: State) -> void:
 	state = new_state
 	_t = 0.0
+	_turn_t = 0.0
+	_recover = ""
+	if new_state != State.FREE:
+		_combo_t = 0.0
 	sprite.speed_scale = WeaponTraits.speed(_attack) if new_state == State.ATTACK else 1.0     # 武器の個性（weapon_traits.gd）
 
 
@@ -979,8 +1010,33 @@ func _play_or(anim: String, other: String) -> void:
 
 
 func _set_facing(dir: int) -> void:
+	var turned := dir != facing
 	facing = dir
 	visuals.scale.x = dir
+	if not turned:
+		return
+	_use_sheet()
+	# 地面で 自由に動ける時は、体を回す絵をはさむ（一瞬で うら返らないように）
+	if state == State.FREE and is_on_floor() and _dash_t <= 0.0 and (tools == null or not tools.charging) and sprite.sprite_frames.has_animation("turn"):
+		_turn_t = TURN_TIME
+		_recover = ""
+		sprite.play("turn")
+		sprite.frame = 0
+
+
+## 向きに合った絵（右向き用・左向き用）を付ける。左向き用は 体の左側から写してあるので、左を向いても剣は右手・盾は左手のまま
+func _use_sheet(force := false) -> void:
+	var left := facing < 0
+	if left == _sheet_left and not force:
+		return
+	_sheet_left = left
+	var tex := Game.hero_texture(Game.equipped, left)
+	var frames := sprite.sprite_frames
+	for anim in frames.get_animation_names():
+		for i in frames.get_frame_count(anim):
+			var at := frames.get_frame_texture(anim, i) as AtlasTexture
+			if at != null:
+				at.atlas = tex
 
 
 func _use_stamina(amount: float) -> void:
@@ -1016,13 +1072,8 @@ func _update_flash(delta: float) -> void:
 func _apply_equipment_look() -> void:
 	hitbox.scale = Vector2(Game.reach(), 1.0)      # 長い剣ほど、攻撃が遠くまで届く
 	Game.apply_look(sprite.material as ShaderMaterial)
-	var tex := Game.hero_texture()
-	var frames := sprite.sprite_frames
-	for anim in frames.get_animation_names():
-		for i in frames.get_frame_count(anim):
-			var at := frames.get_frame_texture(anim, i) as AtlasTexture
-			if at != null:
-				at.atlas = tex
+	Game.hero_texture(Game.equipped, facing > 0)      # 反対向きの絵も先に作っておく（はじめて ふり向いた時に 止まらないように）
+	_use_sheet(true)
 
 
 # ---------- 水・息 ----------
