@@ -4867,81 +4867,67 @@ func camp_look() -> void:
 		print("camp_look NG=[かがり火が無い]")
 		get_tree().quit()
 		return
-	var camp := fire.get_node_or_null("Camp") as Node2D
-	if camp == null or fire.get_node_or_null("SmithDoor") != null:
-		ng.append("野営が無い・戸が残っている")
+	var warp := fire.get_node_or_null("Warp") as Node2D
+	if warp == null or fire.get_node_or_null("Camp") != null:
+		print("camp_look NG=[転移の石が無い・野営が残っている]")
+		get_tree().quit()
+		return
+	p.global_position = fire.global_position + Vector2(-60, -2)
+	p.camera.reset_smoothing()
+	fire._set_lit(false)
+	await wait(0.5)
+	if warp.visible:
+		ng.append("火の無い時に 見えている")
+	p.global_position = fire.global_position + Vector2(WarpZone.WARP_X, -2)
+	await wait(0.4)
+	if p.interact_target != null and p.interact_target.name == "Door":
+		ng.append("火の無い時に 飛べる")
+	p.global_position = fire.global_position + Vector2(-20, -2)
+	await shot("camp_1_unlit")
+	fire._set_lit(true)
+	await wait(WarpZone.FADE + 0.6)
+	if not warp.visible or warp.modulate.a < 0.99:
+		ng.append("火がともっても 現れない")
+	var q := PhysicsRayQueryParameters2D.create(warp.global_position + Vector2(0, -12), warp.global_position + Vector2(0, 12), 1)
+	var hit := get_viewport().world_2d.direct_space_state.intersect_ray(q)
+	if hit.is_empty() or absf(hit["position"].y - warp.global_position.y) > 1.0:
+		ng.append("地面から ずれている")
+	await still("camp_2_lit")
+	p.global_position = fire.global_position + Vector2(WarpZone.WARP_X, -2)
+	await wait(0.5)
+	if p.interact_target == null or p.interact_target.name != "Door":
+		ng.append("転移の石を 調べられない")
 	else:
-		p.global_position = fire.global_position + Vector2(-90, -2)
-		p.camera.reset_smoothing()
-		fire._set_lit(false)
-		await wait(0.5)
-		if camp.visible:
-			ng.append("火の無い時に 見えている")
-		p.global_position = fire.global_position + Vector2(Camp.SMITH_X + 4, -2)
-		await wait(0.4)
-		if p.interact_target != null and p.interact_target.name == "Smith":
-			ng.append("火の無い時に 話しかけられる")
-		p.global_position = fire.global_position + Vector2(-90, -2)
-		await shot("camp_1_unlit")
-		fire._set_lit(true)
-		await wait(Camp.FADE + 0.6)
-		if not camp.visible or camp.modulate.a < 0.99:
-			ng.append("火がともっても 現れない")
-		for n in camp.get_children():      # 地面の上に立っているか
-			var q := PhysicsRayQueryParameters2D.create(n.global_position + Vector2(0, -12), n.global_position + Vector2(0, 12), 1)
-			var hit := get_viewport().world_2d.direct_space_state.intersect_ray(q)
-			if hit.is_empty() or absf(hit["position"].y - n.global_position.y) > 1.0:
-				ng.append("%s が地面から ずれている" % n.name)
-		await still("camp_2_lit")
-		p.global_position = fire.global_position + Vector2(Camp.SMITH_X + 4, -2)
-		await wait(0.5)
-		if p.interact_target == null or p.interact_target.name != "Smith":
-			ng.append("鍛冶屋に 話しかけられない")
+		print("prompt ", p.interact_target.get_prompt())
+		await still("camp_3_on_stone")
+		await tap("interact")
+		await wait(4.0)
+		if Game.level_path != Game.SMITH_ROOM:
+			ng.append("鍛冶場へ 飛ばない")
 		else:
-			print("prompt ", p.interact_target.get_prompt())
-			await still("camp_3_smith")
-			await tap("interact")
-			await wait(0.6)
-			var menus := get_tree().current_scene.get_children().filter(func(n): return n.get_script() == load("res://scripts/ui/smith_menu.gd"))
-			if menus.is_empty():
-				ng.append("錬成の画面が開かない")
+			await shot("camp_4_room")
+			p = player()
+			var out: Node = null
+			for n in get_tree().current_scene.find_children("*", "Area2D", true, false):
+				if n.get_script() == load("res://scripts/world/smith_exit.gd"):
+					out = n
+			if out == null:
+				ng.append("帰り道が無い")
 			else:
-				await shot("camp_4_smith_menu")
-				await tap("dodge")
-				await wait(0.4)
-				for m in get_tree().current_scene.get_children().filter(func(n): return n.get_script() == load("res://scripts/ui/smith_menu.gd")):
-					m.queue_free()
-				get_tree().paused = false
-				await wait(0.2)
-		p = player()
-		p.global_position = fire.global_position + Vector2(Camp.MAGE_X + 2, -2)
-		await wait(0.5)
-		if p.interact_target == null or p.interact_target.name != "Mage":
-			ng.append("魔導士に 話しかけられない")
-		else:
-			print("prompt ", p.interact_target.get_prompt())
-			await tap("interact")
-			await wait(0.6)
-			var menus := get_tree().current_scene.get_children().filter(func(n): return n.get_script() == load("res://scripts/ui/mage_menu.gd"))
-			if menus.is_empty():
-				ng.append("魔法の画面が開かない")
-			else:
-				await shot("camp_5_mage_menu")
-				for m in menus:
-					m.queue_free()
-				get_tree().paused = false
-				await wait(0.2)
-		p.global_position = fire.global_position + Vector2(0, -2)
-		await wait(0.5)
-		if p.interact_target != fire:
-			ng.append("かがり火で 休めない")
-		if Game.level_path == Game.SMITH_ROOM:
-			ng.append("錬成所の部屋へ移ってしまった")
+				print("exit prompt ", out.get_prompt())
+				out.interact(p)
+				await wait(4.0)
+				p = player()
+				var back: Node2D = null
+				for b in get_tree().get_nodes_in_group("bonfires"):
+					if b.bonfire_id == want:
+						back = b
+				if Game.level_path == Game.SMITH_ROOM or back == null or p.global_position.distance_to(back.global_position) > 80.0:
+					ng.append("もとの かがり火へ もどらない")
+				await shot("camp_5_back")
 	print("camp_look NG=", ng)
 	get_tree().quit()
 
-
-## とどめの手ごたえ：敵を1発で倒して、光の輪と ふき飛びを写す
 func kill_look() -> void:
 	var ng := []
 	await start_level()

@@ -78,6 +78,7 @@ def draw(q):
         if cl>0:
             an,L_=CLEG[i];wv=q.get('lg',(0,)*8)[n];an=math.radians(an+wv*.9+(3 if far else -2));L_=L_*q.get('sp',1)+wv*.25;d=V(math.cos(an),g*math.sin(an),0);lo=-q['h']-1+o2[1];A_=V(at[0],g*3.4,o2[1]-.4);up=V(0,0,1)
             C_=[A_,A_+d*L_*.40+up*(7+wv*.3),A_+d*L_*.76+up*(1.5-.2*abs(wv)),A_+d*L_*1.02-up*6.5]
+            if q.get('hug'): C_=[C_[0]]+[V(c_[0],g*min(abs(c_[1]),m_),c_[2]-z2) for c_,m_,z2 in zip(C_[1:],(15,14.5,10),(0,2,4))]      # 細い幹を 両がわから つかむ
             P=[c1+M@((a_*(1-cl))+(b_*U)*cl-c0) for a_,b_ in zip(P,C_)]
         B=legbones(P)
         if cl>0: z_=M@V(0,0,1);B={k:(v[0],v[1],z_+V(.1,.1,0),v[3]) for k,v in B.items()}
@@ -108,6 +109,7 @@ def frames():
         return cq(tw=1.5*s_,ab=.5*s_,lg=(-5*tap,1.5*s_,0,0,-3*max(0,math.sin(tau*(u*2-.45)))**3 if u<.75 else 0,0,-1.*s_,0))
     A['cling']=(8,1,[wait(i/14) for i in range(14)])
     A['wake']=(24,1,[w(cq(tw=2.5*math.sin(tau*i/6*2),tip=-3-2*math.sin(tau*i/6),lg=tuple(5*math.sin(tau*i/6*2+k*1.7) for k in range(8)),sp=.95),fang=.5+.5*math.sin(tau*i/6),ch=33) for i in range(6)])
+    A['grip']=(8,1,[dict(q,hug=1) for q in A['cling'][2]]);A['grip_wake']=(24,1,[dict(q,hug=1) for q in A['wake'][2]])
     def fall(u):
         if u<.18: return w(cq(tw=0,tip=-8*u/.18,sp=.95-.25*u/.18),ch=34-6*u/.18)
         k=(u-.18)/.82;e=ss(k);return w(up_(q0,6+5*(1-e)),cl=max(0,1-e*1.02),h=15+3*e,ch=28+(17-28)*e,pitch=14*e,sp=.72,tw=-30*math.sin(math.pi*e),fang=1)
