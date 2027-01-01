@@ -3,10 +3,41 @@ from b3 import *
 import props3 as P3
 from props3 import *
 S=PX/2
-LAYOUT={  # ゲームの横の位置(ドット), 奥ゆき(m), 形
- 1:[('tree',548,2.1,1),('tree',655,5.2,2),('tree',792,2.9,3),('tree',905,6.3,4),('tree',1004,2.2,5),
-    ('grave',596,1.35,0),('grave',630,3.1,2),('lantern',672,1.4,0),('cross',724,1.55,1),('grave',752,4.2,1),('grave',836,1.3,3),('grave',868,2.9,0),('cross',884,4.8,0),('grave',936,1.45,2),('cross',968,3.4,1),('grave',706,5.6,3),
-    ('fence',580,4.4,0),('fence',838,3.7,1),('sign',566,1.25,0),('log',700,3.3,0),('log',975,5.2,1),('stump',816,5.3,0),('graveF',775,-1.28,1),('bush',620,5.8,0),('bush',925,2.3,1),('bush',740,2.5,2)]}
+# 場所ごとの こさ（始まりの x, 木の間, 木の奥ゆき, 手前の墓の間, 奥の墓の間, 遠い木の間）。0＝置かない。はじめは まばらな野原、進むほど濃い林、墓地、壊れた建物、城
+ZONES=[(0,250,(2.2,6),200,170,210),(520,100,(2.,6.3),70,62,120),(1540,104,(3.,8),130,100,105),(3090,112,(2.6,7),140,110,115),(3700,118,(2.4,7),110,90,125),(4480,190,(2.6,7),0,300,190),(5140,330,(3.,7.5),50,30,250),(6830,240,(3.,7),190,150,230),(7130,330,(3.,7),330,240,0),(7930,0,(3,7),0,0,0)]
+GAPS=[(3425,3712),(3998,4486),(5205,5285),(6728,6822),(7930,8920)]
+BAKE=('gravestone','cross','dead_tree','big_tree','big_tree2','road_fence','road_lantern','road_sign')      # 絵の中に いっしょに写す飾り（ゲームからは外す。build_project.gd の BAKED と同じ）
+def zone(x): return [z for z in ZONES if x>=z[0]][-1]
+def layout(d):
+    """森ぜんたいの置き場所。(形, 横の位置, 奥ゆき m, 種類, 乱数の種)。どの絵から作っても同じになる"""
+    P=d['props'];top=[p for p in P if not(5290<p['x']<6730 and p['y']>700)];R=random.Random(4);o=[];px=lambda *ts:[p['x'] for p in top if p['t'] in ts]
+    far=lambda x,L,r: all(abs(x-q)>r for q in L);free=lambda x,r: all(not(a-r<x<b+r) for a,b in GAPS)
+    lan=px('road_lantern');climb=px('climb_tree1','climb_tree2','perch_tree');fire=px('bonfire');sg=[p['x'] for p in top if p['n'].startswith('Sign')];got=[p['x'] for p in P if p['n'].startswith(('pickup','Chest'))]
+    tr=[];x=60
+    while x<7930:                                                              # 太い木
+        z=zone(x);x+=z[1]*R.uniform(.62,1.38)
+        if free(x,42) and far(x,climb,58) and far(x,fire,46) and far(x,lan,26): y=R.uniform(*z[2]);tr.append((x,y));o.append(('tree',x,y,R.randrange(40)))
+    tx=[q[0] for q in tr if q[1]<4]
+    for k,(c,lo,hi) in enumerate(((3,1.28,1.65),(4,2.6,6.6))):                   # 墓と十字架。手前の列と 奥の ばらばら
+        x=230
+        while x<7930:
+            z=zone(x);s=z[c]
+            if not s: x+=40;continue
+            x+=s*R.uniform(.55,1.45)
+            if free(x,16) and far(x,fire,38) and far(x,sg if not k else [],22) and far(x,lan if not k else [],20) and far(x,tx if not k else [q[0] for q in tr],22): o.append(('cross' if R.random()<.3 else 'grave',x,R.uniform(lo,hi),R.randrange(4)))
+    for q in lan: o.append(('lantern',q,1.4,0))
+    for q in px('road_sign'): o.append(('sign',q,1.25,0))
+    for q in px('road_fence'):
+        for j in range(R.choice([1,2])): o.append(('fence',q+j*64,R.uniform(2.9,4.3),0))
+    for q in px('dead_tree'):                                                   # 細い枯れ木は やぶ・切り株・たおれ木に
+        t=R.choice(['bush','bush','log','stump','thin']) if q<7930 else 'thin'
+        if q>7930 or free(q,30): o.append((t,q,R.uniform(1.7,5.5) if t!='thin' else R.uniform(1.6,3.2),R.randrange(3)))
+    x=400
+    while x<7900:
+        x+=R.uniform(260,560)
+        if free(x,30) and far(x,fire+sg+got+climb,52) and zone(x)[3]: o.append(('graveF',x,-1.28,R.choice([1,2])))
+    o+=[('tree',8262,6.2,11),('tree',8618,5.6,23),('tree',8152,5.0,5),('cross',8228,3.4,0),('grave',8330,4.6,1),('grave',8372,2.9,2),('fence',8440,4.6,0),('fence',8504,4.4,0),('cross',8478,5.8,0),('log',8560,3.2,0),('grave',8590,4.9,3),('stump',8668,3.4,0),('grave',8704,4.2,0),('cross',8180,5.9,0),('bush',8410,5.6,1),('bush',8650,2.4,2)]      # 大狼の広場の奥
+    return [q+(1000+i,) for i,q in enumerate(o) if not 5715<q[1]<5806]      # 墓地の まん中の穴
 def bigtree(R,k):
     """画面の上まで のびる太い木。根が地面を つかむ"""
     T=Tube();H=R.uniform(11.5,13.5);r=R.uniform(.33,.46);lean=R.uniform(-.13,.13);n=34;tl=H*R.uniform(.36,.5);pts=[];rs=[]
@@ -41,7 +72,12 @@ def dress(G,d,back,front,i):
         for _ in range(int(3+w*3)): a=R.uniform(3.3,6.1);r=R.uniform(.07,.15);x=px+math.cos(a)*w*S*.55;yy=y+math.sin(a)*w*.22;o=rock(R,r*1.3,R.choice(['mossd','soil2','soil2']),14,.5);L.append(put(o,((x-G.x0)/S,yy,at(x,yy)-r*.25),K.Rz(R.uniform(0,360))))
         for _ in range(int(n*1.7)): x=px+R.gauss(0,w*S*.42);yy=y-R.uniform(.05,.3)-.1*w;L.append(put(tuft(R,R.randint(9,18),.08,.05,h*R.uniform(.6,1.2),0,R.choice(['blade','blade','blade2'])),((x-G.x0)/S,yy,at(x,yy))))
     rich('mossd',(.02,.026,.01),(.06,.075,.026),(.12,.14,.05),12,bump=1,dist=.04);rich('soil2',(.03,.019,.013),(.09,.058,.04),(.17,.115,.08),9,bump=1.,dist=.05)
-    for t,px,y,k in LAYOUT[i]:
+    lo,hi=G.x0+6,G.x0+G.w-6
+    for t,px,y,k,sd in layout(d):
+        if not lo<px<hi or G.at(px,y) is None: continue
+        zs=[G.at(px+q,0) for q in((-34,0,34) if t in('tree','fence','log') else(-15,0,15))]                     # 穴の上・がけのふちには置かない
+        if None in zs or max(zs)-min(zs)>1.9: continue
+        R=random.Random(sd)
         if t=='tree': plant(bigtree(random.Random(k*13+5),k),px,y,K.Rz(R.uniform(-30,30)),1,sink=.12);skirt(px,y-.35,1.5,9)
         elif t=='grave': plant(grave(R,k),px,y,K.Rz(R.uniform(-26,8))@K.Ry(R.uniform(-9,9))@K.Rx(R.uniform(-10,7)),R.uniform(.92,1.12),sink=R.uniform(.02,.16));skirt(px,y-.1,.75,7)
         elif t=='graveF': plant(grave(R,k),px,y,K.Rz(-16)@K.Ry(-15)@K.Rx(-6),.62,front,.1);skirt(px,y-.02,.5,5,front,.2)
@@ -51,13 +87,22 @@ def dress(G,d,back,front,i):
         elif t=='sign': plant(P3.b_road_sign(R)[:-1],px,y,K.Ry(4));skirt(px,y-.05,.3,4)
         elif t=='log': T=Tube();L=1.7;T.limb([V(-L+2*L*u,.1*math.sin(u*5),.16+.05*math.sin(u*7)) for u in np.linspace(0,1,14)],[.2-.07*u for u in np.linspace(0,1,14)],16,.14,k);grow(T,R,V(.6,0,.2),norm(V(.6,-.2,.8)),.9,.06,2,.3);plant([T.obj('bark')],px,y,K.Rz(14 if k else -20));skirt(px,y-.2,2.2,10)
         elif t=='stump': T=Tube();T.limb([V(0,0,-.2),V(0,0,.25),V(.02,0,.55),V(.03,0,.72)],[.42,.33,.30,.29],18,.13,2);roots(T,R,.3,7,2.8,.5);plant([T.obj(),put(K.lathe('ct',[(.001,0),(.27,0)],'cut',n=18),(.03,0,.725))],px,y);skirt(px,y-.3,1.1,6)
+        elif t=='thin': T=Tube();r=.085;pts=[V(.12*math.sin(u*4+k),0,-.1+2.1*u) for u in np.linspace(0,1,12)];T.limb(pts,[r*(1.3-.7*u) for u in np.linspace(0,1,12)],12,.1,k);roots(T,R,r,5,2.5,.5);[grow(T,R,pts[j],norm(V(R.choice([-1,1])*R.uniform(.5,1),R.uniform(-.4,.4),.8)),R.uniform(.8,1.4),.04,3,.3,.03,(2,3),.006) for j in(5,7,8,10,11)];plant([T.obj()],px,y);skirt(px,y-.05,.6,6)
         elif t=='bush': T=Tube();[grow(T,R,V(R.uniform(-.15,.15),0,-.05),norm(V(R.uniform(-.8,.8),R.uniform(-.4,.4),1)),R.uniform(.5,.9),.026,3,.35,.03,(2,3),.005) for _ in range(6)];plant([T.obj()],px,y);skirt(px,y-.05,.6,6)
     # 草：かたまって生える。奥の斜面と 道の両わき
-    for n in range(int(G.w/S*24)):
-        px=R.uniform(6,G.w-6)+G.x0;y=R.choice([R.uniform(1.0,1.7),R.uniform(1.0,3),R.uniform(1.5,9)])
-        if math.sin(px*.05+y*2.1)+math.sin(px*.019-y*1.3)<-.35: continue
+    import ground3 as GG
+    for R,px in GG.spots(G,24,501):
+        y=R.choice([R.uniform(1.0,1.7),R.uniform(1.0,3),R.uniform(1.5,9)])
+        if math.sin(px*.05+y*2.1)+math.sin(px*.019-y*1.3)<-.35 or G.at(px,y) is None: continue
         back.append(put(tuft(R,R.randint(6,16),.10,.08,R.uniform(.15,.36)*(1 if y<4 else .8),0,R.choice(['blade','blade','blade','blade2'])),((px-G.x0)/S,y,at(px,y))))
-    for n in range(int(G.w/S*3.6)): px=R.uniform(6,G.w-6)+G.x0;y=R.uniform(-1.48,-1.02);front.append(put(tuft(R,R.randint(6,14),.10,.05,R.uniform(.14,.30),0),((px-G.x0)/S,y,at(px,y))))
-    mid=[]                                                                     # 遠くの木立（かすむ）
-    for n in range(int(G.w/S/4.6)): RR=random.Random(900+n+i*50);o=bigtree(RR,n);place(o,(1.2+n*4.6+RR.uniform(-1.2,1.2),RR.uniform(12,17),at(G.x0+G.w/2,5)-1.9),None,.86);mid+=o
+    for R,px in GG.spots(G,3.6,502):
+        y=R.uniform(-1.48,-1.02)
+        if G.at(px,y) is not None: front.append(put(tuft(R,R.randint(6,14),.10,.05,R.uniform(.14,.30),0),((px-G.x0)/S,y,at(px,y))))
+    mid=[];RM=random.Random(77);x=-100                                          # 遠くの木立（かすむ）
+    while x<7600:
+        z=zone(max(0,x));x+=(z[5] or 300)*RM.uniform(.7,1.3);sd,y,dz=RM.randrange(9999),RM.uniform(12,17),RM.uniform(-.3,.3)
+        if not z[5] or not lo<x<hi or any(a-60<x<b+60 for a,b in GAPS): continue
+        h=G.at(x,5)
+        if h is None: continue
+        o=bigtree(random.Random(sd),sd%7);place(o,((x-G.x0)/S,y,h-1.9+dz),None,.86);mid+=o
     return mid

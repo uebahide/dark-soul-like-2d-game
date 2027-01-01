@@ -1,4 +1,4 @@
-"""ステージの地面を立体で作って写す。当たりの形（マスと坂の線）を そのまま厚みのある土と岩にする。
+"""（COMP=1 だと写し直さず、前に写した絵の色合わせだけ やり直す）ステージの地面を立体で作って写す。当たりの形（マスと坂の線）を そのまま厚みのある土と岩にする。
 先に  godot … res://tools/test.tscn -- dump3d stage1_forest  で /tmp/shots/d3_◯◯.json を作る。
   python ground3.py stage1_forest <何番目の絵> [dry]   1枚＝よこ512ドット（ゲームの中の大きさ）。うしろの絵 b と、主人公の手前に重なる草 f"""
 from b3 import *
@@ -10,8 +10,8 @@ from mathutils.bvhtree import BVHTree
 S=PX/2;T=16;CW=512;MG=112                    # 1m＝22.45ドット。MG＝となりの絵とつなぐための のりしろ
 DY=dict(big_tree=2.6,big_tree2=2.6,bonfire=0,rubble=1.1,skulls=1.0)     # 飾りが道のまん中から どれだけ奥に立つか（m）。絵は sin10°ぶん上へ ずらす
 BACK,FRONT=7.5,-1.55
-NAT=bool(os.environ.get('NAT'))      # 1＝見本のような自然な置き方：飾りも この場面の中に立てて、いっしょに写す
-if NAT: BACK=9.5
+NAT=os.environ.get('NAT','1')!='0'      # 1＝見本のような自然な置き方：飾りも この場面の中に立てて、いっしょに写す
+if NAT: BACK=9.5;MG=160
 def noise3(P,f,seed):                        # なめらかな3Dのでこぼこ（−1〜1）
     from mathutils import noise as mn
     R=np.random.RandomState(seed);g=R.uniform(-1,1,(32,32,32)).astype('f4');q=[(c*f)%32 for c in P];return nd.map_coordinates(g,q,order=1,mode='grid-wrap',prefilter=False)
@@ -52,10 +52,11 @@ class Ground:
         sl=np.clip(yy-1.0,0,9);
         if NAT: F=sd[:,None,:]+sl*.055+np.clip(yy-1.3,0,2)*(fbm((zz0*.0+3,yy*.8,xx),.30,21,2)*.17+n1*.035)
         else: F=sd[:,None,:]+sl*.045+np.clip(yy-1.3,0,2)*n1*.16                       # 奥は少し のぼる
-        amp=.035+.25*np.maximum(side,ceil*.5)[:,None,:];F=F+(n1*.7+n2*.45)*amp
-        rut=-.045*np.exp(-((np.abs(yy)-.42)/.16)**2)*s.road[s.col(X)][None,None,:]*(1-side[:,None,:]);F+=rut+.05*np.exp(-((np.abs(yy)-1.02)/.18)**2)*(1-side[:,None,:])           # わだちと 道のふち
+        way=np.clip((1.25-np.abs(yy))/.35,0,1)*(1-side[:,None,:])*(1-ceil[:,None,:]) if NAT else 0;amp=.035*(1-.85*way)+.25*np.maximum(side,ceil*.5)[:,None,:];F=F+(n1*.7+n2*.45)*amp
+        rut=(.4 if NAT else 1)*-.045*np.exp(-((np.abs(yy)-.42)/.16)**2)*s.road[s.col(X)][None,None,:]*(1-side[:,None,:]);F+=rut+(.3 if NAT else 1)*.05*np.exp(-((np.abs(yy)-1.02)/.18)**2)*(1-side[:,None,:])           # わだちと 道のふち
         inside=np.clip(1-ind/.6,0,1)[:,None,:];wall=(yy-1.55)+n1*.35+n2*.2;F=np.where(inside>0,np.maximum(F,wall-(1-inside)*9),F)            # 洞くつの 奥の壁
-        fr=(yy-FRONT)+(n1*.5+n2*.35)*.34;F=np.minimum(F,fr)
+        fr=(yy-FRONT)+(n1*.5+n2*.35)*(.05+.29*np.clip((sd[:,None,:]-.15)/.9,0,1) if NAT else .34);F=np.minimum(F,fr)
+        for e in(slice(0,6),slice(-6,None)): F[:,:,e]=np.where(inside[:,:,e]>0,1.*(yy[:,:,e]>FRONT)-.5,F[:,:,e])          # 洞くつの はしを ふさぐ（横から光が入ると、となりの絵と 明るさが ちがってしまう）
         F[:,-1,:]=-1;F[:,0,:]=-1
         v,f,_,_=marching_cubes(F,0,spacing=(vx,vy,vx));v=v[:,[2,1,0]];v[:,1]+=Y[0];v[:,2]*=-1/CP;s.v=v;s.f=f
         # 点ごとの色の種：赤＝道、緑＝表面からの深さ、青＝洞くつ
@@ -153,10 +154,12 @@ def run(f,i,dry=False,spp=40):
         t={'':'sign_wood' if p['n'].startswith('Sign') else ''}.get(t,t);y=p['y']+(p['h']/2 if p['h'] else 0);z=G.at(p['x'],0,y-20)
         if z is None: continue
         loc=V((p['x']-G.x0)/S,.0,z)
+        bk=NAT and t in NN.BAKE and z>G.at(p['x'],0)-1 if NAT else False
+        if bk: continue
         if t=='road_lantern': light_pt(loc+V(0,-.1,1.5),75,(1,.50,.17),.2)
         if t=='bonfire': light_pt(loc+V(0,-.3,.8),260,(1,.42,.12),.3)
         if t in('torch','candle'): light_pt(loc+V(0,-.3,1.),45,(1,.48,.15),.2)
-        if not NAT and 'b_'+t in P3.__dict__ and t not in('candle','road_log'):
+        if (not NAT or z>G.at(p['x'],0)-1) and 'b_'+t in P3.__dict__ and t not in('candle','road_log'):
             o=link(P3.__dict__['b_'+t](random.Random(sum(map(ord,t)))));put(o,loc+V(0,DY.get(t,1.3),.14),None,p['sx']);sh.append(o)
     tick('parts');setup(spp,11.,.95,.62,.16,(.62,1.,.42)) if NAT else setup(spp)
     H=G.h*2;res=[];cx,cy=-MG*2+0,0
@@ -179,18 +182,19 @@ def run(f,i,dry=False,spp=40):
         for o in back+front: o.is_holdout=False;o.visible_camera=False
         for o in mid: o.hide_render=False
         for o in back: o.hide_render=True
-        md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);q[...,:3]=q[...,:3]*.34+np.array([158,104,116])*.66;md=Image.fromarray(q.astype('uint8'),'RGBA')
+        md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);v=np.clip((np.arange(Hh)/Hh)/max(.05,(U*2+120)/Hh),0,1)[:,None,None];q[...,:3]=q[...,:3]*.30+(np.array([98,88,122])*(1-v)+np.array([146,112,118])*v)*.70;md=Image.fromarray(q.astype('uint8'),'RGBA')
         md.alpha_composite(b);b=md
     a=np.asarray(b).astype(float);yy=np.clip(np.arange(Hh)//2-U,0,G.h-1);col=slice(MG,MG+CW);dep=nd.gaussian_filter(np.maximum(G.sdf,0),5)[yy][:,col].repeat(2,1);k=np.interp(dep,[0,.9,2.2,3.6,4.6],[1,.9,.5,.14,0])[...,None]
     a[...,:3]=a[...,:3]*k+np.array([9,7,10])*(1-k)
     sol=G.mask[yy][:,col].repeat(2,1);sol[:U*2]=0;ab=nd.distance_transform_edt(~sol)/2;cave=np.clip(1-G.ind[yy][:,col].repeat(2,1),0,1);z=(np.clip((ab-5)/24,0,1)*(.0 if NAT else .26)*(1-cave))[...,None];a[...,:3]=a[...,:3]*(1-z)+np.array([196,118,104])*z      # 奥は夕もやに かすむ
+    fr=np.asarray(fr).copy();fr[...,3]=fr[...,3]*(dep<1.2)                      # 手前の草が 断面の下に落ちたぶんを消す
     g=a.copy();g[...,3]*=sol;g[sol&(a[...,3]<250)]=[9,7,10,255];a[...,3]*=~sol;res={}
     for n,q in(('b',a),('g',g),('f',np.asarray(fr).astype(float))):                         # b＝線より上（奥の草地・がけの でこぼこ）、g＝線より下（土）、f＝手前の草
         m=q[...,3]>20
         if not m.any(): continue
-        r=np.where(m.any(1))[0];c=np.where(m.any(0))[0];y0,y1,X0,X1=r[0]//2*2,min(Hh,r[-1]//2*2+2),c[0]//2*2,c[-1]//2*2+2;im=Image.fromarray(q[y0:y1,X0:X1].astype('uint8'),'RGBA');im.save(f'{OUT}/g3{"n" if NAT else ""}{n}{i}.png');res[n]=[int(x0+X0//2),int(G.top-U+y0//2)];nm=f'ground3d/{f}_{n}{i}' if not NAT else f'ground3n/{f}_{n}{i}'
+        r=np.where(m.any(1))[0];c=np.where(m.any(0))[0];y0,y1,X0,X1=r[0]//2*2,min(Hh,r[-1]//2*2+2),c[0]//2*2,c[-1]//2*2+2;im=Image.fromarray(q[y0:y1,X0:X1].astype('uint8'),'RGBA');im.save(f'{OUT}/g3{"n" if NAT else ""}{n}{i}.png');res[n]=[int(x0+X0//2),int(G.top-U+y0//2)];nm=f'ground3d/{f}_{n}{i}'
         if not dry: os.makedirs(os.path.join(hd.R,'assets',os.path.dirname(nm)),exist_ok=True);hd.save(im,nm,quality=88)
     res['end']=int(G.top+G.h);print(i,res,flush=True)
-    if not dry: json.dump(res,open(os.path.join(hd.R,f'assets/ground3{"n" if NAT else "d"}/{f}_{i}.json'),'w'))
+    if not dry: json.dump(res,open(os.path.join(hd.R,f'assets/ground3d/{f}_{i}.json'),'w'))
 def noise1(x): return math.sin(x*.021)+math.sin(x*.057+2)*.6
 if __name__=='__main__': run(sys.argv[1],int(sys.argv[2]),'dry' in sys.argv,int(os.environ.get('SPP','20')))

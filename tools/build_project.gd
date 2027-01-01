@@ -1025,6 +1025,8 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 ## 立体（Blender）で作って写した地面（tools/art3d/ground3.py → assets/ground3d）があれば、タイルの絵のかわりに ならべる。当たりは そのまま。
 ## b＝歩く線より上（奥の草地）、g＝線より下（土の断面）、f＝手前の草。飾りは、道の奥に立って見えるように 少し上へ ずらす
 const LIFT := {"big_tree": 10, "big_tree2": 10, "rubble": 4, "skulls": 4, "dead_tree": 5, "gravestone": 5, "cross": 5, "road_fence": 5, "road_lantern": 5, "road_sign": 5, "candle": 4, "rockslide": 4}
+# 地面の絵の中に いっしょに描いてある飾り（tools/art3d/nature3.py の BAKE と同じ）。灯ろうは あかりだけ残す
+const BAKED := ["gravestone", "cross", "dead_tree", "big_tree", "big_tree2", "road_fence", "road_lantern", "road_sign"]
 func ground3d(file: String) -> void:
 	var dir := "res://assets/ground3d/%s_" % file
 	if not FileAccess.file_exists(dir + "0.json") or OS.has_environment("FLAT"):
@@ -1061,9 +1063,27 @@ func ground3d(file: String) -> void:
 	for n in props_group.get_children():
 		var t: String = n.texture.resource_path.get_file().get_basename() if n is Sprite2D else n.scene_file_path.get_file().get_basename()
 		n.position.y -= LIFT.get(t, 0)
+		if t in BAKED and not ceiling_over(n.position):
+			var lights := n.get_children()
+			for l in lights:
+				n.remove_child(l)
+				l.owner = null
+				l.position += n.position
+				box.add_child(l, true)
+			props_group.remove_child(n)
+			n.free()
 	for n in points_group.get_children():
 		if n.name.begins_with("Sign") and n.has_node("Sprite"):
 			n.get_node("Sprite").position.y -= 5
+
+
+## 上に岩がある所（地下）か
+func ceiling_over(p: Vector2) -> bool:
+	var c := Vector2i(floori(p.x / T), floori(p.y / T))
+	for k in range(4, 40):
+		if solid.has(c - Vector2i(0, k)):
+			return true
+	return false
 
 
 ## 宝物・宝箱・石碑・敵が、石の中にうまっていないか。宝へ歩いて行けるか（だめなら ITEM NG と出る）
@@ -1189,7 +1209,21 @@ func natural_slopes(file: String) -> void:
 					near = minf(near, absf(x - q))
 				var wave: float = 0.5 + 0.3 * sin(x * 0.47 + seed_x) + 0.2 * sin(x * 1.13 + seed_x * 2.0)
 				h = ((STONE_BUMP if stone else BUMP) * wave + 1.4 * sin(x * 2.9 + seed_x)) * smoothstep(0.0, 4.5, near)
+				if level_theme == "forest":          # 人が歩いて ならした道：細かい でこぼこは無く、ゆるく長く うねるだけ
+					h = 5.0 * (0.5 + 0.5 * sin(x * 0.17 + seed_x)) * smoothstep(0.0, 11.0, near)
 			line.append(Vector2(x * T, y * T - maxf(0.0, h)))
+		if level_theme == "forest":          # うすすぎる盛り上がりは まっ平らに（当たりのつぎ目に 足が引っかかるため）
+			var from := 0
+			var top := 0.0
+			for i in line.size():
+				var up := y * T - line[i].y
+				top = maxf(top, up)
+				if up < 0.3 or i == line.size() - 1:
+					if top < 1.5:
+						for k in range(from, i + 1):
+							line[k].y = y * T
+					from = i
+					top = 0.0
 		add_ground(body, line, y * T, rise, not stone)
 		add_road(body, line, y)
 		if stone:
