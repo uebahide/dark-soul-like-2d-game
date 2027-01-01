@@ -55,7 +55,7 @@ func _choose() -> void:
 	if not ground.is_empty():
 		global_position.y = ground.position.y
 	var at := global_position
-	var roof := _ray(at + Vector2(0, -20), at + Vector2(0, -HIGH))
+	var roof := _ray(at + Vector2(0, -20), at + Vector2(0, -HIGH), 9)          # 9＝木の橋の下の面（すりぬける床）も 天井とみなす
 	if want == "floor" or (not roof.is_empty() and at.y - roof.position.y < LOW):
 		kind = "floor"
 		return
