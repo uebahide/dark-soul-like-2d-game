@@ -454,6 +454,7 @@ func _rich() -> void:
 	Game.gold += 3000
 	for m in Game.MATERIALS:
 		Game.materials[m] = Game.material_count(m) + 20
+	Game.materials["arrow"] = mini(Game.arrows(), Items.ARROW_MAX)
 	Game.loot.emit("お金＋3000　素材ぜんぶ＋20")
 
 
@@ -467,6 +468,7 @@ func _all_tools() -> void:
 	for id in Game.SUBWEAPONS:
 		if Game.sub_level(id) <= 0:
 			Game.subs[id] = 1
+	Game.materials["arrow"] = Items.ARROW_MAX
 	if Game.sub_equipped == "":
 		Game.sub_equipped = "bow"
 	for id in Game.SPELLS:
