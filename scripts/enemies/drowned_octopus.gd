@@ -332,7 +332,7 @@ func _throw() -> void:
 		_move_flag = true
 		_corpse.visible = false
 		_count += 1
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_rush", 0.0)
 		var from := global_position + (root + Vector2(d * 60.0, -90.0)) * _size
 		var x := from.x + d * 120.0
 		if _player_alive():

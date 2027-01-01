@@ -141,7 +141,7 @@ func _do_mode(delta: float) -> void:
 					aim = (player.global_position + Vector2(0, -20) - from).normalized()
 				aim.y = clampf(aim.y, -0.4, 0.45)
 				IceLance.make(get_parent(), from, aim.normalized() * 330.0, throw_damage * power * (1.4 if elite else 1.0))
-				Game.sfx("swing_heavy", -8.0)
+				Game.sfx("foe_thrust", -8.0)
 			if _t >= 0.8:
 				_set_mode("pull")
 		"pull":
@@ -166,7 +166,7 @@ func _state_attack(delta: float) -> void:
 		for at: float in [0.33, 0.58]:
 			if _t >= at and _t - delta < at:
 				_hit_done = false
-				Game.sfx("swing", -8.0)
+				Game.sfx("foe_thrust", -8.0)
 		for at: float in [0.25, 0.42]:
 			if _t >= at and _t - delta < at:
 				_hit_done = true

@@ -17,6 +17,7 @@ hit_size = Vector2(36, 12)
 lunge = 130.0
 knockback = 0.0
 unblockable = true
+sfx = "foe_claw"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_qoiq7"]
 size = Vector2(34, 16)

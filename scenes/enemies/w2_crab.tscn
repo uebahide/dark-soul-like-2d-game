@@ -16,6 +16,7 @@ hit_offset = Vector2(48, -22)
 hit_size = Vector2(56, 26)
 lunge = 90.0
 knockback = 150.0
+sfx = "foe_claw"
 
 [sub_resource type="Resource" id="Resource_kd3wq"]
 script = ExtResource("2_seobk")
@@ -30,7 +31,7 @@ hit_size = Vector2(56, 50)
 lunge = 70.0
 knockback = 210.0
 unblockable = true
-sfx = "swing_heavy"
+sfx = "foe_club"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2f3y7"]
 size = Vector2(35, 37)

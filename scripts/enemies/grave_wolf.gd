@@ -195,7 +195,7 @@ func _do_rush(delta: float) -> void:
 			if _step_t >= rush_tell * (0.75 if phase >= 2 else 1.0):
 				_set_step("run")
 				sprite.play("run")
-				Game.sfx("swing_heavy", -2.0)
+				Game.sfx("foe_rush", -2.0)
 		"run":
 			velocity.x = facing * rush_speed * (1.1 if phase >= 2 else 1.0)
 			if _player_alive():

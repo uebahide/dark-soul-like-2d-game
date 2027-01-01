@@ -16,6 +16,7 @@ hit_offset = Vector2(18, 4)
 hit_size = Vector2(44, 40)
 lunge = 150.0
 knockback = 130.0
+sfx = "foe_bite"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p8npa"]
 size = Vector2(24, 24)

@@ -139,7 +139,7 @@ func _do_mode(delta: float) -> void:
 					_set_facing(1 if player.global_position.x >= global_position.x else -1)
 				_show()
 				_set_mode("rise", "rise")
-				Game.sfx("swing", -12.0)
+				Game.sfx("foe_light", -12.0)
 		"rise":
 			sprite.modulate.a = clampf(_t / 0.2, 0.2, 1.0)
 			if _t >= 0.28:

@@ -235,7 +235,7 @@ func _hands() -> void:
 	if not _move_flag:
 		_move_flag = true
 		sprite.frame = 2
-		Game.sfx("swing_heavy", 0.0)
+		Game.sfx("foe_rush", 0.0)
 	if _t < HANDS + 0.24 and not _hit:
 		_hit = _strike(-10.0, 130.0, 15.0, hands_damage, true, 190.0)
 	if _t >= HANDS + 0.45:
@@ -254,12 +254,12 @@ func _dance() -> void:
 	if not _move_flag:
 		_move_flag = true
 		sprite.play("dance")
-		Game.sfx("swing", 0.0)
+		Game.sfx("foe_light", 0.0)
 	var t := _t - SPIN
 	velocity.x = _way * 205.0
 	if _count < 4 and t > 0.25 + _count * 0.35:
 		_count += 1
-		Game.sfx("swing", -6.0)
+		Game.sfx("foe_light", -6.0)
 		BossHazard.make(get_parent(), global_position + Vector2(-_way * 34.0, -24.0), "cloud", cloud_damage * power, SporeOrb.PINK, {"radius": 24.0, "warn": 0.5, "life": 2.4})
 	if not _hit and _player_alive():
 		var to := player.global_position - global_position
@@ -313,7 +313,7 @@ func _claws() -> void:
 				_move_flag = true
 				sprite.frame = _count * 2 + 1
 				velocity.x = facing * 150.0
-				Game.sfx("swing_heavy", -3.0)
+				Game.sfx("foe_rush", -3.0)
 			if not _hit and _t < at + 0.14:
 				_hit = _strike(-6.0, 96.0, 60.0, claw_damage, false, 120.0)
 			if _t >= at + 0.2:

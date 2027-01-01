@@ -205,7 +205,7 @@ func _leap() -> void:
 				var goal := clampf(player.global_position.x if _player_alive() else global_position.x, arena_left + 40.0, arena_right - 40.0)
 				velocity = Vector2((goal - global_position.x) / air, -gravity * air * 0.5)
 				sprite.play("leap")
-				Game.sfx("swing_heavy", 0.0)
+				Game.sfx("foe_rush", 0.0)
 		1:
 			if _t > CROUCH + 0.2 and is_on_floor():
 				_count = 2
@@ -308,7 +308,7 @@ func _appear() -> void:
 	global_position.x = clampf(at.x - facing * 70.0 * _size, arena_left, arena_right)
 	_start_x = global_position.x
 	sprite.play("rush_2")
-	Game.sfx("swing_heavy", 1.0)
+	Game.sfx("foe_rush", 1.0)
 
 
 func _light_up() -> void:

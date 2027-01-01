@@ -120,7 +120,7 @@ func _do_mode(delta: float) -> void:
 				velocity.x = facing * 92.0 if _can_walk(float(facing)) else 0.0
 				var turn := int((_t - SPIN_AT) / 0.5)
 				if fmod(_t - SPIN_AT, 0.25) < delta:
-					Game.sfx("swing_heavy", -9.0)
+					Game.sfx("foe_cleaver", -9.0)
 				if _hits <= turn and _player_alive():
 					var to := player.global_position - global_position
 					if absf(to.x) < 74.0 * _size and to.y > -52.0 * _size and to.y < 24.0 * _size:

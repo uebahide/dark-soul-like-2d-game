@@ -478,7 +478,7 @@ func _slip_past(dir: float) -> void:
 	_enter(State.RECOVER)
 	_dodge_inv = 0.25
 	_cooldown = 0.2
-	Game.sfx("swing", -12.0)
+	Game.sfx("foe_light", -12.0)
 
 
 ## その向きの distance 先まで、かべがなく、床があるか

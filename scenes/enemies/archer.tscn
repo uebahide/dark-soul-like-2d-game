@@ -17,6 +17,7 @@ hit_to = 0.54
 hit_offset = Vector2(30, -26)
 hit_size = Vector2(34, 22)
 lunge = 70.0
+sfx = "foe_thrust"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_6wka2"]
 size = Vector2(12, 36)

@@ -111,7 +111,7 @@ func _do_mode(delta: float) -> void:
 				_part.position = Vector2(facing * 104.0, -30.0) * _size
 				_part.on = true
 				if _t - delta < TONGUE_AT:
-					Game.sfx("swing", -4.0)
+					Game.sfx("foe_rush", -4.0)
 				var ahead := to.x * facing
 				var reach := tongue_reach * _size * clampf((_t - TONGUE_AT) / 0.1 + 0.4, 0.0, 1.0)
 				if _t < 0.46 and not _hit and _player_alive() and ahead > 10.0 * _size and ahead < reach and absf(to.y) < 30.0 * _size:
@@ -145,7 +145,7 @@ func _do_mode(delta: float) -> void:
 			if _t >= CROUCH:
 				_set_mode("leap")
 				velocity = Vector2(clampf(to.x / 0.72, -170.0, 170.0), -285.0)
-				Game.sfx("swing_heavy", -7.0)
+				Game.sfx("foe_rush", -7.0)
 		"leap":
 			if velocity.y > 0.0 and not _hit and _player_alive() and absf(to.x) < 40.0 * _size and to.y > -20.0 * _size and to.y < 34.0 * _size:
 				_hit = player.take_hit(slam_damage * mul, global_position.x, 170.0, false)

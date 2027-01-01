@@ -102,7 +102,7 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	if was == "close" and _t > 0.12 and not Game.magic_hit and state != State.DEAD:
 		Game.sfx("clang", -3.0)
 		_set_mode("burst")
-		Game.sfx("swing_heavy", -1.0)
+		Game.sfx("foe_rush", -1.0)
 		call_out("とじた いばら", "斬らずに待つ。しおれたら 攻めどき", Color(1.0, 0.75, 0.75))
 		return false
 	if was == "wilt":
