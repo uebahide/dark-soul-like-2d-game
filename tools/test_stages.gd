@@ -983,8 +983,6 @@ func hd_look() -> void:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 	if OS.get_environment("DOOR_OPEN") != "":      # 鍵の扉が開いたところを写す
 		get_tree().get_first_node_in_group("key_doors")._set_open()
-	if OS.get_environment("LOOK_N") != "":         # 自然な置き方の案（ground3.py の NAT=1。assets/ground3n）に さしかえて写す
-		_look_n(get_tree().current_scene, OS.get_environment("LOOK_N").split(","))
 	await wait(4.0)      # ステージ名の札が消えるまで
 	var i := 2
 	while i + 1 < a.size():
@@ -1671,23 +1669,3 @@ func dump3d() -> void:
 	FileAccess.open("/tmp/shots/d3_%s.json" % f, FileAccess.WRITE).store_string(JSON.stringify(out))
 	level.free()
 	get_tree().quit()
-
-
-func _look_n(level: Node, ids: PackedStringArray) -> void:
-	for id in ids:
-		for k in ["b", "g", "f"]:
-			level.get_node("Ground3D/%s%s" % [k, id]).visible = false
-		var at: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ground3n/stage1_forest_%s.json" % id))
-		for k in [["b", -16], ["g", 0], ["f", 3]]:
-			if at.has(k[0]):
-				var s := Sprite2D.new()
-				s.centered = false
-				s.scale = Vector2(0.5, 0.5)
-				s.texture = ImageTexture.create_from_image(Image.load_from_file("/tmp/b3/g3n%s%s.png" % [k[0], id]))
-				s.position = Vector2(at[k[0]][0], at[k[0]][1])
-				s.z_index = k[1]
-				level.add_child(s)
-		for g in ["Props", "Checkpoints", "Enemies"]:
-			for n in level.get_node(g).get_children():
-				if n is Node2D and not n.name.begins_with("Wolf") and n.position.x > int(id) * 512.0 - 60.0 and n.position.x < int(id) * 512.0 + 572.0 and not n.name.begins_with("Bonfire"):
-					n.visible = false

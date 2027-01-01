@@ -79,7 +79,7 @@ def shoot(name,W,H,cx,cy,at=(0,0,0)):
     """世界の点 at が、絵の (cx,cy) ドットに写るように撮る"""
     sc=bpy.context.scene;r=sc.render;r.resolution_x=W;r.resolution_y=H;sc.camera.data.ortho_scale=max(W,H)/PX
     d=V(0,-CP,SP);right=V(1,0,0);up=np.cross(right,-d);p=V(*at)+right*((W/2-cx)/PX)+up*((cy-H/2)/PX)+d*120
-    sc.camera.matrix_world=M4(p,np.stack([right,up,d],1));r.filepath=f'{OUT}/{name}.png';bpy.ops.render.render(write_still=True);return Image.open(r.filepath).convert('RGBA')
+    sc.camera.matrix_world=M4(p,np.stack([right,up,d],1));r.filepath=f'{OUT}/{name}.png';os.environ.get('COMP') or bpy.ops.render.render(write_still=True);return Image.open(r.filepath).convert('RGBA')
 def depth(name,W,H,cx,cy,y0,y1):
     """奥ゆきの絵（黒＝y0、白＝y1）。夕もやを かけるのに使う"""
     m=bpy.data.materials.new('dep');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();g=N(nt,'NewGeometry');z=N(nt,'SeparateXYZ');nt.links.new(g.outputs['Position'],z.inputs[0]);r=N(nt,'MapRange');r.inputs[1].default_value=y0;r.inputs[2].default_value=y1;nt.links.new(z.outputs[1],r.inputs[0]);e=N(nt,'Emission');nt.links.new(r.outputs[0],e.inputs[0]);o=N(nt,'OutputMaterial');nt.links.new(e.outputs[0],o.inputs[0])
