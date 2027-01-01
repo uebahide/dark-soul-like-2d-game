@@ -36,7 +36,11 @@ func _show() -> void:
 		_sprite.texture = load("res://assets/icons/book.png")
 		_sprite.modulate = Color(0.45, 0.45, 0.5) if _opened() else Color.WHITE
 	else:
-		_sprite.texture = load("res://assets/icons/chest_open.png" if _opened() else "res://assets/icons/chest.png")
+		# 立体から作った絵（tools/art3d/more4.py の chest3）。底が 地面や枝の線に ぴったり つく
+		_sprite.texture = Art.tex("props/chest_open" if _opened() else "props/chest")
+		_sprite.scale = Vector2.ONE
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
+		_sprite.position = Vector2(0, 4.5 - _sprite.texture.get_height() / 2.0)
 
 
 func can_interact() -> bool:

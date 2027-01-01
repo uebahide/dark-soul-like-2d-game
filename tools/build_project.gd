@@ -2369,6 +2369,10 @@ func cave_pool(x0: int, x1: int, top: float, bottom: float) -> void:
 	w.polygon = PackedVector2Array([Vector2(a, top * T), Vector2(b, top * T), Vector2(b, bottom * T), Vector2(a, bottom * T)])
 	w.uv = PackedVector2Array([Vector2(0, 0), Vector2((b - a) / 16.0, 0), Vector2((b - a) / 16.0, 1), Vector2(0, 1)])
 	w.texture = Art.tex("props/light")
+	var uvs := w.uv                  # Polygon2D の uv は 絵のドットで数える
+	for i in uvs.size():
+		uvs[i] *= w.texture.get_size()
+	w.uv = uvs
 	w.z_index = 2
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/cave_pool.gdshader")
@@ -2606,7 +2610,7 @@ func build_level_forest() -> void:
 	foes("wolf", [110])
 	perch_tree(131, fy(131))
 	fliers("crow", [[128, fy(131) - 7]])
-	foes("spider", [147])
+	foes("spider", [151])
 	foes("wolf", [164])
 	# 2 登り道
 	foes("spider", [204])

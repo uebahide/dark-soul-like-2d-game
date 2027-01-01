@@ -165,12 +165,12 @@ def b_town_cart(R):                                                            #
 reg('town_cart',230,110,8)
 # ---------- 地下：古い坑道と洞くつ
 def b_mine_frame(R):                                                           # 坑道の わく（木の柱と はり）。つるした ランプ
-    os=[];H=3.55
-    for s in(-1,1): os+=[log(V(s*1.55,.2,-.15),V(s*1.38,.2,H),.15,.13,'wood',R),log(V(s*1.50,.9,-.1),V(s*1.36,.9,H),.12,.11,'wood',R),log(V(s*1.42,.16,H-.95),V(s*.72,.16,H+.02),.075,.07,'wood',R),put(rock(R,.24,'cave'),(s*1.62,-.1,.06))]
+    os=[];H=4.55
+    for s in(-1,1): os+=[log(V(s*1.55,.2,-.15),V(s*1.38,.2,H),.15,.13,'wood',R),log(V(s*1.50,.9,-.1),V(s*1.36,.9,H),.12,.11,'wood',R),log(V(s*1.42,.16,H-1.1),V(s*.62,.16,H+.02),.075,.07,'wood',R),put(rock(R,.24,'cave'),(s*1.62,-.1,.06))]
     os+=[log(V(-1.95,.18,H+.10),V(1.95,.18,H+.05),.165,.155,'wood',R),log(V(-1.8,.9,H+.1),V(1.8,.9,H+.06),.13,.12,'wood',R)]+[put(K.bevel_box('pk',(.34,1.5,.06),'woodx',.01),(x,.6,H+.26+R.uniform(-.02,.03)),K.Rz(R.uniform(-6,6))) for x in np.arange(-1.7,1.8,.42)]
     for x in(-1.45,1.42): os+=[put(K.lathe('rp',[(.16,-.06),(.18,0),(.16,.06)],'rope',n=12),(x,.2,H-.14))]
     return os
-reg('mine_frame',190,190,8)
+reg('mine_frame',190,236,8)
 def b_mine_lamp(R):
     os=[log(V(0,0,1.0),V(0,0,.55),.012,.012,'iron'),put(K.lathe('lc',[(.05,.24),(.15,.15),(.16,.11)],'rust',n=12),(0,0,.32)),put(K.lathe('lb',[(.15,-.10),(.13,-.16),(.001,-.18)],'rust',n=12),(0,0,.32)),put(K.lathe('lf',[(.001,-.09),(.07,-.06),(.06,.05),(.001,.09)],'lamp4',n=12),(0,0,.33))]
     return os+[log(V(math.cos(a)*.14,math.sin(a)*.14,.22),V(math.cos(a)*.14,math.sin(a)*.14,.45),.01,.01,'rust') for a in np.arange(6)*1.047+.3]
@@ -229,6 +229,25 @@ def b_miner_bones(R):                                                           
     os+=[B(V(-.05,0,.08),V(.38,-.15,.22)),B(V(.38,-.15,.22),V(.74,-.2,.03)),B(V(-.05,.1,.08),V(.42,.1,.10)),B(V(.42,.1,.10),V(.82,.15,.03)),B(V(-.3,-.15,.28),V(-.1,-.35,.06),.026),put(K.lathe('hm',[(.001,.15),(.10,.13),(.15,.03),(.21,0),(.15,.0)],'rust',n=16),(-.72,-.25,.03),K.Ry(12))]
     os+=[log(V(.25,-.55,.03),V(1.1,-.45,.05),.026,.024,'wood',R)];T=Tube();T.limb([V(1.0,-.82,.04),V(1.1,-.46,.10),V(1.15,-.1,.04)],[.012,.036,.012],8);return os+[T.obj('rust')]
 reg('miner_bones',120,44,10)
+def chest3(R,op):                                                              # 宝箱：古い板に さびた鉄の帯、金の錠前。ふたは かまぼこ形
+    W,D,H=.66,.42,.44;os=[];n=4;q=H/n
+    for i in range(n): os.append(put(K.bevel_box('pk',(2*W,2*D,q-.008),'woodx',.012),(0,0,q*(i+.5))))
+    lid=[];m=9
+    for i in range(m):
+        a,b=[math.pi*(i+k)/m for k in(0,1)];c=(a+b)/2;lid.append(put(K.bevel_box('ld',(2*W,.30*D*2*.56,.045),'woodx',.01),(0,-math.cos(c)*D*.97,math.sin(c)*.30),K.Rx(-math.degrees(c)+90)))
+    for x in(-W+.07,-.24,.24,W-.07):
+        os+=[box((.085,2*D+.05,H),'rust',(x,0,H/2),.01)];T=Tube();T.limb([V(x,-math.cos(a)*(D+.015),math.sin(a)*.325) for a in np.linspace(0,math.pi,15)],[.03]*15,6);lid.append(T.obj('rust'))
+        os+=[put(K.lathe('st',[(.001,.03),(.022,.018),(.026,0)],'goldy',n=8),(x,-D-.03,z),K.Rx(90)) for z in(.09,.35)]
+    os+=[box((2*W+.03,2*D+.06,.06),'goldy',(0,0,z),.01) for z in(.03,H-.03)];lid.append(box((2*W+.03,2*D+.06,.05),'goldy',(0,0,.0),.01))
+    for s in(-1,1): lid.append(put(K.lathe('ed',[(.001,0),(.30,0),(.30,.03),(.001,.03)],'woodx',n=24,sy=1.3),(s*(W-.01),0,.0),K.Ry(s*90)))
+    lk=[] if op else [box((.20,.05,.22),'goldy',(0,-D-.045,-.03),.02),box((.035,.03,.08),'dark',(0,-D-.075,-.05),.004)]
+    if op:
+        os+=place(lid,(0,D,H+.02),K.Rx(-82)@K.Rz(0));os=[o for o in os if o];os+=[box((2*W-.08,2*D-.08,.02),'dark',(0,0,H+.001),.004)]
+    else: os+=place(lid+lk,(0,0,H+.03))
+    return os+[put(rock(R,R.uniform(.04,.08),'stone2'),(x,-D-.02+R.uniform(-.06,.04),.01)) for x in(-W-.05,-.3,W+.04)]
+def b_chest(R): return chest3(R,0)
+def b_chest_open(R): return chest3(R,1)
+reg('chest',80,64,8);reg('chest_open',80,80,8)
 def b_canopy(R,k=0):                                                           # 画面の上から 手前に たれる 黒い葉の枝
     T=Tube();b=[];W=256/PX
     for i in range(15):

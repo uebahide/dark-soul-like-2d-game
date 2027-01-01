@@ -188,7 +188,8 @@ def run(f,i,dry=False,spp=40):
         for o in back+front: o.is_holdout=False;o.visible_camera=False
         for o in mid: o.hide_render=False
         for o in back: o.hide_render=True
-        md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);v=np.clip((np.arange(Hh)/Hh)/max(.05,(U*2+120)/Hh),0,1)[:,None,None];q[...,:3]=q[...,:3]*.30+(np.array([98,88,122])*(1-v)+np.array([146,112,118])*v)*.70;md=Image.fromarray(q.astype('uint8'),'RGBA')
+        wx=x0+np.arange(CW*2)/2;yd=(np.clip((wx-6000)/420,0,1)*np.clip((8760-wx)/300,0,1))[None,:,None]                  # 集団墓地の 遠い木は くらい
+        md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);v=np.clip((np.arange(Hh)/Hh)/max(.05,(U*2+120)/Hh),0,1)[:,None,None];q[...,:3]=q[...,:3]*.30+((np.array([98,88,122])*(1-v)+np.array([146,112,118])*v)*(1-yd)+(np.array([46,46,70])*(1-v)+np.array([72,64,86])*v)*yd)*.70;md=Image.fromarray(q.astype('uint8'),'RGBA')
         md.alpha_composite(b);b=md
     a=np.asarray(b).astype(float);yy=np.clip(np.arange(Hh)//2-U,0,G.h-1);col=slice(MG,MG+CW);dep=nd.gaussian_filter(np.maximum(G.sdf,0),5)[yy][:,col].repeat(2,1);k=np.interp(dep,[0,.9,2.2,3.6,4.6],[1,.9,.5,.14,0])[...,None]
     a[...,:3]=a[...,:3]*k+np.array([9,7,10])*(1-k)

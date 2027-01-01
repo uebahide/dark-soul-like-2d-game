@@ -1565,7 +1565,7 @@ func boulder_play() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	var s: Snowball = get_tree().get_first_node_in_group("snowballs")
-	for q in [[300, 50, true], [335, 40, true], [350, 38, true], [357, 33, false], [370, 33, false]]:
+	for q in [[300, 50, true], [335, 40, true], [344, 38, true], [350, 38, false], [357, 33, false], [370, 33, false]]:
 		await tele(q[0], q[1])
 		var n := 0
 		var low := 0.0
