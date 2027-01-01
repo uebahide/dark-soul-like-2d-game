@@ -5184,7 +5184,7 @@ func difficulty() -> void:
 	var ng := []
 	var before := Game.difficulty
 	var got := {}
-	for d in ["hard", "normal"]:
+	for d in ["hard", "normal", "easy"]:
 		Game.difficulty = d
 		await start_level()
 		await wait(1.0)
@@ -5200,9 +5200,9 @@ func difficulty() -> void:
 		await wait(0.8)
 	print("DIFF ", got)
 	for i in 2:
-		if absf(got.normal[i] / got.hard[i] - 0.7) > 0.03:
+		if absf(got.normal[i] / got.hard[i] - 0.7) > 0.03 or absf(got.easy[i] / got.hard[i] - [0.45, 0.5][i]) > 0.03:
 			ng.append("倍率 %d" % i)
-	Game.difficulty = "hard"
+	Game.difficulty = "easy"
 	for k in ["pause", ""]:
 		if k != "":
 			tap(k, 0.1)
@@ -5227,12 +5227,68 @@ func difficulty() -> void:
 		if t._items[i]["id"] == "level":
 			t._index = i
 	t._refresh()
-	await shot("diff_title")
 	tap("interact", 0.1)
 	await wait(0.3)
 	if Game.difficulty != "hard":
+		ng.append("タイトル1")
+	tap("interact", 0.1)
+	await wait(0.3)
+	await shot("diff_title")
+	if Game.difficulty != "easy":
 		ng.append("タイトル")
 	Game.difficulty = before
 	Game.save_settings()
 	print("difficulty NG=", ng)
+	get_tree().quit()
+
+
+## キーの案内：ふつうの画面・持ち物が多いとき・ボス戦・一時停止・消したとき
+func key_guide() -> void:
+	var ng := []
+	Game.key_guide = true
+	await start_level()
+	var p := player()
+	p._invincible = 9999.0
+	await wait(3.5)
+	Input.action_press("guard")
+	await wait(0.3)
+	await shot("keys_plain")
+	Input.action_release("guard")
+	for id in ["bow", "knife"]:
+		Game.give_sub(id)
+	for id in ["fire_ball", "heal"]:
+		Game.learn_spell(id)
+	Game.gold = 1234
+	Game.souls = 5678
+	var hud: Hud = get_tree().current_scene.find_children("*", "Hud", true, false)[0]
+	var boss := get_tree().get_first_node_in_group("boss") as Boss
+	hud.show_boss(boss)
+	hud._show_loot("骨片＋4　獣の牙＋2")
+	await wait(0.5)
+	await shot("keys_full")
+	hud.hide_boss()
+	tap("pause", 0.1)
+	await get_tree().create_timer(0.3, true).timeout
+	await shot("keys_pause")
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_K
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await get_tree().create_timer(0.3, true).timeout
+	if Game.key_guide or hud._keys.visible:
+		ng.append("K で消えない")
+	Game.key_guide = true
+	Game.load_settings()
+	if Game.key_guide:
+		ng.append("設定が残らない")
+	tap("pause", 0.1)
+	await wait(0.4)
+	if hud._purse.position.y != 0.0:
+		ng.append("お金の場所")
+	await shot("keys_off")
+	Game.toggle_key_guide()
+	Game.go_to_title()
+	await wait(0.6)
+	await shot("keys_title")
+	print("key_guide NG=", ng)
 	get_tree().quit()

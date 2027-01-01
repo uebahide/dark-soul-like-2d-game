@@ -17,6 +17,8 @@ const BAR_MAX := 200.0   # バーの長さの上限
 var player: Player
 var boss: Boss
 var _goal_tag: GoalTag
+var _keys: KeyGuide
+var _purse: Control           # お金と残り火（右下）のまとまり
 var _goal_box: Control
 var _goal_rows: Array[Label] = []
 var _goal_t := 0.0
@@ -164,11 +166,14 @@ func _build() -> void:
 	_arrow_label = _label(root, Vector2(71, 57), Vector2(24, 16), "", UiSkin.FS, Color.WHITE)
 
 	# お金と残り火（右下）。しるし＋数字
-	UiSkin.image(root, "fade_plate", Vector2(396, 228))
-	UiSkin.image(root, "coin", Vector2(408, 233))
-	UiSkin.image(root, "ember", Vector2(408, 249))
-	_gold_label = _label(root, Vector2(330, 229), Vector2(144, 20), "0", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_souls_label = _label(root, Vector2(330, 246), Vector2(144, 20), "0", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_purse = Control.new()
+	_purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_purse)
+	UiSkin.image(_purse, "fade_plate", Vector2(396, 228))
+	UiSkin.image(_purse, "coin", Vector2(408, 233))
+	UiSkin.image(_purse, "ember", Vector2(408, 249))
+	_gold_label = _label(_purse, Vector2(330, 229), Vector2(144, 20), "0", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_souls_label = _label(_purse, Vector2(330, 246), Vector2(144, 20), "0", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# 手に入れた物の知らせ（左下）と、「E：休む」などの案内（下の中央）。文字の長さに合わせて札がのびる
 	_toast_box = _plate(root, Vector2(6, 242), Vector2(300, 22), false)
@@ -202,6 +207,10 @@ func _build() -> void:
 	UiSkin.frame(_boss_box, "boss_frame", Vector2(80, 230), Vector2(320, 13), 14, 3)
 	_boss_lag = UiSkin.stretch(_boss_box, "bar_lag", Vector2(90, 233), Vector2(300, 7))
 	_boss_bar = UiSkin.stretch(_boss_box, "bar_hp", Vector2(90, 233), Vector2(300, 7))
+
+	# キーの案内（いちばん下）
+	_keys = KeyGuide.new()
+	root.add_child(_keys)
 
 	# 画面を暗くする幕と、中央のメッセージ
 	_fade = _rect(root, Vector2.ZERO, Vector2(480, 270), Color(0, 0, 0, 0))
@@ -337,6 +346,14 @@ func _process(delta: float) -> void:
 	_toast_box.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
 	_toast_box.visible = _toast_time > 0.0
 
+	# キーの案内が出ている間は、下にある物を その上へ
+	var up := KeyGuide.TALL if _keys.shown() else 0.0
+	_purse.position.y = -up
+	_boss_box.position.y = -maxf(0.0, up - 14.0)
+	var fight := 24.0 if _boss_box.visible and up > 0.0 else 0.0      # ボスの名前とHPに重ならないように
+	_toast_box.get_parent().position.y = 242.0 - up - fight
+	_prompt_box.get_parent().position.y = 194.0 - fight
+
 	# 調べる案内
 	var target := player.interact_target
 	if target != null and is_instance_valid(target) and player.state == Player.State.FREE and not _menu_open:
@@ -377,6 +394,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _pause.visible and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_N:
 		Game.next_difficulty()
 		_refresh_bag()
+	elif _pause.visible and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_K:
+		Game.toggle_key_guide()
+		_refresh_bag()
 	elif get_tree().paused and event is InputEventKey and event.pressed and event.physical_keycode == KEY_T:
 		Game.save_game()
 		Game.go_to_title()
@@ -387,9 +407,9 @@ func _show_loot(text: String) -> void:
 	_toast_time = 2.2
 
 
-## 一時停止のいちばん下の行：難しさ（N で変える）と、主人公の声（R で変える）。レベルとお金は いつも画面に出ている
+## 一時停止のいちばん下の行：難しさ（N で変える）・主人公の声（R）・キーの案内（K）。レベルとお金は いつも画面に出ている
 func _refresh_bag() -> void:
-	_bag_label.text = "N：難しさ（%s）　　R：主人公の声（%s）" % [Game.difficulty_name(), Game.voice_name()]
+	_bag_label.text = "N：難しさ（%s）　R：声（%s）　K：キーの案内（%s）" % [Game.difficulty_name(), Game.voice_name(), "あり" if Game.key_guide else "なし"]
 
 
 func _set_paused(value: bool) -> void:

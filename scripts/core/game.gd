@@ -198,8 +198,10 @@ var hero_voice := "male"
 # --- 難しさ ---
 # ユーザー（2027-01-01 22:13）「現在の難易度よりもう少し敵のダメージ量が減った普通モードも」「普通モードでは攻撃での体力（スタミナ）の減りももう少し少なく」
 # hurt＝受けるダメージの倍率、tire＝攻撃で使うスタミナの倍率。hard が もとの難しさ。セーブとは別の設定なので、いつでも変えられる（タイトル・一時停止の N）
-const LEVELS := {"normal": {"name": "普通", "hurt": 0.7, "tire": 0.7}, "hard": {"name": "難しい", "hurt": 1.0, "tire": 1.0}}
+## 22:44「優しいも追加して」→ easy
+const LEVELS := {"easy": {"name": "優しい", "hurt": 0.45, "tire": 0.5}, "normal": {"name": "普通", "hurt": 0.7, "tire": 0.7}, "hard": {"name": "難しい", "hurt": 1.0, "tire": 1.0}}
 var difficulty := "hard"
+var key_guide := true        ## 画面の下の キーの案内（scripts/ui/key_guide.gd）
 var _voice_player: AudioStreamPlayer
 var _voice_last := {}                              # 場面ごとの、前に鳴らした番号（同じ番号を続けない）
 var _music: AudioStreamPlayer
@@ -1372,7 +1374,7 @@ func toggle_air() -> void:
 func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"hero_voice": hero_voice, "air": Air.enabled, "difficulty": difficulty}))
+		f.store_string(JSON.stringify({"hero_voice": hero_voice, "air": Air.enabled, "difficulty": difficulty, "key_guide": key_guide}))
 
 
 func load_settings() -> void:
@@ -1385,6 +1387,14 @@ func load_settings() -> void:
 		Air.enabled = bool(data["air"])
 	if data is Dictionary and LEVELS.has(str(data.get("difficulty", ""))):
 		difficulty = str(data["difficulty"])
+	if data is Dictionary and data.has("key_guide"):
+		key_guide = bool(data["key_guide"])
+
+
+func toggle_key_guide() -> void:
+	key_guide = not key_guide
+	save_settings()
+	sfx("ui", -4.0)
 
 
 func difficulty_name() -> String:
@@ -1395,8 +1405,9 @@ func difficulty_mult(what: String) -> float:
 	return LEVELS[difficulty][what]
 
 
-func next_difficulty() -> void:
-	difficulty = "hard" if difficulty == "normal" else "normal"
+func next_difficulty(step := 1) -> void:
+	var all := LEVELS.keys()
+	difficulty = all[posmod(all.find(difficulty) + step, all.size())]
 	save_settings()
 	sfx("ui", -4.0)
 
