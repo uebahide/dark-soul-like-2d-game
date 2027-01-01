@@ -29,7 +29,7 @@ func _process(delta: float) -> void:
 	var t := clampf((_x - from_x) / (to_x - from_x), 0.0, 1.0)
 	var k := small * pow(big / small, t)           # 同じ歩数で、同じ割合ずつ大きくなる
 	scale = Vector2(k, k)
-	position = Vector2(lerpf(330.0, 270.0, t), lerpf(168.0, 204.0, t))
+	position = Vector2(lerpf(330.0, 270.0, t), lerpf(146.0, 184.0, t))
 	if _far != null:
 		_far.position.y = 62.0 * smoothstep(0.35, 0.95, t)
 	if _near != null:

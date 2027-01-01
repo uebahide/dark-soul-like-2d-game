@@ -1013,12 +1013,57 @@ func end_level(file: String, start_x: int, start_y := -1) -> void:
 	calm_bonfires(file)
 	if level_theme in NATURE or (level_theme in STONE_THEMES and file.begins_with("stage") or file.begins_with("w")):
 		natural_slopes(file)
+	ground3d(file)
 	var player := put(level_root, "player", start_x, fy(start_x) if start_y < 0 else floor_at(start_x, start_y), "Player")
 	player.z_index = 2
 	var hud := inst("res://scenes/ui/hud.tscn")
 	hud.name = "Hud"
 	level_root.add_child(hud)
 	save_scene(level_root, "res://scenes/levels/%s.tscn" % file)
+
+
+## 立体（Blender）で作って写した地面（tools/art3d/ground3.py → assets/ground3d）があれば、タイルの絵のかわりに ならべる。当たりは そのまま。
+## b＝歩く線より上（奥の草地）、g＝線より下（土の断面）、f＝手前の草。飾りは、道の奥に立って見えるように 少し上へ ずらす
+const LIFT := {"big_tree": 10, "big_tree2": 10, "rubble": 4, "skulls": 4, "dead_tree": 5, "gravestone": 5, "cross": 5, "road_fence": 5, "road_lantern": 5, "road_sign": 5, "candle": 4, "rockslide": 4}
+func ground3d(file: String) -> void:
+	var dir := "res://assets/ground3d/%s_" % file
+	if not FileAccess.file_exists(dir + "0.json") or OS.has_environment("FLAT"):
+		return
+	var box := group("Ground3D")
+	var i := 0
+	while FileAccess.file_exists(dir + "%d.json" % i):
+		var at: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "%d.json" % i))
+		for k in [["b", -16], ["g", 0], ["f", 3]]:
+			if at.has(k[0]):
+				var s := Sprite2D.new()
+				s.name = "%s%d" % [k[0], i]
+				s.centered = false
+				s.texture = load(dir + "%s%d.tres" % [k[0], i])
+				s.position = Vector2(at[k[0]][0], at[k[0]][1])
+				s.z_index = k[1]
+				box.add_child(s)
+		var deep := Polygon2D.new()          # 絵より下は まっ暗な土
+		deep.name = "deep%d" % i
+		var x: float = i * 512.0
+		deep.polygon = PackedVector2Array([Vector2(x, at.end - 1), Vector2(x + 512, at.end - 1), Vector2(x + 512, at.end + 900), Vector2(x, at.end + 900)])
+		deep.color = Color8(9, 7, 10)
+		box.add_child(deep)
+		i += 1
+	level_root.move_child(box, ground_layer.get_index())
+	ground_layer.visible = false
+	back_layer.visible = false
+	for n in level_root.get_node("NaturalGround").get_children():
+		if not n is CollisionPolygon2D and not n.name.begins_with("Road"):
+			n.free()
+	for n in level_root.get_node("NaturalGround").get_children():
+		if n.name.begins_with("Road"):
+			n.visible = false              # 道の範囲（ground3.py が読む）
+	for n in props_group.get_children():
+		var t: String = n.texture.resource_path.get_file().get_basename() if n is Sprite2D else n.scene_file_path.get_file().get_basename()
+		n.position.y -= LIFT.get(t, 0)
+	for n in points_group.get_children():
+		if n.name.begins_with("Sign") and n.has_node("Sprite"):
+			n.get_node("Sprite").position.y -= 5
 
 
 ## 宝物・宝箱・石碑・敵が、石の中にうまっていないか。宝へ歩いて行けるか（だめなら ITEM NG と出る）
