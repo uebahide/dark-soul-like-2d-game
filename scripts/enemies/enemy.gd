@@ -767,8 +767,14 @@ func _die(dir: float) -> void:
 
 func _finish_death(dir: float) -> void:
 	_enter(State.DEAD)
-	velocity = Vector2(dir * 70.0, -60.0 if not flying else 0.0)
+	# とどめの手ごたえ：大きく ふき飛び、白く光り、光の輪が広がる（kill_fx.gd）
+	velocity = Vector2(dir * 150.0, -120.0 if not flying else -30.0)
 	sprite.play("death")
+	KillFx.burst(self, dir, 1.6 if (elite or self is Boss) else 1.0)
+	var flash := create_tween()
+	sprite.modulate = Color(3.0, 3.0, 3.0)
+	flash.tween_property(sprite, "modulate", Color(1, 1, 1), 0.22)
+	Game.sfx("slam", -9.0, 0.1)
 	set_deferred("collision_layer", 0)
 	# 声があれば、いつもの音は小さくして重ねる
 	Game.sfx("enemy_death", -12.0 if EnemyVoice.play(self, "death") else -4.0)

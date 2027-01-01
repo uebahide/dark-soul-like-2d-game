@@ -4939,3 +4939,44 @@ func camp_look() -> void:
 			ng.append("錬成所の部屋へ移ってしまった")
 	print("camp_look NG=", ng)
 	get_tree().quit()
+
+
+## とどめの手ごたえ：敵を1発で倒して、光の輪と ふき飛びを写す
+func kill_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.5)
+	var p := player()
+	var foe: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e is Boss and not e.flying and e.scene_file_path.get_file() == "wolf.tscn":
+			foe = e
+			break
+	if foe == null:
+		print("kill_look NG=[狼がいない]")
+		get_tree().quit()
+		return
+	p.global_position = foe.global_position + Vector2(-26, -2)
+	p.camera.reset_smoothing()
+	foe.hp = 1.0
+	foe.sight_range = 0.0
+	await wait(0.3)
+	var before := get_tree().get_nodes_in_group("enemies").size()
+	await tap("attack")
+	for i in 40:
+		await get_tree().physics_frame
+		if foe.hp <= 0.0:
+			break
+	if foe.hp > 0.0:
+		ng.append("倒せなかった")
+	var fx := get_tree().current_scene.find_children("*", "Node2D", true, false).filter(func(n): return n is KillFx)
+	if fx.is_empty():
+		ng.append("光が出ない")
+	Engine.time_scale = 1.0
+	await still("kill_1")
+	await wait(0.12)
+	await still("kill_2")
+	await wait(0.2)
+	await still("kill_3")
+	print("kill_look NG=", ng, " foes ", before)
+	get_tree().quit()

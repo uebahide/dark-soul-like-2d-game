@@ -756,9 +756,9 @@ func _check_hits(a: Dictionary) -> void:
 			# 手ごたえ：重い攻撃ほど長く止まり、大きくゆれる。とどめと反撃は、さらに強く
 			var stop: float = HIT_STOP.get(_attack, 0.06)
 			var power := 4.0 if _attack in ["heavy", "plunge"] else (3.0 if _attack == "attack3" else 2.0)
-			if body is Enemy and (body as Enemy).hp <= 0.0:
-				stop += 0.05
-				power += 1.5
+			if body is Enemy and (body as Enemy).hp <= 0.0:      # とどめ：長く止まり、大きくゆれる
+				stop += 0.10
+				power += 3.0
 			if _empowered:
 				stop += 0.06
 				power += 2.0
