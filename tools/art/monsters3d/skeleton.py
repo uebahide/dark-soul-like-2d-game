@@ -132,7 +132,8 @@ def place(J,q):
     if g('head',1)>=.5:
         hp,Rh=(V(*q['sk']),Ry(g('skr'))@Rz(g('hy'))) if q.get('sk') else (J['neck']+J['Rh']@V(.01,0,-.03),J['Rh']);T['head']=(hp,Rh);k=ST['skull'];T['jaw']=(hp+Rh@V(-.005,0,.080)*k,Rh@Ry(g('jaw')*8+3))
     w=norm(J['sdir']);hd=J['armR'][2]+norm(J['hfR'])*.085;T['wep']=(hd,frame(w,norm(np.cross(V(-.15,1,0),w))+V(0,.25,0)));S,e,H=J['armL'];yn=math.radians(g('shy',-22));ny=V(math.cos(yn),math.sin(yn),g('shz',.08));T['shd']=(J['C']+J['Rc']@V(-.19,0,.20),J['Rc']@Rz(180)) if g('back') else (e*.35+H*.65+norm(ny)*.07,frame(V(g('shr',-.10),0,1),ny))
-    if not ST.get('shield',1): T['shd']=HIDE;return T
+    if not ST.get('shield',1): T['shd']=HIDE
+    return T
 def cloth(T,J,q,on=True):
     off=V(0,0,0) if on else V(0,0,-50);pel,Rp=J['pel'],J['Rp'];sw=q.get('sway',0);back=-V(1,0,0)*(.12+.2*abs(sw))
     for i,(x,y,w,L) in enumerate(((.10,-.06,.05,.24),(.08,-.11,.045,.34),(.0,-.135,.05,.26),(-.07,-.11,.05,.36),(-.10,0,.07,.30),(-.07,.11,.05,.28),(.06,.10,.05,.30),(.115,.02,.045,.20))):

@@ -13,7 +13,7 @@ def build():
     mat('wood',(.18,.10,.055),(.06,.03,.018),.8,.5,16,stretch=(1,1,.15));mat('bone',(.66,.57,.40),(.24,.13,.06),.5,.3,20,ao=.04);mat('dark',(.012,.006,.006),(.005,.003,.003),.8,0,ao=0);mat('eye',(1.,.26,.02),emit=3.);mat('hair',(.045,.032,.026),(.018,.012,.01),.7,0,ao=0);mat('scar',(.24,.06,.05),(.1,.02,.02),.5,0,ao=0)
     M=G['man']=Man(H_,shape,'skin',.016,soft=.07,R=dict(th=.13,sh=.085,ua=.095,fa=.07,pel=.18,bel=.22,che=.2,nk=.1),fur=dict(m='hair',count=420,L=lambda p:.075 if p[2]<2 else 0,flow=lambda p,n:V(-.5,0,-1),w=.007,lift=.5,where=lambda p,n:n[0]<-.35 and abs(p[1])<.22 and p[2]>.75))
     C,p=M.J['C'],M.J['pel'];top=C[2]+.30;bot=p[2]-.36;rows=[top+(bot-top)*i/11 for i in range(12)];T3=('pel','bel','che')
-    G['apr']=drape('apron',M,'apr',T3,rows,-82,82,21,hem=(.05,.10,.0,.07,.02,.12,.04))
+    G['apr']=drape('apron',M,'apr',T3,rows,-82,82,21,hem=(.05,.10,.0,.07,.02,.12,.04),far=.42)
     vs=[];fs=[]
     for a,z,k in((-22,C[2]+.05,1.15),(24,C[2]-.02,.9),(-4,p[2]-.14,1.)):      # ぬいあわせた顔：目と口のあな
         for da,dz,rx,rz in((-9,.045,.026,.030),(9,.045,.026,.030),(0,-.045,.034,.052)):

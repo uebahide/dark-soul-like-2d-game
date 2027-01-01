@@ -63,13 +63,13 @@ def wraps(name,J,seg,us,r,m,w=.012,seed=0):
             for j in range(n): q=2*math.pi*j/n;vs.append(c+F@V(math.cos(q)*rr,math.sin(q)*rr,z+math.cos(q)*t*rr*.9))
         k=i*2*n;fs+=[(k+j,k+(j+1)%n,k+n+(j+1)%n,k+n+j) for j in range(n)]
     dyn(name,vs,fs,m,.010)
-def drape(name,man,m,names,rows,a0,a1,N=17,off=.022,hang=.9,hem=None,th=.010,ax=0.):
+def drape(name,man,m,names,rows,a0,a1,N=17,off=.022,hang=.9,hem=None,th=.010,ax=0.,far=1.5):
     """体の前にかけた布・皮（エプロンなど）。rows＝上から下の高さ（止まった姿勢の z）、a0..a1＝前を0とした角度。下へ行くほど、上のふくらみから まっすぐ たれる"""
     from mathutils.bvhtree import BVHTree
     o=man.skin.o;me=o.data;t=BVHTree.FromPolygons([tuple(v) for v in man.skin.v],[tuple(p.vertices) for p in me.polygons]);vs=[];last=np.zeros(N)
     for i,z in enumerate(rows):
         for j in range(N):
-            a=math.radians(a0+(a1-a0)*j/(N-1));d=V(math.cos(a),math.sin(a),0);h=t.ray_cast(tuple(V(ax,0,z)+d*1.5),tuple(-d),1.5);r=np.linalg.norm(V(*h[0])-V(ax,0,z)) if h[0] is not None else 0;r=max(r,last[j]*hang);last[j]=r
+            a=math.radians(a0+(a1-a0)*j/(N-1));d=V(math.cos(a),math.sin(a),0);h=t.ray_cast(tuple(V(ax,0,z)+d*far),tuple(-d),far);r=np.linalg.norm(V(*h[0])-V(ax,0,z)) if h[0] is not None else 0;r=max(r,last[j]*hang);last[j]=r
             zz=z-(hem[j%len(hem)] if hem and i==len(rows)-1 else 0);vs.append(V(ax,0,zz)+d*(r+off))
     return skin_part(name,man,vs,[(i*N+j,i*N+j+1,(i+1)*N+j+1,(i+1)*N+j) for i in range(len(rows)-1) for j in range(N-1)],m,names,th)
 def skin_part(name,man,vs,fs,m,names,th=0):
