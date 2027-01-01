@@ -94,6 +94,14 @@ def frames():
     A['death']=mk(1.5,18,[(0,i0),(.10,D[0]),(.24,w(D[0],neck=-66,head=-40,jaw=1.2,arms=1.5,pitch=-14)),(.46,D[1]),(.66,D[2]),(.76,w(D[3],pitch=3)),(.84,w(D[3],y=-.6)),(.94,D[3]),(1.15,D[4]),(1.45,D[5])],lambda t,q:sw(q,t,2))
     W=O.walk;A['turn']=turning(lambda u:X(gline([(0,X(W[1])),(.33,X(W[2])),(.66,X(W[3])),(1,i0)],u,{},st)))
     for n in list(A):
-        if n!='death': f,l,ps=A[n];A[n+'_2']=(f,l,[w(q,rage=1) for q in ps])
+        if n not in('death','turn'): f,l,ps=A[n];A[n+'_2']=(f,l,[w(q,rage=1) for q in ps])
     return A
-if __name__=='__main__': run('grave_wolf',frames(),draw,build,SIZE,k=KS,spp=44,clip=lambda q:264)
+FAST=dict(slash=(8,13,0),sweep=(8,13,0),slam=(0,4,0),crouch=(0,5,0),skid=(0,5,0),death=(11,16,1),leap=(0,5,0))      # この間だけ 全部のコマを使う（はやい所）。ほかは2コマに1枚
+def same(n,i):
+    b=n.replace('_2','')
+    if b=='roar': return 9+(i-9)%6 if 9<=i<28 else i if i<9 or i%2==0 else i-1      # ほえている間は 8枚をくり返す
+    if b=='stagger': return i-(i%3==2)
+    if b=='crouch' and i>8: return 8+i%2
+    if b in FAST: a,z,k=FAST[b];return i if a<=i<=z or i%2==k%2 or i==0 else i-1
+    return i
+if __name__=='__main__': run('grave_wolf',frames(),draw,build,SIZE,k=KS,spp=44,clip=lambda q:264,same=same)

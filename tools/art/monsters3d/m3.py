@@ -216,7 +216,7 @@ def whole(yaw=0.):
         if o.type=='MESH' and o.parent is None: o.parent=e
 def reset_():
     """前のコマで回した（ふり向き）ぶんを もどしてから、次のコマの部品を置く"""
-    if ROOT_[0] is not None: ROOT_[0].rotation_euler=(0,0,0);bpy.context.view_layer.update()
+    if ROOT_[0] is not None: ROOT_[0].rotation_euler=(0,0,0);ROOT_[0].scale=(1,1,1);bpy.context.view_layer.update()
 def turning(pose,n=5):
     """ふり向きのコマ：pose(u)→コマの数字。反対向きから正面へ"""
     return (30,0,[dict(pose(i/n),yaw_=TURN*(1-ss((i+.5)/n))*1.) for i in range(n)])
@@ -243,9 +243,9 @@ def swoosh(im,segs,col=(.80,.92,1.),al=.9,S=3):
     m=np.asarray(o.resize((W,H),Image.LANCZOS)).astype(float)/255;m=np.round(m*6)/6;c=np.zeros((H,W,4))
     for i in range(3): c[...,i]=np.sqrt(col[i]*(1-m)+m)
     c[...,3]=m*al;im=im.copy();im.alpha_composite(Image.fromarray((c*255).astype('uint8'),'RGBA'));return im
-def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extra=None):
+def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extra=None,same=None):
     """anims＝{動き:(fps,くり返し,[コマの数字…])}。draw(コマの数字)＝部品を置く。setup()＝部品を作る。size＝(W,H,G,X)（1倍の大きさで）。
-    4つに分けて同時に写し、まとめて1枚にする。pack を付けると、前に写した絵から まとめ直すだけ"""
+    4つに分けて同時に写し、まとめて1枚にする。pack を付けると、前に写した絵から まとめ直すだけ。same(動き,コマ)＝同じ絵で出すコマ（ゆっくりな所の枚数をへらして、メモリーを減らす）"""
     a=sys.argv[1:];W,H,G,X=[int(round(v*2)) for v in size];tmp=f'/tmp/m3/{name}'+('/L' if LEFT else '');os.makedirs(tmp,exist_ok=True)
     fl=[(n,i,q) for n,(f,l,qs) in anims.items() for i,q in enumerate(qs)]
     if a and a[0]=='part':
@@ -270,7 +270,7 @@ def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extr
     al=[];an={}
     for n,(fps,loop,qs) in anims.items():
         if n[0]=='_': continue
-        an[n]=dict(start=len(al),n=len(qs),fps=fps,loop=loop);al+=[one(n,i,q) for i,q in enumerate(qs)]
+        an[n]=dict(start=len(al),n=len(qs),fps=fps,loop=loop);al+=[one(n,same(n,i) if same else i,q) for i,q in enumerate(qs)]
     if al: R._pack(ROOT,name+('_l' if LEFT else ''),al,an)
 def legs(q,h=HUM,u=24.,m=.985):
     """前の絵の足の数字（h＝腰の高さ、nfx/nfy・ffx/ffy＝手前・奥の足の場所。1＝1ドット、u＝足の長さ）→ ももと すねの角度"""

@@ -1,4 +1,4 @@
-# ゲームの記録（test foe_film の film_<敵>.json）と 背景の写真（film_bg.png）から、動く絵（gif）を作る：film.py 敵のシーン 出す場所.gif [倍率]
+# ゲームの記録（test foe_film の film_<敵>.json）と 背景の写真（film_bg.png）から、動く絵（gif）を作る：film.py 敵のシーン 出す場所.gif [倍率] [写す はば]
 import json,sys
 from PIL import Image
 import numpy as np
@@ -7,7 +7,7 @@ d=json.load(open(f'/tmp/shots/film_{n}.json'));bg=Image.open('/tmp/shots/film_bg
 def sheet(p):
     if p not in C: C[p]=Image.open(R+p[6:]).convert('RGBA')
     return C[p]
-xs=[r[3][4] for row in d['rows'] for r in row];ys=[r[3][5] for row in d['rows'] for r in row];cx=(min(xs)+max(xs))/2*k;W=int(170*k);x0=0;px=None;H=int(112*k);y0=int(max(0,min(bg.height-H,max(ys)*k-H+22*k)))
+xs=[r[3][4] for row in d['rows'] for r in row];ys=[r[3][5] for row in d['rows'] for r in row];cx=(min(xs)+max(xs))/2*k;WD=float(sys.argv[4]) if len(sys.argv)>4 else 170.;W=int(WD*k);x0=0;px=None;H=int(WD*.66*k);y0=int(max(0,min(bg.height-H,max(ys)*k-H+22*k)))
 for row in d['rows']:
     fx=row[0][3][4]*k if row else px;px=fx if px is None else px+max(0,abs(fx-px)-30*k)*(1 if fx>px else -1)*.35;x0=int(max(0,min(bg.width-W,px-W/2)))      # カメラは、敵がはしへ寄った時だけ追う
     im=bg.copy()

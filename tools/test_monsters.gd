@@ -9188,6 +9188,10 @@ func foe_film() -> void:
 	var e: Enemy = load("res://scenes/enemies/%s.tscn" % args[2]).instantiate()
 	e.position = at + Vector2(-70.0, -60.0 if e.flying else -1.0)
 	get_tree().current_scene.add_child(e)
+	if e is Boss:
+		e.arena_left = at.x - 260.0
+		e.arena_right = at.x + 260.0
+		e.start_fight()
 	var time := float(args[3]) if args.size() > 3 else 7.0
 	var rows := []
 	var side := 1.0
