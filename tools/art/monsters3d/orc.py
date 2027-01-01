@@ -51,12 +51,6 @@ def build():
     hk=tube(curve([(0,0,0),(.0,0,.16),(.03,0,.30),(.13,0,.36),(.22,0,.30),(.215,0,.20),(.175,0,.155)]),np.r_[np.full(30,.026),np.linspace(.024,.004,7)],'iron',8);A('hook',hk,Sdf().ball((.20,0,.20),(.03,.032,.05)).mesh('b','blood',.008))
     for i in range(4): A('ch%d'%i,K.obj('l',*torus(.040,.0115,.6),'iron'))
     for i,(x,y,z,a,L) in enumerate(((-.19,-.10,.30,120,.26),(-.22,.03,.22,100,.24),(-.14,-.04,.43,150,.27),(-.18,.15,.34,126,.22))): A('sp%d'%i,tube(curve([(0,0,0),(0,0,L*.5),(.03,0,L)]),np.linspace(.030,.003,13),'bone',7))
-def torus(R,r,sq):
-    vs=[];n,m=14,6
-    for i in range(n):
-        a=2*math.pi*i/n
-        for j in range(m): b=2*math.pi*j/m;vs.append(V((R+r*math.cos(b))*math.cos(a)*sq,r*math.sin(b),(R+r*math.cos(b))*math.sin(a)))
-    return vs,[(i*m+j,((i+1)%n)*m+j,((i+1)%n)*m+(j+1)%m,i*m+(j+1)%m) for i in range(n) for j in range(m)]
 SP=((-.19,-.10,.30,120),(-.22,.03,.22,100),(-.14,-.04,.43,150),(-.18,.15,.34,126))
 def pose(q): return hum(q,H_)
 def draw(q):

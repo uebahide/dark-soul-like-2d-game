@@ -82,6 +82,12 @@ def curve(pts,n=6):
         a,b,c,d=P[i-1:i+3]
         for t in np.linspace(0,1,n,endpoint=False): o.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
     return o+[P[-2]]
+def torus(R,r,sq):
+    vs=[];n,m=14,6
+    for i in range(n):
+        a=2*math.pi*i/n
+        for j in range(m): b=2*math.pi*j/m;vs.append(V((R+r*math.cos(b))*math.cos(a)*sq,r*math.sin(b),(R+r*math.cos(b))*math.sin(a)))
+    return vs,[(i*m+j,((i+1)%n)*m+j,((i+1)%n)*m+(j+1)%m,i*m+(j+1)%m) for i in range(n) for j in range(m)]
 def cone(a,b,r,m,n=8): return tube([a,V(*a)*.5+V(*b)*.5,b],[r,r*.62,.001],m,n)
 class Part(K.Part): pass
 HIDE=(V(0,0,-50),np.eye(3))
@@ -129,11 +135,11 @@ class Skin:
             if l>1: q[:,:2]*=max(.6,l**-.35)
             out[z]+=w[z,None]*(q@F.T+a)
         me=s.o.data;me.vertices.foreach_set("co",out.astype('f').ravel());me.update();return out
-def tufts(o,m,count,L,flow,w=.012,seed=1,lift=.35,where=None,name='fur',jit=.35):
+def tufts(o,m,count,L,flow,w=.012,seed=1,lift=.35,where=None,name='fur',jit=.35,tries=4):
     """体の表面に毛のふさをはやす。flow(p,n)→毛の流れる向き、L(p)→長さ。返すのは (毛の絵, 根もとの場所)"""
-    me=o.data;r=np.random.RandomState(seed);n=len(me.vertices);v=np.zeros(n*3,'f');me.vertices.foreach_get("co",v);v=v.reshape(-1,3);nn=np.zeros(n*3,'f');me.vertex_normals.foreach_get("vector",nn);nn=nn.reshape(-1,3)
+    me=o.data;r=np.random.RandomState(seed);n=len(me.vertices);v=np.zeros(n*3,'f');me.vertices.foreach_get("co",v);v=v.reshape(-1,3);nn=np.zeros(n*3,'f');me.vertex_normals.foreach_get("vector",nn);nn=nn.reshape(-1,3);fl=np.zeros(len(me.polygons)*3,'f');me.polygons.foreach_get("center",fl);pn=np.zeros(len(me.polygons)*3,'f');me.polygons.foreach_get("normal",pn);ar=np.zeros(len(me.polygons),'f');me.polygons.foreach_get("area",ar);nn=nn*(1 if ((fl.reshape(-1,3)*pn.reshape(-1,3)).sum(1)*ar).sum()>0 else -1)      # 面の向きが内がわなら、ひっくり返す
     vs=[];fs=[];rt=[]
-    for i in r.permutation(n)[:count*4]:
+    for i in r.permutation(n)[:count*tries]:
         p,q=v[i].astype(float),nn[i].astype(float)
         if where and not where(p,q): continue
         l=L(p)*(.65+.7*r.rand())

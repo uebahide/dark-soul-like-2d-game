@@ -1,0 +1,74 @@
+# つかむ手（立体）：墓の土からのびる、ひじが2つある巨人のような うで。手のひらに目がある。動きの数字は tools/art/monsters/hand.py の物をそのまま使う
+import os,sys;sys.dont_write_bytecode=True
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from m3 import *
+U=.0356;KS=1.;SIZE=(120,99,89.6,48);KIT=Kit();G={}
+FI=((6.,-6.2,-68.,17.,2.1),(13.2,-6.0,-22.5,20.,2.05),(13.6,-2.1,-7.5,23.5,2.15),(13.5,1.9,7.5,22.,2.05),(12.6,5.8,22.5,17.5,1.8));SEG=(.42,.33,.25)
+def hand_frame(q):
+    a=math.radians(q['a']);u=V(math.cos(a),0,-math.sin(a));l0=V(-math.sin(a),0,-math.cos(a));n0=V(0,-1,0);ph=math.acos(max(-1,min(1,q['vs'])))+math.radians(max(0,min(.7,q['cu']))*48)*(1 if q['vs']>.6 else 0)
+    n=n0*math.cos(ph)+l0*math.sin(ph);l=l0*math.cos(ph)-n0*math.sin(ph);Rt=Rz(14);return Rt@u,Rt@l,Rt@n
+def joints(q):
+    s=q['sink'];P=lambda p,y=0:V(p[0]*U,y*U,(p[1]-s)*U);b=P((0,-8));e1,e2,w=P(q['e1'],1.2),P(q['e2'],-1.0),P(q['w'],0);u,l,n=hand_frame(q);J=dict(b=b,e1=e1,e2=e2,w=w,u=u,l=l,n=n,F=[]);cu=q['cu']
+    for i,(x,y,an,L,r) in enumerate(FI):
+        t=math.radians(an*q['sp']-(6 if i==0 else 0));c=-.10;p=w+(u*x+l*y)*U;ps=[p]
+        for k in SEG:
+            d=(u*math.cos(t)+l*math.sin(t))*math.cos(c)+n*math.sin(c);p=p+d*L*k*U;ps.append(p);t+=cu*.34;c+=cu*(1.35 if i else .9)+.06
+        ps.append(p+d*.1);J['F'].append(ps)
+    return J
+def bones(J):
+    r=lambda v:v*U;y=V(.1,-1,.1);o=dict(a0=(J['b'],J['e1'],y,r(5.5)),a1=(J['e1'],J['e2'],y,r(4.2)),a2=(J['e2'],J['w'],y,r(3.4)),pl=(J['w'],J['w']+J['u']*12*U,J['n'],r(5.5)))
+    for i,ps in enumerate(J['F']):
+        for k in range(3): o['f%d%d'%(i,k)]=(ps[k],ps[k+1],J['n'],r(1.6))
+    return o
+def build():
+    u=U;sk=((.345,.335,.245),(.115,.130,.085));mat('skin',*sk,.58,.8,10,ao=.08,aod=.95,attr='rest',lo=.34,hi=.62);mat('vein',(.125,.095,.145),(.07,.055,.085),.5,.3,14,ao=.02);mat('nail',(.070,.048,.040),(.03,.02,.018),.3,.2,16,ao=0);mat('meat',(.34,.035,.028),(.12,.012,.014),.25,.6,16,ao=.04);mat('bone',(.70,.62,.46),(.30,.16,.09),.5,.3,18,ao=.03)
+    mat('soil',(.15,.095,.058),(.045,.028,.018),1.,1.2,16,ao=.12);mat('stone',(.25,.25,.265),(.085,.10,.075),.85,.8,10,ao=.05);mat('iron',(.19,.165,.155),(.10,.05,.03),.45,.5,16,metal=.5,ao=.02);mat('white',(.72,.64,.48),(.55,.22,.16),.18,0,9,ao=.03,lo=.45,hi=.75);mat('iris',(1.,.33,.02),(.6,.12,.01),.3,0,emit=.45);mat('dark',(.008,.004,.005),(.004,.002,.002),.3,0,ao=0)
+    q=dict(e1=(-5,24),e2=(3,44),w=(0,61),a=-90,sp=1,cu=.0,vs=1,sink=0);J=joints(q);G['J']=J;d=Sdf(1.2*u);c=lambda a,b,ra,rb,k=None,sub=0:d.cap(a,b,ra*u,rb*u,k=None if k is None else k*u,sub=sub);b_,e1,e2,w,U_,L_,N_=[J[k] for k in('b','e1','e2','w','u','l','n')];m=lambda a,b,t:a+(b-a)*t
+    c(b_,m(b_,e1,.5),6.6,6.0);c(m(b_,e1,.5),e1,6.0,3.9);d.ball(e1,4.6*u);c(e1,m(e1,e2,.42),4.0,4.8);c(m(e1,e2,.42),e2,4.8,3.0);d.ball(e2,3.7*u);c(e2,m(e2,w,.4),3.3,3.8);c(m(e2,w,.4),w,3.8,2.5)
+    for g in(1,-1):      # うき出た すじと骨
+        for a,b2,r in((b_,e1,5.4),(e1,e2,4.0),(e2,w,3.0)): c(m(a,b2,.2)+V(g*.45*r*u,-r*u*.86,0),m(a,b2,.92)+V(g*.25*r*u,-r*u*.62,0),.62,.45,.5)
+    d.ball(e1+V(-3.4*u,-1.6*u,0),(1.9*u,1.9*u,2.3*u)).ball(e2+V(2.6*u,-1.6*u,0),(1.6*u,1.6*u,2.*u))
+    H=lambda x,y,z=0:w+(U_*x+L_*y+N_*z)*u;c(H(0,0),H(4,-2.4),3.0,4.0);c(H(0,0),H(4,2.4),3.0,3.9)
+    for (x,y,an,L,r),ps in zip(FI,J['F']):
+        if x>8: c(H(3,y*.55),ps[0],3.0,2.35,1.0)
+        else: c(H(2,-2),ps[0],3.0,2.6,1.)
+    d.ball(H(4.4,-4.6,1.6),(2.8*u,1.4*u,3.6*u),k=1.2*u).ball(H(4.6,5.0,1.2),(1.9*u,1.2*u,4.2*u),k=1.2*u);d.ball(H(8.2,0,2.9),(2.7*u,2.3*u,2.5*u),k=.7*u,sub=1)
+    for (x,y,an,L,r),ps in zip(FI,J['F']):
+        for k in range(3): r0=r*(1-.17*k);c(ps[k],ps[k+1],r0*.92,r0*.78,.5);d.ball(ps[k],r0*1.10*u,k=.5*u)
+    wp=m(b_,e1,.64);d.ball(wp+V(1.*u,-5.4*u,0),(1.9*u,2.0*u,5.4*u),k=.5*u,sub=1)
+    o=d.mesh('hand','skin',.34*u);B=bones(J);P=G['P']=[Skin('hand',o,B,1.5*u)]
+    def add(o,*ks): P.append(Skin('x',o,{k:B[k] for k in ks},1.5*u))
+    for (x,y,an,L,r),ps,i in zip(FI,J['F'],range(5)): t=norm(ps[3]-ps[2]);add(Sdf(.3*u).cap(ps[3]-t*1.1*u-N_*.5*u,ps[3]+t*2.2*u-N_*.3*u,1.05*u*r/2,.72*u*r/2).cap(ps[3]+t*2.2*u-N_*.3*u,ps[3]+t*5.2*u+N_*.9*u,.7*u*r/2,.10*u).mesh('nl','nail',.22*u),'f%d2'%i)
+    add(Sdf(.5*u).ball(wp+V(1.*u,-4.0*u,0),(2.1*u,1.5*u,5.8*u)).mesh('wd','meat',.3*u),'a0');add(tube([wp+V(.2*u,-5.1*u,-3.4*u),wp+V(1.5*u,-5.0*u,2.6*u)],[.62*u,.5*u],'bone',7),'a0')
+    for a,b2,r,k in((b_,e1,5.9,'a0'),(e1,e2,4.5,'a1'),(e2,w,3.5,'a2')):
+        for g in(1,-1): add(tube(curve([m(a,b2,t)+V((g*.62+math.sin(t*9+g)*.22)*r*u,-math.sqrt(max(.05,1-(g*.62+math.sin(t*9+g)*.22)**2))*r*u*(1.06 if .2<t<.7 else .90),0) for t in(.12,.35,.58,.8)]),.30*u,'vein',5),k)
+    for i,ps in enumerate(J['F'][1:]): add(tube([H(1,(i-1.5)*1.2,-2.6),ps[0]-N_*1.9*u],[.5*u,.4*u],'skin',5),'pl')
+    A=KIT.add;A('socket',Sdf(.4*u).ball((0,0,0),(1.3*u,2.9*u,3.3*u)).ball((1.3*u,0,0),(1.3*u,2.0*u,2.5*u),sub=1,k=.3*u).mesh('so','meat',.22*u));e=[Sdf().ball((0,0,0),2.35*u).mesh('ev','white',.2*u),Sdf().ball((1.35*u,0,0),(1.25*u,1.35*u,1.35*u)).mesh('ir','iris',.15*u),Sdf().ball((2.05*u,0,0),(.75*u,.42*u,1.15*u)).mesh('pu','dark',.11*u)];A('eye',*e);A('lid',Sdf(.3*u).cap((0,-2.9*u,0),(0,2.9*u,0),1.5*u,1.5*u).cap((1.2*u,-2.3*u,0),(1.2*u,2.3*u,0),.42*u,.42*u,sub=1,k=.2*u).mesh('ld','meat',.2*u))
+    A('ring',K.ring('r',3.3*u,-.9*u,'iron',t=.55*u),K.ring('r',3.25*u,.9*u,'iron',t=.55*u))
+    for i in range(4): A('ch%d'%i,K.obj('l',*torus(1.25*u,.42*u,.62),'iron'))
+    r=np.random.RandomState(7)
+    for i in range(13):
+        s=Sdf(.6*u);R_=r.uniform(1.8,3.0)
+        for j in range(4): s.ball(r.randn(3)*R_*.38*u,R_*u*r.uniform(.5,.8),k=.4*u)
+        A('m%d'%i,s.mesh('so','soil',.35*u))
+    s=Sdf(1.2*u).ball((0,0,0),(12.5*u,4.5*u,7.*u));[s.ball((r.uniform(-9,9)*u,r.uniform(-4,2)*u,r.uniform(1,5)*u),r.uniform(1.4,2.4)*u) for i in range(14)];A('heap',s.mesh('hp','soil',.45*u))
+    for i in range(5): A('d%d'%i,Sdf(.3*u).ball((0,0,0),1.15*u).ball((.8*u,.3*u,.2*u),.7*u).mesh('so','soil',.3*u))
+    for n,(w_,h) in(('s0',(3.4,6.)),('s1',(2.9,4.))): A(n,K.obj('st',[V(x*w_,y*.9,z*h)*u for y in(-1,1) for x,z in((-1,-1),(1,-1),(1,.55),(.35,1),(-.2,.7),(-1,.9))],[tuple(range(6)),tuple(range(6,12))[::-1]]+[(i,i+6,(i+1)%6+6,(i+1)%6) for i in range(6)],'stone',False))
+def draw(q):
+    on=q['arm']>=.5;J=joints(q);B=bones(J)
+    if not on: B={k:(a-V(0,0,60),b-V(0,0,60),x,r) for k,(a,b,x,r) in B.items()}
+    for s in G['P']: s.deform({k:B[k] for k in s.names})
+    T={};u=U
+    if on:
+        w,U_,L_,N_=J['w'],J['u'],J['l'],J['n'];Rf=np.column_stack([N_,np.cross(U_,N_),U_]);o=max(0,min(1,q['eye']));c=w+U_*8.2*u;T['socket']=(c+N_*2.1*u,Rf)
+        if o>.06: T['eye']=(c+N_*(.6+1.5*o)*u,Rf)
+        if o<.75: T['lid']=(c+N_*(2.0-o*1.3)*u+U_*(2.6*o)*u,Rf);
+        t=norm(w-J['e2']);p=J['e2']+(w-J['e2'])*.74;T['ring']=(p,frame(t,V(0,-1,.1)));p=p+V(.6,-3.5,0)*u
+        for i in range(4): p2=p-V(-.06*math.sin(q['wob']+i),0,1)*2.0*u;T['ch%d'%i]=((p+p2)/2,np.column_stack([V(1,0,0),V(0,1,0),V(0,0,1)])@Ry(90)@Rx(90*(i%2)));p=p2
+    up=q['mound'];wb=q['wob']
+    for i in range(13): a=i*2.4;x=-15.5+i*2.55+math.sin(wb+i*2)*wb*.10;h=max(0,1-abs(i-6)/6.4);T['m%d'%i]=(V(x,(-5.2 if i%2 else 3.5)*(1-.4*h*(up>0))+math.sin(a)*1.4,-.9+h*.9+up*h*(1.45 if i%3==0 else .95 if i%3==1 else .45))*u,Ry(a*40+wb*14)@Rz(a*30))
+    if up>1:
+        T['heap']=(V(0,1.5,-7.5+up*1.25)*u,Ry(3*math.sin(wb*2)))
+        for i in range(5): x=-13+i*6.6;y=5+up*1.1+((i*5+wb*3)%7);T['d%d'%i]=(V(x,-3+i%3*2,y)*u,Ry(i*50+wb*40))
+    k=up*.45;T['s0']=(V(17,1.5,1.0+k)*u,Ry(14)@Rz(-22));T['s1']=(V(-16.5,-1.0,.5+k)*u,Ry(-16)@Rz(10));KIT.put(T)
+if __name__=='__main__': run('grave_hand',dense(old('hand').ANIMS,2,keep=('mound','burst')),draw,build,SIZE,k=KS,spp=44,clip=lambda q:181)
