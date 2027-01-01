@@ -159,7 +159,7 @@ def hum(q,h=HUM):
     for s,n,sg in(('R','F',-1),('L','B',1)):
         S=C+Rc@V(g('sx'+n),sg*h['sw'],.345*k);a,e,o=g('a'+n),g('e'+n),g('o'+n,10);Y=Rz(g('yw'+n)+g('py'));E=S+Y@D(a,o,sg)*h['ua'];d=Y@D(a+e,g('p'+n,o*.3),sg);H=E+d*(h['fa']+(g('ext') if n=='F' else 0));J['arm'+s]=(S,E,H);J['hf'+s]=Y@D(a+e+g('w'+n),0,sg)
     J['neck']=C+Rc@V(.0,0,.47*k);J['Rh']=Rz(g('hy')+g('py'))@Ry(g('skr')+g('nk'))@Rx(g('hr'))
-    w=D(g('wep',80),g('wo'),-1);w=Rz(g('py'))@w;J['sdir']=w;J['sedge']=norm(D(g('wep',80)-90));J['shn']=V(0,1,0);J['shup']=V(0,0,1);return J
+    w=Rz(g('py')+g('ww'))@D(g('wep',80),g('wo'),-1);J['sdir']=w;J['sedge']=norm(D(g('wep',80)-90));J['shn']=V(0,1,0);J['shup']=V(0,0,1);return J
 def mixq(a,b,u):
     o={}
     for k in set(a)|set(b): x,y=a.get(k,b.get(k)),b.get(k,a.get(k));o[k]=(x+(y-x)*u) if isinstance(x,(int,float)) and isinstance(y,(int,float)) else tuple(float(m)+(float(n)-float(m))*u for m,n in zip(x,y)) if isinstance(x,tuple) and isinstance(y,tuple) and len(x)==3 and not isinstance(x[0],str) else (x if u<.5 else y)
@@ -227,6 +227,23 @@ def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extr
         if n[0]=='_': continue
         an[n]=dict(start=len(al),n=len(qs),fps=fps,loop=loop);al+=[one(n,i,q) for i,q in enumerate(qs)]
     R._pack(ROOT,name,al,an)
+def legs(q,h=HUM,u=24.,m=.985):
+    """前の絵の足の数字（h＝腰の高さ、nfx/nfy・ffx/ffy＝手前・奥の足の場所。1＝1ドット、u＝足の長さ）→ ももと すねの角度"""
+    L=h['th']+h['sh'];o={}
+    for n,a,b in(('F','nfx','nfy'),('B','ffx','ffy')):
+        x=q.get(a,0)/u*L;z=min(q['h']/u*L*m,L*m)-q.get(b,0)/u*L;d=min(math.hypot(x,z),L*.998);c=(h['th']**2+d*d-h['sh']**2)/(2*h['th']*d);k=(h['th']**2+h['sh']**2-d*d)/(2*h['th']*h['sh']);o['l'+n]=math.degrees(math.atan2(x,z)+math.acos(max(-1,min(1,c))));o['k'+n]=-180+math.degrees(math.acos(max(-1,min(1,k))))
+    return o
+def swinger(anim,table,tip,col=(.80,.9,1.),al=.85,span=3.2):
+    """table＝{動き:[(ふり始めのコマ, ふり終わりのコマ)…]}、tip(q)→[先, 根もと]（絵の中の座標）"""
+    def post(im,n,i,q):
+        an=anim[n][2]
+        for a0,a1 in table.get(n,()):
+            if a0<i<=a1+3:
+                e=min(i,a1);S=[];m=36
+                for j in range(m+1): f=max(a0,e-j*(span/m));k=int(f);S.append(tip(mixq(an[k],an[min(k+1,len(an)-1)],f-k)))
+                return swoosh(im,S,col,al*(1-.3*(i-e)))
+        return im
+    return post
 def small(im,name,w,h,c=None):
     """まん中を切りぬいて、小さな絵として保存（大きさは2倍の絵のドット）"""
     sys.path.insert(0,os.path.join(HERE,'..','monsters'));import realistic as R
