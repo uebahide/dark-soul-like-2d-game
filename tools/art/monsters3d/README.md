@@ -35,3 +35,8 @@ godot --headless --path . res://tools/builder.tscn -- assets   # resources/hungr
 - 見る：`test foe_film stage1_forest <シーン> 9`（頭なし＝記録、画面あり＝背景の写真）→ `film.py <シーン> 出す.gif`。
 - コマごとに、`reset_()` で親（ROOT_）の回転と うら返しを もどしてから部品を置く。もどさないと、左向きの絵で武器の手が入れかわり、ふり向きの次のコマがずれる（2027-01-01 に直した）。
 - 大きいボスは、`run(..., same=)` で ゆっくりな所を2コマに1枚にして、1枚 4096 におさめる。
+
+## 墓蜘蛛の待ち場所（木と巣）
+- `spider_nest.py`（木は tools/art3d の道具、糸は線で描く）→ assets/props/spider_tree・spider_web・spider_web_torn・spider_web_roof。ゲームでは scripts/enemies/spider_nest.gd が出すので、ステージには くもだけ置く
+- はりつく姿は spider.py の `cl`（1＝背中をこちらへ、頭を下へ。0＝立ち姿）。動きは cling・wake・fall
+- 確かめ：`test spider_nest`（巣・幹・倒したあと）、`spider_film web`／`spider_film trunk`（動く絵のコマ。画面あり、1枚 約4秒）
