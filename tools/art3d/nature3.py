@@ -10,8 +10,8 @@ S=PX/2
 # 場所ごとの こさ（始まりの x, 木の間, 木の奥ゆき, 手前の墓の間, 奥の墓の間, 遠い木の間）。0＝置かない。はじめは まばらな野原、進むほど濃い林、墓地、壊れた建物、城
 ZONES=[(0,250,(2.7,6.2),200,170,210),(520,100,(2.6,6.6),70,62,120),(1540,104,(3.,8),130,100,105),(3090,112,(2.6,7),140,110,115),(3700,118,(2.6,7),110,90,125),(4480,165,(2.6,7),0,300,170),(5860,54,(2.6,8.4),52,30,50),(8745,300,(3.,7),0,0,0),(9650,480,(4.5,8),330,230,0),(11400,900,(5,8),0,0,0),(11834,0,(3,7),0,0,0),(12800,86,(2.8,7.5),150,130,92)]
 PITS=[]                                       # 地下への穴（いまは無い。ほら穴の入口にした）
-SIDES=[(3112,1),(4544,1),(13072,-1),(14192,1)]                                # 丘へのびる小道の入口（x, まがる向き）。build_project.gd の side_way と同じ列
-CAVES=[6152,6848,8456];INNER=[(6048,40),(6896,40),(8528,40)]                   # ほら穴の入口（道の奥）と、中から見た出口（x, 床の行）
+SIDES=[(3112,1),(13072,-1)]                                # 丘へのびる小道の入口（x, まがる向き）。build_project.gd の side_way と同じ列
+CAVES=[6848];INNER=[(6896,40)]                   # ほら穴の入口（道の奥）と、中から見た出口（x, 床の行）
 VALE=(12992,14272)                                                          # 丘の向こうの 忘れられた小道
 GAPS=[(3425,3712),(3998,4486),(8740,9650),(11834,12824)]+PITS
 END=11834;SPIDER=(1352,2360,3272);YARD=(5860,8740);TOWN=(9700,11750)                                     # 大狼の広場の手前／集団墓地／城下町
@@ -36,7 +36,7 @@ def bend(x,d,y):
 def onpath(px,y,w=.52): return y>.9 and any(abs(px-bend(x,d,y))<w*S*(1-.03*y) for x,d in SIDES)
 def vale():
     """丘の向こうの谷の木と墓（build_project.gd の鬼火・庵・宝と かさならない所）"""
-    R=random.Random(812);o=[];x=VALE[0]+20;keep=[(13580,14010)]
+    R=random.Random(812);o=[];x=VALE[0]+20;keep=[(13580,14010),(14130,14260)]
     while x<VALE[1]-30:
         x+=R.uniform(58,112)
         if x<VALE[1]-20: y=R.uniform(2.9,7.6) if not any(a<x<b for a,b in keep) else R.uniform(5.2,7.8);o.append(('tree',x,y,R.randrange(40)))
@@ -196,7 +196,7 @@ def dress(G,d,back,front,i):
                 za=at(c+f*a[0]*S,1.4)+a[2]-.15;zb=max(at(c+f*b_[0]*S,1.9)+b_[2]*.9,g0+b_[2]*.8);back.append(log(V((c-G.x0)/S+f*a[0],a[1],za),V((c-G.x0)/S+f*b_[0],b_[1],zb),r0,r1,'bark',R))
         else:
             for i_ in range(18): X=R.gauss(0,.45);on(X,1.35+R.uniform(-.14,.5),max(0,.30*(1-abs(X))*R.random()),R.uniform(.09,.24)*(1.15-.5*min(1.5,abs(X))))
-    for u,mir in((377,1),(424,0),(526,0)):                                         # くずれた穴：岩だなの ふちと下に、落ちて ひっかかった岩
+    for u,mir in((424,0),):                                         # くずれた穴：岩だなの ふちと下に、落ちて ひっかかった岩
         R=random.Random(u)
         for a,b,r0,r1 in((5,8,6,7),(0,2,9,10),(4,8,12,14)):
             left=a<2;edge=(b+1 if left else a)*16
@@ -206,7 +206,7 @@ def dress(G,d,back,front,i):
                 else: qx,qy,rr=R.uniform(a,b+1)*16,r0*16,R.uniform(.07,.15)
                 if r1>=14 and 9<=n<16: continue
                 px=u*16+(144-qx if mir else qx);py=34*16+qy
-                if lo-200<px<hi+200: (back).append(put(rock(R,rr,R.choice(['cave','cave','stone2','soil2'])),((px-G.x0)/S,R.uniform(-1.75,-.9) if n<16 else R.choice([R.uniform(-1.4,-.8),R.uniform(.8,1.4)]),-(py-G.top)/S/CP),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(0,360))))
+                if lo-200<px<hi+200 and G.deep(px,-(py-G.top)/S/CP)>-rr*.3: back.append(put(rock(R,rr,R.choice(['cave','cave','stone2','soil2'])),((px-G.x0)/S,R.uniform(-1.75,-.9) if n<16 else R.choice([R.uniform(-1.4,-.8),R.uniform(.8,1.4)]),-(py-G.top)/S/CP),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(0,360))))
     mid=[];RM=random.Random(77);x=-100                                          # 遠くの木立（かすむ）
     while x<11700:
         z=zone(max(0,x));x+=(z[5] or 300)*RM.uniform(.7,1.3);sd,y,dz,yw=RM.randrange(9999),RM.uniform(12,17),RM.uniform(-.3,.3),RM.random()<.6

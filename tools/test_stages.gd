@@ -1588,7 +1588,7 @@ func cave_play() -> void:
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	for q in [["近道", 377, true, 384.5], ["入り口", 424, false, 428.0], ["出口", 526, false, 528.5]]:
+	for q in [["入り口", 424, false, 428.0]]:
 		var at := func(x: float) -> float: return q[1] + (9.0 - x if q[2] else x)
 		await tele(at.call(3.0), 48.9)
 		await wait(0.5)
@@ -1631,6 +1631,22 @@ func cave_play() -> void:
 			await wait(2.2)
 			side += 1 if absf(p.global_position.x / 16.0 - at.call(7.5)) < 2.0 and p.global_position.y / 16.0 > 38.0 else 0
 		print("CAVE ", q[0], " ", "OK" if n == 3 and side == 2 else "NG", " のぼった段=", n, " 出入り=", side, " とんだ回数=", tries, " ", p.global_position / 16.0)
+	var caves := get_tree().get_nodes_in_group("side_ways").filter(func(w): return String(w.way_id).begins_with("cave"))
+	print("CAVE 入口は1つ ", "OK" if caves.size() == 2 else "NG", " ", caves.size())
+	for q in [["西のはし", 379.5, 376.0], ["東のはし", 532.5, 536.0]]:      # 両はしの宝箱。その先は 行き止まり
+		await tele(q[1], 48.9)
+		await wait(0.5)
+		var had := Game.collected.size()
+		tap("interact", 0.1)
+		await wait(2.5)
+		get_tree().paused = false
+		await wait(2.5)
+		print("CAVE ", q[0], " 宝箱 ", "OK" if Game.collected.size() > had else "NG", " ", Game.collected.slice(had))
+		Input.action_press("move_right" if q[2] > q[1] else "move_left")
+		await wait(2.0)
+		Input.action_release("move_right")
+		Input.action_release("move_left")
+		print("CAVE ", q[0], " 行き止まり ", "OK" if absf(p.global_position.x / 16.0 - q[1]) < 3.5 else "NG", " ", p.global_position / 16.0)
 	get_tree().quit()
 
 func _walk_to(p: Player, x: float) -> void:
@@ -1653,13 +1669,26 @@ func hill_play() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	await tele(194, 55.9)
-	for q in [["入る", 194.5, 817.0], ["先へ出る", 887.0, 284.0], ["先から もどる", 284.0, 887.0], ["入口へ もどる", 817.0, 194.5]]:
+	for q in [["入る", 194.5, 817.0], ["もどる", 817.0, 194.5]]:
 		await _walk_to(p, q[1])
 		p._invincible = 0.0
 		tap("interact", 0.1)
 		await wait(2.2)
 		var x := p.global_position.x / 16.0
 		print("HILL ", q[0], " ", "OK" if absf(x - q[2]) < 1.5 and p.is_on_floor() and p.controllable and p._invincible == 0.0 else "NG", " ", p.global_position / 16.0, " カメラ=", p.camera.limit_left / 16, "〜", p.camera.limit_right / 16)
+		if q[0] == "入る":                       # いちばん奥の宝箱
+			p._invincible = 9999.0
+			var had := Game.collected.size()
+			await _walk_to(p, 886.5)
+			tap("interact", 0.1)
+			await wait(1.5)
+			print("HILL 奥の宝箱 ", "OK" if Game.collected.size() > had else "NG", " ", Game.collected.slice(had))
+			get_tree().paused = false
+			await wait(3.0)
+			await _walk_to(p, 890.0)
+			print("HILL 奥は行き止まり ", "OK" if p.interact_target == null or not p.interact_target is SideWay else "NG")
+	var out := get_tree().get_nodes_in_group("side_ways").filter(func(w): return w.view.has_area() or w.target.begins_with("hill"))
+	print("HILL 橋は飛ばせない ", "OK" if out.size() == 2 and out.all(func(w): return w.global_position.x < 214 * 16 or w.global_position.x > 812 * 16) else "NG")
 	get_tree().quit()
 
 func bridge_play() -> void:

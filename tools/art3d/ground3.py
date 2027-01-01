@@ -29,7 +29,7 @@ class Ground:
         for c,r in g: q.rectangle((c*T-s.x0,r*T-top,c*T-s.x0+T-1,r*T-top+T-1),fill=255)
         for sh in d['shapes']:
             if sh[0][0]<s.x0+s.w and max(p[0] for p in sh)>s.x0: q.polygon([(p[0]-s.x0,p[1]-top) for p in sh],fill=255)
-        for u,mir in((377,1),(424,0),(526,0)):      # くずれた穴：岩だなの下は 壁ぎわほど厚く、ごつごつ（見た目だけ。当たりは マスのまま）
+        for u,mir in((424,0),):      # くずれた穴：岩だなの下は 壁ぎわほど厚く、ごつごつ（見た目だけ。当たりは マスのまま）
             jr=random.Random(u)
             for a0,b0,r0,dn in((5,8,6,3.0),(0,2,9,2.6)):
                 lf=a0<2;w0,e0=(-.2,b0+1) if lf else(9.2,a0);n=6;pl=[(w0,r0),(e0,r0),(e0+(.18 if lf else -.18),r0+.35)]
@@ -53,6 +53,8 @@ class Ground:
                 i=int(p[0]-s.x0)
                 if 0<=i<s.w: rd[max(0,i-9):i+10]=1
         s.road=nd.gaussian_filter1d(rd,14)
+    def deep(s,px,z):                                                               # 土の中へ 何m入っているか（空中は マイナス）。石が 洞くつの中や 出口の前に浮かないように
+        return float(s.sdf[min(s.h-1,max(0,int(-z*S*CP))),min(s.w-1,max(0,int(px-s.x0)))])
     def col(s,x): return np.clip((np.asarray(x)*S).astype(int),0,s.w-1)
     def mesh(s,vx=.075,vy=.10):
         nx=int(s.w/S/vx);nz=int(s.h/S/vx);ny=int((BACK-FRONT+.8)/vy);X=np.arange(nx)*vx;Z=np.arange(nz)*vx;Y=FRONT-.4+np.arange(ny)*vy
@@ -133,7 +135,9 @@ def run(f,i,dry=False,spp=40):
     for R,px in spots(G,1.6,2):                                            # 断面に うまった石と根
         z=G.at(px,-1.3)
         if z is None: continue
-        r=R.uniform(.09,.26);put(o:=P3.rock(R,r,'stone2'),((px-G.x0)/S,FRONT+.05,z-R.uniform(.35,3.6)),K.Rz(R.uniform(0,360))@K.Rx(R.uniform(0,90)));back.append(o)
+        r=R.uniform(.09,.26);o=P3.rock(R,r,'stone2');zz=z-R.uniform(.35,3.6);put(o,((px-G.x0)/S,FRONT+.05,zz),K.Rz(R.uniform(0,360))@K.Rx(R.uniform(0,90)))
+        if G.deep(px,zz)>r*.8: back.append(o)
+        else: bpy.data.objects.remove(o)
     Tt=P3.Tube()
     for R,px in spots(G,.8,3):
         z=G.at(px,-1.3)

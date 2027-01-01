@@ -2452,20 +2452,15 @@ func build_level_forest() -> void:
 			floor_y[x] = q[2]
 	level_root.set("main_right", GX + 52)
 	# 墓地の下の 古い坑道と洞くつ。道ぞいの ほら穴の入口から入り、くずれた岩だなを つたって おりる（はしごや板は無い）
-	for q in [[390, G + 8, 412, F - 1], [413, G + 8, 434, F - 1], [435, G + 7, 447, F - 1], [448, G + 5, 480, F - 1], [453, F, 470, F + 1],
+	# 入口は まん中の1つだけ（424）。西のはし（377）と 東のはし（534）は 行き止まりで、宝がある（ユーザー 2027-01-01）
+	for q in [[377, G + 9, 389, F - 1], [390, G + 8, 412, F - 1], [413, G + 8, 434, F - 1], [435, G + 7, 447, F - 1], [448, G + 5, 480, F - 1], [453, F, 470, F + 1],
 			[481, G + 9, 491, F - 1], [492, G + 7, 512, F - 1], [513, G + 9, 534, F - 1]]:
 		room(q[0], q[1], q[2], q[3])
 	fill(492, F - 2, 511, F - 1)
 	cave_in(424, G, false)
-	cave_in(526, G, false)
-	# 近道：かがり火3のすぐ東の くずれた穴。地下道の西のはしから とびらを開けると、かがり火から地下へすぐ行ける
-	cave_in(377, G, true)
-	room(386, G + 12, 389, F - 1)
 	_key = {"x": 742, "fl": C}
 	road = [[2, 213], [232, 251], [278, B0 - 1], [B1 + 1, GX + 47], [Z0, Z1 - 1]]
 	finish_terrain()
-	shortcut(387, G + 12, 1)   # 東（地下道）側からだけ開く
-	points_group.get_child(-1).set("gate_id", "forest_gate_331_52")      # 名前は 作り直す前のまま（古いセーブ）
 
 	# ---- 遠くのお城（進むほど大きくなる）
 	var view := Parallax2D.new()
@@ -2557,16 +2552,16 @@ func build_level_forest() -> void:
 	deco("skulls", [404, 441, 478, 509])
 
 	# ---- 墓地の下：古い坑道（西と東）と、つらら石と水たまりの洞くつ（まん中）
-	for x in [393, 399.5, 406, 412.5, 440.5, 485.5, 515.5, 522]:       # 木の わく。1つおきに ランプ
+	for x in [380.5, 386.7, 393, 399.5, 406, 412.5, 440.5, 485.5, 515.5, 522, 528.5]:       # 木の わく。1つおきに ランプ
 		stand("mine_frame", x, -6, 4, floor_at(x, F - 3))
-	for x in [396.3, 409.3, 437.2, 488, 518.8]:
+	for x in [383.6, 396.3, 409.3, 437.2, 488, 518.8, 531]:
 		var lamp := sprite(props_group, "mine_lamp", Vector2(x * T, (F - 4.6) * T), -5, "MineLamp")
 		light(lamp, Vector2(0, 6), Color(1.0, 0.66, 0.34), 1.0, 1.5)
 	for q in [[396, F], [403, F], [410, F], [497, F - 2], [504, F - 2], [517, F]]:
 		stand("mine_rail", q[0], -5, 5, q[1])
 	stand("mine_cart", 404.5, -4, 4, F)
 	stand("mine_cart", 501, -4, 4, F - 2).flip_h = true
-	for q in [[394.5, F], [415, F], [483, F], [508, F - 2], [520.5, F]]:
+	for q in [[377.9, F], [394.5, F], [415, F], [483, F], [508, F - 2], [520.5, F]]:
 		stand("ore_pile", q[0], -4, 4, q[1])
 	stand("miner_bones", 417.5, -3, 5, F)
 	stand("miner_bones", 487, -3, 5, F).flip_h = true
@@ -2576,9 +2571,9 @@ func build_level_forest() -> void:
 		stand(["stalagmite", "stalagmite2"][q[2]], q[0], -5, 5, q[1])
 	for q in [[447, F], [456.5, F + 2], [466, F + 2], [472, F], [481.5, F]]:
 		light(stand("glowshroom", q[0], -4, 3, q[1]), Vector2(0, -2), Color(0.35, 0.95, 0.90), 0.7, 1.1, false)
-	for q in [[452, F], [460, F + 2], [476.5, F], [511, F - 2]]:
+	for q in [[384.5, F], [452, F], [460, F + 2], [476.5, F], [511, F - 2], [525.5, F], [534.2, F]]:
 		light(stand("cave_crystal", q[0], -5, 4, q[1]), Vector2(0, -2), Color(0.35, 0.60, 1.0), 0.8, 1.2, false)
-	for q in [[398, 8], [430.8, 8], [442, 7], [484, 9], [513.5, 9], [533, 9]]:
+	for q in [[398, 8], [430.8, 8], [442, 7], [484, 9], [513.5, 9], [533, 9], [378.5, 9]]:
 		stand("root_hang", q[0], -5, 54, G + q[1])
 	cave_pool(453, 470, F + 0.9, F + 2)
 
@@ -2649,16 +2644,17 @@ func build_level_forest() -> void:
 	old.call("214_50")
 	treasure("souls", 697, TF - 4, 300)
 	old.call("404_28")
-	chest(391, F - 1, "loot:300:bone:4:fang:2")
+	chest(379, F - 1, "loot:300:bone:4:fang:2")      # ほら穴の西のはし
+	treasure("souls", 382, F - 1, 250)
+	chest(532, F - 1, "loot:400:bone:3:magic:1")      # ほら穴の東のはし
+	treasure("souls", 529, F - 1, 250)
 	chest(693, TF - 14, "loot:500:silk:3:magic:1")
 
 	# ---- 奥へ入る入口（ユーザーが選んだ 案1 と 案3）
 	var zv := Rect2(Z0 * T, 0, (Z1 - Z0) * T, level_bottom * T)
 	side_way(194.5, fy(194.5), "hill_a", "hill_a2", "小道の奥へ進む")
-	side_way(284, S2, "hill_b", "hill_b2", "小道の奥へ進む")
 	side_way(817, 50, "hill_a2", "hill_a", "もとの道へもどる", 20.0, zv)
-	side_way(887, 50, "hill_b2", "hill_b", "道の先へ出る", 20.0, zv)
-	for q in [["cave_0", 384.5, 378.0], ["cave_1", 428.0, 431.0], ["cave_2", 528.5, 533.0]]:
+	for q in [["cave_1", 428.0, 431.0]]:
 		side_way(q[1], G, q[0], q[0] + "_in", "ほら穴に入る", 14.0)
 		side_way(q[2], G + 6, q[0] + "_in", q[0], "外へ出る", 8.0)
 	# 丘の向こう：隠者の庵のあと
@@ -2667,11 +2663,12 @@ func build_level_forest() -> void:
 	stand("town_cart", 862.5, -4, 4)
 	stand("ruin_wall", 872.5, -7, 3)
 	deco("rubble", [840, 858, 876])
-	deco("candle", [848.5, 856.5])
+	deco("candle", [848.5, 856.5, 884.3, 888])
+	stand("ruin_wall", 887, -7, 3).flip_h = true
 	road_lanterns([821, 837, 866, 882.5])
-	for x in [822, 828, 841, 878, 884]:
+	for x in [822, 828, 841, 878, 889.5]:
 		light(stand("glowshroom", x, -4, 3), Vector2(0, -2), Color(0.35, 0.95, 0.90), 0.6, 1.0, false)
-	chest(855, 47, "loot:250:bone:3:iron:2")
+	chest(886, 49, "loot:400:bone:4:iron:3")      # 小道の最後（ユーザー 2027-01-01：小道は橋の前から入って 出口なし。宝箱をとって 同じ道をもどる。橋は飛ばせない）
 	treasure("souls", 875, 48, 200)
 
 	# ---- 敵【数の決まり】ユーザー（2026-12-31）「モンスターが多い」「弓兵はまだ出さない」→ 1つの場面に1〜2体。
@@ -2709,7 +2706,7 @@ func build_level_forest() -> void:
 	ambush(468, G - 6, 474, G - 3, [["skeleton", 463], ["skeleton", 479]])
 	foes("hand", [503])
 	# 地下の坑道と洞くつ：怨骨が主（ぬし）
-	foes_at("crawler", [[396, F - 1]], true)   # 宝箱の番人
+	foes_at("crawler", [[389, F - 1]], true)   # 宝箱の番人
 	foes_at("hand", [[420, F - 1]])
 	foes_at("spider", [[457, F + 1]])
 	foes_at("crawler", [[475, F - 1]])
@@ -2735,9 +2732,8 @@ func build_level_forest() -> void:
 	hint(91.0, 57, "木の枝の上にも 道がある\n先には 宝がある")
 	hint(249.5, S2 - 7, "橋は こわれている\n穴は ジャンプで とびこえ\n割れた板では 止まらない")
 	hint(283.0, S2 - 7, "崖くずれに 注意\nころがる岩は ジャンプでかわすか\n剣で くだける")
-	hint(198.0, 48, "奥へのびる小道は 丘の向こうへ\n橋を通らずに 先へ出られる")
-	hint(388.0, G - 7, "ほら穴の中は 古い坑道への近道\n下の とびらは むこうから開く")
-	hint(423.5, G - 7, "ほら穴の奥は 古い坑道\n宝が ねむっている\n岩だなを つたって 登れる")
+	hint(198.0, 48, "奥へのびる小道は 丘の向こうへ\n行き止まりに 宝が ねむっている")
+	hint(423.5, G - 7, "ほら穴の奥は 古い坑道\n宝が ねむっている\n出入口は ここだけ")
 	hint(688.0, 24, "塔の上へは 二段ジャンプで\nてっぺんに 宝がある")
 	if OS.has_environment("DUMP_MAP"):
 		dump_map("forest", 896)
@@ -2746,10 +2742,10 @@ func build_level_forest() -> void:
 		"ravine out": Vector2i(280, S2 - 1), "bonfire3": Vector2i(372, G - 1), "troll": Vector2i(574, G - 1),
 		"bonfire4": Vector2i(708, 31), "gate": Vector2i(747, C - 1), "tower1": Vector2i(697, TF - 4), "!tower2": Vector2i(695, TF - 9), "!sky chest": Vector2i(694, TF - 14)})
 	check_route(Vector2i(264, S2 + 8), {"ravine out east": Vector2i(281, S2 - 1), "ravine out west": Vector2i(250, S2 - 1)})
-	check_route(Vector2i(431, G + 5), {"cave pool": Vector2i(461, F + 1), "cave chest": Vector2i(391, F - 1), "cave exit": Vector2i(533, G + 5)})
-	check_route(Vector2i(516, F - 1), {"cave exit": Vector2i(533, G + 5), "cave back": Vector2i(431, G + 5)})
-	check_route(Vector2i(384, F - 1), {"short cut up": Vector2i(378, G + 5)})
-	check_route(Vector2i(817, 49), {"hill chest": Vector2i(855, 47), "hill end": Vector2i(887, 49)})
+	check_route(Vector2i(431, G + 5), {"cave pool": Vector2i(461, F + 1), "cave west chest": Vector2i(379, F - 1), "cave east chest": Vector2i(532, F - 1)})
+	check_route(Vector2i(379, F - 1), {"cave back west": Vector2i(431, G + 5)})
+	check_route(Vector2i(532, F - 1), {"cave back east": Vector2i(431, G + 5)})
+	check_route(Vector2i(817, 49), {"hill chest": Vector2i(886, 49)})
 	check_route(Vector2i(8, 63), {"sky chest (double jump)": Vector2i(694, TF - 14)}, 6, 7)
 	key_door(-1)
 	end_level("stage1_forest", 8)
