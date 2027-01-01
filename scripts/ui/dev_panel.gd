@@ -185,10 +185,14 @@ func _warp(pos: Vector2) -> void:
 	p.camera.reset_smoothing()
 
 
+func _stage_file(i: int) -> String:
+	return "res://scenes/levels/stage%d_%s.tscn" % [i + 1, ["forest", "castle", "dungeon", "cathedral", "forge", "tomb"][i]]
+
+
 func _go_stage(i: int) -> void:
 	close()
 	get_tree().paused = false
-	Game.level_path = "res://scenes/levels/stage%d_%s.tscn" % [i + 1, ["forest", "castle", "dungeon", "cathedral", "forge", "tomb"][i]]
+	Game.level_path = _stage_file(i)
 	Game.checkpoint_id = ""
 	Game.arrive_door = ""
 	Game.dev_pick_on_load = true
@@ -243,6 +247,8 @@ func _build() -> void:
 	mid.add_child(wl)
 	_button(mid, "このマップの中", _start_pick.bind(_warp, "ワープする場所を選ぶ"))
 	for i in _stage_names.size():
+		if not Game.stage_open(_stage_file(i)):
+			continue
 		_button(mid, "%d %s" % [i + 1, _stage_names[i]], _go_stage.bind(i))
 
 	# 右：能力など

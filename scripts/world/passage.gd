@@ -50,7 +50,7 @@ func interact(_player: Player) -> void:
 	if need_skill != "" and not Game.has_skill(need_skill):
 		Game.sfx("ui", -4.0)
 		return
-	if target_level == "" or not ResourceLoader.exists(target_level):
+	if target_level == "" or not Game.stage_open(target_level):
 		return
 	Game.level_path = target_level
 	Game.checkpoint_id = ""

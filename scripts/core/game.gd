@@ -696,6 +696,20 @@ func add_accessory_slot(show := false) -> bool:
 
 
 # ---------- ワールド ----------
+## いま遊べるステージ（ファイル名）。ユーザー（2027-01-01）「作り直す予定だから、第一ステージ以外は一旦データに含めないで」
+## ほかのステージのファイルは残してある。作り直せたら ここに名前を足して、export_presets.cfg の exclude_filter からも外す。空なら全部あそべる。
+## テスト（tools/test.tscn）では全部あそべる。しぼった動きのテストは test_stages.gd の only_first
+const OPEN_STAGES := ["stage1_forest"]
+@onready var open_stages: Array = [] if Array(OS.get_cmdline_args()).any(func(a): return str(a).contains("res://tools/test")) else OPEN_STAGES
+
+
+func stage_open(path: String) -> bool:
+	var n := path.get_file().get_basename()
+	if not open_stages.is_empty() and (n.begins_with("stage") or n.begins_with("w2_") or n.begins_with("w3_")) and not open_stages.has(n):
+		return false
+	return ResourceLoader.exists(path)
+
+
 ## そのステージが 何番目のワールドか（0＝第1ワールド）
 func world_of(path: String) -> int:
 	for i in range(WORLDS.size() - 1, 0, -1):
@@ -705,6 +719,8 @@ func world_of(path: String) -> int:
 
 
 func world_unlocked(i: int) -> bool:
+	if i > 0 and not stage_open(WORLDS[i]["first"]):
+		return false
 	return i <= 0 or dev_all_worlds or defeated_bosses.has(WORLDS[i - 1]["bosses"][-1])
 
 
@@ -721,8 +737,11 @@ func open_world_map() -> void:
 func travel_world(i: int) -> void:
 	var spot: Dictionary = world_spots.get(str(i), {})
 	level_path = str(spot.get("level", WORLDS[i]["first"]))
-	if not ResourceLoader.exists(level_path):
+	if not stage_open(level_path):
 		level_path = WORLDS[i]["first"]
+		spot = {}
+	if not stage_open(level_path):      # いまは無いワールド
+		level_path = FIRST_LEVEL
 	checkpoint_id = str(spot.get("bonfire", ""))
 	arrive_door = ""
 	open_rest_menu = false
@@ -781,7 +800,7 @@ func travel_levels() -> Array:
 		if f != null:
 			var data = JSON.parse_string(f.get_as_text())
 			if typeof(data) == TYPE_DICTIONARY:
-				_travel_levels = data.get("levels", [])
+				_travel_levels = data.get("levels", []).filter(func(lv): return stage_open(lv["path"]))
 				_foe_names = data.get("names", {})
 				_boss_names = data.get("boss_names", {})
 	return _travel_levels
@@ -1492,10 +1511,16 @@ func load_game(slot := 0) -> bool:
 	smith_return_bonfire = str(data.get("smith_return_bonfire", ""))
 	flasks = flasks_max
 	level_path = str(data.get("level_path", FIRST_LEVEL))
-	if not ResourceLoader.exists(level_path):
-		level_path = FIRST_LEVEL
 	checkpoint_id = str(data.get("checkpoint_id", ""))
 	arrive_door = str(data.get("arrive_door", ""))
+	if not stage_open(level_path):      # いまは無いステージで終わったセーブは、第1ステージの はじめから
+		level_path = FIRST_LEVEL
+		checkpoint_id = ""
+		arrive_door = ""
+		place = ""
+	if smith_return_level != "" and not stage_open(smith_return_level):
+		smith_return_level = FIRST_LEVEL
+		smith_return_bonfire = ""
 	lit_bonfires = data.get("lit_bonfires", [])
 	defeated_bosses = data.get("defeated_bosses", [])
 	seen_intro = data.get("seen_intro", [])
@@ -1511,6 +1536,9 @@ func load_game(slot := 0) -> bool:
 	drop_amount = int(data.get("drop_amount", 0))
 	drop_pos = Vector2(float(data.get("drop_x", 0)), float(data.get("drop_y", 0)))
 	drop_level = str(data.get("drop_level", ""))
+	if has_drop and not stage_open(drop_level):      # 取りに行けないので、落とした残り火は返す
+		souls += drop_amount
+		has_drop = false
 	open_rest_menu = false
 	return true
 
