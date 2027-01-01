@@ -7,7 +7,7 @@ signal hp_changed
 signal stamina_changed
 signal died
 
-enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST }
+enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST, LEDGE }
 
 @export_group("移動")
 @export var run_speed := 100.0
@@ -206,6 +206,11 @@ func _physics_process(delta: float) -> void:
 		_coyote = 0.1
 		_air_jump = true
 		_air_dash = true
+
+	if state == State.LEDGE:
+		_state_ledge(delta)
+		return
+	_ledge_wait = maxf(0.0, _ledge_wait - delta)
 
 	# フックショットで引っぱられている間は、ほかの動きをしない
 	if _hook_t > 0.0:
@@ -410,6 +415,8 @@ func _state_free(delta: float) -> void:
 		sprite.speed_scale = 1.0
 
 	if not controllable:
+		return
+	if _try_ledge(dir):
 		return
 
 	# 調べる（かがり火・霧の門など）
@@ -668,13 +675,16 @@ func _state_attack(delta: float) -> void:
 	if _attack == "plunge":
 		_state_plunge(delta, a)
 		return
-	if (_attack == "use" and not _cast_done and _t >= 0.14) or (_attack == "flame" and not _cast_done and _t >= 0.27):
+	if (_attack == "use" and not _cast_done and _t >= Subs.shot_time()) or (_attack == "flame" and not _cast_done and _t >= 0.27):
 		_cast_done = true
 		if _cast_kind == "sub":
 			tools.fire_sub()
 		else:
 			tools.fire_spell(_cast_stage)
 			Game.voice("heavy" if _attack == "flame" else "cast")
+	if _attack == "use":
+		a = a.duplicate()
+		a["time"] = Subs.use_time()          # 弓は、つがえて引くぶん長い
 	# ---- 武器の個性（weapon_traits.gd）：武器ごとの ふりの速さ
 	var pace := WeaponTraits.speed(_attack)
 	_t += delta * (pace - 1.0)
@@ -818,7 +828,7 @@ func _state_hurt(delta: float) -> void:
 # ---------- ダメージ ----------
 ## 敵の攻撃が当たったときに呼ばれる。当たったら true、かわしたら false を返す
 func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := false) -> bool:
-	if state == State.DEAD or state == State.REST or _invincible > 0.0:
+	if state == State.DEAD or state == State.REST or _invincible > 0.0 or (state == State.LEDGE and _ledge_climb):
 		return false
 	if is_roll_invincible():
 		_just_dodge()
@@ -1132,6 +1142,60 @@ func _draw_breath() -> void:
 
 
 ## 体のすぐ横に かべがあるか。右なら 1、左なら -1、無ければ 0
+# ---------- 崖の端につかまる・よじ登る（ledge.gd） ----------
+var _ledge := Vector2.ZERO      # つかまっている崖の角
+var _ledge_climb := false       # 登っている最中か
+var _ledge_wait := 0.0          # はなしてから、次につかまれるまでの秒
+
+
+func _try_ledge(dir: float) -> bool:
+	if dir == 0.0 or is_on_floor() or is_swimming() or _ledge_wait > 0.0 or velocity.y < -40.0 or tools.charging \
+			or not sprite.sprite_frames.has_animation("climb"):
+		return false
+	var corner := Ledge.find(self, int(signf(dir)))
+	if corner == Vector2.INF:
+		return false
+	_ledge = corner
+	_ledge_climb = false
+	_enter(State.LEDGE)
+	_take_queued()
+	velocity = Vector2.ZERO
+	global_position = corner + Ledge.at(0.0, facing)
+	_play("hang")
+	_armor_sound("armor_move", 3, -2.0)
+	return true
+
+
+func _state_ledge(_delta: float) -> void:
+	velocity = Vector2.ZERO
+	_air_jump = true
+	_air_dash = true
+	if _ledge_climb:
+		global_position = _ledge + Ledge.at(_t, facing)
+		sprite.frame = mini(int(_t / Ledge.CLIMB_T * 12.0), 11)
+		if _t >= Ledge.CLIMB_T:
+			global_position = _ledge + Ledge.at(Ledge.CLIMB_T, facing) + Vector2(0, -0.5)
+			_was_on_floor = true                 # 着地の音は鳴らさない
+			_coyote = 0.1
+			velocity.y = 30.0
+			_enter(State.FREE)
+			_play("idle")
+		return
+	var dir := _move_input()
+	if controllable and (Input.is_action_pressed("ui_down") or dir * facing < 0.0):
+		_ledge_wait = 0.35
+		_enter(State.FREE)
+		return
+	if _t >= Ledge.HANG_MIN and controllable and (dir * facing > 0.0 or _queued == "jump" or Input.is_action_pressed("ui_up")):
+		_take_queued()
+		_ledge_climb = true
+		_t = 0.0
+		sprite.play("climb")
+		sprite.pause()
+		_armor_sound("armor_move", 3, 0.0)
+		Game.voice("jump")
+
+
 func _wall_side() -> int:
 	if test_move(global_transform, Vector2(3, 0)):
 		return 1

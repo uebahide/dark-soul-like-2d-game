@@ -35,10 +35,12 @@ def mats():
     mat("iron",(.17,.18,.21),1,.48,.4,scale=22); mat("iron2",(.075,.08,.095),1,.58,.35,scale=22); mat("rivet",(.42,.44,.50),1,.35,.1); mat("navy",(.045,.055,.10),0,.8,.3,scale=30)
     mat("ironblade",(.46,.48,.54),1,.26,.12,scale=40); mat("fang",(.92,.86,.66),0,.32,.1); mat("wolf",(.27,.26,.27),0,.95,.9,scale=70); mat("wolf2",(.12,.115,.12),0,.9,.6,scale=50); mat("wolffur",(.62,.60,.56),0,.95,.9,scale=80)
     mat("ash",(.21,.21,.24),0,.8,.3,scale=30); mat("silkc",(.74,.74,.80),0,.6,.3,scale=30); mat("petal",(.78,.27,.42),0,.7,.3,scale=30)
+    # 弓と矢（手に持つ道具）
+    mat("yew",(.34,.15,.055),0,.42,.35,scale=24); mat("horn",(.66,.55,.36),0,.35,.15); mat("cord",(.85,.82,.72),0,.7); mat("shaft",(.52,.36,.19),0,.6,.1); mat("fletch",(.62,.10,.08),0,.8,.2); mat("quiver",(.15,.07,.032),0,.6,.35)
     for k,c in IDCOL.items():
         m=bpy.data.materials.new("id_"+k); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); e=nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value=(*c,1); o=nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(e.outputs[0],o.inputs[0]); MAT["id_"+k]=m
 # ---- 装備ごとの形。slot＝どの装備の部品か（armor＝よろい、shoes＝くつ、helmet＝かぶと、cape＝マント、weapon＝剣、shield＝盾）
-IDCOL=dict(armor=(1,0,0),shoes=(0,1,0),helmet=(0,0,1),cape=(1,1,0),weapon=(1,0,1),shield=(0,1,1))      # 「どの装備の部品が見えているか」を写す時の色
+IDCOL=dict(armor=(1,0,0),shoes=(0,1,0),helmet=(0,0,1),cape=(1,1,0),weapon=(1,0,1),shield=(0,1,1),tool=(1,1,1))      # 「どの装備の部品が見えているか」を写す時の色
 SLOT="armor"; REMAP={}; OUTFIT={}
 def use(slot):
     """これから作る部品が どの装備の物かを決める（材質の入れかえも その装備の pal を使う）"""
@@ -322,8 +324,9 @@ def place(P,J,cape):
         S,e,H=J["arm"+s]; out=norm(e-(S+H)/2); P["uarm"+s].put(S,frame(e-S,out)); P["elbow"+s].put(e,frame(H-S,out)); P["farm"+s].put(e,frame(H-e,out)); hf=J.get("hf"+s,H-e); P["hand"+s].put(H+norm(hf)*.045,frame(hf,out))
         up=norm(J["Rc"]@V(0,0,1)*1.0-norm(e-S)*.35); P["paul"+s].put(S+J["Rc"]@V(0,0,.012),frame(up,J["Rc"]@V(1,0,0)))
     P["hip"].put(J["pel"],J["Rp"]); P["chest"].put(J["C"],J["Rc"]); P["head"].put(J["neck"],J["Rh"])
-    e=J["armR"]; P["sword"].put(e[2]+norm(J.get("hfR",e[2]-e[1]))*.06,frame(J["sdir"],np.cross(J["sedge"],J["sdir"])))
-    S,e,H=J["armL"]; P["shield"].put((e*.35+H*.65)+J["shn"]*.075,frame(J["shup"],J["shn"]))
+    place_bow(P,J)
+    e=J["armR"]; P["sword"].put(*J["sword_at"]) if "sword_at" in J else P["sword"].put(e[2]+norm(J.get("hfR",e[2]-e[1]))*.06,frame(J["sdir"],np.cross(J["sedge"],J["sdir"])))
+    S,e,H=J["armL"]; P["shield"].put(*J["shield_at"]) if "shield_at" in J else P["shield"].put((e*.35+H*.65)+J["shn"]*.075,frame(J["shup"],J["shn"]))
     use("cape"); W,Hh=CAPE; dyn("cape",cape.reshape(-1,3),[(j*W+i,j*W+i+1,(j+1)*W+i+1,(j+1)*W+i) for j in range(Hh-1) for i in range(W-1)],"red",.010)
     use("armor"); n,m=20,5; ab=[]
     for j in range(m):
@@ -353,6 +356,49 @@ def place(P,J,cape):
         t=k/(N-1); tn=norm(pts[min(k+1,N-1)]-pts[max(k-1,0)]); F=frame(tn,Rh@V(0,1,0)); w=.038*math.sin(math.pi*min(1,.18+t*.86))**.7+.002; h=w*1.9
         for i in range(M): a=2*math.pi*i/M; q=.86+.14*math.cos(a*5+k); vs.append(pts[k]+F@V(math.cos(a)*w*q,math.sin(a)*h*q,0))
     dyn("plume",vs,[(k*M+i,k*M+(i+1)%M,(k+1)*M+(i+1)%M,(k+1)*M+i) for k in range(N-1) for i in range(M)]+[tuple(range((N-1)*M,N*M))],"plume",.001)
+# ---------- 弓（手に持つ道具。slot は tool）：J["bow"] がある時だけ出る
+#   J["bow"]＝{grip 握りの場所, fw ねらう向き, up 弓の上の向き, nock 弦をつまむ手の場所（引いていない時は None）, shake 放した後の弦のふるえ, arrow 矢が弓にあるか}
+def tube(pts,rs,n=8,flat=1.0,side=None):
+    """点をつないだ管。flat＝厚み（side の向きは そのまま、もう片方を うすく）"""
+    vs=[];N=len(pts)
+    for k in range(N):
+        tn=norm(pts[min(k+1,N-1)]-pts[max(k-1,0)]); F=frame(tn,side if side is not None else V(.3,1,.2))
+        for i in range(n): a=2*math.pi*i/n; vs.append(pts[k]+F@V(math.cos(a)*rs[k],math.sin(a)*rs[k]*flat,0))
+    return vs,[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for k in range(N-1) for i in range(n)]+[tuple(range(n))[::-1],tuple(range((N-1)*n,N*n))]
+def dynm(name,vf,m):
+    """毎コマ形の変わる部品（厚みは付けない）"""
+    if name not in DYN: DYN[name]=obj(name,vf[0],vf[1],m)
+    me=DYN[name].data; me.vertices.foreach_set("co",np.asarray(vf[0],float).ravel()); me.update()
+def place_bow(P,J):
+    use("tool"); b=J.get("bow"); far=V(0,0,-60)
+    if b is None:
+        if "bw1" not in DYN: return
+        b=dict(grip=far,fw=V(1,0,0),up=V(0,0,1),nock=None,shake=0,arrow=None,quiver=(far,np.eye(3)))
+    g,f,u=b["grip"],norm(b["fw"]),b["up"]; u=norm(u-f*(u@f)); sd=np.cross(u,f); H=.66
+    dist=max(0,(g-b["nock"])@f) if b["nock"] is not None else 0; pull=min(1,max(0,(dist-.17)/.55))
+    def limb(q):        # q＝−1（下の先）〜1（上の先）。引くほど先が うしろへ、内へ
+        a=abs(q); return g+f*(.035-.215*a**1.7-.16*pull*a**2+.10*max(0,a-.78)**1.0*1.6)+u*(q*H*(1-.11*pull*a))
+    qs=np.linspace(-1,1,25); body=[limb(q) for q in qs]
+    dynm("bw1",tube(body,[.014+.020*(1-abs(q))**.7 for q in qs],8,.72,sd),"yew")
+    for k,sg in enumerate((-1,1)):
+        t=[limb(sg*q) for q in(.93,.97,1.0,1.03)]; dynm("bwt%d"%k,tube(t,[.014,.016,.014,.006],8,1,sd),"horn")
+        w=[limb(sg*q) for q in(.16,.19,.22)]; dynm("bww%d"%k,tube(w,[.030,.032,.030],10,.8,sd),"horn")
+    dynm("bwg",tube([limb(q) for q in np.linspace(-.14,.14,7)],[.030,.033,.034,.035,.034,.033,.030],10,.9,sd),"leather")
+    A,B=limb(-.985),limb(.985); mid=b["nock"] if b["nock"] is not None else (A+B)/2+f*.035*b.get("shake",0)
+    st=[A+(mid-A)*t for t in(0,.5,.97)]+[mid]+[mid+(B-mid)*t for t in(.03,.5,1)]
+    dynm("bws",tube(st,[.0088]*7,6,1,sd),"cord")
+    if b.get("arrow") is not None: tail,ad=b["arrow"]; ad=norm(ad)
+    else: tail,ad=far,V(1,0,0)
+    L=.86; dynm("ars",tube([tail,tail+ad*L*.5,tail+ad*L],[.0095]*3,8),"shaft")
+    dynm("arh",tube([tail+ad*(L-.01),tail+ad*(L+.02),tail+ad*(L+.05),tail+ad*(L+.13)],[.012,.030,.024,.001],4,.45,u),"blade")
+    for k in range(3):
+        a=2*math.pi*k/3+.5; F=frame(ad,u); r=F@V(math.cos(a),math.sin(a),0); n=F@V(-math.sin(a),math.cos(a),0)*.0035; q=[(.03,.006),(.03,.040),(.06,.046),(.19,.014),(.19,.006)]
+        vs=[tail+ad*x+r*y+n*s for s in(-1,1) for x,y in q]; dynm("arf%d"%k,(vs,[(0,1,2,3,4),(9,8,7,6,5)]+[(i,(i+1)%5,5+(i+1)%5,5+i) for i in range(5)]),"fletch")
+    # 矢づつ（右の腰）
+    qp,qR=b["quiver"]; w=lambda p:qp+qR@V(*p)
+    dynm("qv",tube([w((0,0,-.40)),w((0,0,-.38)),w((0,0,0)),w((0,0,.02)),w((0,0,.03))],[.030,.050,.062,.068,.056],12),"quiver"); dynm("qvr",tube([w((0,0,-.05)),w((0,0,-.02)),w((0,0,.01))],[.064,.070,.066],12),"gold")
+    for k,(x,y,z) in enumerate(((.022,.0,.15),(-.02,.022,.17),(-.014,-.026,.13))):
+        dynm("qs%d"%k,tube([w((x,y,0)),w((x*1.5,y*1.5,z+.04))],[.008,.008],6),"shaft"); dynm("qf%d"%k,tube([w((x*1.3,y*1.3,z-.10)),w((x*1.4,y*1.4,z-.06)),w((x*1.5,y*1.5,z+.03))],[.006,.030,.026],4,.25),"fletch")
 CAMYAW,CAMPITCH=24,7
 def scene(w,h,ortho,spp=40,cz=None,add=0):
     """add＝カメラと光を、体のまわりに回す角度（180 で、体の左側から見た絵＝左向き用）"""

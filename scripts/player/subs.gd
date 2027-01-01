@@ -7,6 +7,9 @@ extends RefCounted
 
 const SPEED := {"knife": 1.7, "hammer": 0.7}       ## 使う動きの速さ（書いていない物は1.0）
 const AIM := ["bow", "gun", "hookshot", "mirror"]  ## 「かまえる」ポーズの物。ほかは「ふる」ポーズ
+const BOW_TIME := 0.66          ## 弓の動きの長さ（秒）。絵は tools/art3d/anims.py の bow（11コマ）
+const BOW_SHOT := 0.40          ## 弓の矢を放す時刻（秒）。絵の BOW_SHOT と同じにする
+const BOW_HAND := Vector2(14, -32)     ## 放す時の矢の場所（弓をにぎる手）
 const BOW_SPEED := 300.0       ## 矢の速さ（ドット/秒）
 const BOW_RANGE := 200.0       ## まっすぐ飛ぶ長さ（ドット）。これをこえると落ちて、地面に刺さる
 const BOW_FALL := 520.0        ## 落ちる強さ
@@ -28,6 +31,15 @@ static func sound(id: String, part: String, volume := -3.0) -> void:
 	Game.sfx("sub_%s_%s" % [id, part], volume, 0.05)
 
 
+## いまの道具（魔法も）の動きの長さと、物が出る時刻。player.gd の _state_attack が見る
+static func use_time() -> float:
+	return BOW_TIME if _using == "bow" else 0.34
+
+
+static func shot_time() -> float:
+	return BOW_SHOT if _using == "bow" else 0.14
+
+
 static func speed() -> float:
 	return SPEED.get(_using, 1.0)
 
@@ -44,6 +56,9 @@ static func begin(p: Player, cast_kind: String) -> String:
 		old.name = "OldHold"
 		old.queue_free()
 	var lv := Game.sub_level(_using)
+	if _using == "bow" and p.sprite.sprite_frames.has_animation("bow"):      # 弓は主人公の絵に入っている
+		sound("bow", "draw", -6.0)
+		return "bow"
 	var time := 0.34 / speed()
 	if _using == "mirror":
 		time = 0.14 + _mirror_time(lv)
@@ -87,10 +102,12 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 		"bow":
 			# まっすぐ BOW_RANGE 飛ぶと、落ちはじめて地面に刺さる。遠くまで飛ぶほど強い（10マスで1.6倍）。Lv2：2本、Lv3：火の矢
 			var shot: String = Game.arrow_shot
+			var box := BOX + Vector2(0, SHOT.y - BOW_HAND.y)          # 当たりの高さは ほかの弾と同じ（小さい敵にも当たる）
+			hand = at + Vector2(f * BOW_HAND.x, BOW_HAND.y)
 			for i in (2 if lv >= 2 else 1):
 				var dmg := d * (0.75 if lv >= 2 else 1.0)
 				var fly := {"dist": 0.0, "ang": 0.0}
-				SubFx.put(par, hand + Vector2(0, -7 * i), "arrow", {"dir": f, "vel": Vector2(f * BOW_SPEED, 0), "life": 3.0, "delay": i * 0.07, "damage": dmg, "center": BOX, "area": Vector2(9, 9), "solid": true, "pierce": 1, "fire": lv >= 3, "arrow": shot,
+				SubFx.put(par, hand + Vector2(0, -7 * i), "arrow", {"dir": f, "vel": Vector2(f * BOW_SPEED, 0), "life": 3.0, "delay": i * 0.07, "damage": dmg, "center": box, "area": Vector2(9, 9), "solid": true, "pierce": 1, "fire": lv >= 3, "arrow": shot,
 					"tags": ["arrow", "fire"] if lv >= 3 else ["arrow"], "poise": 1.0, "knock": 70.0, "on_hit": _bow_hit.bind(unit, lv),
 					"each": func(fx: SpellFx, delta: float) -> void:
 						fly["dist"] += absf(fx.vel.x) * delta
@@ -99,7 +116,7 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 							fx.vel.x = move_toward(fx.vel.x, f * BOW_SPEED * 0.45, 260.0 * delta)
 						fly["ang"] = atan2(fx.vel.y, absf(fx.vel.x))
 						fx.rotation = fly["ang"] * f
-						fx.center = BOX.rotated(fly["ang"] * f)
+						fx.center = box * (1.0 - clampf((fly["dist"] - BOW_RANGE) / 30.0, 0.0, 1.0))      # 落ちる時は、矢そのものの場所で地面に当たる
 						fx.damage = dmg * (1.0 + 0.6 * minf(fly["dist"] / 160.0, 1.0)),
 					"on_end": func(pos: Vector2) -> void:
 						var way := Vector2(f * cos(fly["ang"]), sin(fly["ang"]))

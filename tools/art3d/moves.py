@@ -149,6 +149,7 @@ def toJ(S,T):
     f,w=S['fL'][0],S['wL'][0]; J['shn']=norm(np.cross(w,f)); J['shup']=w
     C=J['C']; pel=J['pel']; Rp=J['Rp']; L=lambda a,b,r:(a,b,r)
     J['caps']=[L(pel,C+Rc@V(0,0,.36),.165),L(pel+Rp@V(0,.06,0),C+Rc@V(0,.10,.33),.145),L(pel+Rp@V(0,-.06,0),C+Rc@V(0,-.10,.33),.145)]+[L(J['leg'+s][i],J['leg'+s][i+1],r) for s in'LR' for i,r in((0,.10),(1,.08))]+[L(J['arm'+s][0],J['arm'+s][1],.09) for s in'LR']
+    if '_bow' in S: J.update(S['_bow'](J))          # 弓：持ち物の場所（anims.py の bow）
     return J
 
 # ---- 移動の案（③をもとに）：0＝そのまま、1＝力強い走り、2＝盾をかまえた突進 ----

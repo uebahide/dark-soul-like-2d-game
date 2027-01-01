@@ -41,6 +41,21 @@ static func put(parent: Node, pos: Vector2, kind_: String, opts := {}) -> SubFx:
 	return f
 
 
+## 矢（弓を引く主人公の絵の矢と、同じ大きさ・細さ）。tail＝羽の側のゆれ、tip＝先の場所（1以下なら矢じりは出さない）
+func _arrow(tail: float, tip: float) -> void:
+	var look: Array = ARROW_LOOK.get(arrow, ARROW_LOOK["arrow_iron"])
+	var end := Vector2(tip - 21.0, tail)
+	var front := Vector2(tip - (3.0 if tip > 1.0 else 0.0), 0)
+	draw_line(end, front, _c(DARK), 2.0)
+	draw_line(end, front, _c(WOOD_HI), 1.0)
+	if arrow == "arrow_silk":          # 矢に巻いた白い糸
+		draw_line(front - Vector2(6, 0), front - Vector2(1, 0), _c(look[2]), 1.5)
+	if tip > 1.0:
+		_poly([Vector2(tip - 4.5, -2.2), Vector2(tip + 1.0, 0), Vector2(tip - 4.5, 2.2), Vector2(tip - 3.5, 0)], FIRE[2] if fire else look[0])
+	_poly([end + Vector2(6, 0), end + Vector2(3.5, -2), end + Vector2(-1, -2), end + Vector2(0.5, 0), end + Vector2(-1, 2), end + Vector2(3.5, 2)], look[1])
+	draw_line(end, end + Vector2(5, 0), _c(look[2]), 0.5)
+
+
 ## 回した座標で多角形を描く
 func _rot(pts: Array, at: Vector2, angle: float, c: Color) -> void:
 	var out := PackedVector2Array()
@@ -180,24 +195,15 @@ func _draw() -> void:
 		# ================ 弓
 		"arrow":
 			_a = 1.0
-			var look: Array = ARROW_LOOK.get(arrow, ARROW_LOOK["arrow_iron"])
 			for i in 3:
-				_line(-22 - i * 7, (i - 1) * 3, -12, (i - 1) * 2, Color8(200, 215, 240, 110))
+				draw_line(Vector2(-20 - i * 7, (i - 1) * 1.5), Vector2(-13, (i - 1)), _c(Color8(200, 215, 240, 80)), 0.5)
 			if fire:
 				for i in 4:
 					_dot(4 - i * 6, sin(_t * 40 + i) * 2, 4 - i, FIRE[mini(i, 1)], 0.8)
-			_line(-13, 0, 6, 0, WOOD_HI, 2)
-			if arrow == "arrow_silk":          # 矢に巻いた白い糸
-				_line(-4, 0, 2, 0, look[2], 2)
-			_poly([Vector2(5, -4), Vector2(13, 0), Vector2(5, 4), Vector2(7, 0)], FIRE[2] if fire else look[0])
-			_poly([Vector2(-9, 0), Vector2(-13, -4), Vector2(-18, -4), Vector2(-14, 0), Vector2(-18, 4), Vector2(-13, 4)], look[1])
-			_line(-17, 0, -11, 0, look[2], 1)
+			_arrow(0.0, 9.0)
 		"arrow_stuck":
-			var look: Array = ARROW_LOOK.get(arrow, ARROW_LOOK["arrow_iron"])
 			_a = clampf((life - _t) * 2.0, 0.0, 1.0)          # 消える前に うすくなる
-			var wob := sin(_t * 60) * 2 * maxf(0.0, 1.0 - _t * 2.5)     # 刺さった直後の ふるえ
-			_line(-15, wob, 0, 0, WOOD_HI, 2)
-			_poly([Vector2(-11, wob), Vector2(-15, wob - 4), Vector2(-20, wob - 4), Vector2(-16, wob), Vector2(-20, wob + 4), Vector2(-15, wob + 4)], look[1])
+			_arrow(sin(_t * 60) * 1.5 * maxf(0.0, 1.0 - _t * 2.5), 1.0)     # 刺さった直後は ふるえる。矢じりは 中にかくれる
 		"arrow_hit":
 			_star(0, 0, 12, Color8(255, 240, 200))
 			for i in 5:
