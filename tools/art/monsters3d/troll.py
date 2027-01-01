@@ -99,5 +99,5 @@ def frames():
 def tip(q): J=pose(q);h=J['armR'][2]+norm(J['hfR'])*.13;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.15,.45)]
 if __name__=='__main__':
     A=frames();tb={}
-    for n in('','_2','_1','_0'): tb['slam'+n]=((12,15),);tb['sweep'+n]=((11,15),)
+    for n in('','_2','_1','_0'): tb['slam'+n]=((12,15),)
     run('grave_troll',A,draw,build,SIZE,k=KS,spp=32,clip=lambda q:326,post=swinger(A,tb,tip,(1.,.93,.84)),extra=lambda im,n,i:small(im,'troll_grave',52,60))

@@ -99,4 +99,4 @@ def frames():
 def tip(q): J=pose(q);h=J['armR'][2]+norm(J['hfR'])*.10;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.0,.45)]
 if __name__=='__main__':
     K.mat('skin2',(.1,.1,.1)) if False else None
-    A=frames();run('butcher_orc',A,draw,lambda:(mat('skin2',(.275,.215,.145),(.085,.095,.045),.5,.6,9,ao=.06,aod=.85,lo=.30,hi=.6),build()),SIZE,k=KS,spp=40,clip=lambda q:238,post=swinger(A,dict(chop=((11,13),),swing=((9,13),)),tip,(1.,.93,.86)),extra=lambda im,n,i:small(im,'orc_hook',48,40))
+    A=frames();run('butcher_orc',A,draw,lambda:(mat('skin2',(.275,.215,.145),(.085,.095,.045),.5,.6,9,ao=.06,aod=.85,lo=.30,hi=.6),build()),SIZE,k=KS,spp=40,clip=lambda q:238,post=swinger(A,dict(chop=((11,13),)),tip,(1.,.93,.86)),extra=lambda im,n,i:small(im,'orc_hook',48,40))
