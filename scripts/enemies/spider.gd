@@ -1,7 +1,7 @@
 class_name GraveSpider
 extends Enemy
 ## 墓蜘蛛：背中に死人の頭をくくりつけた、大きな蜘蛛。
-## ・いつも上で待つ：外では 古い木の巣か幹に はりつき、天井があれば 糸でぶら下がる（hang。場所は spider_nest.gd が決める）
+## ・いつも上で待つ：近くの木の枝の巣か 幹に はりつき、天井があれば 糸でぶら下がる（hang。場所は spider_nest.gd が決める）
 ##   下を通ると、ふるえてから落ちてくる（warn → drop）
 ## ・カサカサ走って、ぴたっと止まる（_run と _rest のくり返し）
 ## ・前足をふり上げて、つきさす（attack）。はなれていると糸をはく（spit → spider_web.gd）
@@ -14,7 +14,7 @@ extends Enemy
 @export var warn_time := 0.55           ## 糸がゆれてから落ちるまでの秒数（合図）
 @export var flip_time := 1.7            ## ひっくり返っている秒数
 @export var flip_bonus := 1.6           ## その間に受けるダメージの倍率
-@export_enum("自動:", "巣:web", "幹:trunk", "地面:floor") var perch := ""   ## 待つ場所。空なら まわりを見て決める
+@export_enum("自動:", "巣:web", "幹:trunk", "地面:floor") var perch := ""   ## 待つ場所。空なら、近い木か天井を使う
 
 const BODY_TOP := 62.0       # ぶら下がったとき、足もとの点から糸のつけ根までの高さ（大きさ1のとき）
 const SEE_DOWN := 210.0      # 上で待っている時、どれだけ下まで気づくか
@@ -40,13 +40,13 @@ func _ready() -> void:
 
 ## 待つ場所が決まった（spider_nest.gd から）。at＝はりつく足もとの点、天井なら糸のつけ根
 func settle(nest: SpiderNest, at: Vector2) -> void:
-	_clings = nest.kind != "roof"
+	_clings = nest.kind in ["web", "trunk"]
 	velocity = Vector2.ZERO
 	if _clings:
 		_hang_y = at.y
 	else:
 		_ceiling = at.y
-		_hang_y = at.y + 22.0 + BODY_TOP * _size
+		_hang_y = at.y + 22.0 + BODY_TOP * _size + (100.0 if nest.kind == "thread" else 0.0)
 		_thread = Line2D.new()
 		_thread.width = 1.0
 		_thread.default_color = Color(0.84, 0.85, 0.9, 0.8)
@@ -57,6 +57,8 @@ func settle(nest: SpiderNest, at: Vector2) -> void:
 
 
 func _up_anim(a: String) -> String:
+	if _clings and _nest.kind == "trunk" and a != "fall":
+		return {"cling": "grip", "wake": "grip_wake"}[a]
 	return a if _clings else "hang"
 
 

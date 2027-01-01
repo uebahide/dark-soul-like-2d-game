@@ -576,7 +576,7 @@ func spider() -> void:
 	get_tree().quit()
 
 
-## 墓蜘蛛が上で待つ3つの形（巣・幹・地面）と、落ちてくるところ・倒したあとに木が残るか：spider_nest [写真のマス]
+## 墓蜘蛛が、森にある木で待つか（枝の巣・幹）と、落ちてくるところ・いなくなったあと：spider_nest
 func spider_nest() -> void:
 	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
 	await load_stage(0, 6)
@@ -586,24 +586,29 @@ func spider_nest() -> void:
 		if n is Enemy:
 			n.free()
 	for n in get_tree().get_nodes_in_group("spider_nests"):
-		n.queue_free()
+		n.free()
 	await wait(0.4)
 	var ok := {}
-	var x0 := p.global_position.x
-	var kinds := ["web", "trunk", "web"]
-	for i in kinds.size():
-		var k: String = kinds[i]
-		p.global_position.x = x0 + 40.0
-		await wait(0.3)
+	var probe := SpiderNest.new()
+	p.get_parent().add_child(probe)
+	probe.kind = "probe"
+	var places: Array = [probe._boughs().filter(func(c: Dictionary) -> bool: return c.side > 0.0)[-1], probe._trunks()[1], probe._boughs().filter(func(c: Dictionary) -> bool: return c.side < 0.0)[-1]]
+	for i in places.size():
+		var c: Dictionary = places[i]
+		var k: String = c.kind
+		var name_ := "%s%d " % [k, i]
+		var g: Vector2 = probe._ray(c.spot, c.spot + Vector2(0, 190)).position
+		p.global_position = g + Vector2(-130, -30)
+		p.camera.reset_smoothing()
 		var e: GraveSpider = load("res://scenes/enemies/spider.tscn").instantiate()
 		e.perch = k
-		e.position = Vector2(x0 + 170.0, p.global_position.y - 4.0)
+		e.position = g + Vector2(20, -4)
 		p.get_parent().add_child(e)
 		e.leash = 2000.0
 		await wait(0.5)
 		var nest := e._nest
-		ok[k + str(i) + " 上で待つ"] = e._mode == "hang" and nest.kind == k and e.global_position.y < p.global_position.y - 50.0 and e.sprite.animation == "cling"
-		ok[k + str(i) + " 止まっている"] = e.velocity == Vector2.ZERO
+		ok[name_ + "その木で待つ"] = e._mode == "hang" and nest.kind == k and nest.spot.distance_to(c.spot) < 1.0 and e.sprite.animation == ("cling" if k == "web" else "grip")
+		ok[name_ + "止まっている"] = e.velocity == Vector2.ZERO
 		await shot("nest_%d_wait" % i)
 		if i == 2:
 			# 上にいる間に斬る（矢・魔法）と、背中から落ちる
@@ -613,9 +618,9 @@ func spider_nest() -> void:
 			ok["地面に落ちた"] = e.is_on_floor()
 			await shot("nest_%d_flip" % i)
 		else:
-			p.global_position.x = e.global_position.x - 18.0
+			p.global_position = g + Vector2(-18, -2)
 			await wait(0.3)
-			ok[k + str(i) + " ふるえる"] = e._mode == "warn" and e.sprite.animation == "wake"
+			ok[name_ + "ふるえる"] = e._mode == "warn" and e.sprite.animation == ("wake" if k == "web" else "grip_wake")
 			await shot("nest_%d_wake" % i)
 			p._invincible = 0.0
 			var before: float = p.hp
@@ -627,27 +632,16 @@ func spider_nest() -> void:
 					await shot("nest_%d_fall" % i)
 				if e._mode == "land":
 					break
-			ok[k + str(i) + " 落ちて当たる"] = e._mode == "land" and p.hp < before and fell
+			ok[name_ + "落ちて当たる"] = e._mode == "land" and p.hp < before and fell
 			p._invincible = 9999.0
-			ok[k + str(i) + " 巣がやぶれる"] = nest._torn
 			await wait(0.2)
 			await shot("nest_%d_land" % i)
 			await wait(1.0)
-			ok[k + str(i) + " そのあと ふつうに動く"] = e._mode == "" or e.state != Enemy.State.SPECIAL
+			ok[name_ + "そのあと ふつうに動く"] = e._mode == "" or e.state != Enemy.State.SPECIAL
 		e.queue_free()
 		await wait(0.2)
-		ok[k + str(i) + " くもがいなくなっても木は残る"] = is_instance_valid(nest) and nest.get_child_count() > 0
+		ok[name_ + "新しい木を生やさない"] = nest.get_children().all(func(s: Node) -> bool: return s is Sprite2D and s.texture.resource_path.contains("spider_web"))
 		nest.queue_free()
-		x0 += 30.0
-	# 倒したあとに読み直した時：くもを出す前に消しても、木が出る
-	var e2: GraveSpider = load("res://scenes/enemies/spider.tscn").instantiate()
-	e2.position = Vector2(x0 + 170.0, p.global_position.y - 4.0)
-	p.get_parent().add_child(e2)
-	var n2 := e2._nest
-	e2.get_parent().remove_child(e2)
-	e2.queue_free()
-	await wait(0.4)
-	ok["倒したあとの木と やぶれた巣"] = is_instance_valid(n2) and n2.kind in ["web", "trunk"] and n2._torn
 	for k in ok:
 		if not ok[k]:
 			print("FIEND NG  ", k)
@@ -655,10 +649,13 @@ func spider_nest() -> void:
 	get_tree().quit()
 
 
-## 墓蜘蛛が落ちてくる所の動く絵：spider_film <web か trunk>。主人公が歩いて下を通る（3コマに1枚、/tmp/shots/sf_<形>_000.png …）
+## 墓蜘蛛が落ちてくる所の動く絵：spider_film <web か trunk> [何枚めから 何枚めまで]（分けて同時にとれる）。主人公が歩いて下を通る（3コマに1枚、/tmp/shots/sf_<形>_000.png …）
 func spider_film() -> void:
 	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
-	var k: String = OS.get_cmdline_user_args()[1]
+	var a := OS.get_cmdline_user_args()
+	var k: String = a[1]
+	var from := int(a[2]) if a.size() > 2 else 0
+	var to := int(a[3]) if a.size() > 3 else 78
 	await load_stage(0, 6)
 	var p := player()
 	p._invincible = 0.0
@@ -667,22 +664,32 @@ func spider_film() -> void:
 			n.free()
 	for n in get_tree().get_nodes_in_group("spider_nests"):
 		n.queue_free()
-	p.global_position.x += 60.0
+	# もう森にある木を使う：巣＝乗れる枝の木、幹＝絵に描きこまれた木（3本目）
+	var probe := SpiderNest.new()
+	p.get_parent().add_child(probe)
+	probe.set_physics_process(false)
+	var at: Vector2 = probe._boughs().filter(func(c: Dictionary) -> bool: return c.side > 0.0)[-1].spot if k == "web" else probe._trunks()[3].spot
+	var g: Vector2 = probe._ray(at, at + Vector2(0, 190)).position
+	var q: Vector2 = probe._ray(Vector2(at.x - 170, at.y - 10), Vector2(at.x - 170, at.y + 260)).position
+	probe.queue_free()
+	p.global_position = q + Vector2(0, -30)
 	var e: GraveSpider = load("res://scenes/enemies/spider.tscn").instantiate()
 	e.perch = k
-	e.position = p.global_position + Vector2(170, -4)
+	e.position = g + Vector2(0, -4)
 	p.get_parent().add_child(e)
 	await wait(1.0)
 	var hud := get_tree().get_nodes_in_group("hud")
 	for h in hud:
 		h.hide()
-	for i in 78:
+	for i in to:
 		if p.global_position.x < e.global_position.x - 42.0 and i > 8 and e._mode == "hang":
 			Input.action_press("move_right")
 		else:
 			Input.action_release("move_right")
 		for j in 2:
 			await get_tree().physics_frame
+		if i < from:
+			continue
 		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/shots/sf_%s_%03d.png" % [k, i])
@@ -693,20 +700,25 @@ func spider_film() -> void:
 
 ## 森の墓蜘蛛が、天井にぶら下がれるか・地面の中に入っていないか
 func spider_stage() -> void:
+	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
 	await load_stage(0, 6)
 	var p := player()
 	p._invincible = 9999.0
 	await wait(0.5)
 	var n := 0
+	var bad := 0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is GraveSpider:
 			n += 1
-			print("FIEND ", e.name, " マス=", Vector2i(e.global_position / 16.0), " ", e._nest.kind, " ", "上" if e._mode == "hang" else "地面", " 床=", e.is_on_floor(), " 埋まり=", e.test_move(e.global_transform, Vector2.ZERO))
-			if n in [5, 6]:
-				p.global_position = e.global_position + Vector2(-70, 40 if e._mode == "hang" else -4)
-				p.camera.reset_smoothing()
-				await wait(0.3)
-				await shot("spider_s%d" % n)
+			var nest: SpiderNest = e._nest
+			var good: bool = e._mode == "hang" and nest.kind in ["web", "trunk", "roof"] and not e.test_move(e.global_transform, Vector2.ZERO)
+			bad += 0 if good else 1
+			print("FIEND ", "  " if good else "NG", " ", e.name, " マス=", Vector2i(e.global_position / 16.0), " ", nest.kind, " ", "上" if e._mode == "hang" else "地面")
+			p.global_position = Vector2(e.global_position.x - 75.0, nest._ray(e.global_position, e.global_position + Vector2(0, 220)).get("position", e.global_position).y - 20.0)
+			p.camera.reset_smoothing()
+			await wait(0.3)
+			await shot("spider_s%d" % n)
+	print("FIEND spider_stage ", n - bad, "/", n)
 	get_tree().quit()
 
 
