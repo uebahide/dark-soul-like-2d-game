@@ -1270,6 +1270,14 @@ func move_stage(from: Node2D = null, card := true) -> void:
 	mover.start(from, card)
 
 
+## 同じステージの中の別の場所へ、ステージ移動と同じ画面で移る。まっ暗な間に swap を呼ぶ
+func move_inside(from: Node2D, swap: Callable) -> void:
+	if mover == null:
+		mover = StageMove.new()
+		add_child(mover)
+	mover.hop(from, swap)
+
+
 func reload_level() -> void:
 	ring_open = false
 	Engine.time_scale = 1.0
