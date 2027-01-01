@@ -56,6 +56,12 @@ func tele(tx: float, ty: float) -> void:
 	var p := player()
 	p.global_position = Vector2(tx * 16, ty * 16)
 	p.velocity = Vector2.ZERO
+	var lv := get_tree().current_scene as Level          # 小道の奥（ふつうの道の外）へ飛ぶときは、そこの カメラの範囲にする
+	if lv != null and lv.main_right > 0:
+		p.camera.set_limits(lv.main_bounds())
+		for w in get_tree().get_nodes_in_group("side_ways"):
+			if w.view.has_point(p.global_position):
+				p.camera.set_limits(w.view)
 	p.camera.reset_smoothing()
 	await wait(0.4)
 

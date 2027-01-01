@@ -1588,14 +1588,12 @@ func cave_play() -> void:
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	for q in [["近道", 377, true, -1.5], ["近道", 377, true, 9.0], ["入り口", 424, false, -1.5], ["入り口", 424, false, 9.5], ["出口", 526, false, -1.5], ["出口", 526, false, 9.5]]:
+	for q in [["近道", 377, true, 384.5], ["入り口", 424, false, 428.0], ["出口", 526, false, 528.5]]:
 		var at := func(x: float) -> float: return q[1] + (9.0 - x if q[2] else x)
 		await tele(at.call(3.0), 48.9)
 		await wait(0.5)
-		var rows := [46.0, 43.0, 40.0, 37.0, 34.0]
-		var to := [4.7, 2.4, 5.7, 3.3, q[3]]
-		if q[2]:
-			to[4] = 9.0 - q[3]
+		var rows := [46.0, 43.0, 40.0]
+		var to := [4.7, 2.4, 5.9]
 		var n := 0
 		var tries := 0
 		for i in 1500:
@@ -1608,9 +1606,9 @@ func cave_play() -> void:
 					if y < rows[k] + 0.6:
 						on = k + 1
 				n = on
-				if n == 5:
+				if n == 3:
 					break
-			var goal: float = at.call(to[n] if n < 4 or not p.is_on_floor() or i % 50 in range(20, 24) else 3.3)
+			var goal: float = at.call(to[n] if n < 3 else 7.0)
 			for d in [["move_right", goal > x + 0.25], ["move_left", goal < x - 0.25]]:
 				if d[1]:
 					Input.action_press(d[0])
@@ -1623,7 +1621,45 @@ func cave_play() -> void:
 				Input.action_release("jump")
 		for d in ["move_right", "move_left", "jump"]:
 			Input.action_release(d)
-		print("CAVE ", q[0], " ", "西へ" if q[3] < 0 else "東へ", " ", "OK" if n == 5 else "NG", " とんだ回数=", tries, " ", p.global_position / 16.0)
+		var side := 0                       # 上のたなの出口から 外へ、また中へ
+		if n == 3:
+			await _walk_to(p, at.call(7.5))
+			tap("interact", 0.1)
+			await wait(2.2)
+			side += 1 if absf(p.global_position.x / 16.0 - q[3]) < 1.5 and p.global_position.y / 16.0 < 34.6 else 0
+			tap("interact", 0.1)
+			await wait(2.2)
+			side += 1 if absf(p.global_position.x / 16.0 - at.call(7.5)) < 2.0 and p.global_position.y / 16.0 > 38.0 else 0
+		print("CAVE ", q[0], " ", "OK" if n == 3 and side == 2 else "NG", " のぼった段=", n, " 出入り=", side, " とんだ回数=", tries, " ", p.global_position / 16.0)
+	get_tree().quit()
+
+func _walk_to(p: Player, x: float) -> void:
+	for i in 3000:
+		var d := x - p.global_position.x / 16.0
+		if absf(d) < 0.3:
+			break
+		Input.action_press("move_right" if d > 0 else "move_left")
+		Input.action_release("move_left" if d > 0 else "move_right")
+		await get_tree().physics_frame
+	Input.action_release("move_right")
+	Input.action_release("move_left")
+	await wait(0.2)
+
+## 丘へのびる小道：入口から入り、丘の向こうの谷を歩いて、先の出口から出る。もどりも
+func hill_play() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
+	p._invincible = 9999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await tele(194, 55.9)
+	for q in [["入る", 194.5, 817.0], ["先へ出る", 887.0, 284.0], ["先から もどる", 284.0, 887.0], ["入口へ もどる", 817.0, 194.5]]:
+		await _walk_to(p, q[1])
+		p._invincible = 0.0
+		tap("interact", 0.1)
+		await wait(2.2)
+		var x := p.global_position.x / 16.0
+		print("HILL ", q[0], " ", "OK" if absf(x - q[2]) < 1.5 and p.is_on_floor() and p.controllable and p._invincible == 0.0 else "NG", " ", p.global_position / 16.0, " カメラ=", p.camera.limit_left / 16, "〜", p.camera.limit_right / 16)
 	get_tree().quit()
 
 func bridge_play() -> void:
@@ -1674,7 +1710,7 @@ func road_walk() -> void:
 			still = 0
 		else:
 			still += 1
-		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 258.4) < 0.4 or absf(x - 268.4) < 0.4 or absf(x - 381.6) < 0.3 or absf(x - 423.6) < 0.3 or absf(x - 525.6) < 0.3):
+		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 258.4) < 0.4 or absf(x - 268.4) < 0.4):
 			if still > 12:
 				jumps.append(snappedf(x, 0.1))
 			tap("jump", 0.3)

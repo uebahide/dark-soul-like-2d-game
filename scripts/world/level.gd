@@ -12,6 +12,8 @@ extends Node2D
 @export var darkness := Color(0.7, 0.7, 0.86)
 ## 氷のステージなら true。床がすべる（技「氷渡り」を覚えるとすべらない）
 @export var slippery := false
+## ふつうの道の右のはし（列）。0 なら全部。これより右は、小道の入口（side_way.gd）から入る 別の場所
+@export var main_right := 0
 
 ## ボスごとの戦いの曲（ボスのID → assets/audio の曲の名前）。ここに無いボスは、上の boss_music を使う。
 ## 曲を作るのは音楽担当（tools/art/music4.py）。
@@ -44,7 +46,7 @@ func _ready() -> void:
 	var used := ground.get_used_rect()
 	var ts := ground.tile_set.tile_size
 	_bounds = Rect2(Vector2(used.position * ts), Vector2(used.size * ts))
-	player.camera.set_limits(_bounds)
+	player.camera.set_limits(main_bounds())
 	player.slippery = slippery
 	player.died.connect(_on_player_died)
 	hud.setup(player)
@@ -70,6 +72,12 @@ func _ready() -> void:
 		Game.open_rest_menu = false
 		player.start_rest()
 		hud.open_rest_menu()
+
+
+func main_bounds() -> Rect2:
+	if main_right <= 0:
+		return _bounds
+	return Rect2(_bounds.position, Vector2(main_right * 16.0 - _bounds.position.x, _bounds.size.y))
 
 
 func _process(_delta: float) -> void:
@@ -143,7 +151,7 @@ func _on_boss_died(_enemy: Enemy) -> void:
 	hud.hide_boss()
 	Game.banner.emit(_boss.death_text, "", Color(1.0, 0.85, 0.5))
 	Game.learn_skill(_boss.reward_skill, 3.8, true)
-	player.camera.set_limits(_bounds)
+	player.camera.set_limits(main_bounds())
 	get_tree().call_group("boss_gates", "open")
 	get_tree().call_group("boss_rewards", "appear")
 	# 手下が残っていたら消す
