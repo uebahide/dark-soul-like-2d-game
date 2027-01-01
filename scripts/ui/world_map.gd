@@ -154,7 +154,7 @@ func _refresh() -> void:
 	var sel: Dictionary = Game.WORLDS[_index]
 	if not Game.world_unlocked(_index):
 		_title.text = "第%dワールド　？？？" % (_index + 1)
-		_info.text = "前のワールドの 最後のボスを倒すと 道が開く"
+		_info.text = "前のワールドの 最後のボスを倒すと 道が開く" if Game.stage_open(sel["first"]) else "ただいま作り直し中"
 		_count.text = ""
 		_finds.queue_redraw()
 		return

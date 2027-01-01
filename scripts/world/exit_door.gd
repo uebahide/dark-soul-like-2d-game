@@ -39,7 +39,9 @@ func _show() -> void:
 
 
 func interact(_player: Player) -> void:
-	if next_level != "" and ResourceLoader.exists(next_level):
+	if next_level != "" and not Game.stage_open(next_level):      # 先のステージは いまのデータに無い
+		Game.banner.emit("つづきは ただいま作り直し中", "お城の中は 少し待ってね", Color(1.0, 0.85, 0.5))
+	elif next_level != "":
 		Game.level_path = next_level
 		Game.checkpoint_id = ""
 		Game.arrive_door = ""

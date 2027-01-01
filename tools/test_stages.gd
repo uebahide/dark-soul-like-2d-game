@@ -993,6 +993,93 @@ func hd_look() -> void:
 	get_tree().quit()
 
 
+## いまは第1ステージだけ（Game.OPEN_STAGES）：移動の一覧・ワールドの画面・大狼の後の門・別のステージで終わったセーブ
+func only_first() -> void:
+	RenderingServer.render_loop_enabled = false
+	Game.open_stages = Game.OPEN_STAGES
+	Game._travel_levels = []
+	var say := func(n: String, ok: bool, more = "") -> void: print("FIRST ", n, " ", "OK" if ok else "NG", " ", more)
+	say.call("一覧は森だけ", Game.travel_levels().map(func(lv): return lv["path"].get_file()) == ["stage1_forest.tscn"])
+	Game.defeated_bosses = Game.WORLDS[0]["bosses"] + Game.WORLDS[1]["bosses"]
+	Game.dev_all_worlds = true
+	say.call("ほかのワールドは しまっている", not Game.world_unlocked(1) and not Game.world_unlocked(2))
+	say.call("錬成所は開いている", Game.stage_open(Game.SMITH_ROOM))
+	Game.level_path = "res://scenes/levels/w2_3_town.tscn"
+	Game.checkpoint_id = "w2_town_1"
+	Game.smith_return_level = "res://scenes/levels/stage3_dungeon.tscn"
+	Game.has_drop = true
+	Game.drop_amount = 70
+	Game.drop_level = "res://scenes/levels/stage3_dungeon.tscn"
+	Game.souls = 5
+	Game.lit_bonfires = ["forest_1", "forest_2", "castle_1"]
+	Game.save_slot = 3
+	Game.save_game()
+	Game.load_game(3)
+	say.call("別のステージのセーブは森から", Game.level_path == Game.FIRST_LEVEL and Game.checkpoint_id == "" and Game.smith_return_level == Game.FIRST_LEVEL, Game.level_path)
+	say.call("落とした残り火は返る", Game.souls == 75 and not Game.has_drop, Game.souls)
+	say.call("移動できるのは森だけ", Game.travel_spots()[0].size() == 2 and not Game.travel_to("castle_1"))
+	Game.travel_world(1)
+	await wait(1.0)
+	say.call("無いワールドへは行かない", get_tree().current_scene.scene_file_path == Game.FIRST_LEVEL)
+	Game.defeated_bosses = ["grave_wolf"]
+	var p := await open_stage(Game.FIRST_LEVEL, "forest")
+	var heard := []
+	Game.banner.connect(func(a, _b, _c): heard.append(a))
+	var d := get_tree().current_scene.get_node("Checkpoints/ExitDoor")
+	await tele(d.global_position.x / 16.0, d.global_position.y / 16.0 - 0.1)
+	d.interact(p)
+	await wait(1.0)
+	say.call("大狼の後の門は知らせだけ", not heard.is_empty() and get_tree().current_scene.scene_file_path == Game.FIRST_LEVEL and not get_tree().paused, heard)
+	await _one_shot("first_door")
+	Game.open_world_map()
+	await wait(0.3)
+	var m := get_tree().get_first_node_in_group("world_map")
+	if m != null:
+		m._index = 1
+		m._refresh()
+		say.call("ワールドの画面", m._info.text == "ただいま作り直し中", m._info.text)
+	await _one_shot("first_map")
+	Game.delete_save(3)
+	get_tree().quit()
+
+
+## ステージ全体の地図の材料：level_map <ステージ> → /tmp/shots/map_<番号>.png（1マス16ドット、よこ1920ずつ）と map.json（敵・宝・かがり火の位置）
+func level_map() -> void:
+	RenderingServer.render_loop_enabled = false      # 待つ間は描かない（--fixed-fps が要る）
+	var a := OS.get_cmdline_user_args()
+	Air.enabled = false
+	var p := await open_stage("res://scenes/levels/%s.tscn" % a[1], "x")
+	var level := get_tree().current_scene
+	var rows := []
+	for g in ["Enemies", "Checkpoints", "Hazards"]:
+		for n in level.get_node(g).get_children():
+			if n is Node2D:
+				var d := {"group": g, "node": str(n.name), "x": n.global_position.x / 16.0, "y": n.global_position.y / 16.0, "file": n.scene_file_path.get_file().get_basename(), "groups": n.get_groups().map(func(q): return str(q))}
+				for k in ["display_name", "enemy_name", "boss_name", "content", "amount", "bonfire_id", "elite", "key_id", "text"]:
+					if n.get(k) != null:
+						d[k] = str(n.get(k))
+				rows.append(d)
+	FileAccess.open("/tmp/shots/map.json", FileAccess.WRITE).store_string(JSON.stringify(rows, " "))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.process_mode = Node.PROCESS_MODE_DISABLED
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	p.visible = false
+	level.get_node("Hud").visible = false
+	level.get_node("Background").visible = false
+	RenderingServer.set_default_clear_color(Color(0.62, 0.56, 0.62))
+	get_window().content_scale_size = Vector2i(1920, 1080)
+	var cam := Camera2D.new()
+	level.add_child(cam)
+	cam.make_current()
+	var ground: TileMapLayer = level.get_node("Ground")
+	var used := ground.get_used_rect()
+	for i in ceili(used.size.x * 16.0 / 1920.0):
+		cam.global_position = Vector2(960 + 1920 * i, used.end.y * 16.0 - 540.0)
+		await wait(0.2)
+		await _one_shot("map_%d" % i)
+	get_tree().quit()
+
+
 # 鍵のかかった扉：かぎなしでは通れない → 鍵の敵をたおす → 開いて通れる。key_door <はじめ> <数>（NG=[] なら合格）
 func key_door() -> void:
 	var a := OS.get_cmdline_user_args()
