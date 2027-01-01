@@ -2,7 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from flesh import *
-from motion import tl,gloop,gline,turning,gait,arms_from,flow,smooth
+from motion import tl,gloop,gline,turning,gait,arms_from,flow,smooth,land
 H_=dict(th=.40,sh=.36,ua=.46,fa=.46,to=.60,sw=.355,hw=.165,an=.11);KS=2.0;SIZE=(250,176,162,112);KIT=Kit();G={};U=.0222
 # 墓石：胸（または腰）から見た場所、外への角度（後ろへ）、大きさ、どちらについているか
 GR=((-.30,-.12,-.19,66,1.14,'pel'),(-.40,-.06,.13,48,1.34,'che'),(-.24,-.13,.42,22,1.42,'che'))
@@ -44,7 +44,9 @@ def build():
     for i,(x,y,z,a,sc,_) in enumerate(GR): A('gr%d'%i,*stone(sc));A('wd%d'%i,Sdf(.02).ball((0,0,0),(.13,.08,.045)).ball((.05,.02,.01),(.06,.06,.04)).mesh('wd','wound',.012),cone((.03,0,.0),(.06,.01,.10),.018,'bone',6),cone((-.05,.01,.0),(-.07,.0,.08),.016,'bone',6))
     A('rock',*stone(1.2))
     for i in range(5): A('sk%d'%i,*skull(),k=1.35)
-def pose(q): return q['J'] if 'J' in q else hum(q,H_)
+def pose(q):
+    J=dict(q['J']) if 'J' in q else hum(q,H_)
+    J['sdir']=land(J['armR'][2]+norm(J['hfR'])*.13,J['sdir'],1.15,.09,.05);return J      # こん棒が地面にもぐらない
 def draw(q):
     g=lambda k,d=0:q.get(k,d);J=pose(q);T={};M=G['man']
     if g('only'):

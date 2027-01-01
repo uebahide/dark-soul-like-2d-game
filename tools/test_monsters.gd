@@ -974,7 +974,7 @@ func bone_archer() -> void:
 	await wait(0.5)
 	ok["矢が当たる"] = p.hp < 100.0
 	print("FIEND 矢のダメージ=", 100.0 - p.hp)
-	ok["背中の矢がへる"] = e.ammo == 3 and str(e.sprite.animation).ends_with("_3")
+	ok["背中の矢がへる"] = e.ammo == 3 and e._ammo_look() == ""
 	e._calm(99.0)
 	await wait(0.9)
 	# 線が決まったあとに転がれば、よけられる
@@ -9175,7 +9175,7 @@ func foe_film() -> void:
 		await get_tree().physics_frame
 		if i % 3 == 0:
 			var row := []
-			for s: AnimatedSprite2D in [p.sprite, e.sprite] + e.sprite.get_children().filter(func(c: Node) -> bool: return c is AnimatedSprite2D):
+			for s: AnimatedSprite2D in [e.sprite] + e.sprite.get_children().filter(func(c: Node) -> bool: return c is AnimatedSprite2D):
 				if not s.is_visible_in_tree() or not s.sprite_frames.get_frame_texture(s.animation, s.frame) is AtlasTexture:
 					continue
 				var tex := s.sprite_frames.get_frame_texture(s.animation, s.frame) as AtlasTexture

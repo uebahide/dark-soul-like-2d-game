@@ -188,6 +188,8 @@ func _physics_process(delta: float) -> void:
 	_hint_wait -= delta
 	_t += delta
 	_turn_t = maxf(0.0, _turn_t - delta)
+	if _turn_t <= 0.0 and state == State.ATTACK and _attack != null and sprite.animation == "turn":
+		_attack_pose(_t)       # ふり向き終わったら、攻撃の絵に追いつく
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_steady = maxf(0.0, _steady - delta)
 	blessed = maxf(0.0, blessed - delta)
@@ -526,6 +528,13 @@ func _pelt_rate(from_x: float) -> float:
 	return rate
 
 
+## 攻撃の絵を、始まってから at 秒の所から出す
+func _attack_pose(at: float) -> void:
+	sprite.play(_attack.anim)
+	var sf := sprite.sprite_frames
+	sprite.frame = mini(int(at * sf.get_animation_speed(sprite.animation)), sf.get_frame_count(sprite.animation) - 1) if sf.has_animation(_attack.anim) else 0
+
+
 func _start_attack(a: AttackData) -> void:
 	if leap > 0.0 and not flying and not a.ranged and is_on_floor():
 		velocity.y = -leap
@@ -535,8 +544,8 @@ func _start_attack(a: AttackData) -> void:
 	_plan_feint(a)
 	EnemyVoice.play(self, "attack")
 	_enter(State.ATTACK)
-	sprite.play(a.anim)
-	sprite.frame = 0
+	if _turn_t <= 0.0 or sprite.animation != "turn":      # ふり向いている途中なら、まず体を回しきる（攻撃の時間は変わらない）
+		_attack_pose(0.0)
 	var rect := hit_shape.shape as RectangleShape2D
 	if rect:
 		rect.size = a.hit_size
@@ -899,7 +908,7 @@ func _set_facing(dir: int) -> void:
 	visuals.scale = Vector2(dir * _size, _size)
 	_use_sheet()
 	# 歩いている・立っている時は、体を回す絵をはさむ（一瞬で うら返らないように）
-	if turned and state in [State.IDLE, State.CHASE, State.RECOVER] and _t_all > 0.1 and is_on_floor() and sprite.animation in ["idle", "walk", "run", "turn"] and sprite.sprite_frames.has_animation("turn"):
+	if turned and state in [State.IDLE, State.CHASE, State.RECOVER] and _t_all > 0.1 and is_on_floor() and (sprite.animation in ["idle", "walk", "run", "turn"] or (_attack != null and sprite.animation == _attack.anim)) and sprite.sprite_frames.has_animation("turn"):
 		_turn_t = TURN_TIME
 		sprite.play("turn")
 		sprite.frame = 0

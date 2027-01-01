@@ -55,9 +55,13 @@ func _play(anim: String) -> void:
 		sprite.play(anim)
 
 
+func _ammo_look() -> String:
+	return "" if ammo >= 3 else ("_2" if ammo >= 1 else "_0")
+
+
 ## 残りの矢の数の絵（4・3本＝名前だけ、2・1本＝_2、なし＝_0）に、とちゅうのコマのまま取りかえる
 func _sync_ammo() -> void:
-	var want := _base() + ("" if ammo >= 3 else ("_2" if ammo >= 1 else "_0"))
+	var want := _base() + _ammo_look()
 	if sprite.animation != want and sprite.sprite_frames.has_animation(want):
 		var f := sprite.frame
 		var p := sprite.frame_progress
