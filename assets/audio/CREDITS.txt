@@ -100,3 +100,34 @@ Changes: trimmed, re-pitched, filtered, levelled, light room sound added. Male v
 "Punch" by qubodup  https://opengameart.org/content/punch
 "Fleshy bone break/snap sfx" by Zane Little Music  https://opengameart.org/content/fleshy-bone-breaksnap-sfx
 "Metal footsteps on concrete" by Thimras  https://opengameart.org/content/metal-footsteps-on-concrete
+
+
+----------------------------------------
+魔法とサブ武器の音（spell_*・sub_*）
+
+次の録音を、切り出し・高さ・音量を変えて重ねています（tools/art/real_magic.py）。どれも CC0 で、作者名をのせる決まりはありません。
+（上の「剣と打撃の音」の録音も、いっしょに使っています）
+
+"100 CC0 metal and wood SFX" by rubberduck  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+"100 CC0 SFX" by rubberduck  https://opengameart.org/content/100-cc0-sfx
+"100 CC0 SFX #2" by rubberduck  https://opengameart.org/content/100-cc0-sfx-2
+"25 CC0 bang / firework SFX" by rubberduck  https://opengameart.org/content/25-cc0-bang-firework-sfx
+"75 CC0 breaking / falling / hit sfx" by rubberduck  https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+"Battle at sea" by Thimras  https://opengameart.org/content/battle-at-sea
+"Battle Sound Effects" by Ogrebane  https://opengameart.org/content/battle-sound-effects
+"Bell dings/chimes" by PWL  https://opengameart.org/content/bell-dingschimes
+"Catching fire" by themightyglider  https://opengameart.org/content/catching-fire
+"Cave In" by StarNinjas  https://opengameart.org/content/cave-in
+"Electric Buzz" by themightyglider  https://opengameart.org/content/electric-buzz
+"Electricity Sound Effects" by BMacZero  https://opengameart.org/content/electricity-sound-effects-0
+"Fire Crackling" by AntumDeluge  https://opengameart.org/content/fire-crackling
+"Flare ignition" by qubodup  https://opengameart.org/content/flare-ignition
+"Freeze Spell" by artisticdude  https://opengameart.org/content/freeze-spell-0
+"Glass Break" by Till Behrend  https://opengameart.org/content/glass-break
+"Ice breaking/shattering" by IgnasD  https://opengameart.org/content/ice-breakingshattering
+"Ice spells" by bart  https://opengameart.org/content/ice-spells
+"Rain + Long Thunder" by WuxiaScrub  https://opengameart.org/content/rain-long-thunder
+"Short wind sound" by remaxim  https://opengameart.org/content/short-wind-sound
+"Simple Fuse Sound" by themightyglider  https://opengameart.org/content/simple-fuse-sound
+"Wind, hit, time morph" by qubodup  https://opengameart.org/content/wind-hit-time-morph
+"wind whoosh loop" by SketchMan3  https://opengameart.org/content/wind-whoosh-loop
