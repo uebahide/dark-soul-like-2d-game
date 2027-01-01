@@ -44,3 +44,32 @@ def land(H_,w,L,r=.03,lo=.05):
     w=norm(w);z=H_[2]-r+w[2]*L
     if z>=lo: return w
     t=max(-1,min(1,(lo-H_[2]+r)/L));h=norm(V(w[0],w[1],0) if abs(w[0])+abs(w[1])>.05 else V(1,0,0));return h*math.sqrt(1-t*t)+V(0,0,t)
+_M=np.diag([1.,-1.,1.])
+def mir(S):
+    """左右を入れかえる（右手で投げる動きを、左手で投げる動きに）"""
+    o={}
+    for k,(p,R) in S.items(): o[k[:-1]+{'L':'R','R':'L'}[k[-1]] if k[-1] in 'LR' else k]=(_M@p,None if R is None else _M@R@_M)
+    return o
+bl=lambda t,a,b:ss((t-a)/(b-a))
+def loop(n,fps,f):
+    """くり返す動き。f(0〜1)→コマの数字"""
+    return (fps,1,[f(i/n) for i in range(n)])
+def once(T,fps,f):
+    """1回の動き。f(秒)→コマの数字。T＝長さ（秒）"""
+    return (fps,0,[f(i/fps) for i in range(int(round(T*fps)))])
+def flow(ps,k=2,loop=False,lead=None):
+    """手で決めたポーズの間を、行きすぎない なめらかな曲線でつなぐ（fill の代わり。コマの時刻は同じ）。
+    lead＝{数字の名前:先に動くぶん（元のコマで数えて）}。腰と胸を先に、頭と布を後に動かすと自然になる"""
+    L=dict(lean=.35,tw=.35,x=.2,lF=.25,kF=.25,lB=.25,kB=.25,loF=.25,loB=.25,h=.3,skr=-.35,hy=-.35,jaw=-.1,aB=-.2,eB=-.3);L.update(lead or {});n=len(ps);o=[]
+    num=lambda v:isinstance(v,(int,float)) and not isinstance(v,bool)
+    for i in range(n if loop else n):
+        for j in range(k):
+            u=i+j/k;q=dict(mixq(ps[i],ps[(i+1)%n if loop else min(i+1,n-1)],j/k))
+            for c,v in list(q.items()):
+                if not all(num(p.get(c,0)) for p in ps): continue
+                y=[p.get(c,v if num(v) else 0) for p in ps];t=u+L.get(c,0)
+                if loop: a=int(math.floor(t));f=t-a;Y=lambda m:y[m%n]
+                else: t=min(max(t,0),n-1);a=min(int(t),n-2) if n>1 else 0;f=t-a;Y=lambda m:y[min(max(m,0),n-1)]
+                d0,d1,d2=Y(a)-Y(a-1),Y(a+1)-Y(a),Y(a+2)-Y(a+1);m=lambda p,q_:0 if p*q_<=0 else 2*p*q_/(p+q_);m0,m1=m(d0,d1),m(d1,d2);q[c]=(2*f**3-3*f*f+1)*Y(a)+(f**3-2*f*f+f)*m0+(-2*f**3+3*f*f)*Y(a+1)+(f**3-f*f)*m1
+            o.append(q)
+    return o

@@ -2,7 +2,7 @@
 import os,sys;sys.dont_write_bytecode=True
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from m3 import *
-import moves
+from motion import *
 DIG=dict(helm=1,bone=(.66,.58,.42),stain=(.20,.125,.06),eye=(.10,.62,.95),eyeE=2.6,rag=(.15,.085,.06),rag2=(.05,.03,.025),iron=(.215,.125,.085),iron2=(.13,.055,.03),wood=(.20,.115,.06),link=(.2,.8,1.),skull=1.34,claw=0,hair=0,horn=0)
 ST=DIG;KIT=Kit();H_=dict(HUM,sw=.17)
 def bone(L,r,m='bone',knob=1.5):
@@ -185,7 +185,8 @@ def heap(T,t,spread=0,shake=0,head=1,seed=3):
         if not head: o['head']=o['jaw']=HIDE
     return o
 def draw(q):
-    if q.get('mo'):      # 動きの記録から
+    if q.get('J'): J=q['J']
+    elif q.get('mo'):      # 動きの記録から
         n,t,lp=q['mo'];S,_=moves.ual(n,t,lp)
         if q.get('pre'): S=q['pre'](S) if callable(q['pre']) else S
         J=moves.toJ(S,0);J=carry(J,q)
@@ -213,6 +214,47 @@ def zombie(name,T,n,**k):
     o=[]
     for i in range(n): t=i/n*T;o.append(dict(mo=(name,t,True),t=i/n,**k));
     return o
+# ---------- 人の動きの記録から作る動き（motion.py）。立ち姿から始まって、立ち姿に なめらかに戻る ----------
+def up(S_,w=.92): return moves.front(S_,0,2,w=w)                       # 剣を右の肩口に立てて持つ
+def stance(u=0.): return up(bend(ual('Zombie_Idle_Loop',(u%1)*1.333,True)[0],-4+1.5*math.sin(u*6.283),0,0,0))
+def rec(S_,ext=0.,low=None,hr=0.,**k):
+    """記録の関節 → コマの数字。ext＝腕の骨がはずれて のびる長さ"""
+    J=retarget(S_,H_);a,e,H=J['armR'];L_=ST.get('blade',(.98,))[0]*1.1;f=(low or .20) if ext>.01 else 0
+    if ext>.01:
+        u=norm(H-e);m=min(1,ext);w=norm(J['sdir']);d=norm(u*(1-m*.85)+V(.96,-.05,-f)*m*.85);H=e+d*(H_['fa']+ext)
+        if m>.3 and w[0]<.5: w=norm(w*(1-m)+V(.9,0,-.05)*m)
+        J['sdir']=w
+    H[2]=max(H[2],.15);J['armR']=(a,e,H);J['sdir']=land(H,J['sdir'],L_);J['Rh']=J['Rh']@Rx(hr);return Q(J=J,ext=ext,**k)
+def swing(c,keys,w,t): return mixS(stance(0),ual(c,warp(keys,t))[0],w)
+def a_cut(t):
+    S_=swing('Sword_Attack',[(0,0),(.30,.30),(.42,.345),(.52,.505),(.62,.60),(.80,.72),(1.3,1.15)],bl(t,0,.18)*(1-bl(t,.88,1.26)),t)
+    return rec(S_,1.02*spline([(0,dict(e=0)),(.40,dict(e=0)),(.49,dict(e=1)),(.66,dict(e=1)),(.86,dict(e=0)),(1.3,dict(e=0))],t)['e'],jaw=.3+2.2*bl(t,.34,.46)*(1-bl(t,.6,.9)),t=t)
+def a_bite(t):
+    k=spline([(0,dict(l=0,d=0,s=1,h=0,j=.3,x=0)),(.19,dict(l=-30,d=.02,s=.85,h=-10,j=4.6,x=-.14)),(.26,dict(l=-33,d=.03,s=.85,h=-14,j=5,x=-.16)),(.35,dict(l=24,d=.10,s=1.6,h=14,j=.1,x=.26)),(.47,dict(l=27,d=.11,s=1.65,h=8,j=0,x=.28)),(.86,dict(l=0,d=0,s=1,h=0,j=.3,x=0))],t,dict(j=.02,h=.02))
+    S_=moves.style(stance(0),k['l'],k['d'],k['s'],-k['l']*.5);return dict(rec(S_,jaw=k['j'],t=t),J=shift(rec(S_)['J'],k['x'],-k['h']))
+def shift(J,x,nod=0):
+    J=dict(J);v=V(x,0,0)
+    for a in('pel','C','neck'): J[a]=J[a]+v
+    for s_ in'LR': J['leg'+s_]=tuple(p+v for p in J['leg'+s_][:3])+(J['leg'+s_][3],);J['arm'+s_]=tuple(p+v for p in J['arm'+s_])
+    J['Rh']=J['Rh']@Ry(nod);return J
+def a_throw(t):
+    S_=mixS(stance(0),up(mir(ual('OverhandThrow',warp([(0,0),(.20,.16),(.46,.33),(.60,.43),(.66,.50),(.80,.66),(1.1,1.0)],t))[0]),.9),bl(t,0,.14)*(1-bl(t,.82,1.08)))
+    q=rec(S_,jaw=.5+3*bl(t,.3,.55),t=t,back=1 if .10<t<.95 else 0);J=q['J'];H=J['armL'][2]+norm(J['hfL'])*.10;own=J['neck']+J['Rh']@V(.01,0,-.03);m=bl(t,.08,.24)
+    if t<.60: q['sk']=tuple(own*(1-m)+(H+V(0,.02,-.02))*m);q['skr']=-30*m;q['hy']=-10*m
+    else: q['head']=0
+    return q
+def a_hurt(t,**k):
+    u=spline([(0,dict(l=-26,w=-22,h=-30,d=.06)),(.07,dict(l=-34,w=-30,h=-42,d=.09)),(.24,dict(l=-8,w=-10,h=14,d=.05)),(.38,dict(l=8,w=4,h=10,d=.03)),(.6,dict(l=0,w=0,h=0,d=0))],t,dict(h=.03))
+    S_=moves.style(stance(0),u['l'],u['d'],1+u['d']*5,u['w']);q=rec(S_,jaw=.3+4*(1-bl(t,.1,.45)),t=t,**k);q['J']=shift(q['J'],0,u['h']*.6);return q
+def motions(an,low,hl):
+    st=rec(stance(0));zw=lambda u:ual('Zombie_Walk_Fwd_Loop',u*1.333,True)[0]
+    an.update(idle=loop(16,12,lambda u:rec(stance(u),t=u,jaw=.3+.7*max(0,math.sin(u*6.283)))),walk=loop(20,WALK,lambda u:rec(up(zw(u)),t=u,jaw=.4+1.*max(0,math.sin(u*12.57)))),
+      attack=once(1.3,30,a_cut),attack2=once(.86,30,a_bite),throw=once(.9,30,a_throw),headless=loop(20,16,lambda u:rec(bend(zw(u),0,14*math.sin(u*6.283)),t=u,**hl)),
+      hurt=once(.6,30,a_hurt),hurt_nohead=once(.6,30,lambda t:a_hurt(t,**hl)),turn=turning(lambda u:rec(moves.style(stance(0),7*math.sin(3.14*u),.03*math.sin(3.14*u),1,0),t=u)))
+    e=an['emerge'][2][:22];E=hum(e[-1],H_);an['emerge']=(22,0,e+[dict(e[-1],J=mixJ(E,st['J'],u),soil=.05*(1-u),jaw=3*(1-u)) for u in(.25,.6,.88,1.)])
+    an['death']=(24,0,[dict(a_hurt(i*.03),heap=u) for i,u in enumerate((.04,.12,.22,.34,.46,.58,.70,.80,.89,.96,1,1))]);an['rise']=(20,0,[dict(st,heap=u) for u in(.96,.90,.80,.68,.54,.40,.27,.16,.07,.02,0)])
+    an['rattle']=(28,1,[dict(st,heap=1,shake=s) for s in(1,.3,-1,-.3)]);an['shatter']=(22,0,[dict(st,heap=1,spread=s,head=0) for s in(.06,.2,.36,.5,.63,.74,.83,.9,.95,.98,1,1)])
+WALK=24
 def frames():
     hl=dict(head=0,back=1)
     walk=[Q(lF=34,kF=-22,lB=-26,kB=-18,tw=-24,t=0,wep=167),Q(lF=12,kF=-14,lB=4,kB=-62,skr=-4,lean=24,jaw=1.6,tw=-14,t=.25,wep=165),Q(lF=-26,kF=-18,lB=34,kB=-22,skr=8,lean=29,tw=-6,t=.5,wep=163),Q(lF=4,kF=-62,lB=12,kB=-14,skr=-3,lean=24,jaw=1.6,tw=-14,t=.75,wep=165)]
@@ -226,28 +268,25 @@ def frames():
     st=Q();low=Q(lean=68,lF=84,kF=-120,lB=36,kB=-112,skr=20)
     an=dict(idle=(8,1,fill([Q(t=0),Q(lean=28.5,skr=6,t=.25,wep=165),Q(lean=30,skr=8,jaw=1.4,t=.5,aB=37,wep=164),Q(lean=28.5,skr=6,t=.75,wep=165)],2,True)),
       walk=(21,1,fill(walk,3,True,lambda u:u)),
-      buried=(1,1,[dict(soilonly=1,soil=.13)]),emerge=(22,0,fill(dig[:5],2)+fill(dig[5:],2)),
+      buried=(1,1,[dict(soilonly=1,soil=.13)]),emerge=(22,0,fill(dig[:5],2)+flow(dig[5:],2)),
       attack=(20,0,fill(arm,2)),attack2=(20,0,fill(bite,2)),throw=(16,0,fill(thr,2)),headless=(18,1,fill(grope,3,True)),
       hurt=(20,0,fill([Q(lean=-4,skr=-26,jaw=3,aF=40,eF=90,wep=150,aB=40,eB=40,tw=-26),Q(lean=18,skr=-10,aF=24,eF=104,wep=158,tw=-18)],2)),
       hurt_nohead=(20,0,fill([Q(lean=-8,aF=40,eF=90,wep=150,aB=50,eB=40,tw=-22,**hl),Q(lean=14,aF=24,eF=104,wep=158,**hl)],2)),
       death=(20,0,[dict(st,heap=u,lean=34) for u in(.10,.28,.45,.62,.80,.93,1,1)]),rattle=(28,1,[dict(st,heap=1,shake=s) for s in(1,.3,-1,-.3)]),
       rise=(18,0,[dict(st,heap=u) for u in(.94,.84,.70,.55)]+fill([dict(low),Q(lean=54,lF=50,kF=-80),Q()],2)),
       shatter=(22,0,[dict(st,heap=1,spread=s,head=0) for s in(.06,.2,.36,.5,.63,.74,.83,.9,.95,.98,1,1)]))
+    motions(an,low,hl)
     an['_skull']=(1,0,[Q(only=1,lean=0,hy=-20,skr=4,jaw=1.5)])
     return an
 SIZE=(200,110,100,70);KS=1.1;BAD=1
-def tip(q,u):
-    J=hum(q,H_);h=J['armR'][2]+norm(J['hfR'])*.085;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.08,.55)]
+def tip(q):
+    J=q['J'];h=J['armR'][2]+norm(J['hfR'])*.085;w=norm(J['sdir']);return [pix(h+w*l,SIZE[0]*2,0,SIZE[2]*2,SIZE[3]*2,KS) for l in(1.08*ST.get('blade',(.98,))[0]/.98,.55)]
+TRAIL=dict(attack=(a_cut,.43,.55))      # 動き:(秒→コマ, ふり始め, ふり終わり)
 def post(im,n,i,q):
-    an=ANIM[n][2]
-    for a0,a1 in SWING.get(n,()):
-        if a0<i<=a1+3:
-            e=min(i,a1);S=[];m=14
-            for j in range(m+1):
-                f=e-j*(3.2/m);f=max(a0,f);k=int(f);S.append(tip(mixq(an[k],an[min(k+1,len(an)-1)],f-k),0))
-            return swoosh(im,S,ST.get('swing',(.55,.85,1.)),.85*(1-.3*(i-e)))
+    if n not in TRAIL: return im
+    f,a,b=TRAIL[n];t=i/30
+    if a<t<b+.10: e=min(t,b);return swoosh(im,smooth([tip(f(max(a,e-j*.11/48))) for j in range(49)],3),ST.get('swing',(.55,.85,1.)),.85*(1-max(0,t-b)/.14))
     return im
-SWING=dict(attack=((9,12),))
 ANIM=None
 def clip(q): return (SIZE[2]+1)*2 if q.get('bury') or q.get('soil') or 'heap' in q or q.get('soilonly') else None
 if __name__=='__main__':

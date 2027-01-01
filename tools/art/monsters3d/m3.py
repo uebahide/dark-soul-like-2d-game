@@ -205,7 +205,20 @@ def scene(W,H,G,X,k=1.,spp=40,lift=1.):
     """W,H＝コマの大きさ（2倍の絵で）、G＝地面の行、X＝体の中心の列、k＝体の大きさ（倍）"""
     b=float(os.environ.get('BIG','1'));px=PX*k;K.scene(W,H,W/px if W>=H else H/px,spp,cz=(G-H/2)/px);co=bpy.context.scene.camera;a=math.radians(K.CAMYAW);r=V(math.cos(a),math.sin(a),0)*((W/2-X)/px);co.location=[co.location[i]+r[i] for i in range(3)]
     R=bpy.context.scene.render;R.resolution_percentage=int(b*100);R.threads_mode="FIXED";R.threads=int(os.environ.get('M3_THREADS','1'));co.data.clip_end=60
-def pix(p,W,H,G,X,k=1.): x,y=K.project(V(*p));return X+x*PX*k,G-y*PX*k
+LEFT=os.environ.get('SIDE')=='L'      # 左向き用の絵：体を左右うら返しの形で写す（ゲームが うら返して出すので、剣は右手のまま）
+TURN=132.      # ふり向き：左向きの姿は、右のカメラから見ると 体を 132 度回した姿と同じ（180−2×24）
+ROOT_=[None]
+def whole(yaw=0.):
+    """全部の形を まとめて回す・うら返す"""
+    if ROOT_[0] is None: e=bpy.data.objects.new('whole',None);bpy.context.scene.collection.objects.link(e);ROOT_[0]=e
+    e=ROOT_[0];e.scale=(1,-1 if LEFT else 1,1);e.rotation_euler=(0,0,math.radians(yaw))
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.parent is None: o.parent=e
+def turning(pose,n=5):
+    """ふり向きのコマ：pose(u)→コマの数字。反対向きから正面へ"""
+    return (30,0,[dict(pose(i/n),yaw_=TURN*(1-ss((i+.5)/n))*1.) for i in range(n)])
+def pix(p,W,H,G,X,k=1.):
+    p=V(*p)*V(1,-1 if LEFT else 1,1);x,y=K.project(p);return X+x*PX*k,G-y*PX*k
 def finish(path,gain=1.,clip=None,cont=1.18,base=.60,tone=(1,1,1),sq=True):
     """主人公の fin.py と同じ仕上げ（コントラスト・色20段・1ドットの暗いふち）。ゲームは「色×色」で暗く出すので、先に明るくしておく（sq）"""
     from PIL import Image
@@ -230,12 +243,12 @@ def swoosh(im,segs,col=(.80,.92,1.),al=.9,S=3):
 def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extra=None):
     """anims＝{動き:(fps,くり返し,[コマの数字…])}。draw(コマの数字)＝部品を置く。setup()＝部品を作る。size＝(W,H,G,X)（1倍の大きさで）。
     4つに分けて同時に写し、まとめて1枚にする"""
-    a=sys.argv[1:];W,H,G,X=[int(round(v*2)) for v in size];tmp=f'/tmp/m3/{name}';os.makedirs(tmp,exist_ok=True)
+    a=sys.argv[1:];W,H,G,X=[int(round(v*2)) for v in size];tmp=f'/tmp/m3/{name}'+('/L' if LEFT else '');os.makedirs(tmp,exist_ok=True)
     fl=[(n,i,q) for n,(f,l,qs) in anims.items() for i,q in enumerate(qs)]
     if a and a[0]=='part':
         part,parts=int(a[1]),int(a[2]);names=a[3].split(',') if len(a)>3 and a[3] else None;step=int(a[4]) if len(a)>4 else 1;K.reset();setup();scene(W,H,G,X,k,spp);r=bpy.context.scene.render
         todo=[t for t in fl if not names or t[0] in names];todo=[t for t in todo if t[1]%step==0]
-        for n,i,q in todo[part::parts]: draw(q);r.filepath=f'{tmp}/{n}_{i:03d}.png';bpy.ops.render.render(write_still=True)
+        for n,i,q in todo[part::parts]: draw(q);whole(-q.get('yaw_',0));r.filepath=f'{tmp}/{n}_{i:03d}.png';bpy.ops.render.render(write_still=True)
         return
     names=a[1:] if a and a[0]=='look' else a[1:] if a and a[0]=='some' else [];step=1
     if names and names[-1].isdigit(): step=int(names.pop())
@@ -250,12 +263,12 @@ def run(name,anims,draw,setup,size,clip=None,post=None,k=1.,spp=40,fin=None,extr
         z=int(os.environ.get('Z','2'));o=o.resize((o.width*z,o.height*z),0);o.save('/tmp/m3/look.png');print('look',len(ims),o.size);return
     import realistic as R
     for n,i,q in fl:      # 名前が _ で始まる物は、飛ぶ頭などの小さな絵
-        if n[0]=='_': extra(one(n,i,q),n,i)
+        if n[0]=='_' and not LEFT: extra(one(n,i,q),n,i)
     al=[];an={}
     for n,(fps,loop,qs) in anims.items():
         if n[0]=='_': continue
         an[n]=dict(start=len(al),n=len(qs),fps=fps,loop=loop);al+=[one(n,i,q) for i,q in enumerate(qs)]
-    if al: R._pack(ROOT,name,al,an)
+    if al: R._pack(ROOT,name+('_l' if LEFT else ''),al,an)
 def legs(q,h=HUM,u=24.,m=.985):
     """前の絵の足の数字（h＝腰の高さ、nfx/nfy・ffx/ffy＝手前・奥の足の場所。1＝1ドット、u＝足の長さ）→ ももと すねの角度"""
     L=h['th']+h['sh'];o={}

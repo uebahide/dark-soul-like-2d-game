@@ -68,6 +68,13 @@ const WITS := {
 }
 const JOLT := 3.0           ## 斬られたとき、体がずれるドット
 const JOLT_TIME := 0.13     ## もとの場所へ もどるまでの秒数
+const TURN_TIME := 0.17     ## ふり向く（体を回す）絵の秒数
+## 左向き用の絵がある敵（コマの表の名前 → 左向き用の表）。武器を持つ手が、左を向いても右手のままになる。
+## 道を字でそのまま書いておくと、ブラウザ版を作る道具（only_open.py）が見つけて残す
+const LEFT := {
+	"bone_digger": "res://resources/bone_digger_l_frames.tres",
+}
+static var _left_cache := {}
 static var wits_on := true  ## false にすると、どの敵も かけひきをしない（1つずつ動きをたしかめるテスト用）
 
 ## いま主人公をつかんでいる敵（同時に1体だけ。這いずる屍・つかむ手）
@@ -93,6 +100,8 @@ var _attack: AttackData = null
 var _hit_done := false
 var _shot := false
 var _flash := 0.0
+var _turn_t := 0.0          # ふり向いている残り時間
+var _sheets: Array = []     # [右向き用の表, 左向き用の表]（左がある敵だけ）
 var _jolt := 0.0            # 斬られて、体が小さくゆれている残り（1→0）
 var _jolt_by := 0.0         # ゆれの大きさ（ドット。＋なら右へ）
 var _jolt_now := 0.0        # いま sprite に足している ずれ
@@ -143,6 +152,7 @@ func _ready() -> void:
 	_cooldown = randf_range(0.0, 0.4)
 	sprite.play("idle")
 	sprite.frame = randi() % 3
+	_load_left()
 	_size = look
 	sprite.scale = Vector2.ONE / (look * dens)        # visuals が look 倍になるので、絵は もとの細かさのまま出る
 	_set_facing(facing)
@@ -174,6 +184,7 @@ func _physics_process(delta: float) -> void:
 		home = global_position
 	_hint_wait -= delta
 	_t += delta
+	_turn_t = maxf(0.0, _turn_t - delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_steady = maxf(0.0, _steady - delta)
 	blessed = maxf(0.0, blessed - delta)
@@ -854,15 +865,62 @@ func _enter(new_state: State) -> void:
 
 
 func _play(anim: String) -> void:
+	if _hold_pose(anim):
+		return
 	if sprite.animation != anim and sprite.sprite_frames.has_animation(anim):
 		sprite.play(anim)
+
+
+## いま出している絵を まだ変えないか：ふり向きの途中と、攻撃のあと 立ち姿へ なめらかに戻っている途中
+func _hold_pose(anim: String) -> bool:
+	if anim == "idle" and _attack != null and sprite.animation == _attack.anim and sprite.is_playing() and state in [State.RECOVER, State.CHASE, State.IDLE] and not sprite.sprite_frames.get_animation_loop(_attack.anim):
+		return true
+	return _turn_t > 0.0 and sprite.animation == "turn" and anim in ["idle", "walk", "run"]
 
 
 func _set_facing(dir: int) -> void:
 	if dir == 0:
 		return
+	var turned := dir != facing
 	facing = dir
 	visuals.scale = Vector2(dir * _size, _size)
+	_use_sheet()
+	# 歩いている・立っている時は、体を回す絵をはさむ（一瞬で うら返らないように）
+	if turned and state in [State.IDLE, State.CHASE, State.RECOVER] and _t_all > 0.1 and is_on_floor() and sprite.animation in ["idle", "walk", "run", "turn"] and sprite.sprite_frames.has_animation("turn"):
+		_turn_t = TURN_TIME
+		sprite.play("turn")
+		sprite.frame = 0
+
+
+func _load_left() -> void:
+	var right := sprite.sprite_frames
+	var key := right.resource_path.get_file().trim_suffix("_frames.tres")
+	if not LEFT.has(key):
+		return
+	if not _left_cache.has(key):
+		_left_cache[key] = load(LEFT[key])
+	_sheets = [right, _left_cache[key]]
+
+
+## 向きに合った絵を付ける。動きの途中なら、同じコマから続ける
+func _use_sheet() -> void:
+	if _sheets.is_empty():
+		return
+	var want: SpriteFrames = _sheets[1 if facing < 0 else 0]
+	if sprite.sprite_frames == want:
+		return
+	var anim := sprite.animation
+	var f := sprite.frame
+	var p := sprite.frame_progress
+	var going := sprite.is_playing()
+	sprite.sprite_frames = want
+	if not want.has_animation(anim):
+		return
+	if going:
+		sprite.play(anim)
+	else:
+		sprite.animation = anim
+	sprite.set_frame_and_progress(f, p)
 
 
 func _spawn_spark() -> void:
