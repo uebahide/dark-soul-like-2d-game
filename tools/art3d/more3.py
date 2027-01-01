@@ -19,21 +19,29 @@ def b_perch_tree(R):
     for d,l,r in((V(-.35,.1,1),1.15,.1),(V(.45,.2,.9),1.2,.10),(V(.05,.4,1),1.2,.09)): grow(T,R,p(196,120),norm(d),l,r,3,.28,.05)
     return [T.obj()]
 reg('perch_tree',320,312,8,216)
-def climb(k):
-    H,r=((440,.24),(580,.28),(740,.32))[k-1]
-    def b(R): return tree(R,(H-54)/PX/CP,r,.02,k*1.7,3,.75,(H-170-20*k)/PX)
-    globals()['b_climb_tree%d'%k]=b;P3.__dict__['b_climb_tree%d'%k]=b;reg('climb_tree%d'%k,460,H,8)
-for _k in(1,2,3): climb(_k)
 def moss_on(R,x0,x1,z,n): return [put(rock(R,R.uniform(.05,.11),'moss',14,.5),(R.uniform(x0,x1),R.uniform(-.06,.05),z-.03)) for _ in range(n)]
-def bough(n,g):
-    G,L=g*16,n*32
+# 乗れる枝のある木。k → (種, 幹の長さ, 枝[(足場の はじめ, おわり, 地面からの高さ)…])。単位はゲームのドットで、幹が 0、左は マイナス。build_project.gd の BOUGH_TREES と同じにする
+BT={1:(3,128,[(-88,-24,48),(24,104,80)]),2:(8,172,[(-104,-24,96),(24,104,128)]),3:(5,206,[(-104,-24,128),(24,104,160)]),4:(13,190,[(-104,-24,128),(24,104,144)]),5:(21,186,[(-104,-8,144)])}
+def bough_tree(k):
+    sd,tl,bs=BT[k];W,H=720,int((tl+175)*2)
     def b(R):
-        T=Tube();r0=(5.4+n*16*.018)/22.45*.62;pts=[];rs=[]
-        for t in np.linspace(0,1,9):
-            x=t*(G+L+4);r=r0*(1-.58*t)*(1+.10*math.sin(t*11+n+g));c=max(0,1-x/(G+20))**1.6*34;pts.append(pt(x,c,0)-V(0,0,r+.012*math.sin(t*9+g)));rs.append(r*(1+.5*max(0,.15-t)/.15))
-        limb(T,R,pts,rs,n+1,.42,.1,14);e=pts[-1];[grow(T,R,e-V(.1,0,0),norm(V(1,.2*q,.35*q)),.5,rs[-1]*.7,2,.3,.1*q,(1,2),.008) for q in(-1,1)];o=[T.obj('barkx')];return o+moss_on(R,(G+10)/PX,(G+L*.8)/PX,-.0,n//2+1)
-    nm='bough_%d_%d'%(n,g);P3.__dict__['b_'+nm]=b;globals()['b_'+nm]=b;reg(nm,(g*8+n*16+18)*2,132,88,0)
-for _n,_g in((5,3),(7,1),(7,2),(7,3),(9,3),(9,4)): bough(_n,_g)
+        R=random.Random(sd);T=Tube();B=Tube();p=lambda x,y,d=0: pt(x*2,-y*2,d);r0=.25+tl*.0006;w=[R.uniform(-5,5) for _ in range(7)];w[0]=0;n=7
+        cx=lambda y: float(np.interp(y/tl,np.linspace(0,1,n),w))                        # 幹は ゆるく くねる
+        limb(T,R,[p(0,-3)]+[p(cx(tl*i/n),tl*i/n) for i in range(1,n+1)],[r0*1.35]+[r0*(1-.58*i/n) for i in range(1,n+1)],0,n=20);roots(T,R,r0*.85,7,3.2,.5)
+        for x0,x1,h in bs:                                                              # 幹の下の方から出て、弓なりに上がって 水平に のび、先は細く 上へ そる
+            s=1 if x1>0 else -1;q0,q1=(x0,x1) if s>0 else(-x1,-x0);L=q1-q0;y0=h-R.uniform(21,27);r=r0*(1-.58*y0/tl)*.80;f=lambda u: q0+L*u
+            P=[p(cx(y0)-s*1,y0-2),p(s*q0*.48,y0+(h-y0)*.60),p(s*(q0+2),h-1.5),p(s*f(.28),h-.2,-.05),p(s*f(.62),h-.6,.03),p(s*f(.93),h+.2),p(s*(q1+10),h+6),p(s*(q1+21),h+15+R.uniform(-2,4))]
+            q=[r*1.12,r*.96,r*.84,r*.72,r*.56,r*.38,r*.22,.014]
+            P=[P[0]]+[P[i]-V(0,0,q[i]*(.9 if i>1 else 0)) for i in range(1,8)]                 # 足場の線＝枝の上の面
+            limb(B,R,P,q,0,n=14)
+            for u,sz,uz in((.30,.55,-.9),(.52,.75,.55),(.70,.6,-.7),(.90,.95,.35),(1.02,.8,.6)):           # 小枝：下へ たれるものと、奥へ上がるもの
+                j=p(s*f(u),h-3,.02);grow(B,R,j,norm(V(s*R.uniform(.5,1.),R.uniform(.3,.9) if uz>0 else R.uniform(-.3,.3),uz)),sz*R.uniform(.8,1.25),max(.018,r*(.9-.6*u)*.38),2,.3,.06 if uz>0 else -.04,(1,2),.007)
+        top=p(cx(tl),tl)
+        for d,l,r in((V(-.75,.1,1),1.75,.42),(V(.7,.2,.95),1.85,.44),(V(.08,.4,1),2.0,.38)): grow(T,R,top-V(0,0,.05),norm(d+V(R.uniform(-.2,.2),0,0)),l*R.uniform(.9,1.15),r0*r,3,.24,.07,(1,2,2))
+        for t,s in((.72,-1),(.86,1)): grow(T,R,p(cx(tl*t),tl*t),norm(V(s,R.uniform(.2,.6),.8)),R.uniform(.8,1.2),r0*.26,3,.3,.05)
+        return [T.obj(),B.obj('barkx')]
+    nm='bough_tree%d'%k;P3.__dict__['b_'+nm]=b;globals()['b_'+nm]=b;reg(nm,W,H,8)
+for _k in BT: bough_tree(_k)
 def root(n,lid):
     def b(R):
         T=Tube();L=n*32;W=L+40;e=W if lid else L+20
