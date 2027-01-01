@@ -77,6 +77,9 @@ func _stones_on() -> void:
 			s.use_parent_material = true
 			sprite.add_child(s)
 			_stones.append(s)
+		# 体のコマが変わった その時に、墓石も変える（次の計算まで待つと、1コマおくれて欠けて見える）
+		sprite.frame_changed.connect(_stones_on)
+		sprite.animation_changed.connect(_stones_on)
 	var have := graves
 	if _base() == "take" and not _shot_done and sprite.frame >= TAKE_FRAME:
 		have -= 1
