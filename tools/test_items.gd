@@ -2304,6 +2304,8 @@ func torch_look() -> void:
 		if not p.tools.torch_lit or not p._sheet_torch:
 			ng.append("松明を持った絵に ならない")
 		await still("torch_%s_idle" % n)
+		if side > 0:
+			await shot("torch_keys")       # 左下の W の札が「松明をふる」になっているか
 		await tap("guard", 0.02)
 		var seen := []
 		for k in 40:

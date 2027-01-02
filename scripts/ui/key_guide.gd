@@ -96,7 +96,7 @@ func _draw() -> void:
 		if b[3] == "guard" and _torch:      # 松明を灯している間、W は防御ではなく 松明をふる
 			b = b.duplicate()
 			b[0] = "fire"
-			b[2] = "松明をふる"
+			b[2] = "松明"
 			b[4] = RED
 		var r: float = b[5] * U * 0.5
 		var x: float = b[7] * U + r
