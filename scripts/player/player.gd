@@ -141,6 +141,7 @@ static var _guard_tip := false
 var guard_fx: GuardFx         # 前に出るバリア（guard_fx.gd）
 var _jumped := false          # いま空中にいるのは、ジャンプしたからか（歩いて降りたなら false）
 var _guard_lock := 0.0        # バリアが割れて、出せない残り時間
+var _guard_rang := false
 var _guard_held := false      # 割れたあと、ボタンを押しっぱなしか（はなすまで出ない）
 var short_t := 0.0            # 「体力が足りない」合図の残り時間（HUD のゲージが赤くゆれる）
 const DROP_HOLD := 0.18      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
@@ -268,8 +269,11 @@ func _physics_process(delta: float) -> void:
 
 	_update_guard_fx(delta)
 	# スタミナの自然回復（防御中は回復しない。減っていく）
-	_regen_wait = maxf(0.0, _regen_wait - delta)
-	if _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK and state != State.GUARD:
+	# 空中では スタミナが もどらない（走る → とぶ → 走る のくり返しで、ずっと走れてしまうため。ユーザー 2027-01-02）
+	var footing := is_on_floor() or is_swimming()
+	if footing:
+		_regen_wait = maxf(0.0, _regen_wait - delta)
+	if footing and _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK and state != State.GUARD:
 		var rate := stamina_regen * (1.0 + Game.equip("regen"))
 		stamina = minf(Game.max_stamina(), stamina + rate * delta)
 		stamina_changed.emit()
@@ -441,6 +445,9 @@ func _state_free(delta: float) -> void:
 	if Input.is_action_pressed("guard") and is_on_floor() and not _guard_held:
 		if _guard_lock <= 0.0 and stamina >= GUARD_START:
 			_enter(State.GUARD)
+			if not _guard_rang:      # 盾を構える音。W を押すたびに1回だけ（受けたあとに もどる時は鳴らさない）
+				_guard_rang = true
+				Game.sfx("guard_up", -4.0)
 			return
 		_guard_held = true
 		no_stamina()
@@ -858,6 +865,7 @@ func _update_guard_fx(delta: float) -> void:
 	short_t = maxf(0.0, short_t - delta)
 	if not Input.is_action_pressed("guard"):
 		_guard_held = false
+		_guard_rang = false
 	guard_fx.ratio = stamina / Game.max_stamina()
 	guard_fx.show_up(state == State.GUARD)
 

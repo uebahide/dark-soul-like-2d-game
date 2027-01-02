@@ -632,6 +632,41 @@ func _grown(id: String) -> bool:
 	return false
 
 
+## ---------- 鍛冶場が ひらくまでと、はじめの武器（骨の剣）。ユーザー 2027-01-02
+## 1個めの かがり火には 転移の石は出ない。2個めに火をともすと 地面から現れる（scripts/world/warp_zone.gd の _call）。
+## 骨の剣を作るまで、その先は いばらの壁（thorn_wall.gd）が ふさぐ
+const FIRST_FIRE := "forest_1"
+const SECOND_FIRE := "forest_2"
+const FORGE_OPEN := "forge_open"
+
+## 2個めの かがり火より先まで 進んでいるか（前のセーブでも ふさがらないように）
+func past_second_fire() -> bool:
+	return not defeated_bosses.is_empty() or lit_bonfires.any(func(b): return b != FIRST_FIRE and b != SECOND_FIRE)
+
+
+func forge_open() -> bool:
+	return collected.has(FORGE_OPEN) or not owned.is_empty() or past_second_fire()
+
+
+## 骨の剣（か、ほかの武器）を 作ったことがあるか
+func has_first_sword() -> bool:
+	return _grown("bone_sword") or owned.any(func(id): return EQUIPMENT.has(id) and EQUIPMENT[id]["slot"] == "weapon")
+
+
+## 骨の剣に足りない素材とお金 {"bone": 3, "gold": 40}。作ったあとや、足りていれば {}
+func first_sword_short() -> Dictionary:
+	var out := {}
+	if has_first_sword():
+		return out
+	var cost := craft_cost("bone_sword")
+	for m in cost["mats"]:
+		if material_count(m) < int(cost["mats"][m]):
+			out[m] = int(cost["mats"][m]) - material_count(m)
+	if gold < int(cost["gold"]):
+		out["gold"] = int(cost["gold"]) - gold
+	return out
+
+
 ## いま作れるか。足りない錬成素材は、もとの素材があれば一緒に作れる（craft_plan）
 func can_craft(id: String) -> bool:
 	var item: Dictionary = EQUIPMENT[id]
