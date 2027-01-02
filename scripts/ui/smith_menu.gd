@@ -1026,62 +1026,31 @@ func _draw_guide() -> void:
 	if _hammer != null:
 		return
 	var c := _guide_c
+	if _guide == "tour":
+		var st: Array = _tour_steps[_step]
+		Tour.paint(c, st[0], st[1], st[2], "鍛冶屋", _guide_t, _step, _tour_steps.size(), _no > 0.0)
+		return
+	if _guide == "":
+		return
 	var a := clampf(_guide_t * 4.0, 0.0, 1.0)
 	var cell := Rect2(TREE.position + _node_at(_index) - Vector2(19, 19), Vector2(38, 38))
 	var keys := Rect2(5, 251, UiSkin.button_width("E", "装備する" if _guide == "wear" else "錬成する") + 8.0, 21)
-	var holes: Array = _tour_steps[_step][0] if _guide == "tour" else {"make": [cell, MATS, keys], "wear": [HERO, STATS, keys], "done": [HERO, STATS]}[_guide]
-	# 明るい所を のこして ぬる（横の帯に分けて、その中の すきまだけを ぬる）
-	var ys := [0.0, 270.0]
-	for h: Rect2 in holes:
-		ys.append_array([h.position.y, minf(h.end.y, 270.0)])
-	ys.sort()
-	for i in ys.size() - 1:
-		if ys[i + 1] - ys[i] < 0.01:
-			continue
-		var mid: float = (ys[i] + ys[i + 1]) * 0.5
-		var spans := holes.filter(func(h): return h.position.y < mid and h.end.y > mid)
-		spans.sort_custom(func(p, q): return p.position.x < q.position.x)
-		var x := 0.0
-		for h: Rect2 in spans:
-			c.draw_rect(Rect2(x, ys[i], maxf(0.0, h.position.x - x), ys[i + 1] - ys[i]), Color(0.01, 0.01, 0.02, 0.66 * a))
-			x = h.end.x
-		c.draw_rect(Rect2(x, ys[i], 480.0 - x, ys[i + 1] - ys[i]), Color(0.01, 0.01, 0.02, 0.66 * a))
+	var holes: Array = {"make": [cell, MATS, keys], "wear": [HERO, STATS, keys], "done": [HERO, STATS]}[_guide]
+	Tour.shade(c, holes, a)
 	var k := 0.6 + 0.4 * sin(_guide_t * 5.0)
 	for h: Rect2 in holes:
-		if _guide != "tour" and (h == MATS or h == STATS):
+		if h == MATS or h == STATS:
 			continue
 		c.draw_rect(h.grow(1.0), Color(1.0, 0.80, 0.40, a * k), false, 1.5 + (1.5 if _no > 0.0 else 0.0))
 	# 言葉の札
-	var words: Array = _tour_steps[_step][1] if _guide == "tour" else {
+	var words: Array = {
 		"make": ["それが 骨の剣だ。素材は そろっている。", "E を押して、打ち始めるぞ。"],
 		"wear": ["できたな。さっそく 右手に 持て。", "E で 装備する。"],
 		"done": ["攻撃の数字が 上がったろう。", "ほかの物も 素材が そろえば 打ってやる。"]}[_guide]
 	var box := Rect2(112, 44, 240, 50) if _guide == "make" else Rect2(14, 70, 246, 50)
-	if _guide == "tour":
-		var wide := 0.0
-		for line in words:
-			wide = maxf(wide, UiSkin.width(line, UiSkin.FS_S) + (34.0 if line == words[0] else 0.0))      # 1行目の右は「1／8」
-		box = Rect2(_tour_steps[_step][2], Vector2(wide + 24.0, 22.0 + words.size() * 18.0))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.03, 0.055, 0.97 * a)
-	sb.border_color = Color(1.0, 0.45, 0.35, a) if _no > 0.0 else Color(0.72, 0.58, 0.34, a)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	c.draw_style_box(sb, box)
-	var w := UiSkin.width("鍛冶屋", UiSkin.FS_S)
-	c.draw_rect(Rect2(box.position + Vector2(8, -6), Vector2(w + 10, 12)), Color(0.035, 0.03, 0.055, a))
-	UiSkin.text(c, box.position + Vector2(13, -9), "鍛冶屋", Color(UiSkin.C_GOLD, a), UiSkin.FS_S, 0)
-	for i in words.size():
-		UiSkin.text(c, box.position + Vector2(12, 8 + i * 18), words[i], Color(0.94, 0.91, 0.85, a), UiSkin.FS_S, 0)
+	Tour.card(c, box, "鍛冶屋", words, a, _no > 0.0)
 	if _guide == "make":
 		c.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 1, box.position.y + 14), Vector2(box.position.x + 1, box.position.y + 26), Vector2(cell.end.x + 4, cell.get_center().y)]), Color(0.72, 0.58, 0.34, a))
-	elif _guide == "tour":
-		var bx := box.end.x - UiSkin.button_width("E", "つぎへ") - 4.0
-		UiSkin.button(c, Vector2(bx, box.end.y - 9), "E", "つぎへ", _guide_t > 0.35, UiSkin.FS_S, "ok")
-		if _step > 0:
-			UiSkin.button(c, Vector2(bx - UiSkin.button_width("←", "まえへ") - 5.0, box.end.y - 9), "←", "まえへ", false, UiSkin.FS_S, "lr")
-		var n := "%d／%d" % [_step + 1, _tour_steps.size()]
-		UiSkin.text(c, Vector2(box.end.x - 10 - UiSkin.width(n, UiSkin.FS_S), box.position.y + 1), n, Color(UiSkin.C_GOLD, 0.8 * a), UiSkin.FS_S, 0)
 	elif _guide == "done":
 		UiSkin.button(c, Vector2(box.end.x - 62, box.end.y - 8), "E", "とじる", true)
 

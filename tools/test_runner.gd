@@ -6322,6 +6322,57 @@ func bridge_tip() -> void:
 	get_tree().quit()
 
 
+## はじめて かがり火の画面を開いた時の説明：順に進む・前へもどれる・ほかのキーは受けない・2回めは出ない
+func fire_tour() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	Game.lit_bonfires = ["forest_1"]
+	Game.level_path = "res://scenes/levels/stage1_forest.tscn"
+	Tutor.quiet = false
+	Game.collected.append_array(["tip_attack", "tip_roll", "tip_guard", "tip_look"])
+	var p := player()
+	p.state = Player.State.REST
+	var hud: Hud = get_tree().current_scene.hud
+	hud.open_rest_menu()
+	var lv: LevelScreen = hud._level
+	await wait(0.5)
+	if lv._tour == null:
+		print("FIRETOUR NG=出ない")
+		get_tree().quit()
+		return
+	await tap("roll")
+	await tap("ui_up")
+	await wait(0.3)
+	if not lv.visible or lv._tour.n != 0 or lv.on_tabs: ng.append("ほかのキーを 受けた")
+	var n := lv._tour.steps.size()
+	for i in n:
+		if lv._tour == null or lv._tour.n != i or lv.tab != lv._tour.steps[i][3]:
+			ng.append("%d 番め" % i)
+			break
+		await wait(0.5)
+		await shot("fire_%d" % i)
+		if i == 7:
+			await tap("ui_left")
+			await wait(0.5)
+			if lv._tour.n != 6: ng.append("前へ もどれない")
+			await tap("interact")
+			await wait(0.5)
+		await tap("interact")
+		await wait(0.1)
+	await wait(0.3)
+	if lv._tour != null or lv.tab != 0 or not Tutor.seen("fire_tour"): ng.append("終わらない")
+	await tap("roll")
+	await wait(1.0)
+	if lv.visible: ng.append("とじない")
+	p.state = Player.State.REST
+	hud.open_rest_menu()
+	await wait(0.3)
+	if lv._tour != null: ng.append("2回めも 出た")
+	print("FIRETOUR NG=", ng)
+	get_tree().quit()
+
+
 ## 経験値：敵を倒すと 地面に落ち、拾うと 右上に数が出る。穴の上なら そのまま手に入る
 func souls_drop() -> void:
 	var ng := []

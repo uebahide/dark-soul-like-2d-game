@@ -53,6 +53,7 @@ var _rest_regions: Array = []
 var _canvas: Control
 var _glow: Control
 var _fire_frames: SpriteFrames
+var _tour: Tour              # はじめて開いた時の 画面の見方
 
 
 func _ready() -> void:
@@ -117,10 +118,44 @@ func open(p: Player) -> void:
 			var tex := frames.get_frame_texture("rest", i) as AtlasTexture
 			if tex != null:
 				_rest_regions.append(tex.region)
+	if not Tutor.quiet and not Tutor.seen("fire_tour"):
+		start_tour()
+
+
+## はじめて かがり火の画面を開いた時の説明。［明るくする所, 言葉, 札の場所, 出しておくタブ］。ワールドのタブは、新しいワールドが出た時に別に説明する（ユーザー 2027-01-02）
+func start_tour() -> void:
+	Game.collected.append("tip_fire_tour")
+	var page := func(r: Rect2) -> Rect2:      # 移動の画面の中の場所（タブの下に ちぢめて出る）
+		return Rect2(r.position * PAGE_SCALE + Vector2(240.0, 270.0) * (1.0 - PAGE_SCALE), r.size * PAGE_SCALE)
+	_tour = Tour.new()
+	_tour.who = "篝火"
+	_tour.steps = [
+		[[Rect2(150, 112, 120, 84)], ["篝火は、体を休めて 強くなる場所。", "休むと HPと びんが もどる。", "力尽きた時は、ここから やり直せる。"], Vector2(110, 32), 0],
+		[[Rect2(416, 4, 61, 24)], ["この青い玉が「経験値」。", "敵を倒すと、青い玉を 落とす。拾うと ここに たまる。", "力尽きると 持っている分を 落とすが、", "同じ場所へ 戻って 触れれば 取りもどせる。"], Vector2(110, 40), 0],
+		[[Rect2(4, 30, 472, 116)], ["経験値を使うと、5つの力を 育てられる。", "左右で 力を えらび、E で 1つ 上げる。", "上げるたびに 星が ともり、主人公が 強くなる。"], Vector2(90, 156), 0],
+		[[Rect2(5, 197, 470, 48)], ["えらんだ力の 説明。上げると 何が どれだけ 変わるか、", "経験値が いくつ いるかが わかる。"], Vector2(70, 124), 0],
+		[[Rect2(268, 142, 206, 54)], ["いまの レベル。", "力を %d回 上げるたびに レベルが 1つ 上がる。" % Game.LEVEL_STEP], Vector2(90, 74), 0],
+		[[Rect2(4, 2, 408, 27)], ["上を 押すと この列に 移り、左右で 画面が 変わる。", "つぎは「かがり火へ移動」を 見てみよう。"], Vector2(70, 46), 0],
+		[[page.call(Rect2(2, 50, 170, 200))], ["一度 ともした 篝火が ならぶ。", "上下で えらんで E を押すと、そこへ 飛べる。"], Vector2(190, 120), 1],
+		[[page.call(Rect2(175, 50, 302, 200))], ["その場所で 手に入る 素材。", "右の顔が、それを 落とす 敵。", "ほしい素材が ある時は、ここで", "敵を たしかめてから 行こう。"], Vector2(8, 110), 1],
+		[[page.call(Rect2(0, 0, 480, 49))], ["場所の名前と ボス、目安の レベル。", "右上の しるしは、かくれた 宝を いくつ 見つけたか。"], Vector2(80, 92), 1],
+		[[Rect2(0, 246, 480, 24)], ["使える ボタンは いつも 下に 出ている。", "D で 立ち上がって、旅へ もどろう。"], Vector2(110, 176), 0],
+	]
+	_tour.moved.connect(func(i: int):
+		var want: int = _tour.steps[i][3]
+		if tab != want:
+			tab = want
+			_tab_k = 1.0
+			_show_page())
+	_tour.finished.connect(func(): _tour = null)
+	add_child(_tour)
 
 
 func close() -> void:
 	visible = false
+	if _tour != null:
+		_tour.queue_free()
+		_tour = null
 	if _page != null:
 		_page.queue_free()
 		_page = null
@@ -155,6 +190,9 @@ func handle(event: InputEvent) -> void:
 	if not event.is_pressed() or event is InputEventMouse:
 		return
 	get_viewport().set_input_as_handled()
+	if _tour != null:
+		_tour.press(event)
+		return
 	var key := (event as InputEventKey).physical_keycode if event is InputEventKey else KEY_NONE
 	var ok := event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept")
 	var right := event.is_action_pressed("ui_right", true) or event.is_action_pressed("move_right", true)
