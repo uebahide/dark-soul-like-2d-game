@@ -18,10 +18,12 @@ extends Enemy
 @export var dig_speed := 150.0          ## 土の中を動く速さ
 @export var dig_range := 150.0          ## はじめの場所から、ここまで動ける
 
+const MASH_NEED := 5                   # つかまれた時、投げられる前に A をこの回数 押すと ふりほどける
 const RELEASE := 0.72                   # つかんでから投げるまでの秒数
 ## つかんでいるときの手のひらの場所［秒, 前へ, 上へ］。絵の hold に合わせてある
 const PALM := [[0.0, 36.0, 28.0], [0.18, 22.0, 54.0], [0.5, 22.0, 54.0], [0.62, -24.0, 58.0], [0.72, 34.0, 46.0]]
 
+var _mash := 0
 var _mode := ""             # hide / rise / flat / lift_up / hold / pain / burrow / mound / burst
 var _rooted := false
 var _eye_hits := 0.0
@@ -227,6 +229,7 @@ func _check_hit(a: AttackData) -> void:
 	if a.anim == "grab" and _hit_done and player.state == Player.State.HURT and not is_instance_valid(holder):
 		holder = self
 		_thrown = false
+		_mash = 0
 		sprite.z_index = 6       # 指が主人公の手前に来るように
 		_set_mode("hold")
 
@@ -237,6 +240,19 @@ func _do_hold(delta: float) -> void:
 		if not _player_alive():
 			_let_go()
 			_calm(1.0)
+			return
+		# 持ち上げて にぎっている間（ゆっくり）に 連打すると、ふりほどける
+		var squeeze := _t > 0.2 and _t < 0.5
+		if squeeze:
+			_t -= delta * 0.62
+		sprite.speed_scale = 0.38 if squeeze else 1.0
+		for b in ["attack", "heavy", "roll", "jump"]:
+			if Input.is_action_just_pressed(b):
+				_mash += 1
+				visuals.position.x = 2.0 if _mash % 2 else -2.0
+		MashMark.tell(player, float(_mash) / MASH_NEED)
+		if _mash >= MASH_NEED:
+			_shaken_off()
 			return
 		# 主人公を、手のひらの動きに合わせて運ぶ（かべにはめりこまない）
 		var i := 0
@@ -255,6 +271,15 @@ func _do_hold(delta: float) -> void:
 			_throw()
 	elif _t >= 1.0:
 		_calm(1.2)
+
+
+## ふりほどかれた：手が苦しんで、土へもぐる（攻めどき）
+func _shaken_off() -> void:
+	_let_go()
+	player._invincible = maxf(player._invincible if player._invincible < 2.0 else 0.0, 0.5)
+	player.velocity = Vector2(facing * 90.0, -120.0)
+	Game.sfx("foe_rush", -6.0)
+	_suffer()
 
 
 func _throw() -> void:
@@ -282,6 +307,8 @@ func _let_go() -> void:
 	if holder == self:
 		holder = null
 		sprite.z_index = 0
+	sprite.speed_scale = 1.0
+	visuals.position.x = 0.0
 
 
 # ---------- ダメージ ----------

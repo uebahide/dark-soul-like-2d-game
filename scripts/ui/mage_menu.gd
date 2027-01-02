@@ -97,7 +97,8 @@ func _build() -> void:
 		_panel(_info, Rect2(102, 26, 142, 196))
 		_panel(_info, Rect2(248, 26, 226, 196)))
 	_label(Vector2(8, 1), Vector2(70, 20), C_GOLD).text = "魔導士"
-	_label(Vector2(78, 1), Vector2(396, 20), C_DIM).text = "上下：えらぶ　E：育てる　D：とじる"
+	var keys := KeyLine.on(_label(Vector2(78, 3), Vector2(396, 20), C_DIM))
+	keys.text = "上下：えらぶ　E：育てる　D：とじる"
 	# 左：魔導士の絵
 	_glow = _rect(Vector2(6, 98), Vector2(92, 90), Color(0.4, 0.45, 1.0, 0.06))
 	_pic = AnimatedSprite2D.new()
@@ -133,7 +134,7 @@ func _build() -> void:
 	for i in 6:
 		_cost_icons.append(_icon(Vector2(254, 123 + i * 16), 0.66))
 		_cost_rows.append(_label(Vector2(272, 120 + i * 16), Vector2(204, 20)))
-	_state = _label(Vector2(254, 199), Vector2(222, 22), C_GOLD)
+	_state = KeyLine.on(_label(Vector2(254, 201), Vector2(222, 22), C_GOLD))
 	_bag = _label(Vector2(8, 223), Vector2(464, 44))
 	_bag.add_theme_constant_override("line_spacing", -3)
 

@@ -180,7 +180,8 @@ func _build() -> void:
 	_toast = _toast_box.get_child(0)
 	_toast.add_theme_color_override("font_color", C_GOLD)
 	_prompt_box = _plate(root, Vector2(90, 194), Vector2(300, 22), true)
-	_prompt = _prompt_box.get_child(0)
+	_prompt_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())      # ボタンに札がついているので、下じきは無し
+	_prompt = KeyLine.on(_prompt_box.get_child(0), true)
 
 	# 錬成の目標の残り素材（右上。goal_tag.gd）
 	_goal_tag = GoalTag.new()
@@ -235,18 +236,15 @@ func _build() -> void:
 	_label(_pause, Vector2(236, 36), Vector2(190, 20), "覚えた技", UiSkin.FS, C_GOLD)
 	_skill_list = _label(_pause, Vector2(236, 54), Vector2(190, 140), "")
 	_skill_list.add_theme_constant_override("line_spacing", -5)
-	var help := _label(_pause, Vector2(18, 36), Vector2(250, 150),
-		"移動　　　左右キー
-ジャンプ　↑／スペース
-降りる　　↓ 長押し
-攻撃 A　　強攻撃 S
-回避 D　　走る シフト／C
-防御 W　　直後の一撃が強い
-回復 Q　　調べる E")
-	help.add_theme_constant_override("line_spacing", -5)
+	var help := Control.new()          # 左：操作の一覧（アイコンつきのボタン）
+	help.position = Vector2(14, 36)
+	help.draw.connect(func():
+		UiSkin.key_table(help, Vector2.ZERO, 105.0, 20.0)
+		UiSkin.text(help, Vector2(2, 102), "防御の直後の一撃は 強い", UiSkin.C_DIM, UiSkin.FS_S))
+	_pause.add_child(help)
 	UiSkin.divider(_pause, Vector2(16, 172), 400, false)
-	_bag_label = _label(_pause, Vector2(18, 178), Vector2(410, 20), "", UiSkin.FS, C_TEXT)
-	_label(_pause, Vector2(0, 198), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_bag_label = KeyLine.on(_label(_pause, Vector2(0, 178), Vector2(432, 20), "", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	KeyLine.on(_label(_pause, Vector2(0, 200), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 
 	# クリア画面
 	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
@@ -307,6 +305,11 @@ func _process(delta: float) -> void:
 	_hp_lag.size.x = hp_w * _lag_hp
 	_st_bar.size.x = st_w * player.stamina / max_st
 	_st_bar.modulate = Color.WHITE if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
+	# 体力（スタミナ）が足りない合図：ゲージの枠が 赤く光って、左右にゆれる
+	var lack := player.short_t > 0.0
+	_st_back.modulate = Color(3.2, 0.7, 0.5) if lack and fmod(player.short_t, 0.2) > 0.1 else Color.WHITE
+	_st_back.position.x = BAR_X - 3 + (roundf(sin(player.short_t * 60.0) * 2.0) if lack else 0.0)
+	_st_bar.position.x = _st_back.position.x + 3.0
 	_hp_tip.position.x = BAR_X + maxf(0.0, hp_w * hp_ratio - 1.0)
 	_hp_tip.visible = hp_ratio > 0.02
 	# HPが3割より少ないと、HPのバーが赤くまたたく（あぶない合図）
@@ -511,7 +514,7 @@ func show_clear() -> void:
 	_label(_clear, Vector2(0, 38), Vector2(300, 40), "最初の王は眠りについた", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_label(_clear, Vector2(0, 86), Vector2(300, 20), "時間 %d分%02d秒　　倒れた回数 %d" % [minutes, seconds, Game.deaths], UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_label(_clear, Vector2(0, 108), Vector2(300, 20), "遊んでくれて、ありがとう", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_clear, Vector2(0, 140), Vector2(300, 20), "E：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	KeyLine.on(_label(_clear, Vector2(0, 140), Vector2(300, 20), "E：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	_clear.visible = true
 
 

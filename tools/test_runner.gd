@@ -5072,6 +5072,18 @@ func ledge_look() -> void:
 			p.camera.reset_smoothing()
 			var key := "move_right" if dir > 0 else "move_left"
 			Input.action_press(key)
+			if tried[dir] == 1:                # 歩いて降りた時は つかまらない
+				p._jumped = false
+				for i in 40:
+					await get_tree().physics_frame
+					if p.state == Player.State.LEDGE:
+						ng.append("歩いて降りたのに つかまった")
+						break
+				p._enter(Player.State.FREE)
+				p._ledge_wait = 0.0
+				p.velocity = Vector2.ZERO
+				p.global_position = at + Vector2(-dir * 9.0, 22.0)
+			p._jumped = true
 			var held := false
 			for i in 40:
 				await get_tree().physics_frame
@@ -5315,4 +5327,190 @@ func guide_bg() -> void:
 	hud._banner.visible = false
 	await wait(0.1)
 	await shot("guide_bg")
+	get_tree().quit()
+
+
+## ボタンの見た目（UiSkin.button・KeyLine）の写真：ゲームの中の画面（buttons_a）と、タイトルなど（buttons_b）
+func buttons_a() -> void:
+	RenderingServer.render_loop_enabled = false
+	await start_level()
+	await wait(2.5)
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
+	Game.souls = 4975
+	Game.gold = 16530
+	Game.give_sub("bow")
+	Game.learn_spell("fire_ball")
+	await wait(4.0)
+	await tap("pause")
+	await wait(0.3)
+	await shot("bt_pause")
+	await tap("pause")
+	await wait(0.2)
+	await tap("inventory")
+	await wait(0.4)
+	await shot("bt_inv")
+	await tap("ui_right")
+	await tap("ui_down")
+	await wait(0.2)
+	await shot("bt_inv2")
+	await tap("roll")
+	await wait(0.3)
+	hold("ring_spell", true)
+	await wait(0.6)
+	await shot("bt_ring")
+	hold("ring_spell", false)
+	await wait(0.3)
+	Game.open_world_map()
+	await wait(0.4)
+	await shot("bt_map")
+	get_tree().get_first_node_in_group("world_map").queue_free()
+	get_tree().paused = false
+	print("BUTTONS_A NG=[]")
+	get_tree().quit()
+
+
+func buttons_b() -> void:
+	RenderingServer.render_loop_enabled = false
+	await start_level()
+	await wait(2.0)
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
+	Game.souls = 4975
+	Game.gold = 16530
+	Game.learn_spell("fire_ball")
+	await wait(3.5)
+	for kind in ["smith", "mage", "travel"]:
+		var m := CanvasLayer.new()
+		m.set_script(load("res://scripts/ui/%s_menu.gd" % kind))
+		get_tree().current_scene.add_child(m)
+		await wait(0.4)
+		await shot("bt_" + kind)
+		if kind == "smith":
+			await tap("interact")
+			await wait(0.5)
+			await shot("bt_forge")
+		m.queue_free()
+		get_tree().paused = false
+		await wait(0.1)
+	Game.save_game()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(0.6)
+	var t := get_tree().current_scene
+	await shot("bt_title")
+	t._help.visible = true
+	await wait(0.1)
+	await shot("bt_help")
+	t._help.visible = false
+	t._show_slots(true)
+	await wait(0.1)
+	await shot("bt_slots")
+	await tap("heavy")
+	await wait(0.1)
+	await shot("bt_ask")
+	print("BUTTONS_B NG=[]")
+	get_tree().quit()
+
+
+## 防御のバリア：前に出る・構えている間 体力が減る・切れると割れて しばらく出せない・はなすと また出せる
+func barrier() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 230.0
+	p.camera.reset_smoothing()
+	await wait(0.4)
+	hold("guard", true)
+	await wait(0.4)
+	await shot("barrier_full")
+	if not p.guard_fx.visible or p.stamina >= Game.max_stamina():
+		ng.append("バリアが出ない・体力が減らない %.1f" % p.stamina)
+	p._use_stamina(20.0)
+	p.take_hit(6.0, p.global_position.x + 20.0 * p.facing)
+	await wait(0.03)
+	await shot("barrier_hit")
+	p.stamina = 50.0
+	await wait(0.1)
+	await shot("barrier_half")
+	p.stamina = 18.0
+	await wait(0.1)
+	await shot("barrier_low")
+	p.stamina = 0.5
+	await wait(0.12)
+	await shot("barrier_break")
+	if p.state == Player.State.GUARD:
+		ng.append("体力が切れても構えたまま")
+	await wait(1.6)
+	if p.state == Player.State.GUARD:
+		ng.append("押しっぱなしで また出た")
+	hold("guard", false)
+	await wait(0.2)
+	hold("guard", true)
+	await wait(0.2)
+	if p.state != Player.State.GUARD:
+		ng.append("はなして押しても出ない")
+	# 後ろからの攻撃は 守れない
+	var hp0: float = p.hp
+	p._invincible = 0.0
+	p.take_hit(6.0, p.global_position.x - 20.0 * p.facing)
+	if p.hp >= hp0:
+		ng.append("後ろからも守れた")
+	hold("guard", false)
+	print("BARRIER NG=", ng)
+	get_tree().quit()
+
+
+## つかまれた時の「A 連打！」のしるし：這いずる屍と つかむ手。しるしが出る・連打で ふりほどける・はなれると消える
+func mash_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 230.0
+	p.camera.reset_smoothing()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	for n in ["crawler", "hand"]:
+		var e: Node2D = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+		get_tree().current_scene.get_node("Enemies").add_child(e)
+		e.global_position = p.global_position + Vector2(62, -2)
+		var held := false
+		for i in 900:
+			p.hp = Game.max_hp()
+			await get_tree().physics_frame
+			if n == "hand" and i % 200 == 120:      # つかみの技だけを出させる
+				p._invincible = 0.0
+				p.global_position = e.global_position + Vector2(-40, 0)
+				e._set_facing(-1)
+				e._mode = ""
+				e._start_attack(e.attacks.filter(func(a): return a.anim == "grab")[0])
+			if Enemy.holder == e:
+				held = true
+				break
+		if not held:
+			ng.append("%s がつかまない" % n)
+			e.queue_free()
+			continue
+		await wait(0.3)
+		if not is_instance_valid(MashMark._now):
+			ng.append("%s しるしが出ない" % n)
+		await shot("mash_%s_1" % n)
+		for i in 3:
+			await tap("attack", 0.03)
+			await wait(0.03)
+		await shot("mash_%s_2" % n)
+		for i in 8:
+			if Enemy.holder != e:
+				break
+			await tap("attack", 0.03)
+			await wait(0.03)
+		if Enemy.holder == e or p.hp < Game.max_hp() * 0.8 and n == "hand":
+			ng.append("%s ふりほどけない" % n)
+		await wait(0.5)
+		if is_instance_valid(MashMark._now):
+			ng.append("%s しるしが残る" % n)
+		e.queue_free()
+		await wait(1.0)
+	print("MASH NG=", ng)
 	get_tree().quit()

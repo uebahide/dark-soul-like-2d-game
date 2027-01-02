@@ -2,7 +2,7 @@
 ライセンス：CC BY 3.0（https://creativecommons.org/licenses/by/3.0/）。色・立体の仕上げ・大きさは変えてあります（tools/art/button_art.py）。
 配布するときは、この作者名を画面か文書に出してください（ゲームの中では「操作方法」に出しています）。
 
-Lorc：broadsword（攻撃）、pointy-sword（強攻撃）、wingfoot（ジャンプ）、round-bottom-flask（回復）、hand（調べる）、sprint（走る）、high-shot（サブ）、fire-ray（魔法）、cycle（切替）、knapsack（持ち物）
-Delapouite：templar-shield（防御）
+Lorc：broadsword（攻撃）、pointy-sword（強攻撃）、wingfoot（ジャンプ）、round-bottom-flask（回復）、hand（調べる）、sprint（走る）、high-shot（サブ）、fire-ray（魔法）、cycle（切替）、knapsack（持ち物）、return-arrow（もどる）、anvil-impact（錬成）、on-target（目標）、crossed-swords（難しさ）、sing（声）、castle（タイトル）、campfire（休む）、breastplate（装備）、sun（光の演出）、tied-scroll（セーブ）、open-book（操作方法）、spanner（開発）、sword-in-stone（はじめる）、walking-boot（行く）
+Delapouite：templar-shield（防御）、check-mark（決定）、upgrade（育てる）、trash-can（けす）、gamepad（キーの案内）
 DarkZaitzev：acrobatic（回避）
-自作：十字の矢じり（pad）、停止（pause）
+自作：十字の矢じり（pad）、停止（pause）、矢印（lr・ud・all・left・right）

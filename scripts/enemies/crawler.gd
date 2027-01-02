@@ -157,7 +157,6 @@ func _check_hit(a: AttackData) -> void:
 		_hold_x = player.global_position.x
 		_set_mode("hold", "hold")
 		EnemyVoice.play(self, "attack", true)
-		call_out("足首をつかまれた", "攻撃ボタン（A）を連打して ふりほどく", Color(1.0, 0.7, 0.6), true)
 
 
 func _do_hold() -> void:
@@ -173,6 +172,7 @@ func _do_hold() -> void:
 		if Input.is_action_just_pressed(b):
 			_mash += 1
 			visuals.position.x = 2.0 if _mash % 2 else -2.0
+	MashMark.tell(player, float(_mash) / mash_need)
 	if _mash >= mash_need:
 		_shaken_off()
 		return

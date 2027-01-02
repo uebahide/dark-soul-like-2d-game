@@ -109,16 +109,16 @@
 		['ringR', '切替', 'R', 'KeyR', 'mag', 0.76, 0.76, 'R', 3.32, 4.32],
 		['interact', '調べる', 'E', 'KeyE', '', 1.15, 1.15, 'L', 0.3, 3.5],
 		['dash', '走る', 'C', 'KeyC', 'roll tog', 1.05, 1.05, 'L', 1.7, 3.55], // 押すたびに入・切（走りっぱなしにできる）
-		['menu', 'メニュー', 'I', 'KeyI', 'pill', 1.75, 0.66, 'TL', 0.3, 5.6],
-		['pause', 'ポーズ', 'Esc', 'Escape', 'pill', 1.75, 0.66, 'TL', 2.2, 5.6],
-		['swap', '左右入替', '', '', 'pill', 1.5, 0.66, 'TL', 4.1, 5.6], // 移動（十字）とアクションのボタンの左右を入れかえる
-		['dev', '開発', '', '', 'pill', 1.1, 0.66, 'TR', 0.2, 5.6],
+		['menu', '持ち物', 'I', 'KeyI', '', 0.86, 0.86, 'TL', 0.3, 5.5],
+		['pause', '停止', 'Esc', 'Escape', '', 0.86, 0.86, 'TL', 1.5, 5.5],
+		['swap', '左右入替', '', '', 'roll', 0.86, 0.86, 'TL', 2.7, 5.5], // 移動（十字）とアクションのボタンの左右を入れかえる
+		['dev', '開発', '', '', 'grd', 0.86, 0.86, 'TR', 0.3, 5.5],
 		['dev1', '部屋', '1', 'Digit1', 'pill hide', 1.1, 0.66, 'TR', 0.2, 6.45],
 		['dev2', '道具', '2', 'Digit2', 'pill hide', 1.1, 0.66, 'TR', 1.4, 6.45],
 		['dev3', '地図', '3', 'Digit3', 'pill hide', 1.1, 0.66, 'TR', 2.6, 6.45]
 	];
 	var ART = /*BTN_ART*/{}/*BTN_END*/; // ボタンの名前 → 絵（data URL）
-	var ARTOF = { jump: 'jump', attack: 'attack', roll: 'roll', heavy: 'heavy', guard: 'guard', heal: 'heal', sub: 'sub', ringT: 'ring', magic: 'skill', ringR: 'ring', interact: 'interact', dash: 'dash' };
+	var ARTOF = { jump: 'jump', attack: 'attack', roll: 'roll', heavy: 'heavy', guard: 'guard', heal: 'heal', sub: 'sub', ringT: 'ring', magic: 'skill', ringR: 'ring', interact: 'interact', dash: 'dash', menu: 'bag', pause: 'pause', swap: 'lr', dev: 'tool' };
 	var DPAD = { size: 2.6, pad: 0.3, x: 0.05, y: 0.2 }; // 十字パッド（左下）。pad はさわれる範囲のよゆう
 	if (ART.pad) { dp.classList.add('art'); dp.style.backgroundImage = 'url(' + ART.pad + ')'; }
 	var btns = [];
@@ -231,7 +231,7 @@
 			s.width = (d[5] * u) + 'px'; s.height = (d[6] * u) + 'px';
 			s.fontSize = Math.max(9, u * (d[4].indexOf('pill') >= 0 ? 0.25 : 0.235) * Math.min(1, d[5])) + 'px';
 			s.left = s.right = s.top = s.bottom = '';
-			if (side === 'TL' && !port) { s.right = ({ menu: 3.4, pause: 1.5, swap: 5.3 }[d[0]]) * u + 'px'; } // よこ持ち：左上の体力バーをかくさないよう右上へ
+			if (side === 'TL' && !port) { s.right = ({ menu: 2.7, pause: 1.5, swap: 3.9 }[d[0]]) * u + 'px'; } // よこ持ち：左上の体力バーをかくさないよう右上へ
 			else if (side === 'R' || side === 'TR') { s.right = (d[8] * u) + 'px'; } else { s.left = (d[8] * u) + 'px'; }
 			if ((side === 'TL' || side === 'TR') && !port) { s.top = ((0.15 + (d[9] > 6 ? 0.8 : 0)) * u) + 'px'; } else { s.bottom = (d[9] * u) + 'px'; }
 		});

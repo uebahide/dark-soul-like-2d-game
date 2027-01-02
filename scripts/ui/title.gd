@@ -5,7 +5,10 @@ const GAME_TITLE := "暗い城"
 const SUBTITLE := "（仮題）"
 
 var _items: Array[Dictionary] = []
-var _labels: Array[Label] = []
+var _rows: Control
+const ROW_Y := 128.0          # メニューのいちばん上の行の高さ
+const ROW_H := 17.3
+const ROW_W := 176.0
 var _index := 0
 var _help: Panel
 var _foot: Label
@@ -63,9 +66,10 @@ func _text(parent: Node, y: float, text: String, font_size: int, color: Color) -
 func _build() -> void:
 	_text(self, 52, GAME_TITLE, 48, Color(0.92, 0.9, 0.84))
 	_text(self, 108, SUBTITLE, UiSkin.FS, Color(0.93, 0.76, 0.42))
-	for i in 7:
-		_labels.append(_text(self, 127 + i * 16.5, "", UiSkin.FS, Color.WHITE))
-	_foot = _text(self, 244, "↑↓：えらぶ　　E・A：決定", UiSkin.FS, Color(0.6, 0.6, 0.66))
+	_rows = Control.new()              # 行のボタン（アイコンつき）。字も ここで描く
+	_rows.draw.connect(_draw_rows)
+	add_child(_rows)
+	_foot = KeyLine.on(_text(self, 251, "↑↓：えらぶ　　E・A：決定", UiSkin.FS, Color(0.6, 0.6, 0.66)))
 
 	_help = Panel.new()
 	_help.position = Vector2(60, 12)
@@ -75,18 +79,19 @@ func _build() -> void:
 	_help.visible = false
 	add_child(_help)
 	var l := Label.new()
-	l.position = Vector2(16, 10)
-	l.text = "移動　　　左右キー
-ジャンプ　↑／スペース
-降りる　　↓ 長押し
-攻撃 A　　強攻撃 S
-回避 D　　走る シフト／C
-防御 W　　守った直後の一撃が強い
-回復 Q　　調べる E\n一時停止　Esc\n主人公の声の録音：SkyRae\n（CC BY 3.0、OpenGameArt）。加工あり
+	l.position = Vector2(18, 146)
+	l.text = "守った直後の一撃は 強い\n主人公の声の録音：SkyRae\n（CC BY 3.0、OpenGameArt）。加工あり
 ボタンの形：Lorc・Delapouite・DarkZaitzev
 （CC BY 3.0、game-icons.net）。加工あり"
 	l.add_theme_constant_override("line_spacing", -4)
 	_help.add_child(l)
+	var keys := Control.new()          # 操作の一覧（アイコンつきのボタン）
+	keys.position = Vector2(18, 14)
+	keys.draw.connect(func():
+		UiSkin.key_table(keys, Vector2.ZERO, 158.0, 21.0)
+		UiSkin.button(keys, Vector2(0, 105), "I", "持ち物", false, UiSkin.FS_S, "", 158.0)
+		UiSkin.button(keys, Vector2(162, 105), "Esc", "一時停止", false, UiSkin.FS_S, "", 158.0))
+	_help.add_child(keys)
 
 	# セーブデータを選ぶ画面（1つのデータに2行：名前と場所／レベル・時間・倒れた回数）
 	_slots = Panel.new()
@@ -117,15 +122,12 @@ func _build() -> void:
 	_slot_foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_slot_foot.add_theme_color_override("font_color", Color(0.6, 0.6, 0.66))
 	_slots.add_child(_slot_foot)
+	KeyLine.on(_slot_foot)
 
 
 func _refresh() -> void:
-	for i in _labels.size():
-		_labels[i].visible = i < _items.size() and not _slots.visible
-		if i >= _items.size():
-			continue
-		_labels[i].text = _items[i]["label"]
-		_labels[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if i == _index else Color(0.8, 0.8, 0.84))
+	_rows.visible = not _slots.visible
+	_rows.queue_redraw()
 	_foot.visible = not _slots.visible
 	# 「主人公の声」の行では、録音の作者名とライセンスを出す
 	var on_voice: bool = _index < _items.size() and _items[_index]["id"] == "voice"
@@ -159,7 +161,7 @@ func _refresh_slots() -> void:
 		_slot_rows[i].add_theme_color_override("font_color", Color(0.93, 0.76, 0.42) if on else color)
 	if _asking:
 		_slot_foot.text = "セーブ%dを けす？ もどせない\nE：けす　　D：やめる" % _slot
-		_slot_foot.position.y = 172
+		_slot_foot.position.y = 170
 		_slot_foot.add_theme_constant_override("line_spacing", -4)
 		_slot_foot.add_theme_color_override("font_color", Color(1.0, 0.5, 0.42))
 	else:
@@ -273,7 +275,11 @@ func _process(_delta: float) -> void:
 		var row := Vector2(14, 32 + (_slot - 1) * 46)
 		_band.position = row + Vector2(-2, 0)
 		_cursor.position = _slots.position + row + Vector2(2 + sway, 6)
-	elif _index < _labels.size():
-		var l := _labels[_index]
-		var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		_cursor.position = Vector2(240 - w / 2.0 - 18 + sway, l.position.y + 6).round()
+	else:
+		_cursor.position = Vector2(240 - ROW_W * 0.5 - 14 + sway, ROW_Y + _index * ROW_H + 5).round()
+
+
+## メニューの行：1行が1つのボタン。えらんでいる行は光る
+func _draw_rows() -> void:
+	for i in _items.size():
+		UiSkin.button(_rows, Vector2(240 - ROW_W * 0.5, ROW_Y + i * ROW_H), "", _items[i]["label"], i == _index, UiSkin.FS_S, "", ROW_W)

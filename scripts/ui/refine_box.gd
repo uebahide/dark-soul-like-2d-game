@@ -93,11 +93,10 @@ func _draw() -> void:
 	var now: String = _ids[_index]
 	var x: float = r.position.x + 8.0
 	if can_make(now):
-		draw_rect(Rect2(x - 3, y - 1, 27 + UiSkin.width("1つ作る"), 17), Color(0.25, 0.6, 0.25, 0.24 + 0.08 * sin(_t * 4.0)))
 		menu._key(self, Vector2(x, y), "E", "1つ作る", true)
 	else:
 		menu._text(self, Vector2(x, y + 13), "必要な分は できている" if int(_left.get(now, 0)) == 0 else "もとの素材か お金が足りない", C_DIM)
-	menu._key(self, Vector2(r.end.x - 27.0 - UiSkin.width("もどる"), y), "D", "もどる")
+	menu._key(self, Vector2(r.end.x - 7.0 - UiSkin.button_width("D", "もどる"), y), "D", "もどる")
 
 
 ## 1行：絵・名前・あといくつ要るか、下に もとの素材

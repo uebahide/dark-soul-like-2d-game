@@ -70,6 +70,7 @@ func _physics_process(delta: float) -> void:
 			_broken += 2 if b == "heavy" else 1
 			_shake = 1.0
 			Game.sfx("clang", -4.0)
+	MashMark.tell(_player, float(_broken) / NEED)
 	if _broken >= NEED:
 		_open()
 
