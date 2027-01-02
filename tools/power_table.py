@@ -20,14 +20,17 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BOSS_HITS = 80.0     # 目安どおりなら、弱攻撃 何回ぶんで ボスを倒せるか（斬りつづけて約30秒。よけながらで 1分半〜2分の戦い）
 BOSS_KILL = 3.2      # 目安どおりなら、ボスの攻撃 何発で負けるか（回復なし。びんを使えば 8発くらい）
 BASE_DAMAGE = 20.0   # 主人公の弱攻撃のもとの値（player.gd の base_damage）
+STRENGTH_UP = 0.05   # 筋力1回で増える攻撃（game.gd の STRENGTH_UP と同じ）
+VITALITY_UP = 10.0   # 生命力1回で増えるHP（game.gd の VITALITY_UP と同じ）
 LEVEL_STEP = 2       # ステータスを何回上げると、レベルが1上がるか（game.gd の LEVEL_STEP と同じ）
 # 目安の主人公の ステータスの振り方。ステータスは5つ（生命力・持久力・筋力・防御力・魔力）なので、ふつうに振ると 筋力は4割くらい。
 # 2026-12-31 ユーザー「目安攻撃力に対して目安レベルが低すぎる」（第4ステージで レベル31・攻撃力82・HP300。目安は レベル22・攻撃力113 だった）
 # → 前は「85％を筋力に」で計算していて、そのレベルで その攻撃力には とどかなかった。ユーザーの実際の育ち方に合わせた。
 STR_SHARE = 0.40     # 筋力に入れる割合
 VIT_SHARE = 0.18     # 生命力に入れる割合（のこりは 持久力・防御力・魔力。防御力のぶんは計算に入れない＝防御力を上げた人は そのぶん楽になる）
-START = {"points": 0, "atk": 0.0, "def": 0.0, "hp": 0}     # ゲームを始めたときの主人公
+START = {"points": 0, "atk": 0.0, "plus": 0, "def": 0.0, "hp": 0}     # ゲームを始めたときの主人公
 
+# 2027-01-02 ユーザー「武器や防具の強化の恩恵を感じない」→ 装備の数字を大きく、レベル上げは補助にした。atk・def・hp は 新しい装備の数字、plus は武器を鍛えた段（1段 ＋10％）。
 # ステージ → 目安。points ステータスを上げた回数（生命力＋持久力＋筋力）／atk 武器の攻撃力アップ／def 受けるダメージを減らす割合（よろい＋盾など）／
 # hp かぶとなどのHPアップ／magic 魔法のレベル／flask 回復びんの数／hits・kill ふつうの敵を倒す回数・負けるまでの回数
 # points は「そのボスの前までの敵とボスを ひととおり倒す経験値の 約4.4倍（第1ステージは3倍、第2は3倍、第3は4倍）を、全部レベルアップに使った」くらい。
@@ -35,24 +38,24 @@ START = {"points": 0, "atk": 0.0, "def": 0.0, "hp": 0}     # ゲームを始め�
 # 画面に出るレベルは 1 + points ÷ LEVEL_STEP（game.gd の LEVEL_STEP と同じ数にする）。
 # 武器と防具は「そのステージまでに取れる素材で作れる物」。
 GOALS = {
-    "stage1_forest":    {"points": 12, "atk": 0.15, "def": 0.10, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
-    "stage2_castle":    {"points": 26, "atk": 0.25, "def": 0.12, "hp": 20,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
-    "stage3_dungeon":   {"points": 46, "atk": 0.35, "def": 0.18, "hp": 35,  "magic": 2, "flask": 4, "hits": 4.4, "kill": 6.0},
-    "stage4_cathedral": {"points": 60, "atk": 0.45, "def": 0.25, "hp": 50,  "magic": 2, "flask": 4, "hits": 4.6, "kill": 6.0},
-    "stage5_forge":     {"points": 74, "atk": 0.55, "def": 0.25, "hp": 50,  "magic": 3, "flask": 4, "hits": 4.8, "kill": 5.5},
-    "stage6_tomb":      {"points": 92, "atk": 0.65, "def": 0.30, "hp": 50,  "magic": 3, "flask": 5, "hits": 5.0, "kill": 5.5},
-    "w2_1_beach":       {"points": 106,"atk": 0.80, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.6, "kill": 6.0},
-    "w2_2_coral":       {"points": 114,"atk": 0.90, "def": 0.40, "hp": 80,  "magic": 3, "flask": 5, "hits": 4.8, "kill": 6.0},
-    "w2_3_town":        {"points": 130,"atk": 0.95, "def": 0.45, "hp": 80,  "magic": 4, "flask": 5, "hits": 5.0, "kill": 5.5},
-    "w2_4_temple":      {"points": 140,"atk": 1.00, "def": 0.45, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
-    "w2_5_abyss":       {"points": 150,"atk": 1.10, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
-    "w2_6_seathrone":   {"points": 160,"atk": 1.15, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
-    "w3_1_swamp":       {"points": 174,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 4.8, "kill": 6.0},
-    "w3_2_roots":       {"points": 186,"atk": 1.20, "def": 0.50, "hp": 100, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
-    "w3_3_canopy":      {"points": 198,"atk": 1.30, "def": 0.50, "hp": 120, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.5},
-    "w3_4_hollow":      {"points": 212,"atk": 1.35, "def": 0.55, "hp": 120, "magic": 5, "flask": 7, "hits": 5.2, "kill": 5.0},
-    "w3_5_mush":        {"points": 228,"atk": 1.40, "def": 0.55, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
-    "w3_6_crown":       {"points": 242,"atk": 1.50, "def": 0.60, "hp": 140, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
+    "stage1_forest":    {"points": 12,  "atk": 0.40, "plus": 0, "def": 0.20, "hp": 0,   "magic": 1, "flask": 3, "hits": 3.0, "kill": 9.0},
+    "stage2_castle":    {"points": 26,  "atk": 0.80, "plus": 1, "def": 0.22, "hp": 35,  "magic": 1, "flask": 3, "hits": 3.2, "kill": 8.5},
+    "stage3_dungeon":   {"points": 46,  "atk": 1.05, "plus": 2, "def": 0.32, "hp": 60,  "magic": 2, "flask": 4, "hits": 4.4, "kill": 6.0},
+    "stage4_cathedral": {"points": 60,  "atk": 1.30, "plus": 2, "def": 0.40, "hp": 85,  "magic": 2, "flask": 4, "hits": 4.6, "kill": 6.0},
+    "stage5_forge":     {"points": 74,  "atk": 1.55, "plus": 2, "def": 0.40, "hp": 85,  "magic": 3, "flask": 4, "hits": 4.8, "kill": 5.5},
+    "stage6_tomb":      {"points": 92,  "atk": 1.80, "plus": 2, "def": 0.45, "hp": 85,  "magic": 3, "flask": 5, "hits": 5.0, "kill": 5.5},
+    "w2_1_beach":       {"points": 106, "atk": 2.20, "plus": 2, "def": 0.54, "hp": 135,  "magic": 3, "flask": 5, "hits": 4.6, "kill": 6.0},
+    "w2_2_coral":       {"points": 114, "atk": 2.40, "plus": 2, "def": 0.54, "hp": 135,  "magic": 3, "flask": 5, "hits": 4.8, "kill": 6.0},
+    "w2_3_town":        {"points": 130, "atk": 2.55, "plus": 2, "def": 0.58, "hp": 135,  "magic": 4, "flask": 5, "hits": 5.0, "kill": 5.5},
+    "w2_4_temple":      {"points": 140, "atk": 2.70, "plus": 2, "def": 0.58, "hp": 170, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
+    "w2_5_abyss":       {"points": 150, "atk": 2.90, "plus": 2, "def": 0.62, "hp": 170, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
+    "w2_6_seathrone":   {"points": 160, "atk": 3.05, "plus": 2, "def": 0.62, "hp": 170, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.0},
+    "w3_1_swamp":       {"points": 174, "atk": 3.20, "plus": 2, "def": 0.62, "hp": 170, "magic": 4, "flask": 6, "hits": 4.8, "kill": 6.0},
+    "w3_2_roots":       {"points": 186, "atk": 3.20, "plus": 2, "def": 0.62, "hp": 170, "magic": 4, "flask": 6, "hits": 5.0, "kill": 5.5},
+    "w3_3_canopy":      {"points": 198, "atk": 3.40, "plus": 2, "def": 0.62, "hp": 200, "magic": 4, "flask": 6, "hits": 5.2, "kill": 5.5},
+    "w3_4_hollow":      {"points": 212, "atk": 3.55, "plus": 2, "def": 0.66, "hp": 200, "magic": 5, "flask": 7, "hits": 5.2, "kill": 5.0},
+    "w3_5_mush":        {"points": 228, "atk": 3.70, "plus": 2, "def": 0.66, "hp": 235, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
+    "w3_6_crown":       {"points": 242, "atk": 3.90, "plus": 2, "def": 0.70, "hp": 235, "magic": 5, "flask": 7, "hits": 5.4, "kill": 5.0},
 }
 
 # 道中の敵を、前のボスの目安と このボスの目安の どのあたりに合わせるか（0.5＝まん中、1.0＝このボスの目安）。
@@ -112,14 +115,14 @@ def read_enemies():
 def goal_stats(g):
     strength = round(g["points"] * STR_SHARE)
     vitality = round(g["points"] * VIT_SHARE)
-    attack = BASE_DAMAGE * (1.0 + 0.08 * strength) * (1.0 + g["atk"])
-    hp = 100.0 + 15.0 * vitality + g["hp"]
+    attack = BASE_DAMAGE * (1.0 + STRENGTH_UP * strength) * (1.0 + g["atk"]) * (1.0 + 0.1 * g["plus"])
+    hp = 100.0 + VITALITY_UP * vitality + g["hp"]
     return attack, hp
 
 
 def between(a, b, lead=0.5):
     """道中の敵は、前のボスの目安と このボスの目安の 間の強さに合わせる。lead 0.5＝まん中、1.0＝このボスの目安そのもの。"""
-    return {k: a[k] + (b[k] - a[k]) * lead for k in ("points", "atk", "def", "hp")}
+    return {k: a[k] + (b[k] - a[k]) * lead for k in ("points", "atk", "plus", "def", "hp")}
 
 
 def level_of(g):
@@ -127,8 +130,9 @@ def level_of(g):
 
 
 # 敵の顔ぶれが変わっても、強さの倍率を変えないステージ（自動の計算は「まん中の敵」で決まるので、弱い敵を足すと ほかの敵まで強くなってしまう）。
+# 2027-01-02：武器と防具の数字を大きくしたので、そのころの装備＋レベルで 前と同じ回数になるように直した（森 1.25・1.15、城 1.6・1.35 から。回数は tools/hit_table.py）
 # 2027-01-01：森の坂に小さい敵を足したら、攻撃が 1.15 → 1.42 に上がったので止めた
-FIXED = {"stage1_forest": {"hp": 1.25, "atk": 1.15}, "stage2_castle": {"hp": 1.6, "atk": 1.35}}      # 第2ステージ：まだボスが無いので 手で決めた（森より少しだけ強い）
+FIXED = {"stage1_forest": {"hp": 1.36, "atk": 1.20}, "stage2_castle": {"hp": 1.92, "atk": 1.45}}      # 第2ステージ：まだボスが無いので 手で決めた（森より少しだけ強い）
 
 
 def main():

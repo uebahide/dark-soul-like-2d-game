@@ -22,6 +22,7 @@ const AT := Vector2(240, 122)
 var icon: Texture2D
 var title := ""
 var before := -9           # 打ち直しのとき、いまの出来ばえ。-9 は 新しく作るとき
+var price := ""            # 打ち直しの値段（字で出す）
 var results := {}          # 打った結果（-1〜2）ごとの、できあがりの出来ばえ（Game.BROKEN は 壊れる）
 var _path: Array = []      # いまの輪の動き [[秒, 行き先の大きさ], …]
 var _last_trick := 0
@@ -211,6 +212,7 @@ func _draw() -> void:
 		if _n > 0:
 			_text(262, "3打とも ぴったりで 会心の出来", Color(0.7, 0.67, 0.62))
 		elif before > -9:
+			_text(246, "使う物：" + price, Color(0.9, 0.88, 0.8))
 			_text(262, "会心でなければ 下がる　全部外すと 壊れる", Color(1.0, 0.6, 0.53))
 		else:
 			_text(262, "外しても 必ず作れる", Color(0.7, 0.67, 0.62))

@@ -44,6 +44,40 @@ const TRAITS := {
 	"heartwood_sword": ["vslow", "強攻撃で根がつき出て、HPも回復"],
 }
 
+## 鍛えた武器の、個性の伸び（＋3 と ＋5 で強くなる）：[何が, ふつう, ＋3, ＋5]。数字は下の up() が読む場所と同じにする
+const GROWS := {
+	"bone_sword": ["骨のかけら", "5個", "7個", "9個"],
+	"fang_dagger": ["背中から斬る威力", "1.5倍", "1.8倍", "2.2倍"],
+	"iron_sword": ["盾をぬける力", "75％", "90％", "100％"],
+	"steel_sword": ["3発目の威力", "1.3倍", "1.5倍", "1.8倍"],
+	"silk_rapier": ["遅くする時間", "2秒", "3秒", "4秒"],
+	"magic_sword": ["もどるMP", "3", "4", "6"],
+	"spirit_blade": ["吸うHP", "1.5％", "2％", "3％"],
+	"knight_sword": ["地割れの威力", "1倍", "1.4倍", "1.8倍"],
+	"ember_sword": ["炎の威力", "1倍", "1.5倍", "2倍"],
+	"dragon_sword": ["竜の炎の威力", "1倍", "1.3倍", "1.6倍"],
+	"pirate_cutlass": ["お金が出る割合", "25％", "35％", "50％"],
+	"shell_dagger": ["1回ごとの威力", "＋6％", "＋8％", "＋10％"],
+	"coral_sword": ["あわの数", "3個", "4個", "5個"],
+	"pearl_rapier": ["もどるスタミナ", "6", "8", "11"],
+	"anchor_blade": ["大波の威力", "1倍", "1.3倍", "1.6倍"],
+	"abyss_blade": ["引きよせる力", "1倍", "1.3倍", "1.6倍"],
+	"sea_trident": ["水の槍の威力", "1倍", "1.3倍", "1.6倍"],
+	"venom_dagger": ["毒の威力", "1倍", "1.5倍", "2倍"],
+	"mist_dagger": ["霧の時間", "0.45秒", "0.6秒", "0.8秒"],
+	"thorn_rapier": ["はじける威力", "1倍", "1.3倍", "1.6倍"],
+	"petal_rapier": ["花びらの威力", "1倍", "1.5倍", "2倍"],
+	"amber_sword": ["固める時間", "1.3秒", "1.7秒", "2.2秒"],
+	"beetle_greatsword": ["2回目の威力", "1倍", "1.3倍", "1.6倍"],
+	"heartwood_sword": ["根の威力と回復", "1倍", "1.4倍", "1.8倍"],
+}
+
+
+## 鍛えた段（ふつう・＋3から・＋5）で変わる数
+static func up(normal: float, three: float, five: float) -> float:
+	return [normal, three, five][Game.forge_tier(weapon())]
+
+
 static var _combo := 0          # 貝の短剣：続けて当てた回数
 static var _combo_at := 0       # 最後に当てた時刻（ミリ秒）
 static var _healed := false     # 大樹の大剣：この一ふりで もう回復したか
@@ -91,36 +125,36 @@ static func on_swing(p: Player, attack: String, normal_sound: String) -> String:
 	match weapon():
 		"bone_sword":
 			if heavy:
-				for i in 5:
-					_fx(p, "bone", at + Vector2(f * 26, -18), {"damage": d * 0.3, "vel": Vector2(f * (150 + i * 18), -110 + i * 38), "fall": 260.0, "life": 0.5, "area": Vector2(4, 4), "pierce": 1})
+				for i in int(up(5, 7, 9)):
+					_fx(p, "bone", at + Vector2(f * 26, -18), {"damage": d * 0.3, "vel": Vector2(f * (150 + i * 18), -110 + i * 190.0 / up(5, 7, 9)), "fall": 260.0, "life": 0.5, "area": Vector2(4, 4), "pierce": 1})
 		"knight_sword":
 			if heavy and p.is_on_floor():
 				for i in 4:
-					_ground(p, "crack", f * (38 + i * 20), {"damage": d * 0.5, "delay": i * 0.06, "life": 0.4, "area": Vector2(10, 12)})
+					_ground(p, "crack", f * (38 + i * 20), {"damage": d * up(0.5, 0.7, 0.9), "delay": i * 0.06, "life": 0.4, "area": Vector2(10, 12)})
 		"dragon_sword":
 			if heavy:
-				_fx(p, "dragon", at + Vector2(f * 30, -20), {"damage": d * 1.0, "vel": Vector2(f * 230, 0), "life": 0.75, "area": Vector2(10, 9), "pierce": 3})
+				_fx(p, "dragon", at + Vector2(f * 30, -20), {"damage": d * up(1.0, 1.3, 1.6), "vel": Vector2(f * 230, 0), "life": 0.75, "area": Vector2(10, 9), "pierce": 3})
 		"coral_sword":
 			if third:
-				for i in 3:
+				for i in int(up(3, 4, 5)):
 					_fx(p, "bubble", at + Vector2(f * 30, -16 - i * 7), {"damage": d * 0.35, "vel": Vector2(f * (105 - i * 18), -12 - i * 8), "life": 1.1, "area": Vector2(6, 6), "pierce": 1, "seed": i})
 		"anchor_blade":
 			if heavy and p.is_on_floor():
 				for side in [1, -1]:
-					_ground(p, "wave", f * side * 26, {"damage": d * 0.7, "vel": Vector2(f * side * 120, 0), "life": 0.45, "area": Vector2(14, 20), "poise": 1.0, "knock": 170.0, "dir": f * side})
+					_ground(p, "wave", f * side * 26, {"damage": d * up(0.7, 0.91, 1.12), "vel": Vector2(f * side * 120, 0), "life": 0.45, "area": Vector2(14, 20), "poise": 1.0, "knock": 170.0, "dir": f * side})
 		"sea_trident":
 			if third:
-				_fx(p, "spear", at + Vector2(f * 34, -18), {"damage": d * 0.9, "vel": Vector2(f * 340, 0), "life": 0.6, "area": Vector2(16, 9), "pierce": 4})
+				_fx(p, "spear", at + Vector2(f * 34, -18), {"damage": d * up(0.9, 1.17, 1.44), "vel": Vector2(f * 340, 0), "life": 0.6, "area": Vector2(16, 9), "pierce": 4})
 		"mist_dagger":
 			if third:
-				p._invincible = maxf(p._invincible, 0.45)
+				p._invincible = maxf(p._invincible, up(0.45, 0.6, 0.8))
 				_fx(p, "mist", at, {"life": 0.5})
 		"petal_rapier":
-			_fx(p, "petals", at + Vector2(f * 12, -18), {"damage": d * 0.2, "life": 0.4, "area": Vector2(44, 26), "poise": 0.0})
+			_fx(p, "petals", at + Vector2(f * 12, -18), {"damage": d * up(0.2, 0.3, 0.4), "life": 0.4, "area": Vector2(44, 26), "poise": 0.0})
 		"heartwood_sword":
 			if heavy and p.is_on_floor():
 				for i in 4:
-					_ground(p, "root", f * (34 + i * 17), {"damage": d * 0.5, "delay": i * 0.05, "life": 0.5, "area": Vector2(8, 18), "seed": i})
+					_ground(p, "root", f * (34 + i * 17), {"damage": d * up(0.5, 0.7, 0.9), "delay": i * 0.05, "life": 0.5, "area": Vector2(8, 18), "seed": i})
 	return _sound("swing", normal_sound)
 
 
@@ -153,17 +187,17 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 	match id:
 		"fang_dagger":
 			if e.facing == int(signf(e.global_position.x - p.global_position.x)):   # 敵が向こうを向いている
-				damage *= 1.5
+				damage *= up(1.5, 1.8, 2.2)
 		"iron_sword":
-			e.front_guard *= 0.25
+			e.front_guard *= up(0.25, 0.1, 0.0)
 		"steel_sword":
 			if third:
-				damage *= 1.3
+				damage *= up(1.3, 1.5, 1.8)
 		"shell_dagger":
 			var now := Time.get_ticks_msec()
 			_combo = mini(_combo + 1, 7) if now - _combo_at < 1500 else 0
 			_combo_at = now
-			damage *= 1.0 + 0.06 * _combo
+			damage *= 1.0 + up(0.06, 0.08, 0.1) * _combo
 	var ok: bool = e.take_hit(damage, p.global_position.x, poise, 90.0)
 	if is_instance_valid(e):
 		e.front_guard = guard
@@ -176,39 +210,39 @@ static func strike(p: Player, body: Node, damage: float, poise: float, attack: S
 	_fx(p, id, c, {"life": 0.36, "weapon_hit": true})
 	match id:      # 持ち主に返ってくる効果
 		"magic_sword":
-			Game.mp = minf(Game.max_mp(), Game.mp + 3.0)
+			Game.mp = minf(Game.max_mp(), Game.mp + up(3, 4, 6))
 		"spirit_blade":
-			_heal(p, 0.015)
+			_heal(p, up(0.015, 0.02, 0.03))
 		"pearl_rapier":
-			p.stamina = minf(Game.max_stamina(), p.stamina + 6.0)
+			p.stamina = minf(Game.max_stamina(), p.stamina + up(6, 8, 11))
 			p.stamina_changed.emit()
 		"pirate_cutlass":
-			if randf() < 0.25 and e.souls > 0:
+			if randf() < up(0.25, 0.35, 0.5) and e.souls > 0:
 				Game.drop_loot(e.global_position, "", 0, maxi(3, int(e.souls * 0.05)))
 		"heartwood_sword":
 			if heavy and not _healed:
 				_healed = true
-				_heal(p, 0.05)
+				_heal(p, up(0.05, 0.07, 0.09))
 	if e.state == Enemy.State.DEAD:
 		return true
 	match id:      # 敵に残る効果
-		"silk_rapier": WeaponStatus.on(e).slow(2.0, 0.5)
-		"ember_sword": WeaponStatus.on(e).burn(d * 0.1)
-		"venom_dagger": WeaponStatus.on(e).poison(d * 0.05)
+		"silk_rapier": WeaponStatus.on(e).slow(up(2, 3, 4), 0.5)
+		"ember_sword": WeaponStatus.on(e).burn(d * up(0.1, 0.15, 0.2))
+		"venom_dagger": WeaponStatus.on(e).poison(d * up(0.05, 0.075, 0.1))
 		"thorn_rapier":
 			if WeaponStatus.on(e).add_thorn():
-				WeaponStatus.quiet_hit(e, d * 2.0)
+				WeaponStatus.quiet_hit(e, d * up(2.0, 2.6, 3.2))
 				_fx(p, "burst", c, {"life": 0.4})
 		"amber_sword":
 			if third:
-				WeaponStatus.on(e).freeze(1.3)
+				WeaponStatus.on(e).freeze(up(1.3, 1.7, 2.2))
 		"abyss_blade":
 			var gap := p.global_position.x - e.global_position.x
 			if not e is Boss and absf(gap) > 26.0:      # 目の前（26ピクセル）で止まる強さで引く
-				e.velocity.x = signf(gap) * minf(sqrt(1000.0 * (absf(gap) - 26.0)), 150.0)
+				e.velocity.x = signf(gap) * minf(sqrt(1000.0 * (absf(gap) - 26.0)), up(150, 195, 240))
 		"beetle_greatsword":
 			if heavy:
-				WeaponStatus.on(e).second_bite(d * 1.2, p.global_position.x)
+				WeaponStatus.on(e).second_bite(d * up(1.2, 1.56, 1.92), p.global_position.x)
 	return true
 
 

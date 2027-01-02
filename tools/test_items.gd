@@ -2278,3 +2278,112 @@ func smith_screen() -> GDScript:
 	var s: GDScript = load("res://scripts/ui/smith_menu.gd")
 	s.no_tour = true
 	return s
+
+
+## 武器を鍛える（＋1〜＋5）と、装備・レベルの強さ：値段・上限・セーブ・前のセーブが弱くならないか。引数 look で写真も
+func forge_up() -> void:
+	var look: bool = OS.get_cmdline_user_args()[-1] == "look"
+	RenderingServer.render_loop_enabled = look
+	var ng := []
+	for id in WeaponTraits.TRAITS:
+		if not WeaponTraits.GROWS.has(id): ng.append("伸びの説明が無い " + id)
+	Game.new_game()
+	Game.go_dev_room()
+	await wait(1.0)
+	# 1. 前のセーブ：上げてある分と装備で、前の式より弱くならない
+	var old_atk := {"": 0.0, "bone_sword": 0.15, "fang_dagger": 0.12, "iron_sword": 0.25, "steel_sword": 0.35, "silk_rapier": 0.3}
+	for w in old_atk:
+		for n in [0, 5, 20]:
+			Game.new_game()
+			Game.strength = n; Game.vitality = n; Game.defense = n; Game.magic = n
+			Game.owned = ["leather_armor", "bone_helm"] + ([w] if w != "" else [])
+			Game.equipped = {"armor": "leather_armor", "helmet": "bone_helm"}
+			if w != "": Game.equipped["weapon"] = w
+			Game.save_game()
+			var data: Dictionary = Game._read_save(Game.save_slot)
+			data.erase("old_ups")
+			data.erase("forged")
+			var f := FileAccess.open(Game.save_path(), FileAccess.WRITE)
+			f.store_string(JSON.stringify(data))
+			f.close()
+			Game.load_game(Game.save_slot)
+			if Game.damage_mult() < (1.0 + n * 0.08) * (1.0 + old_atk[w]) - 0.0001: ng.append("前より攻撃が弱い %s %d" % [w, n])
+			if Game.max_hp() < 100.0 + n * 15.0 + 20.0 - 0.01: ng.append("前よりHPが少ない %d" % n)
+			if Game.damage_taken_mult() > 0.9 * (1.0 - minf((n + 2) * 0.015, 0.45)) + 0.0001: ng.append("前より受けるダメージが大きい %d" % n)
+			if Game.magic_mult() < (1.0 + n * 0.08) * (1.0 + old_atk[w]) - 0.0001: ng.append("前より魔法が弱い %d" % n)
+			var was := Game.damage_mult()
+			Game.strength += 1                   # これから上げる分は 新しい強さ
+			if not is_equal_approx(Game.damage_mult() - was, 0.05 * Game.weapon_mult()): ng.append("新しく上げた分")
+			Game.save_game()
+			Game.load_game(Game.save_slot)
+			if not is_equal_approx(Game.damage_mult() - was, 0.05 * Game.weapon_mult()): ng.append("もう一度読んだあと")
+	# 2. 鍛える：値段・上限・セーブ
+	Game.new_game()
+	if Game.forged.size() + Game.old_ups.size() > 0: ng.append("はじめからで もどらない")
+	Game.owned = ["bone_sword", "iron_sword", "leather_armor"]
+	Game.equipped = {"weapon": "bone_sword"}
+	if Game.can_forge("bone_sword") or Game.forge("bone_sword"): ng.append("素材なしで鍛えられる")
+	if Game.can_forge("leather_armor") or not Game.forge_cost("leather_armor").is_empty(): ng.append("よろいが鍛えられる")
+	var base := Game.damage_mult()
+	for n in 5:
+		var cost := Game.forge_cost("bone_sword")
+		print("LOOT 鍛える 骨の剣 ＋%d %s" % [n + 1, cost])
+		Game.gold = cost["gold"]
+		Game.materials = cost["mats"].duplicate()
+		if not Game.forge("bone_sword"): ng.append("鍛えられない %d" % n)
+		if Game.gold != 0 or Game.material_count("bone") != 0: ng.append("値段 %d" % n)
+		if not is_equal_approx(Game.damage_mult(), base * (1.1 + 0.1 * n)): ng.append("強さ %d" % n)
+	Game.gold = 99999
+	Game.materials = {"bone": 999, "iron": 999}
+	if Game.forge("bone_sword") or Game.forge_level("bone_sword") != 5 or Game.forge_tier("bone_sword") != 2: ng.append("上限")
+	if Game.gear_name("bone_sword") != "骨の剣＋5" or Game.gear_name("iron_sword") != "鉄の剣": ng.append("名前")
+	if WeaponTraits.up(1, 2, 3) != 3.0: ng.append("個性の段")
+	Game.save_game()
+	Game.forged = {}
+	Game.load_game(Game.save_slot)
+	if Game.forge_level("bone_sword") != 5: ng.append("セーブ")
+	# 3. 画面：R で鍛えて、演出が出て、E でとじる
+	Game.forged = {"bone_sword": 1, "iron_sword": 2}
+	var menu := CanvasLayer.new()
+	menu.set_script(smith_screen())
+	menu.set("last_tab", 0)
+	get_tree().current_scene.add_child(menu)
+	await get_tree().process_frame
+	for id in WeaponTraits.TRAITS:      # 名前と値段の行が はみ出さないか
+		Game.owned = Game.EQUIPMENT.keys()
+		for n in 5:
+			Game.forged[id] = n
+			menu._index = menu._ids.find(id)
+			menu._refresh()
+			if not menu._cost_rects().is_empty() and menu._cost_rects()[-1][1].y > menu.MATS.position.y + 18.0: ng.append("値段が3行 %s %d" % [id, n])
+			if menu._desc.get_line_count() > 2 or menu._wide(menu._gain) > 436.0: ng.append("説明が長い %s %d" % [id, n])
+			if menu._wide(menu._name.text + "会心の出来 ＋5％") > menu.INFO.size.x - 20.0: ng.append("名前が長い " + id)
+		if menu._wide("個性が強くなった！　%s %s » %s" % [WeaponTraits.GROWS[id][0], WeaponTraits.GROWS[id][2], WeaponTraits.GROWS[id][3]]) > 470.0: ng.append("個性の字が長い " + id)
+	Game.owned = ["bone_sword", "iron_sword", "leather_armor"]
+	Game.quality = {"bone_sword": 2}
+	Game.forged = {"bone_sword": 1, "iron_sword": 2}
+	Game.materials = {"bone": 80, "iron": 30, "fang": 9}
+	Game.gold = 3000
+	for id in ["bone_sword", "iron_sword"]:
+		menu._on_tabs = false
+		menu._index = menu._ids.find(id)
+		menu._refresh()
+		await wait(0.3)
+		if look: await shot("forge_menu_" + id)
+		var n := Game.forge_level(id)
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_R
+		e.pressed = true
+		menu._input(e)
+		if menu._hammer == null or Game.forge_level(id) != n + 1: ng.append("Rで鍛えられない " + id)
+		if look:
+			await wait(0.8)
+			await shot("forge_hit_" + id)
+		await wait(2.0)
+		if look: await shot("forge_done_" + id)
+		await tap("interact")
+		await wait(0.2)
+		if menu._hammer != null: ng.append("とじない " + id)
+	if look: await shot("forge_after")
+	print("LOOT NG=", ng)
+	get_tree().quit()

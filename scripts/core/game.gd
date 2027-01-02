@@ -121,12 +121,20 @@ var endurance := 0  # 持久力：スタミナが増える
 var strength := 0   # 筋力：攻撃力が増える
 var defense := 0    # 防御力：受けるダメージがへる。盾で守るスタミナも軽くなる
 var magic := 0      # 魔力：魔法が強くなる。MPの上限も増える
+## レベル上げ1回ぶんの強さ。武器と防具が主役で、レベルは補助（2027-01-02 ユーザー「武器による強化の恩恵を感じたい」「レベル上げももちろん必要」）。
+## 前は 筋力 0.08・生命力 15・防御力 0.015・魔力 0.08。その頃のセーブで上げた分は、前の強さのまま数える（OLD_UP と old_ups。急に弱くならないように）
+const STRENGTH_UP := 0.05
+const VITALITY_UP := 10.0
+const OLD_UP := {"strength": 0.03, "vitality": 5.0, "defense": 0.005, "magic": 0.03}     # 前の強さとの差
+var old_ups := {}           # 前の強さで数える回数 {"strength": 5, …}
 const STATS := ["vitality", "endurance", "strength", "defense", "magic"]     # かがり火で上げられる数字
-const DEFENSE_CUT := 0.015     # 防御力1につき、受けるダメージが へる割合（DEFENSE_CUT_MAX まで）
+const DEFENSE_CUT := 0.01      # かがり火で上げた防御力1につき、受けるダメージが へる割合（DEFENSE_CUT_MAX まで）
+const DEFENSE_CUT_GEAR := 0.02 # 装備の「防御力＋1」につき、へる割合
 const DEFENSE_CUT_MAX := 0.45
 const GUARD_EASE := 0.02       # 防御力1につき、盾で守るスタミナが へる割合（GUARD_EASE_MAX まで）
 const GUARD_EASE_MAX := 0.5
-const MAGIC_UP := 0.08         # 魔力1につき、魔法のダメージが増える割合
+const MAGIC_UP := 0.05         # かがり火で上げた魔力1につき、魔法のダメージが増える割合
+const MAGIC_UP_GEAR := 0.08    # 装備の「魔力＋1」につき、増える割合
 const MAGIC_MP := 3.0          # 魔力1につき、MPの上限が増える数
 
 # ---- 持ち物 ----
@@ -293,17 +301,25 @@ func _process(delta: float) -> void:
 
 # ---------- 能力の計算 ----------
 func max_hp() -> float:
-	return 100.0 + vitality * 15.0 + equip("hp")
+	return 100.0 + vitality * VITALITY_UP + _old_up("vitality") + equip("hp")
 
 func max_stamina() -> float:
 	return 100.0 + endurance * 10.0 + equip("stamina")
 
 func damage_mult() -> float:
-	return (1.0 + strength * 0.08) * (1.0 + equip("atk"))
+	return (1.0 + strength * STRENGTH_UP + _old_up("strength")) * weapon_mult()
+
+## 装備で上がる攻撃の倍率（武器・首かざりなどの atk と、鍛えた段）
+func weapon_mult() -> float:
+	return (1.0 + equip("atk")) * (1.0 + FORGE_UP * forge_level(equipped.get("weapon", "")))
+
+## 前の強さで上げた分の、おまけ
+func _old_up(stat: String) -> float:
+	return float(OLD_UP[stat]) * mini(int(get(stat)), int(old_ups.get(stat, 0)))
 
 ## 魔法のダメージの倍率。魔力と、装備の「魔法の力」（magic）で上がる。筋力は効かない（武器の攻撃力は効く）
 func magic_mult() -> float:
-	return (1.0 + magic_total() * MAGIC_UP) * (1.0 + equip("atk")) * (1.0 + equip("magic"))
+	return (1.0 + magic * MAGIC_UP + equip("mind") * MAGIC_UP_GEAR + _old_up("magic")) * weapon_mult() * (1.0 + equip("magic"))
 
 ## 画面に出す「魔力」の数字（魔法1発ぶんのもとになるダメージ）
 func magic_power() -> int:
@@ -313,7 +329,14 @@ func magic_power() -> int:
 
 ## 受けるダメージに かける倍率（防具と防御力を合わせたもの）。0.7 なら 3割へる
 func damage_taken_mult() -> float:
-	return (1.0 - minf(equip("def"), 0.8)) * (1.0 - minf(defense_total() * DEFENSE_CUT, DEFENSE_CUT_MAX))
+	return (1.0 - armor_cut()) * (1.0 - minf(defense * DEFENSE_CUT + equip("defense") * DEFENSE_CUT_GEAR + _old_up("defense"), DEFENSE_CUT_MAX))
+
+## 防具の「受けるダメージ−」を合わせた割合。たし算でなく かけ算（20％と10％なら 28％）なので、いくつ着けても 0 にはならない
+func armor_cut() -> float:
+	var left := 1.0 - minf(float(extra_equip.get("def", 0.0)), 1.0)
+	for slot in equipped:
+		left *= 1.0 - equip_of(equipped[slot], "def")
+	return minf(1.0 - left, 0.8)
 
 ## 画面に出す「防御力」の数字（受けるダメージが何％へるか）
 func defense_power() -> int:
@@ -365,9 +388,68 @@ func max_mp() -> float:
 func equip(key: String) -> float:
 	var total := float(extra_equip.get(key, 0.0))
 	for slot in equipped:
-		var item: Dictionary = EQUIPMENT.get(equipped[slot], {})
-		total += float(item.get(key, 0.0)) * (1.0 + QUALITY[grade_of(equipped[slot])][1])
+		total += equip_of(equipped[slot], key)
 	return total
+
+
+## 装備1つの効果（出来ばえ こみ）
+func equip_of(id: String, key: String) -> float:
+	return float(EQUIPMENT.get(id, {}).get(key, 0.0)) * (1.0 + QUALITY[grade_of(id)][1])
+
+
+# ---- 武器を鍛える（＋1〜＋5）。錬成所の武器のタブで R。必ず成功する（2027-01-02 ユーザーの選択） ----
+const FORGE_MAX := 5
+const FORGE_UP := 0.1                           # 1段で、武器の強さが増える割合（＋5 で 1.5倍）
+const FORGE_MATS := [0.4, 0.6, 0.8, 1.0, 1.3]   # 作る時の素材の何倍か（錬成素材は ＋3 と ＋5 の時だけ、1つずつ）
+const FORGE_GOLD := [0.5, 0.8, 1.2, 1.6, 2.2]
+var forged := {}                 # 武器 → 段（1〜5）。無ければ 0。武器が壊れても残る（作り直せば、鍛えた段はもどる）
+
+
+func forge_level(id: String) -> int:
+	return clampi(int(forged.get(id, 0)), 0, FORGE_MAX)
+
+
+## 個性の強さ：0＝ふつう、1＝＋3から、2＝＋5（weapon_traits.gd が読む）
+func forge_tier(id: String) -> int:
+	var n := forge_level(id)
+	return 2 if n >= 5 else (1 if n >= 3 else 0)
+
+
+## 画面に出す名前。鍛えた武器には「＋2」が付く
+func gear_name(id: String) -> String:
+	var n := forge_level(id)
+	return str(EQUIPMENT[id]["name"]) + ("＋%d" % n if n > 0 else "")
+
+
+## 次の段に鍛える値段。鍛えられない物は {}
+func forge_cost(id: String) -> Dictionary:
+	var n := forge_level(id)
+	var item: Dictionary = EQUIPMENT.get(id, {})
+	if item.get("slot", "") != "weapon" or n >= FORGE_MAX:
+		return {}
+	var mats := {}
+	for m in item["mats"]:
+		if REFINED.has(m):
+			if n == 2 or n == 4:
+				mats[m] = 1
+		else:
+			mats[m] = ceili(int(item["mats"][m]) * FORGE_MATS[n] - 0.001)
+	return {"gold": roundi(int(item["gold"]) * FORGE_GOLD[n] / 10.0) * 10, "mats": mats}
+
+
+func can_forge(id: String) -> bool:
+	var cost := forge_cost(id)
+	return owned.has(id) and not cost.is_empty() and craft_plan(cost)["ok"]
+
+
+func forge(id: String) -> bool:
+	if not can_forge(id):
+		return false
+	_pay(craft_plan(forge_cost(id)))
+	forged[id] = forge_level(id) + 1
+	stats_changed.emit()
+	save_game()
+	return true
 
 
 # ---- 錬成の樹（gear_tree.gd）・出来ばえ・目標 ----
@@ -1277,7 +1359,7 @@ func new_game(slot := 0) -> void:
 	level_path = FIRST_LEVEL
 	checkpoint_id = ""
 	arrive_door = ""
-	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1; quality = {}; goal_item = ""
+	gold = 0; materials = {}; owned = []; equipped = {}; accessory_slots = 1; quality = {}; forged = {}; old_ups = {}; goal_item = ""
 	world_spots = {}; subs = {}; sub_equipped = ""; arrow_equipped = "arrow_bone"; spells = []; spell_levels = {}; spell_equipped = ""; mp = max_mp()
 	lit_bonfires = []; defeated_bosses = []; seen_intro = []; skills = []; collected = []
 	deaths = 0; play_time = 0.0
@@ -1527,7 +1609,7 @@ func hitstop(seconds := 0.06) -> void:
 func save_game() -> void:
 	var data := {
 		"vitality": vitality, "endurance": endurance, "strength": strength, "defense": defense, "magic": magic,
-		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots, "quality": quality, "goal_item": goal_item,
+		"souls": souls, "flasks_max": flasks_max, "gold": gold, "materials": materials, "owned": owned, "equipped": equipped, "accessory_slots": accessory_slots, "quality": quality, "forged": forged, "old_ups": old_ups, "goal_item": goal_item,
 		"world_spots": world_spots, "subs": subs, "sub_equipped": sub_equipped, "arrow_equipped": arrow_equipped, "spells": spells, "spell_levels": spell_levels, "spell_equipped": spell_equipped,
 		"smith_return_level": smith_return_level, "smith_return_bonfire": smith_return_bonfire,
 		"level_path": level_path, "checkpoint_id": checkpoint_id, "arrive_door": arrive_door,
@@ -1648,6 +1730,8 @@ func load_game(slot := 0) -> bool:
 	equipped = data.get("equipped", {})
 	accessory_slots = clampi(int(data.get("accessory_slots", 1)), 1, 3)
 	quality = data.get("quality", {})
+	forged = data.get("forged", {})
+	old_ups = data.get("old_ups", {"strength": strength, "vitality": vitality, "defense": defense, "magic": magic})      # 前のセーブ：上げてある分は、前の強さのまま
 	goal_item = str(data.get("goal_item", ""))
 	if not EQUIPMENT.has(goal_item) or owned.has(goal_item):
 		goal_item = ""

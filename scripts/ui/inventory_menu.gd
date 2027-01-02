@@ -283,7 +283,7 @@ func _paint_status() -> void:
 		var short: String = {"weapon": "剣", "armor": "鎧", "shield": "盾", "helmet": "頭", "shoes": "靴", "accessory": "飾"}.get(slot, "")
 		var at := Vector2(x0 + 4.0 + (i % 2) * (colw + 12.0), 146.0 + (i / 2) * 27.0)
 		c.draw_style_box(slot_box, Rect2(at, Vector2(26, 26)))
-		var name := str(Game.EQUIPMENT[id]["name"]) if id != "" else "なし"
+		var name := Game.gear_name(id) if id != "" else "なし"
 		var icon_id := id
 		if slot == "accessory" and Game.accessory_slots > 1:      # 2つ以上付けられるときは、数だけ出す（名前はアクセサリーのタブ）
 			var worn := _worn_accessories()
@@ -458,7 +458,7 @@ func _refresh() -> void:
 	if q != 0 and Game.owned.has(id):      # 錬成所のハンマーで付いた 出来ばえ
 		_name.text += "　" + Game.QUALITY[q][0]
 	if WeaponTraits.TRAITS.has(id):      # 武器は、ふりの速さと個性も出す
-		_name.text = "%s%s（ふり：%s）" % [item["name"], Elements.tag_of("weapon", id), WeaponTraits.pace(id)[0]]
+		_name.text = "%s%s（ふり：%s）" % [Game.gear_name(id), Elements.tag_of("weapon", id), WeaponTraits.pace(id)[0]]
 		_trait.text = "個性：" + WeaponTraits.TRAITS[id][1]
 	_head.text = "はずすと：" if on else "装備すると："
 	_action.text = "装備中　　E：はずす" if on else "E：装備する"

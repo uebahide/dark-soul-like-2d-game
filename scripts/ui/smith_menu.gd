@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## 錬成所。鍛冶屋に話しかけると開く。装備は「錬成の樹」（gear_tree.gd）の形でならび、作るときはハンマーで3回打つ（forge_hammer.gd）。
-## 左右：種類（上のタブ）　下：中へ　矢印：選ぶ（いちばん上で さらに上：タブへ。左右のはしで さらに：となりのタブ）　E／Enter／A：錬成する（持っている物は 装備する／はずす）　R：目標にする　F：素材をさがしに行く／打ち直す　D／Esc：とじる
+## 左右：種類（上のタブ）　下：中へ　矢印：選ぶ（いちばん上で さらに上：タブへ。左右のはしで さらに：となりのタブ）　E／Enter／A：錬成する（持っている物は 装備する／はずす）　R：目標にする／持っている武器は 鍛える（＋1〜＋5）　F：素材をさがしに行く／打ち直す　D／Esc：とじる
 ##
 ## 左＝樹、右＝着けた姿と 強さの前後、下＝説明と値段。足りない錬成素材は、もとの素材があれば一緒に作られる（Game.craft_plan）。
 ## タブを足す・名前を変えるときは、下の TABS を直す。
@@ -44,6 +44,8 @@ var _cells: Array[Vector2i] = []  # _ids とおなじ順の、樹のます
 var _scroll := Vector2.ZERO
 var _can: Array[bool] = []        # _ids とおなじ順：いま作れるか
 var _tab_can: Array[bool] = []    # タブごと：作れる物があるか
+var _gain := ""                   # 鍛えると どれだけ強くなるか（値段の下に出す）
+var _forging := false             # 下の値段が「鍛える」の値段か
 var _costs: Array = []            # 値段の行 [絵, 文, 足りているか, 一緒に作るか]
 var _stats: Array = []            # [名前, 前, 後, うしろの字]
 var _place: Dictionary = {}       # 足りない素材が出る所（Game.material_place）。"mat" も入れる
@@ -229,6 +231,8 @@ func _refresh() -> void:
 	_costs.clear()
 	_stats.clear()
 	_place = {}
+	_forging = false
+	_gain = ""
 	_hero_box.visible = _is_gear()
 	_state.add_theme_color_override("font_color", C_DIM)
 	if _ids.is_empty() and _kind() == "use":
@@ -314,10 +318,12 @@ func _refresh_equipment(id: String) -> void:
 		_desc.text = "前の指輪を育てると、作れるようになる" if it.has("from") and Game.world_unlocked(Game.material_world(it["mats"].keys()[-1])) else "まだ見たことのない素材で作る装備"
 		_say_state("まだ作れない")
 		return
-	_name.text = it["name"] + Elements.tag_of("weapon", id)      # 属性のある剣は〔火〕などを付ける（scripts/core/elements.gd）
+	_name.text = Game.gear_name(id) + Elements.tag_of("weapon", id)      # 属性のある剣は〔火〕などを付ける（scripts/core/elements.gd）
 	_desc.text = it["desc"]
 	if WeaponTraits.TRAITS.has(id):      # 武器は、2行目に個性（weapon_traits.gd）。ふりの速さは、強さの「魔力」の行のかわりに出す
 		var words := Array(String(it["desc"]).split("、")).filter(func(w): return not w.begins_with("リーチ"))
+		if Game.forge_level(id) > 0:
+			words.insert(1, "鍛えて＋%d％" % roundi(Game.forge_level(id) * Game.FORGE_UP * 100.0))
 		_desc.text = "、".join(PackedStringArray(words))      # リーチも 強さの行（スタミナのかわり）に出す
 		var keep := Game.equipped
 		var now := roundi(Game.reach() * 100.0)
@@ -329,9 +335,15 @@ func _refresh_equipment(id: String) -> void:
 		_stats[3] = ["ふり", WeaponTraits.pace(old)[0] if WeaponTraits.TRAITS.has(old) else "", WeaponTraits.pace(id)[0], ""]
 	if Game.owned.has(id):
 		_say_state("E：はずす" if Game.is_equipped(id) else "E：装備する", not Game.is_equipped(id))
-		if Game.grade_of(id) < 2:
+		_forging = not Game.forge_cost(id).is_empty()
+		if _forging:      # 武器：下には鍛える値段を出す（打ち直しの値段は、ハンマーの画面に出る）
+			_state.text += "　R：鍛える"
+			_show_cost(Game.forge_cost(id))
+			_gain = _forge_gain(id)
+		if Game.grade_of(id) < 2 and (not _forging or Game.can_reforge(id)):
 			_state.text += "　F：打ち直す"
-			_show_cost(Game.reforge_cost(id))
+			if not _forging:
+				_show_cost(Game.reforge_cost(id))
 		return
 	if Game._grown(id):
 		_say_state("育てて、次の指輪になった")
@@ -368,7 +380,7 @@ func _numbers(worn: Dictionary) -> Array:
 	for r in STAT_ROWS:
 		match r[1]:
 			"atk": out.append(Game.attack_power())
-			"def": out.append(roundi(minf(Game.equip("def"), 0.8) * 100.0))
+			"def": out.append(roundi(Game.armor_cut() * 100.0))
 			"hp": out.append(roundi(Game.max_hp()))
 			"mp": out.append(roundi(Game.max_mp()))
 			"stamina": out.append(roundi(Game.max_stamina()))
@@ -582,9 +594,17 @@ func _draw_tree() -> void:
 		if gear and mine and Game.grade_of(id) < 0:      # ひび割れ
 			_tree.draw_polyline(PackedVector2Array([at + Vector2(-11, -13), at + Vector2(-6, -7), at + Vector2(-9, -3), at + Vector2(-3, 3)]), C_BAD, 2.0)
 		elif gear and mine:      # 出来ばえのしるし（点の数）
+			var py := 21 if Game.forge_level(id) > 0 else 0      # 鍛えた武器は、左上に段が出るので 左下へ
 			for k in Game.grade_of(id):
-				_tree.draw_rect(Rect2(at + Vector2(-12 + k * 6, -13), Vector2(5, 5)), Color(0.1, 0.06, 0.02))
-				_tree.draw_rect(Rect2(at + Vector2(-11 + k * 6, -12), Vector2(3, 3)), C_GOLD)
+				_tree.draw_rect(Rect2(at + Vector2(-12 + k * 6, -13 + py), Vector2(5, 5)), Color(0.1, 0.06, 0.02))
+				_tree.draw_rect(Rect2(at + Vector2(-11 + k * 6, -12 + py), Vector2(3, 3)), C_GOLD)
+		if gear and mine and Game.forge_level(id) > 0:      # 鍛えた段
+			var plus := "＋%d" % Game.forge_level(id)
+			_tree.draw_string_outline(_font(), at + Vector2(-15, -5), plus, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS_S, 4, Color(0.08, 0.04, 0.02))
+			_tree.draw_string(_font(), at + Vector2(-15, -5), plus, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS_S, Color(1.0, 0.85, 0.45))
+		if gear and mine and Game.can_forge(id):            # いま鍛えられる：右上に「鍛」
+			_tree.draw_rect(Rect2(at + Vector2(3, -17), Vector2(14, 14)), Color(1.0, 0.62, 0.25))
+			_tree.draw_string(_font(), at + Vector2(4.5, -6), "鍛", HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS_S, Color(0.16, 0.06, 0.02))
 		if gear and Game.goal_item == id:  # 目標の旗
 			_tree.draw_rect(Rect2(at + Vector2(8, -18), Vector2(1, 11)), C_TEXT)
 			_tree.draw_colored_polygon(PackedVector2Array([at + Vector2(9, -18), at + Vector2(17, -15), at + Vector2(9, -11)]), Color(1.0, 0.36, 0.3))
@@ -702,11 +722,13 @@ func _draw_stat(s: Array, r: Rect2, stripe: bool) -> void:
 func _draw_costs(mine: bool) -> void:
 	_info.draw_rect(Rect2(MATS.position + Vector2(1, 1), Vector2(20, MATS.size.y - 2)), Color(0.55, 0.32, 0.1, 0.42))
 	_info.draw_rect(Rect2(MATS.position + Vector2(1, 1), Vector2(2, MATS.size.y - 2)), C_GOLD)
-	var word := "打直し" if mine else "素材"
+	var word := "鍛える" if _forging else ("打直し" if mine else "素材")
 	for k in word.length():
-		_text(_info, MATS.position + Vector2(5, 15 + k * 14 + (0 if mine else 7)), word[k], Color(1.0, 0.9, 0.68))
+		_text(_info, MATS.position + Vector2(5, 15 + k * 14 + (0 if word.length() == 3 else 7)), word[k], Color(1.0, 0.9, 0.68))
 	if _costs.is_empty():
 		_text(_info, MATS.position + Vector2(30, 28), "これ以上は 打ち直せない" if mine else "なし", C_DIM)
+	if _gain != "":
+		_text(_info, Vector2(MATS.position.x + 27, MATS.end.y - 3), _gain, C_GOLD)
 	for r in _cost_rects():
 		var c: Array = r[0]
 		var at: Vector2 = r[1]
@@ -742,7 +764,7 @@ func _draw_keys(gear: bool, mine: bool, id: String) -> void:
 	var x := 8.0
 	for part in _state.text.split("　", false):
 		if part.contains("："):
-			var hot: bool = part == MAKE_PARTS or part.begins_with("E") and (id != "" and (_can[_index] or (mine and not Game.is_equipped(id))))
+			var hot: bool = part == MAKE_PARTS or part == "R：鍛える" and Game.can_forge(id) or part.begins_with("E") and (id != "" and (_can[_index] or (mine and not Game.is_equipped(id))))
 			x = _key(_info, Vector2(x, 254), part[0], part.substr(2), hot) + 6.0
 		else:
 			x += _text(_info, Vector2(x, 267), part, C_BAD if gear else C_DIM) + 12.0
@@ -854,7 +876,12 @@ func _input(event: InputEvent) -> void:
 	elif event.is_echo():
 		return
 	elif key == KEY_R:
-		if _is_gear() and not Game.owned.has(id) and not Game.craft_secret(id) and not Game._grown(id):
+		if _is_gear() and Game.owned.has(id):
+			if Game.can_forge(id):
+				_forge(id)
+				return
+			Game.sfx("ui", -4.0, 0.0)
+		elif _is_gear() and not Game.owned.has(id) and not Game.craft_secret(id) and not Game._grown(id):
 			Game.set_goal(id)
 			Game.sfx("ui", -4.0)
 	elif key == KEY_F:
@@ -921,6 +948,16 @@ func _open_box(id: String) -> void:
 	Game.sfx("ui", -4.0)
 
 
+## 値段を1行の字にする
+func _price(cost: Dictionary) -> String:
+	var plan := Game.craft_plan(cost)
+	var out := []
+	for m in cost["mats"]:
+		out.append("%s %d" % [Game.MATERIALS[m], cost["mats"][m]])
+	out.append("お金 %d" % plan["gold"])
+	return "、".join(PackedStringArray(out))
+
+
 ## ハンマー打ちを始める。終わったら作る（持っている物なら 打ち直す）
 func _start_hammer(id: String) -> void:
 	_hammer_id = id
@@ -929,6 +966,7 @@ func _start_hammer(id: String) -> void:
 	_hammer.title = Game.EQUIPMENT[id]["name"] + ("を 打ち直す" if Game.owned.has(id) else "を 錬成する")
 	if Game.owned.has(id):
 		_hammer.before = Game.grade_of(id)
+		_hammer.price = _price(Game.reforge_cost(id))
 		_hammer.results = {-1: 0, 0: 0, 1: 0, 2: 0}
 		for h in _hammer.results:
 			_hammer.results[h] = Game.reforge_result(id, h)
@@ -936,6 +974,45 @@ func _start_hammer(id: String) -> void:
 	_hammer.canceled.connect(_end_hammer)
 	add_child(_hammer)
 	Game.sfx("ui", -4.0)
+
+
+## 「鍛えると 攻撃 31 » 34、骨のかけら 5個 » 7個」
+func _forge_gain(id: String) -> String:
+	var worn := _worn_with(id)
+	var n := Game.forge_level(id)
+	var tier := Game.forge_tier(id)
+	var before: int = _numbers(worn)[0]
+	Game.forged[id] = n + 1
+	var out := "鍛えると　攻撃 %d » %d" % [before, _numbers(worn)[0]]
+	var after := Game.forge_tier(id)
+	if n > 0: Game.forged[id] = n
+	else: Game.forged.erase(id)
+	if after > tier and WeaponTraits.GROWS.has(id):
+		var g: Array = WeaponTraits.GROWS[id]
+		out += "、%s %s » %s" % [g[0], g[1 + tier], g[1 + after]]
+	return out
+
+
+## 武器を鍛える。素材をはらって＋1 し、演出（forge_show.gd）を出す
+func _forge(id: String) -> void:
+	var worn := _worn_with(id)
+	var fx := ForgeShow.new()
+	var before: int = _numbers(worn)[0]
+	var tier := Game.forge_tier(id)
+	if not Game.forge(id):
+		return
+	fx.icon = _tex(id)
+	fx.weapon_name = Game.EQUIPMENT[id]["name"]
+	fx.level = Game.forge_level(id)
+	fx.attack = [before, _numbers(worn)[0]]
+	var after := Game.forge_tier(id)
+	if after > tier and WeaponTraits.GROWS.has(id):
+		var g: Array = WeaponTraits.GROWS[id]
+		fx.grow = "%s %s » %s" % [g[0], g[1 + tier], g[1 + after]]
+	_hammer = fx
+	fx.canceled.connect(_end_hammer)
+	add_child(fx)
+	_fix_player()
 
 
 func _end_hammer() -> void:
@@ -1001,6 +1078,7 @@ func _tour() -> Array:
 		[[STATS], ["選んだ物を身につけた時の、強さの変化だ。", "左の数字がいまの強さ、右の数字が変わった後の強さ。", "緑の数字は強くなり、赤の数字は弱くなる。"], Vector2(20, 84)],
 		[[MATS, Rect2(purse, 3, 477.0 - purse, 30)], ["作るのに必要な素材とお金は、ここに出る。", "「8/8」なら、左が持っている数、右が必要な数だ。", "足りていれば緑、足りなければ赤い字になる。", "持っているお金と経験値は、右上に出ているぞ。"], Vector2(40, 106)],
 		[[MATS, Rect2(3, 251, 250, 18)], ["これは、まだ素材が足りない物だ。数字が赤いだろう。", "こういう時は F の「素材を探しに行く」を押すといい。", "その素材を落とす敵がいる場所を、教えてやる。", "そこの篝火まで、すぐに移動することもできるぞ。"], Vector2(40, 106)],
+		[[MATS], ["できた武器は、R で「鍛える」ことができる。必ず成功するぞ。", "＋1から＋5まであって、1つごとに攻撃が1割ずつ強くなる。", "＋3と＋5では、その武器だけの特別な力も強くなる。", "「鍛」の印がついた武器は、いますぐ鍛えられる物だ。"], Vector2(40, 106)],
 		[[Rect2(300, 251, 177, 18)], ["作りたい物が決まったら、R で「目標」にしておけ。", "足りない素材の数が、旅の間も画面に出るようになる。", "この画面をとじる時は D だ。", "説明は終わりだ。さあ、骨の剣を打つぞ。" if Game.first_sword_quest() else "説明は終わりだ。ほしい物を選ぶといい。"], Vector2(120, 146)],
 	]
 
