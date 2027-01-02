@@ -43,3 +43,8 @@ godot --headless --path . res://tools/builder.tscn -- assets   # resources/hungr
 - はりつく姿は spider.py の `cl`（1＝背中をこちらへ、頭を下へ。0＝立ち姿）。動きは 巣＝cling・wake、幹＝grip・grip_wake、落ちる＝fall
 - 森の敵との戦いは `test forest_fight <敵> <何番め> [撮る秒…]`（落ちないか・倒せるか・何発当たるか）
 - 確かめ：`test spider_nest`（巣・幹・倒したあと）、`spider_film web`／`spider_film trunk`（動く絵のコマ。画面あり、1枚 約4秒。「0 39」「39 78」のように分けて同時にとれる）
+
+## 待っている間の動き（enemy.gd の _roam）
+- 敵のスクリプトの _ready で `roam`（歩く広さ）・`roam_speed`・`roam_rest`（止まる秒数）・`roam_acts`（しぐさの絵の名前。1回で終わり、立ち姿で始まり終わる）を入れる。0 なら立っているだけ。狼は sniff（地面をかぐ）と look（見回す）
+- 気づき方（_sees_player・しのび足）は本体の担当。こちらは facing を絵と同じ向きにしておく
+- 確かめ：`test roam`（森ぜんぶ、60秒）・`roam_film <種> <から> <まで>`（狼の動く絵）

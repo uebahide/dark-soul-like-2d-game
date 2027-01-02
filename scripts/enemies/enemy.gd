@@ -125,6 +125,14 @@ var _down := false          # 倒れて、起き上がりを待っている
 var _delay := 0.0            # ふりかぶったまま ためている残り時間（フェイント）
 var _delay_at := 0.0
 var _fake := false          # いまの ふりかぶりは うそ
+static var roam_far := 560.0   # 主人公がこれより遠い敵は、歩き回らない（軽くするため）
+var roam := 0.0             # 待っている間に歩き回る広さ（持ち場からのドット）。0 なら立っている
+var roam_speed := 0.42      # その時の速さ（move_speed の何倍か）
+var roam_rest := Vector2(2.0, 4.5)   # 止まっている秒数（短い・長い）
+var roam_acts: Array = []   # とちゅうで見せる しぐさの絵
+var _rm := ""               # stand / walk / act
+var _rm_t := 0.0
+var _rm_x := 0.0
 var _was := State.IDLE      # 1コマ前の状態
 var _slip := 0.0            # 主人公の うしろへ かけぬけている残り時間
 var _slip_dir := 0.0
@@ -208,6 +216,8 @@ func _physics_process(delta: float) -> void:
 	_think(delta)
 	_was = state
 	_ai(delta)
+	if state != State.IDLE:
+		_roam_end()
 	move_and_slide()
 	_step_back()
 	_update_body()
@@ -292,8 +302,11 @@ func _state_idle(delta: float) -> void:
 		velocity = velocity.move_toward((home - global_position).limit_length(1.0) * move_speed * 0.6, 200.0 * delta)
 		if global_position.distance_to(home) < 4.0:
 			velocity = Vector2.ZERO
+	elif roam > 0.0 and absf(home.x - global_position.x) < roam + 10.0:
+		_roam(delta)
 	else:
 		# 持ち場から離れていたら歩いて戻る
+		_roam_end()
 		var dx := home.x - global_position.x
 		if absf(dx) > 8.0 and _can_walk(signf(dx)):
 			_set_facing(int(signf(dx)))
@@ -305,6 +318,59 @@ func _state_idle(delta: float) -> void:
 	if _sees_player():
 		EnemyVoice.play(self, "alert")
 		_enter(State.CHASE)
+
+
+# ---------- 待っている間の、自然な動き（ユーザー 2027-01-02「のそのそ歩き回ったり、止まったり」） ----------
+## 持ち場のまわり（roam ドット）を のそのそ歩く → 止まる → しぐさ（roam_acts）・ふり向く。止まるのは roam_rest 秒（背中を取るすき）
+func _roam(delta: float) -> void:
+	_rm_t -= delta
+	if _rm == "walk":
+		var dir := signf(_rm_x - global_position.x)
+		if absf(_rm_x - global_position.x) < 3.0 or _rm_t <= 0.0 or not _can_walk(dir):
+			_roam_stand()
+			return
+		_set_facing(int(dir))
+		velocity.x = move_toward(velocity.x, dir * move_speed * roam_speed, 90.0 * delta)
+		_play("walk")
+		# 足がすべらないように、歩く絵も 同じだけゆっくり回す
+		sprite.speed_scale = clampf(absf(velocity.x) / move_speed * 1.15, 0.3, 1.0) if _act() == "walk" else 1.0
+		return
+	velocity.x = move_toward(velocity.x, 0.0, 200.0 * delta)
+	sprite.speed_scale = 1.0
+	if _rm != "act" or not sprite.is_playing():
+		_play("idle")
+	if _rm == "":
+		_roam_stand()
+		_rm_t *= randf()         # みんなが同じ時に動きださないように
+	if _rm_t > 0.0 or (player != null and is_instance_valid(player) and absf(player.global_position.x - global_position.x) > roam_far):
+		return                   # 遠くにいる間は 立っているだけ（軽くするため）
+	var pick := randf()
+	if pick < 0.3 and not roam_acts.is_empty() and _rm != "act":
+		var a: String = roam_acts.pick_random()
+		_rm = "act"
+		_rm_t = randf_range(2.6, 4.2)
+		_play(a)
+	elif pick < (0.42 if not roam_acts.is_empty() else 0.25):
+		_set_facing(-facing)
+		_roam_stand()
+	else:
+		_rm_x = home.x + randf_range(-roam, roam)
+		if absf(_rm_x - global_position.x) < 22.0:
+			_rm_x = home.x + (-1.0 if global_position.x > home.x else 1.0) * roam * randf_range(0.7, 1.0)
+		_rm = "walk"
+		_rm_t = 9.0
+
+
+func _roam_stand() -> void:
+	_rm = "stand"
+	_rm_t = randf_range(roam_rest.x, roam_rest.y)
+
+
+## 気づいた・斬られた時は、絵の速さを すぐもどす
+func _roam_end() -> void:
+	if _rm != "":
+		_rm = ""
+		sprite.speed_scale = 1.0
 
 
 func _state_chase(delta: float) -> void:
