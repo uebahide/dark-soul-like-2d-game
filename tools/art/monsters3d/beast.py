@@ -10,6 +10,22 @@ def ad(p,q): return (p[0]+q[0],p[1]+q[1])
 def P3(p,s=0.): return V(p[0]*U,s*U,-p[1]*U)
 WOLF=dict(fl=(7.,9.,4.6),bl=(8.6,8.6,6.2),fo=((12,1),(14,1)),bo=((-14,-1),(-12,-1)),pad=1.6,low=8.2,low2=8.2,rump=(-18,-3.4),loin=(-6,-2.6),chest=(7,-1.6),nb=(13,-3.6),nl=12.,tail=(5,5,5,4),tw=(2.9,3.7),hs=1.)
 BIG=dict(fl=(8.,10.,3.4),bl=(9.,9.,6.6),fo=((13,1),(15.5,.4)),bo=((-15,0),(-12.6,0)),pad=1.5,low=8.6,low2=7.4,rump=(-19,-3.8),loin=(-6,-2.8),chest=(7,-1.),nb=(15,-4.6),nl=12.5,tail=(6,6,6,5),tw=(3.6,4.4),hs=1.22)
+GND=(-.3,.75)      # 絵の中で、前足と後ろ足の下のはしが 同じ高さになるための ずれ（カメラが少し上から見ているぶん。下が＋）
+def reach(p,y):
+    """足先の高さを y にする（骨の長さはそのまま、関節の曲がる向きも そのまま）"""
+    l=[math.dist(a,b) for a,b in zip(p,p[1:])];o=p[0];t=(p[3][0],y);m=sum(l)*.985;dy=y-o[1];dx=t[0]-o[0]
+    if math.hypot(dx,dy)>m: dx=math.copysign(math.sqrt(max(0.,m*m-dy*dy)),dx);t=(o[0]+dx,y)
+    q=list(p);to=lambda a,b,r:(a[0]+(b[0]-a[0])*r/max(1e-6,math.dist(a,b)),a[1]+(b[1]-a[1])*r/max(1e-6,math.dist(a,b)))
+    for _ in range(60):
+        q[3]=t;q[2]=to(q[3],q[2],l[2]);q[1]=to(q[2],q[1],l[1]);q[0]=o;q[1]=to(q[0],q[1],l[0]);q[2]=to(q[1],q[2],l[1]);q[3]=to(q[2],q[3],l[2])
+        if abs(q[3][1]-y)+abs(q[3][0]-t[0])<.02: break
+    return q
+def ground(A,plant,snap=('walk','run','turn')):
+    """地面にいる動きは 4本の足を地面につける。plant＝{動き: 秒→0〜1}（ない動きは そのまま）"""
+    for n,(fps,l,qs) in A.items():
+        if n in snap: A[n]=(fps,l,[dict(q,snap=1) for q in qs])
+        elif n in plant: f=plant[n];A[n]=(fps,l,[dict(q,plant=f(i/fps) if callable(f) else f) for i,q in enumerate(qs)])
+    return A
 def joints(q,S):
     """前の絵と同じ計算 → 立体の関節"""
     pr=math.radians(q['pitch']);c,s=math.cos(pr),math.sin(pr);rot=lambda x,y:(x*c-y*s,x*s+y*c);a,b,d=S['fl'];e_,f_,g_=S['bl']
@@ -17,8 +33,19 @@ def joints(q,S):
     def bleg(o,ak): an,k=ak;n=ad(o,vv(an,e_));h=ad(n,vv(an+k,f_));return [o,n,h,ad(h,vv(an+k+46,g_))]
     L=[fleg(rot(*S['fo'][0]),q['f1']),fleg(rot(*S['fo'][1]),q['f2']),bleg(rot(*S['bo'][0]),q['b1']),bleg(rot(*S['bo'][1]),q['b2'])];low=max(l[3][1] for l in L)
     O=(q['x'],min(-S['pad']-low,-(S['low2'] if q.get('flat') else S['low']))+q['y']);T=lambda x,y:ad(O,rot(x,y));J={}
+    w_=q.get('plant',0);far=[0.,0.]
+    if w_>0:      # 足を地面につけて立つ：浮いている高さの平均だけ体を下げて、足ごとに ひざを曲げのばしする
+        hs=[-S['pad']-(O[1]+l[3][1]) for l in L];O=(O[0],O[1]+min(sum(hs)/4,max(0.,-S['low']*.86-O[1]))*w_)
+    sn=q.get('snap')
     for i,(n,sd) in enumerate((('fR',-1),('fL',1),('bR',-1),('bL',1))):
-        p=[ad(O,z) for z in L[i]];p=[(x,min(y,-1.25)) for x,y in p];w=S['tw'][i//2]*sd;k=(1.,.95,.85,.85) if i<2 else (.95,1.05,.85,.85);J[n]=[P3(z,w*k[j]) for j,z in enumerate(p)]
+        p=[ad(O,z) for z in L[i]];h=-S['pad']-p[3][1];g=GND[i//2]*(w_ or (1 if sn else 0))
+        if w_>0: h*=w_
+        elif sn and 0<h<2.6: h*=1-max(0.,(h-1.1)/1.5)      # 歩く・走る：地面の近くの足は つける。運んでいる足だけ上がる
+        else: h=0
+        if w_>0 and sd>0: m_=(p[3][0]-far[i//2])*.91+2.5;p[3]=(p[3][0]+(6. if i<2 else -7.5)*w_*math.exp(-(m_/3.5)**2),p[3][1])      # むこう側の足が 画面で重なって 2本足に見えないように、前足は前へ・後ろ足は後ろへ ずらす
+        if w_>0 or sn: p=reach(p,p[3][1]+h+g)
+        if sd<0: far[i//2]=p[3][0]
+        p=[(x,min(y,-1.25+max(0.,g))) for x,y in p];w=S['tw'][i//2]*sd;k=(1.,.95,.85,.85) if i<2 else (.95,1.05,.85,.85);J[n]=[P3(z,w*k[j]) for j,z in enumerate(p)]
     cv=q['curve'];J['rump']=P3(T(*S['rump']));J['loin']=P3(T(S['loin'][0],S['loin'][1]+cv));J['mid']=P3(T(.5,(S['loin'][1]+S['chest'][1])/2+cv*.8));J['chest']=P3(T(*S['chest']));J['nb']=P3(T(*S['nb']))
     an=math.radians(q['neck']);J['n1']=J['nb']+V(math.cos(an),0,-math.sin(an))*S['nl']*U;J['up']=V(math.sin(pr),0,math.cos(pr));J['fw']=V(math.cos(pr),0,-math.sin(pr))
     t=T(S['rump'][0],S['rump'][1]-.3);p=t;J['tail']=[P3(t)]
