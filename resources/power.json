@@ -237,9 +237,9 @@
   }
  },
  "bosses": {
-  "grave_wolf": {
-   "hp": 1930,
-   "atk": 1.69,
+  "red_wolf": {
+   "hp": 1610,
+   "atk": 1.42,
    "souls": 0.55,
    "stage": "stage1_forest"
   },

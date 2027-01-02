@@ -202,7 +202,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/key_door.tscn" id="200_cvtwp"]
 [ext_resource type="Script" path="res://scripts/world/sign.gd" id="201_1hba7"]
 [ext_resource type="Texture2D" path="res://assets/props/sign_wood.tres" id="202_02b84"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/boss_grave_wolf.tscn" id="203_7qiyh"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/boss_red_wolf.tscn" id="203_7qiyh"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/wolf.tscn" id="204_ogr63"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/crow.tscn" id="205_oq2aj"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/spider.tscn" id="206_nkh3n"]
@@ -4947,7 +4947,7 @@ position = Vector2(18640, 480)
 [node name="ExitDoor" parent="Checkpoints" unique_id=815980931 instance=ExtResource("196_ilk8o")]
 position = Vector2(19376, 480)
 next_level = "res://scenes/levels/stage2_castle.tscn"
-boss_id = "grave_wolf"
+boss_id = "red_wolf"
 
 [node name="Pickup" parent="Checkpoints" unique_id=180458591 instance=ExtResource("197_bsxe7")]
 position = Vector2(1512, 1055.4047)
@@ -5152,7 +5152,7 @@ amount = 200
 position = Vector2(18544, 480)
 key_id = "key_stage1_forest"
 holder = "troll"
-boss_id = "grave_wolf"
+boss_id = "red_wolf"
 
 [node name="Sign" type="Area2D" parent="Checkpoints" unique_id=1416830160]
 position = Vector2(136, 1024)

@@ -11,7 +11,7 @@ const HEAR := 280.0          ## この距離より遠い敵の声は聞こえな
 
 ## 声の種類 → その声を使う敵（scenes/enemies のファイル名）
 const KINDS := {
-	"wolf": ["wolf", "boss_grave_wolf"],
+	"wolf": ["wolf", "boss_grave_wolf", "boss_red_wolf"],
 	"skeleton": ["skeleton"],
 	"fiend": ["skeleton_fiend", "w2_fiend", "w3_fiend"],
 	"spider": ["spider"],

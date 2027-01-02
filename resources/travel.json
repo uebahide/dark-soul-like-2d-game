@@ -47,7 +47,7 @@
     "archer",
     "orc"
    ],
-   "boss": "grave_wolf",
+   "boss": "red_wolf",
    "finds": [
     {
      "id": "forest_chest_bow",
@@ -1542,6 +1542,7 @@
   "first_king": "最初の王",
   "forge_giant": "火床の巨人",
   "grave_wolf": "墓守の大狼",
+  "red_wolf": "赤眼の人喰い狼",
   "ghost_captain": "錨を引く船長",
   "sea_idol": "三つ顔の海神像",
   "sea_king": "沈んだ都の王",

@@ -1648,21 +1648,20 @@ func big_wolf() -> void:
 	get_tree().quit()
 
 
-## 本物のボス部屋で大狼と戦う（扉から入る → 立ったまま14秒 → 削って倒す → 技をおぼえる）
-func big_wolf_stage() -> void:
+## 本物のボス部屋で 人喰い狼と戦う（扉から入る → 立ったまま14秒 → 削って倒す → 技をおぼえる）
+func red_wolf_stage() -> void:
 	Game.new_game()
 	Game.seen_intro = []
 	await load_stage(0, 0)
 	var p := player()
 	var gate: Node2D = get_tree().get_first_node_in_group("boss_gates")
-	var b: GraveWolf = get_tree().get_first_node_in_group("boss")
+	var b: Boss = get_tree().get_first_node_in_group("boss")
 	p.global_position = gate.global_position + Vector2(-16, 0)
 	await wait(0.4)
 	gate.interact(p)
 	await wait(1.6)
 	print("FIEND 部屋の幅=", b.arena_right - b.arena_left, " 戦い開始=", b.active)
-	await shot("bws_start")
-	b._toll = 3.0
+	await shot("rws_start")
 	var took := 0.0
 	var seen := {}
 	p.hp = 100.0
@@ -1683,13 +1682,13 @@ func big_wolf_stage() -> void:
 		low = minf(low, b.global_position.x)
 		high = maxf(high, b.global_position.x)
 		if i == 120:
-			await shot("bws_phase2")
+			await shot("rws_phase2")
 	print("FIEND 第2形態25秒 技=", seen.keys(), " 部屋の中=", low >= b.arena_left - 8.0 and high <= b.arena_right + 8.0, " はみ出し=%.2f %.2f" % [b.arena_left - low, high - b.arena_right], " 床の上=", b.is_on_floor())
 	while is_instance_valid(b) and b.state != Enemy.State.DEAD:
 		b.take_hit(80.0, p.global_position.x, 0.5, 0.0)
 		await wait(0.3)
 	await wait(4.0)
-	print("FIEND big_wolf_stage 倒した=", Game.defeated_bosses.has("grave_wolf"), " 技=", Game.skills)
+	print("FIEND red_wolf_stage 倒した=", Game.defeated_bosses.has("red_wolf"), " 技=", Game.skills)
 	get_tree().quit()
 
 
@@ -9265,7 +9264,7 @@ func foe_row() -> void:
 	for a in args.slice(2):
 		var w := a.split(":")
 		var e: Enemy = load("res://scenes/enemies/%s.tscn" % w[0]).instantiate()
-		var wide: float = {"troll": 62.0, "boss_grave_wolf": 90.0, "crow": 26.0}.get(w[0], 40.0)
+		var wide: float = {"troll": 62.0, "boss_grave_wolf": 90.0, "boss_red_wolf": 90.0, "crow": 26.0}.get(w[0], 40.0)
 		x += wide * 0.6
 		e.position = p.global_position + Vector2(x, -60 if e.flying else -1)
 		x += wide * 0.6
@@ -9283,7 +9282,7 @@ func foe_row() -> void:
 
 ## 立つ・歩く絵の足の底が、体の当たりの四角の下の線（＝地面）に来ているか。＋＝地面より下、−＝浮いている（ゲームの1ドットの単位）
 func feet_line() -> void:
-	for n: String in ["skeleton", "skeleton_fiend", "orc", "archer", "troll", "crawler", "hand", "wolf", "spider", "boss_grave_wolf"]:
+	for n: String in ["skeleton", "skeleton_fiend", "orc", "archer", "troll", "crawler", "hand", "wolf", "spider", "boss_grave_wolf", "boss_red_wolf"]:
 		var e: Enemy = load("res://scenes/enemies/%s.tscn" % n).instantiate()
 		get_tree().current_scene.add_child(e)
 		await get_tree().process_frame
@@ -9731,7 +9730,7 @@ func hit_jolt() -> void:
 	p._invincible = 9999.0
 	var ok := 0
 	var all := 0
-	for f in ["wolf", "crow", "spider", "skeleton", "archer", "orc", "troll", "crawler", "skeleton_fiend", "hand", "soldier", "mage", "w2_serpent", "boss_grave_wolf", "boss_bishop", "boss_first_king"]:
+	for f in ["wolf", "crow", "spider", "skeleton", "archer", "orc", "troll", "crawler", "skeleton_fiend", "hand", "soldier", "mage", "w2_serpent", "boss_grave_wolf", "boss_red_wolf", "boss_bishop", "boss_first_king"]:
 		var e: Enemy = load("res://scenes/enemies/%s.tscn" % f).instantiate()
 		e.position = Vector2(p.global_position.x + 90.0, p.global_position.y - 4.0)
 		get_tree().current_scene.add_child(e)
@@ -10093,3 +10092,237 @@ func roam_film() -> void:
 		RenderingServer.render_loop_enabled = false
 	print("FIEND ", a[1], " ", log_)
 	get_tree().quit()
+
+
+## 赤眼の人喰い狼（第1ステージのボス）：3つの技・合図・息切れのすき・第2形態の2回続き・後ろへ とびのかない・倒す
+func red_wolf() -> void:
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() != "headless"
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	p._invincible = 9999.0
+	var ok := {}
+	var e: RedWolf = load("res://scenes/enemies/boss_red_wolf.tscn").instantiate()
+	e.position = p.global_position + Vector2(170, -4)
+	get_tree().current_scene.add_child(e)
+	var x0 := e.global_position.x
+	e.arena_left = x0 - 260.0
+	e.arena_right = x0 + 260.0
+	await wait(0.2)
+	e._set_facing(-1)
+	e.start_fight()
+	await wait(0.6)
+	ok["はじめに ほえる"] = e.sprite.animation == "roar"
+	await wait(1.0)
+	var calm := func(px: float) -> void:
+		e._cancel_move()
+		e._leaping = false
+		e._cooldown = 999.0
+		e._enter(Enemy.State.CHASE)
+		e.global_position.x = x0
+		e._set_facing(-1)
+		p.global_position.x = x0 + px
+		p.velocity = Vector2.ZERO
+		await wait(0.1)
+		p._invincible = 0.0
+		p.hp = 100.0
+	for m in ["slash", "rush", "pounce"]:
+		for dodge in [false, true]:
+			await calm.call(-86.0 if m == "slash" else -150.0)
+			e._last = ""
+			if m == "slash": e._begin(e._find_attack("slash"))
+			else: e._start_move(m)
+			var told := false
+			var open := 0
+			var back := 0.0
+			for k in 60 * 4:
+				await get_tree().physics_frame
+				told = told or e._tell() > 0.05
+				if dodge and m == "pounce" and e._leaping:      # 走りぬける
+					Input.action_press("move_right")
+				if e.is_open() or (m == "slash" and e.state == Enemy.State.ATTACK and e._t > 0.68): open += 1
+				back = maxf(back, e.velocity.x * -e.facing)
+				if k > 30 and e._move == "" and e.state == Enemy.State.RECOVER: break
+				if dodge and m != "pounce" and e._tell() > 0.5: p._invincible = 0.5
+			Input.action_release("move_right")
+			ok["%s 合図" % m] = told and not e._tell_red()
+			if dodge: ok["%s よけられる" % m] = p.hp == 100.0
+			else: ok["%s 当たる" % m] = p.hp < 100.0
+			ok["%s とびのかない" % m] = back < 60.0
+			ok["%s すき" % m] = open >= (36 if m == "slash" else 85)
+			print("FIEND ", m, " よける=", dodge, " 失った体力=", 100.0 - p.hp, " すき=%.2f秒" % (open / 60.0))
+			p._invincible = 9999.0
+	# 第2形態：ほえる → 2回続ける → 長く息を切らす
+	await calm.call(-150.0)
+	p._invincible = 9999.0
+	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
+	await wait(0.5)
+	ok["半分で ほえる"] = e.phase == 2 and e.sprite.animation == "roar"
+	ok["手下は呼ばない"] = get_tree().get_nodes_in_group("enemies").size() == 1
+	await wait(1.5)
+	for m in ["rush", "pounce"]:
+		await calm.call(-150.0)
+		p._invincible = 9999.0
+		e._again = 1
+		e._start_move(m)
+		var starts := 1
+		var was := "ready"
+		var open := 0
+		for k in 60 * 8:
+			await get_tree().physics_frame
+			if e._move != "" and e._step == "ready" and was != "ready": starts += 1
+			was = e._step
+			if e.is_open(): open += 1
+			if k > 30 and e._move == "" and e.state == Enemy.State.RECOVER: break
+		ok["第2形態 %s は2回" % m] = starts == 2
+		ok["第2形態 %s のすき" % m] = open > 115
+		print("FIEND 第2形態 ", m, " 回数=", starts, " すき=%.2f秒" % (open / 60.0))
+	var h := e.hp
+	e._move = "rest"; e._step = "tired"; e._step_t = 0.0; e._again = 0
+	e.take_hit(10.0, e.global_position.x, 0.0)
+	ok["すきは1.3倍"] = absf(h - e.hp - 13.0) < 0.1
+	e._on_stagger(0.0, 0.0)
+	await wait(0.4)
+	ok["体勢をくずす"] = e.state == Enemy.State.HURT and e._move == ""
+	e.take_hit(99999.0, p.global_position.x)
+	await wait(1.0)
+	ok["倒せる"] = e.state == Enemy.State.DEAD
+	_report("red_wolf", ok)
+
+
+## ボスと自動操作で戦う：boss_duel <敵のシーン名> <種> <斬る回数>。森のボス部屋で、主人公は合図を見て 65％の確かさで転がる。ボスの体力は「斬った回数 ÷ 斬る回数」で減らす（強さの表に たよらない）
+func boss_duel() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	seed(int(a[2]))
+	await load_stage(0, 1)
+	var p := player()
+	var b: Boss = get_tree().get_first_node_in_group("boss")
+	if b.scene_file_path.get_file().get_basename() != a[1]:
+		var n: Boss = load("res://scenes/enemies/%s.tscn" % a[1]).instantiate()
+		n.position = b.position
+		b.get_parent().add_child(n)
+		b.queue_free()
+		b = n
+	p.global_position = b.global_position + Vector2(-220, -4)
+	b.arena_left = b.global_position.x - 540.0
+	b.arena_right = b.global_position.x + 180.0
+	b.start_fight()
+	p._invincible = 0.0
+	var need := float(a[3])
+	var full := p.hp
+	var old := p.hp
+	var seen := b.hp
+	var landed := 0
+	var hurt := 0
+	var told := false
+	var used := {}
+	var k := 0
+	while landed < need and k < 60 * 240:
+		k += 1
+		await get_tree().physics_frame
+		p.stamina = maxf(p.stamina, 30.0)
+		if p.hp < old - 0.5:
+			hurt += 1
+			p.hp = full
+		old = p.hp
+		if b.hp < seen - 0.5:
+			landed += 1
+			b.hp = b.max_hp * maxf(0.02, 1.0 - landed / need)
+			if b.phase == 1 and landed >= need * b.phase2_ratio: b._start_phase(2)
+		seen = b.hp
+		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "歩き")] = true
+		var hot := b._tell() > 0.05
+		if hot and not told and randf() < 0.65: tap("roll", 0.05)
+		told = hot
+		var gap := b.global_position.x - p.global_position.x
+		var free := p.state == Player.State.FREE
+		if free and absf(gap) < 62.0 and not hot and randf() < 0.12:
+			p._set_facing(1 if gap > 0.0 else -1)
+			tap("attack", 0.05)
+		var go := signf(gap) if absf(gap) > 50.0 and free else 0.0
+		for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:
+			if d[1]: Input.action_press(d[0])
+			else: Input.action_release(d[0])
+	print("FIEND ", a[1], " 種", a[2], " 斬った=", landed, "/", int(need), " 秒=", k / 60, " くらった回数=", hurt, " 技=", used.keys())
+	get_tree().quit()
+
+
+## 人喰い狼の動く絵のもと：red_wolf_film <howl|slash|rush|pounce> <はじめの番号> <おわりの番号>（12コマ/秒）。主人公は転がってよけ、息を切らしたら斬る
+func red_wolf_film() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	await load_stage(0, 1)
+	seed(3)
+	var p := player()
+	var b: RedWolf = get_tree().get_first_node_in_group("boss")
+	p._invincible = 0.0
+	var mid := b.global_position.x - 120.0
+	p.global_position = Vector2(mid - 90.0, b.global_position.y - 4.0)
+	for h in get_tree().root.find_children("*", "CanvasLayer", true, false): h.hide()
+	await wait(1.0)
+	b.arena_left = mid - 400.0
+	b.arena_right = mid + 260.0
+	b.global_position.x = mid + (20.0 if a[1] == "slash" else 100.0)
+	b._set_facing(-1)
+	b.active = true
+	b._cooldown = 99.0
+	p._set_facing(1)
+	var cam := Camera2D.new()
+	cam.zoom = Vector2(1.35, 1.35)
+	cam.position = Vector2(mid, b.global_position.y - 60.0)
+	p.get_parent().add_child(cam)
+	cam.make_current()
+	await wait(0.1)
+	b._play("idle")
+	if a[1] == "howl": b.start_fight()
+	elif a[1] == "slash": b._begin(b._find_attack("slash"))
+	else: b._start_move(a[1])
+	b._cooldown = 99.0
+	var rolled := false
+	for i in int(a[3]):
+		for j in 5:
+			await get_tree().physics_frame
+			p.hp = 100.0
+			p.stamina = 100.0
+			var gap := b.global_position.x - p.global_position.x
+			var go := 0.0
+			if not rolled and (b._tell() > 0.5 if a[1] == "slash" else b._leaping and b._t > 0.25 if a[1] == "pounce" else b._step == "run" and gap < 105.0):
+				rolled = true
+				p._set_facing(1)
+				tap("roll", 0.05)
+			elif b.is_open() or (a[1] == "slash" and b.state == Enemy.State.ATTACK and b._t > 0.7):
+				if absf(gap) > 48.0: go = signf(gap)
+				elif p.state == Player.State.FREE and j == 0:
+					p._set_facing(1 if gap > 0.0 else -1)
+					tap("attack", 0.05)
+			for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:
+				if d[1]: Input.action_press(d[0])
+				else: Input.action_release(d[0])
+		if i < int(a[2]):
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/shots/rw_%s_%03d.png" % [a[1], i])
+		RenderingServer.render_loop_enabled = false
+	get_tree().quit()
+
+
+## 森のボスが 墓守の大狼だったころのセーブでも、第1ステージの門と次の道が 開いたままか
+func red_wolf_save() -> void:
+	Game.new_game()
+	Game.save_slot = 3
+	Game.level_path = "res://scenes/levels/stage1_forest.tscn"
+	Game.defeated_bosses = ["grave_wolf"]
+	Game.save_game()
+	Game.defeated_bosses = []
+	var ok := {"読める": Game.load_game(3)}
+	ok["新しいボスを倒したことになる"] = Game.defeated_bosses == ["red_wolf"]
+	get_tree().change_scene_to_file(Game.level_path)
+	await wait(1.0)
+	ok["ボスがいない"] = get_tree().get_nodes_in_group("boss").filter(func(n: Node) -> bool: return n is Boss and not n.is_queued_for_deletion()).is_empty()
+	for d in get_tree().current_scene.find_children("ExitDoor*", "", true, false): ok["出口が開いている"] = Game.defeated_bosses.has(d.boss_id)
+	Game.delete_save(3)
+	_report("red_wolf_save", ok)

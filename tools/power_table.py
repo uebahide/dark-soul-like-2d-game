@@ -59,7 +59,7 @@ GOALS = {
 # 2026-12-30 ユーザー「第二ステージをクリアしたレベルでは、第三ステージが簡単すぎる」→ 第3ステージから先は、
 # このボスの目安に近い強さ（0.8）にして、倒すまでの回数 hits を＋1、負けるまでの回数 kill を−2 した（下限 5）。
 # 最初の2つのボスは、少しだけ やさしく（ステージ → [倒すまでの回数, 負けるまでの回数]）。ほかは BOSS_HITS・BOSS_KILL
-BOSS_EASY = {"stage1_forest": [60.0, 3.8], "stage2_castle": [70.0, 3.5]}
+BOSS_EASY = {"stage1_forest": [50.0, 4.5], "stage2_castle": [70.0, 3.5]}
 
 LEAD = {"stage1_forest": 0.5, "stage2_castle": 0.5}
 LEAD_LATER = 0.8

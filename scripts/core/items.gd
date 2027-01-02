@@ -271,7 +271,7 @@ const DROPS := {
 ## ボスが落とす素材（書いていないボスは 竜のうろこ）
 ## ボスは、そのステージで初めて出る（いちばん新しい）素材を落とす
 const BOSS_DROPS := {
-	"grave_wolf": "hide", "ash_king": "steel", "drowned_warden": "magic", "bell_bishop": "spirit", "forge_giant": "ember", "first_king": "scale",
+	"red_wolf": "hide", "grave_wolf": "hide", "ash_king": "steel", "drowned_warden": "magic", "bell_bishop": "spirit", "forge_giant": "ember", "first_king": "scale",
 	"ghost_captain": "doubloon", "great_octopus": "coral", "mermaid_witch": "mermaid", "sea_idol": "deeplight", "lantern_fish": "abyssiron", "sea_king": "seaking",
 	"swamp_toad": "toadskin", "root_worm": "amber", "forest_witch": "leaf", "hollow_knight": "mist", "spore_queen": "glowstone", "heart_of_tree": "heartwood",
 }

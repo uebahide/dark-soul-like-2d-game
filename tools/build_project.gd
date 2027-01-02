@@ -2368,7 +2368,7 @@ func stage_title(stage: String) -> String:
 # ================================================================ 第1ステージ：枯れ森と墓地
 ## 人の歩く道をたどって、遠くに見えるお城へ近づいていく（2026-12-31 ユーザーが決めた流れ）：
 ##  1 高さ0の野原 → 林へ（狼・カラス・くも）  2 少しずつ登る：石の橋 → くずれた木の橋 → 崖くずれ
-##  3 集団墓地（ここから骨）と 下の墓の地下道  4 お城のまわりの こわれた建物  5 お城の門の前で大狼 → 門から中へ
+##  3 集団墓地（ここから骨）と 下の墓の地下道  4 お城のまわりの こわれた建物  5 お城の門の前で 赤眼の人喰い狼 → 門から中へ
 ## わき道は3つだけ：大木の枝の上・墓の地下道・こわれた塔。どれも先は宝で、行き止まり
 ## ほら穴の中の くずれた たて穴：上は ふさがっていて、道ぞいの ほら穴の入口（side_way）から 上のたなへ出る。岩だなが 左右から たがいちがいに出ていて、3マスずつ とんで登れる。x から 9マスぶん。mirror なら左右が逆
 func cave_in(x: int, g: int, mirror: bool) -> void:
@@ -2716,7 +2716,7 @@ func build_level_forest() -> void:
 	bonfire(596, "forest_3")
 	bonfire(854, "forest_5")      # 石の橋の前（森を長くしたときに足した）
 	bonfire(1124, "forest_4")
-	boss_room(GX, C, "boss_grave_wolf", "grave_wolf", "forest", next_path("forest"), false)
+	boss_room(GX, C, "boss_red_wolf", "red_wolf", "forest", next_path("forest"), false)
 	# 宝物の名前（pickup_id）は、作り直す前のまま（古いセーブで 2回取れないように）
 	var old := func(id: String) -> void: points_group.get_child(-1).set("pickup_id", "forest_souls_" + id)
 	treasure("souls", 94, 65, 100)          # 農家

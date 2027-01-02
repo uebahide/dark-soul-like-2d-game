@@ -18,7 +18,7 @@ extends Node2D
 ## ボスごとの戦いの曲（ボスのID → assets/audio の曲の名前）。ここに無いボスは、上の boss_music を使う。
 ## 曲を作るのは音楽担当（tools/art/music4.py）。
 const BOSS_MUSIC := {
-	"grave_wolf": "music_boss_rush", "ghost_captain": "music_boss_rush", "root_worm": "music_boss_rush",
+	"red_wolf": "music_boss_rush", "grave_wolf": "music_boss_rush", "ghost_captain": "music_boss_rush", "root_worm": "music_boss_rush",
 	"drowned_warden": "music_boss_fear", "lantern_fish": "music_boss_fear",
 	"forge_giant": "music_boss_might", "great_octopus": "music_boss_might", "swamp_toad": "music_boss_might",
 	"mermaid_witch": "music_boss_witch", "forest_witch": "music_boss_witch", "spore_queen": "music_boss_witch",

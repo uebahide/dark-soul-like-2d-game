@@ -511,7 +511,7 @@ func bosses() -> void:
 				await wait(1.2)
 				await shot("b%d_phase2" % (n + 1))
 		await wait(5.0)
-		var id: String = ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant", "first_king"][n]
+		var id: String = ["red_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant", "first_king"][n]
 		print("BOSS %d dead=%s phase_seen=%d skills=%s" % [n + 1, str(Game.defeated_bosses.has(id)), seen_phase, str(Game.skills)])
 		await shot("b%d_after" % (n + 1))
 		# 出口
@@ -991,7 +991,7 @@ func back() -> void:
 		await tap("interact")
 		await wait(1.0)
 		print("stage %d sealed: [%s] still in %s" % [n + 1, pr0, Game.level_path.get_file()])
-		Game.defeated_bosses = ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant"]
+		Game.defeated_bosses = ["red_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant"]
 		var p := player()
 		var door: Node = null
 		for d in get_tree().get_nodes_in_group("passages"):
@@ -3777,7 +3777,7 @@ func travel_look() -> void:
 		for b in lv["bonfires"]:
 			if not Game.lit_bonfires.has(b["id"]):
 				Game.lit_bonfires.append(b["id"])
-	Game.defeated_bosses.append("grave_wolf")
+	Game.defeated_bosses.append("red_wolf")
 	Game.defeated_bosses.append("first_king")
 	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2, "doubloon": 4}
 	for id in Game.EQUIPMENT:        # 足りない素材がある装備を「目標」にする
@@ -4035,7 +4035,7 @@ func font_look() -> void:
 		for b in lv["bonfires"]:
 			if not Game.lit_bonfires.has(b["id"]):
 				Game.lit_bonfires.append(b["id"])
-	Game.defeated_bosses.append("grave_wolf")
+	Game.defeated_bosses.append("red_wolf")
 	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
 	Game.souls = 1234
 	Game.gold = 560
@@ -4262,7 +4262,7 @@ func stage_move() -> void:
 	StageMove.enabled = true
 	Air.enabled = false
 	await start_level()
-	Game.defeated_bosses = ["grave_wolf"]
+	Game.defeated_bosses = ["red_wolf"]
 	Game.seen_intro = []
 	Game.reload_level()
 	await wait(1.5)

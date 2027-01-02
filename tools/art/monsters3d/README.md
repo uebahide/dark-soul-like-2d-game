@@ -48,3 +48,9 @@ godot --headless --path . res://tools/builder.tscn -- assets   # resources/hungr
 - 敵のスクリプトの _ready で `roam`（歩く広さ）・`roam_speed`・`roam_rest`（止まる秒数）・`roam_acts`（しぐさの絵の名前。1回で終わり、立ち姿で始まり終わる）を入れる。0 なら立っているだけ。狼は sniff（地面をかぐ）と look（見回す）
 - 気づき方（_sees_player・しのび足）は本体の担当。こちらは facing を絵と同じ向きにしておく
 - 確かめ：`test roam`（森ぜんぶ、60秒）・`roam_film <種> <から> <まで>`（狼の動く絵）
+
+## 赤眼の人喰い狼（第1ステージのボス、2027-01-02）
+- `redwolf.py`：飢えた狼（wolf.py）と同じ体を、墓守の大狼と同じ大きさで写したもの。頭の毛・長い牙（fang・jfang）・赤い目を足してある
+- 動きは `scripts/enemies/red_wolf.gd`。技は かみつき・突進・とびかかり の3つだけで、どれも あとに息を切らす（攻めどき）
+- 墓守の大狼（gravewolf.py・grave_wolf.gd・boss_grave_wolf.tscn）は、別のステージで使うので消さない
+- テスト：`red_wolf`（技とすき）・`red_wolf_stage`（森のボス部屋）・`red_wolf_save`（前のセーブ）・`boss_duel <シーン名> <種> <斬る回数>`（自動操作で くらべる）

@@ -12,7 +12,7 @@ extends Interactable
 ## ボス部屋の出口（boss_exit）へ出る門は、そのステージのボスを倒すまで開かない。
 ## （別の道から先に来て、倒していないボスの後ろに出てしまうのを防ぐ）
 const STAGE_BOSS := {
-	"stage1_forest": "grave_wolf", "stage2_castle": "ash_king", "stage3_dungeon": "drowned_warden",
+	"stage1_forest": "red_wolf", "stage2_castle": "ash_king", "stage3_dungeon": "drowned_warden",
 	"stage4_cathedral": "bell_bishop", "stage5_forge": "forge_giant", "stage6_tomb": "first_king",
 	"w2_1_beach": "ghost_captain", "w2_2_coral": "great_octopus", "w2_3_town": "mermaid_witch",
 	"w2_4_temple": "sea_idol", "w2_5_abyss": "lantern_fish", "w2_6_seathrone": "sea_king",

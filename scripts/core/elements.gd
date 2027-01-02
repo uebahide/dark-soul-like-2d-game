@@ -47,6 +47,7 @@ const FOES := {
 	"crow": {"weak": ["wind"]},
 	"orc": {"weak": ["poison"]},
 	"troll": {"weak": ["fire", "poison"]},
+	"boss_red_wolf": {"weak": ["fire"]},
 	"boss_grave_wolf": {"weak": ["fire"], "resist": ["ice"]},
 	"assassin": {"weak": ["fire", "wind"]},            # 羽が もえる・とばされる
 	# ---- お城

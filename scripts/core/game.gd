@@ -105,7 +105,7 @@ const MP_REGEN := 2.0      ## 1秒あたりのMP回復
 ## mark＝そのワールドのステージのファイル名にふくまれる文字（どのワールドにいるかの判定に使う）
 const WORLDS := [
 	{"name": "暗いお城", "desc": "灰の王たちが眠る、石の城と その土地", "stars": 1, "mark": "/stage", "first": "res://scenes/levels/stage1_forest.tscn",
-		"bosses": ["grave_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant", "first_king"]},
+		"bosses": ["red_wolf", "ash_king", "drowned_warden", "bell_bishop", "forge_giant", "first_king"]},
 	{"name": "沈んだ海の都", "desc": "のろいで海の底に沈んだ、古い都", "stars": 2, "mark": "/w2_", "first": "res://scenes/levels/w2_1_beach.tscn",
 		"bosses": ["ghost_captain", "great_octopus", "mermaid_witch", "sea_idol", "lantern_fish", "sea_king"]},
 	{"name": "毒の沼と大樹の森", "desc": "くさった沼から、空までとどく大樹へ", "stars": 3, "mark": "/w3_", "first": "res://scenes/levels/w3_1_swamp.tscn",
@@ -1677,6 +1677,8 @@ func load_game(slot := 0) -> bool:
 		smith_return_bonfire = ""
 	lit_bonfires = data.get("lit_bonfires", [])
 	defeated_bosses = data.get("defeated_bosses", [])
+	if defeated_bosses.has("grave_wolf") and not defeated_bosses.has("red_wolf"):      # 森のボスが 墓守の大狼だったころのセーブ
+		defeated_bosses[defeated_bosses.find("grave_wolf")] = "red_wolf"
 	seen_intro = data.get("seen_intro", [])
 	skills = data.get("skills", [])
 	if skills.has("flame_sword"):      # 「炎の剣」は 2026-12-31 に、技から魔法に変わった。前のセーブで覚えていた人にも渡す
