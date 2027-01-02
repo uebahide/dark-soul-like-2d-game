@@ -56,6 +56,9 @@ while todo:
         continue
     keep.add(p)
     t = files.get(p, "")
+    # 名前を組み立てて読む絵（"res://assets/sprites/spells/%s.png" など）は、あてはまる物を全部残す（2027-01-02 魔法の絵が無くてブラウザ版が止まった）
+    for q in re.findall(r'res://(assets/sprites/[^"\'\s:]*%[^"\'\s:]*)', t):
+        todo += glob.glob(re.sub(r"%\w", "*", q))
     todo += re.findall(r'res://([^"\'\s:]+\.\w+)', t) + [uid[u] for u in re.findall(r"uid://\w+", t) if u in uid]
     base, ext = os.path.splitext(p)          # .ctex と .tres、.png は 名前が同じ物どうし いっしょに残す
     if p.startswith("assets/sprites/"):
