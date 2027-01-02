@@ -6322,6 +6322,64 @@ func bridge_tip() -> void:
 	get_tree().quit()
 
 
+## ゲームオーバーのあとの「旅のヒント」：出る・めくれる・連打で消えない・E で篝火から再開
+func game_over() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	Tutor.quiet = false
+	Game.collected.append_array(Lessons.LIST.map(func(l): return "tip_" + l[0]))
+	Game.checkpoint_id = "forest_1"
+	Game.lit_bonfires = ["forest_1"]
+	Game.souls = 120
+	for l in DeathHints.STEPS:
+		for t in l[3]:
+			if UiSkin.width(t, UiSkin.FS_S) > 440.0: ng.append("長い " + t)
+	for round in 2:
+		player().kill()
+		await wait(1.9)
+		if round == 0: await shot("over_0")
+		await wait(1.5)
+		var t := 0.0
+		while (DeathHints.now == null or not DeathHints.now.ready_to_go) and t < 6.0:
+			await wait(0.1)
+			t += 0.1
+		var d := DeathHints.now
+		if d == null or not d.ready_to_go:
+			ng.append("ヒントが 出ない")
+			break
+		if not get_tree().paused: ng.append("時間が 止まらない")
+		await tap("interact", 0.03)
+		if d._leaving: ng.append("すぐの連打で 消えた")
+		await wait(1.0)
+		if round == 0:
+			for i in DeathHints.STEPS.size():
+				if d.i != i: ng.append("%d 番めで ない（%d）" % [i, d.i])
+				await wait(1.2)
+				await shot("over_%d" % (i + 1))
+				await tap("ui_right")
+				await wait(0.1)
+			await tap("ui_left")
+			if d.i != 3: ng.append("左で もどらない")
+			if Game.drop_amount != 120 or not Game.has_drop: ng.append("経験値の記録")
+		elif d.i == 1: ng.append("つづきから 始まらない")
+		await tap("pause")
+		await wait(0.1)
+		if not is_instance_valid(d) or d._leaving: ng.append("ほかのキーで 消えた")
+		await tap("interact")
+		await wait(0.9)
+		if DeathHints.now != null or get_tree().paused: ng.append("再開しない")
+		await shot("over_back")
+		if player().state == Player.State.DEAD: ng.append("倒れたまま")
+		var x := player().global_position.x
+		Input.action_press("move_right")
+		await wait(0.5)
+		Input.action_release("move_right")
+		if player().global_position.x < x + 15.0: ng.append("動けない")
+	print("OVER NG=", ng)
+	get_tree().quit()
+
+
 ## 説明の文が 札や画面から はみ出さないか（長さの確かめ）と、全部の窓の写真。 text_look [写真をとる はじめの番号]
 func text_look() -> void:
 	var ng := []

@@ -594,3 +594,107 @@ func f_forge() -> void:
 		if h._n >= ForgeHammer.HITS:
 			break
 	await wait(1.3)
+
+
+# ---------- ゲームオーバーのあとの「旅のヒント」（scripts/ui/death_hints.gd）。1つ 5秒より長く ----------
+func f_hint_kill() -> void:
+	clear_foes()
+	hud(true)
+	Game.key_guide = false
+	_crop = Rect2i(260, 170, 560, 315)
+	await at(41)
+	var e := foe("skeleton", 76)
+	e.hp = 30.0
+	e.revives = 0
+	e.drop_chance = 9.0      # 素材が かならず落ちるように
+	e.set_physics_process(false)
+	await wait(0.3)
+	rec()
+	await wait(0.5)
+	e.set_physics_process(true)
+	e._cooldown = 9.0
+	await push("move_right", 0.36)
+	for i in 8:
+		if not is_instance_valid(e) or e.state == Enemy.State.DEAD:
+			break
+		await tap("attack", 0.12)
+		await wait(0.30)
+		if i % 3 == 2:
+			await push("move_right", 0.2)
+	await wait(3.0)
+
+
+func f_hint_loot() -> void:
+	clear_foes()
+	hud(true)
+	Game.key_guide = false
+	_crop = Rect2i(200, 190, 560, 315)
+	await at(41)
+	var o := player().global_position + Vector2(60, -24)
+	LootDrop.spawn(get_tree().current_scene, o, "bone", 4)
+	LootDrop.spawn(get_tree().current_scene, o + Vector2(8, 0), "fang", 2)
+	LootDrop.spawn(get_tree().current_scene, o, "souls", 40)
+	rec()
+	await wait(1.1)
+	await push("move_right", 0.5)
+	await wait(0.8)
+	await tap("interact", 0.15)
+	await wait(2.9)
+
+
+func f_hint_forge() -> void:
+	clear_foes()
+	whole()
+	Game.owned = ["bone_sword"]
+	Game.equipped["weapon"] = "bone_sword"
+	Game.materials = {"iron": 12, "bone": 9, "hide": 5}
+	Game.gold = 480
+	var M: GDScript = load("res://scripts/ui/smith_menu.gd")
+	M.last_tab = 0
+	var menu := CanvasLayer.new()
+	menu.set_script(M)
+	get_tree().current_scene.add_child(menu)
+	await wait(0.3)
+	menu._pos[0] = "iron_sword"
+	menu._index = menu._ids.find("iron_sword")
+	menu._on_tabs = false
+	menu._refresh()
+	await wait(0.4)
+	rec()
+	await wait(1.3)
+	await tap("interact", 0.1)
+	var h: ForgeHammer = null
+	for i in 900:
+		await get_tree().physics_frame
+		if h == null:
+			var f := menu.find_children("*", "ForgeHammer", true, false)
+			h = f[0] if not f.is_empty() else null
+			continue
+		if not is_instance_valid(h) or h._n >= ForgeHammer.HITS:
+			break
+		if h._t > 0.0 and absf(h.radius() - ForgeHammer.RING) < 1.2:
+			h.strike()
+	await wait(3.0)
+
+
+func f_hint_level() -> void:
+	clear_foes()
+	hud(true)
+	whole()
+	await at(12)
+	Game.souls = 900
+	var h: Hud = get_tree().current_scene.hud
+	player().state = Player.State.REST
+	h.open_rest_menu()
+	await wait(0.6)
+	rec()
+	await wait(1.0)
+	for i in 2:
+		await tap("interact", 0.1)
+		await wait(1.1)
+	await tap("ui_right", 0.1)
+	await wait(0.5)
+	await tap("ui_right", 0.1)
+	await wait(0.6)
+	await tap("interact", 0.1)
+	await wait(1.6)

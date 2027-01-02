@@ -124,7 +124,10 @@ func _on_player_died() -> void:
 	Game.play_music("")
 	hud.show_death()
 	await get_tree().create_timer(3.2, true, false, true).timeout
-	Game.reload_level()
+	if Tutor.quiet:      # テスト
+		Game.reload_level()
+	else:
+		DeathHints.start(get_tree())      # ヒントを流しながら 読み直す
 
 
 # ---------- ボス戦 ----------

@@ -225,7 +225,7 @@ func _build() -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.draw.connect(func(): GetShow.paint_plate(_banner, 44.0, _banner_small, _banner_text, "", _banner_color, _banner_k))
 	root.add_child(_banner)
-	_death_label = _label(root, Vector2(0, 108), Vector2(480, 40), "力尽きた", 32, Color(0.75, 0.12, 0.12), HORIZONTAL_ALIGNMENT_CENTER)
+	_death_label = _label(root, Vector2(0, 108), Vector2(480, 40), "旅は、まだ終わらない", 32, Color(0.95, 0.82, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
 	_death_label.modulate.a = 0.0
 
 	# かがり火メニュー
@@ -386,7 +386,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if LessonView.now != null:      # 操作の説明を見ている間は、キーを受けない
+	if LessonView.now != null or DeathHints.now != null:      # 操作の説明やヒントを見ている間は、キーを受けない
 		return
 	if GetShow.active:      # 手に入れた演出の間は、一時停止や持ち物を開かない
 		return
