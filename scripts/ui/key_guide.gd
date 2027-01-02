@@ -37,13 +37,14 @@ var wide_touch := false     # 横向きの携帯で、ボタンがゲームの�
 var _touch_t := 0.0
 var _down := ""             # 前に描いたときの、押している動き
 var _art := {}              # ボタンの絵
+var _torch := false         # 松明を灯しているか
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for n in ["pad", "jump", "attack", "roll", "heavy", "guard", "heal", "sub", "ring", "skill", "interact", "dash", "bag", "pause"]:
+	for n in ["pad", "jump", "attack", "roll", "heavy", "guard", "heal", "sub", "ring", "skill", "interact", "dash", "bag", "pause", "fire"]:
 		_art[n] = load("res://assets/ui/buttons/%s.png" % n)
 
 
@@ -70,7 +71,9 @@ func _process(delta: float) -> void:
 	visible = shown() and not get_tree().paused      # 一時停止やメニューの間は じゃまなので出さない
 	if not visible:
 		return
-	var now := ""
+	var p := get_tree().get_first_node_in_group("player") as Player
+	_torch = p != null and p.tools != null and p.tools.torch_lit
+	var now := "t" if _torch else ""
 	for b in BUTTONS:
 		now += ("1" if _held(b[3]) else "0") if _has(b[3]) else "-"
 	for a in ["move_left", "move_right", "drop"]:
@@ -89,7 +92,12 @@ func _held(action: String) -> bool:
 func _draw() -> void:
 	_pad()
 	var seen := BUTTONS.filter(func(b): return _has(b[3]))
-	for b in seen:
+	for b: Array in seen:
+		if b[3] == "guard" and _torch:      # 松明を灯している間、W は防御ではなく 松明をふる
+			b = b.duplicate()
+			b[0] = "fire"
+			b[2] = "松明"
+			b[4] = RED
 		var r: float = b[5] * U * 0.5
 		var x: float = b[7] * U + r
 		var y: float = b[8] * U + r

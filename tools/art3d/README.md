@@ -74,3 +74,8 @@ cp hero/lay/layers.json ../../assets/sprites/hero3d/layers.json
 ## 開発室（dev3.py）
 開発室（dev_room）も、第2ステージの城と同じ石づくり（castle3.py の石・床・光）で写しています。1枚＝32列、0〜13 の14枚。
 部屋を足した・動かした時は、FLAT=1 で開発室を作る → `test dump3d dev_room` → dev3.py の表（窓・柱・旗など）を直す → `python dev3.py <番号>` → --import → 開発室を作る。
+
+## 松明（盾のかわりに左手に持つ絵）
+- `hand_torch`（knight.py の FORMS）＝盾の枠の形。松明をふる動きは anims.py の TORCH（torch・torch_r の16コマ）。絵の本体（4096×4032）は いっぱいなので、ふだんの絵には入れず、ゲームが松明を持った絵を作る時だけ「防御」のコマの場所に入れる（game.gd の _hero_at）
+- 写す：`torch_run.sh`（hand_torch の全部の動き＋ほかの形の torch・torch_r。約8分）→ `python anims.py pack_layers R`・`L`（2つ同時で約5分）→ `SIDE=R python anims.py torch_points torch.json`・`SIDE=L …`（炎の場所。assets/sprites/hero3d/torch.json）
+- **装備の形を足した時は、その形の torch・torch_r も写す**（`anims.py layer 0 1 <形>` なら いっしょに写る）。テスト torch_look

@@ -52,6 +52,7 @@ static var ATTACKS := {
 	"use": {"time": 0.34, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 0.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},   # サブ武器・魔法をふる動き
 	"flame": {"time": 0.74, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 0.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},   # 魔法「炎の剣」：炎をまとった剣を ふりぬく（当たりは spells.gd）
 	"cast": {"time": 0.42, "hit_from": 9.0, "hit_to": 9.0, "power": 0.0, "stamina": 24.0, "push": 0.0, "poise": 0.0, "next": "", "sfx": "swing"},
+	"torch": {"time": 0.44, "hit_from": 0.17, "hit_to": 0.29, "power": 0.5, "stamina": 13.0, "push": 60.0, "poise": 0.7, "next": "", "sfx": "sub_torch_use"},   # 灯した松明をふる（torch_hand.gd）。連続では つながらない
 	"heavy": {"time": 0.74, "hit_from": 0.33, "hit_to": 0.50, "power": 2.3, "stamina": 32.0, "push": 70.0, "poise": 3.0, "next": "", "sfx": "swing_heavy"},
 }
 
@@ -95,6 +96,7 @@ var _recover := ""           # 攻撃のあと、立ち姿へ なめらかに戻
 var _turn_t := 0.0           # ふり向きの絵を出す残り時間
 const TURN_TIME := 5.0 / 30.0
 var _sheet_left := false     # いま付けている絵が 左向き用か
+var _sheet_torch := false    # いま付けている絵が 松明を持った絵か
 var _queued_time := 0.0
 var _regen_wait := 0.0
 var _invincible := 0.0
@@ -350,6 +352,11 @@ func _update_drop(delta: float) -> void:
 func _read_buffered_input() -> void:
 	if not controllable or state == State.DEAD or state == State.REST or Game.ring_open:
 		return
+	if tools.torch_lit and Input.is_action_just_pressed("guard"):
+		_queued = "torch"
+		_queued_time = 0.22
+		if state == State.ATTACK and ATTACKS.has(_attack) and _attack != "torch":      # 剣をふっている間に押したら、ふり終わってから
+			_queued_time = maxf(0.22, float(ATTACKS[_attack]["time"]) - _t + 0.08)
 	for action in ["attack", "heavy", "roll", "jump", "heal", "skill", "sub"]:
 		if Input.is_action_just_pressed(action):
 			_queued = action
@@ -473,8 +480,8 @@ func _state_free(delta: float) -> void:
 			interact_target.interact(self)
 			return
 
-	# 防御（押している間）
-	if Input.is_action_pressed("guard") and is_on_floor() and not _guard_held:
+	# 防御（押している間）。松明を灯している間は 盾が無いので、W は松明をふる（_read_buffered_input）
+	if not tools.torch_lit and Input.is_action_pressed("guard") and is_on_floor() and not _guard_held:
 		if _guard_lock <= 0.0 and stamina >= GUARD_START:
 			_enter(State.GUARD)
 			if not _guard_rang:      # 盾を構える音。W を押すたびに1回だけ（受けたあとに もどる時は鳴らさない）
@@ -577,6 +584,13 @@ func _state_free(delta: float) -> void:
 				_take_queued()
 				# ふり終わった直後なら、続きの攻撃（2段目・3段目）につなげる
 				_start_attack(_combo_next if _combo_t > 0.0 and ATTACKS.has(_combo_next) else "attack1")
+		"torch":
+			_take_queued()
+			if tools.torch_lit:
+				if stamina > 0.0:
+					_start_attack("torch")
+				else:
+					no_stamina()
 		"heavy":
 			if stamina > 0.0 and is_on_floor():
 				_take_queued()
@@ -706,12 +720,12 @@ func _start_attack(attack_name: String) -> void:
 		_set_facing(1 if dir > 0.0 else -1)
 	_attack = attack_name
 	_hit_done.clear()
-	hitbox.scale = Vector2(Game.reach() * float(a.get("reach", 1.0)), float(a.get("high", 1.0)))
+	hitbox.scale = Vector2((1.0 if attack_name == "torch" else Game.reach()) * float(a.get("reach", 1.0)), float(a.get("high", 1.0)))
 	_enter(State.ATTACK)
 	# サブ武器ごとの構えと、手に持つ道具の絵（subs.gd）。魔法は attack2 のまま
 	var anim: String = Subs.begin(self, _cast_kind) if attack_name == "use" else ({"cast": "attack2", "flame": "heavy"}.get(attack_name, attack_name))
 	# 大剣は、体ごと大きくふる動き（名前の後ろに _g。tools/art3d/anims.py）
-	if attack_name != "use" and Game.weapon_kind() == "greatsword" and sprite.sprite_frames.has_animation(anim + "_g"):
+	if not attack_name in ["use", "torch"] and Game.weapon_kind() == "greatsword" and sprite.sprite_frames.has_animation(anim + "_g"):
 		anim += "_g"
 	sprite.play(anim)
 	sprite.frame = 0
@@ -755,7 +769,7 @@ func _state_attack(delta: float) -> void:
 		a = a.duplicate()
 		a["time"] = Subs.use_time()          # 弓は、つがえて引くぶん長い
 	# ---- 武器の個性（weapon_traits.gd）：武器ごとの ふりの速さ
-	var pace := WeaponTraits.speed(_attack)
+	var pace := 1.0 if _attack == "torch" else WeaponTraits.speed(_attack)
 	_t += delta * (pace - 1.0)
 	delta *= pace
 	# ----
@@ -764,7 +778,7 @@ func _state_attack(delta: float) -> void:
 		var target_speed: float = facing * a["push"] if active else 0.0
 		velocity.x = move_toward(velocity.x, target_speed, 1400.0 * delta)
 	if _t >= a["hit_from"] and _t - delta < a["hit_from"]:
-		Game.sfx(WeaponTraits.on_swing(self, _attack, a["sfx"]), -4.0)     # 武器の個性（weapon_traits.gd）
+		Game.sfx(a["sfx"] if _attack == "torch" else WeaponTraits.on_swing(self, _attack, a["sfx"]), -4.0)     # 武器の個性（weapon_traits.gd）
 		Game.voice("heavy" if _attack == "heavy" else "attack")
 	if active:
 		_check_hits(a)
@@ -830,10 +844,11 @@ func _check_hits(a: Dictionary) -> void:
 			dmg *= _counter_power
 			poise = maxf(poise * 2.0, 3.0)
 		Elements.now = element
-		var struck := WeaponTraits.strike(self, body, dmg, poise, _attack)     # 武器の個性（weapon_traits.gd）
+		var struck := TorchHand.strike(self, body, dmg, poise) if _attack == "torch" else WeaponTraits.strike(self, body, dmg, poise, _attack)     # 武器の個性（weapon_traits.gd）
 		Elements.now = ""
 		if struck:
-			Game.sfx(WeaponTraits.hit_sound(), -2.0)
+			if _attack != "torch":
+				Game.sfx(WeaponTraits.hit_sound(), -2.0)
 			# 手ごたえ：重い攻撃ほど長く止まり、大きくゆれる。とどめと反撃は、さらに強く
 			var stop: float = HIT_STOP.get(_attack, 0.06)
 			var power := 4.0 if _attack in ["heavy", "plunge"] else (3.0 if _attack == "attack3" else 2.0)
@@ -1151,10 +1166,14 @@ func _set_facing(dir: int) -> void:
 ## 向きに合った絵（右向き用・左向き用）を付ける。左向き用は 体の左側から写してあるので、左を向いても剣は右手・盾は左手のまま
 func _use_sheet(force := false) -> void:
 	var left := facing < 0
-	if left == _sheet_left and not force:
+	var torch := tools != null and tools.torch_lit
+	if not torch and _sheet_torch and (state == State.DEAD or String(sprite.animation).begins_with("torch")):
+		torch = true       # 倒れた時と、ふっている途中に火が消えた時は、松明を持ったまま
+	if left == _sheet_left and torch == _sheet_torch and not force:
 		return
 	_sheet_left = left
-	var tex := Game.hero_texture(Game.equipped, left)
+	_sheet_torch = torch
+	var tex := Game.hero_texture(Game.equipped, left, torch)
 	var frames := sprite.sprite_frames
 	for anim in frames.get_animation_names():
 		for i in frames.get_frame_count(anim):
@@ -1197,7 +1216,7 @@ func _update_flash(delta: float) -> void:
 func _apply_equipment_look() -> void:
 	hitbox.scale = Vector2(Game.reach(), 1.0)      # 長い剣ほど、攻撃が遠くまで届く
 	Game.apply_look(sprite.material as ShaderMaterial)
-	Game.hero_texture(Game.equipped, facing > 0)      # 反対向きの絵も先に作っておく（はじめて ふり向いた時に 止まらないように）
+	Game.hero_texture(Game.equipped, facing > 0, _sheet_torch)      # 反対向きの絵も先に作っておく（はじめて ふり向いた時に 止まらないように）
 	_use_sheet(true)
 
 

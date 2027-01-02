@@ -53,6 +53,7 @@ FORMS={
     # 盾：shape round＝丸、heater＝下がとがった形
     "bone_shield":dict(slot="shield",shape="round",r=.215,bars=1,pal=dict(gold="bone",blue="bone2",steel="bone")),
     "hide_shield":dict(slot="shield",shape="round",r=.20,studs=1,pal=dict(gold="hide2",blue="hide",steel="brass")),
+    "hand_torch":dict(slot="shield",shape="torch"),      # 松明（灯している間、盾のかわりに左手に持つ。炎はゲームが 先の場所に描く）
     "iron_shield":dict(slot="shield",shape="heater",scale=1.07,pal=dict(gold="iron2",blue="iron",steel="rivet")),
     # かぶと
     "bone_helm":dict(slot="helmet",kind="skull",plume=0,pal=dict(steel="bone",steel2="bone2",gold="bone2")),
@@ -205,6 +206,7 @@ def build():
     P["shield"]=Part(sh(1,.0,"gold","s1"),sh(.90,.010,"blue","s2"),bevel_box("c1",(.014,.036,.42),"gold",.005,off=(.034,0,-.03)),bevel_box("c2",(.014,.25,.036),"gold",.005,off=(.026,0,.07)),lathe("bo",[(.001,.05),(.03,.045),(.04,.03)],"steel"))
     for v in P["shield"].os[-1].data.vertices: c=v.co.copy(); v.co=(c[2]+.0,c[1],c[0]+.07)
     if SD.get("shape")=="round": drop(P["shield"].os); P["shield"]=Part(*round_shield(SD))
+    elif SD.get("shape")=="torch": drop(P["shield"].os); P["shield"]=Part(*torch())
     elif SD.get("shape")=="heater":
         drop(P["shield"].os[2:4]); P["shield"]=Part(*P["shield"].os[:2],P["shield"].os[4],*[bevel_box("rv",(.012,.022,.022),"steel",.004,off=(.022,y,z)) for y,z in((-.13,.17),(.13,.17),(-.10,-.05),(.10,-.05),(0,-.22))])
     P['head'].k=1.14; P['paulL'].k=P['paulR'].k=1.13; P['shield'].k=.94; P['elbowL'].k=P['elbowR'].k=P['kneeL'].k=P['kneeR'].k=1.08; P['sword'].k=1.12; P['handL'].k=P['handR'].k=1.15; P['footL'].k=P['footR'].k=1.06
@@ -220,6 +222,15 @@ def blade_form(sp):
     vs.append(V(0,cv*L*1.08,L))
     for i in range(n): fs+=[(i*4+k,i*4+(k+1)%4,i*4+4+(k+1)%4,i*4+4+k) for k in range(4)]
     fs+=[(n*4+k,n*4+(k+1)%4,n*4+4) for k in range(4)]; return vs,fs
+TORCH_L=.54      # にぎる所から、火のつく先までの長さ
+def torch():
+    """松明（z＝先の向き。0＝にぎる所）：木の柄、革のにぎり、鉄の輪、油をしみこませた布の頭"""
+    return [lathe("tk",[(.001,-.20),(.020,-.19),(.022,-.05),(.024,.12),(.027,.30),(.030,.40),(.001,.41)],"quiver"),lathe("tg",[(.024,-.07),(.029,-.05),(.029,.06),(.024,.08)],"leather"),
+        lathe("tc",[(.030,.33),(.052,.37),(.062,.44),(.060,.51),(.040,.54),(.001,.55)],"hide2"),ring("t1",.054,.385,"iron2",t=.014),ring("t2",.064,.47,"rivet",t=.012)]
+def torch_at(J):
+    """（にぎる所, 先の向き）。両手を使う動きでは J["torch_at"]（背中）"""
+    if "torch_at" in J: return J["torch_at"]
+    return J["armL"][2]+norm(J["hfL"])*.06,norm(norm(J["shup"])*.45+V(.62,.16,.62))
 def round_shield(sp):
     """丸い盾（x＝おもて、z＝上）"""
     r=sp.get("r",.20); zc=-.02
@@ -314,6 +325,7 @@ def dyn(name,verts,faces,m,th):
         o=solid(obj(name,verts,faces,m),th); sb=o.modifiers.new("sub","SUBSURF"); sb.levels=1; sb.render_levels=1; DYN[name]=o
     me=DYN[name].data
     me.vertices.foreach_set("co",np.asarray(verts,float).ravel()); me.update()
+def SD_torch(): return OUTFIT.get("shield",{}).get("shape")=="torch"
 def place(P,J,cape):
     for s in "LR":
         h,k,a,Rf=J["leg"+s]; fw=Rf@V(1,0,0)
@@ -326,7 +338,9 @@ def place(P,J,cape):
     P["hip"].put(J["pel"],J["Rp"]); P["chest"].put(J["C"],J["Rc"]); P["head"].put(J["neck"],J["Rh"])
     place_bow(P,J)
     e=J["armR"]; P["sword"].put(*J["sword_at"]) if "sword_at" in J else P["sword"].put(e[2]+norm(J.get("hfR",e[2]-e[1]))*.06,frame(J["sdir"],np.cross(J["sedge"],J["sdir"])))
-    S,e,H=J["armL"]; P["shield"].put(*J["shield_at"]) if "shield_at" in J else P["shield"].put((e*.35+H*.65)+J["shn"]*.075,frame(J["shup"],J["shn"]))
+    S,e,H=J["armL"]
+    if SD_torch(): g,d=torch_at(J); P["shield"].put(g,frame(d,J["Rc"]@V(1,0,0)))
+    else: P["shield"].put(*J["shield_at"]) if "shield_at" in J else P["shield"].put((e*.35+H*.65)+J["shn"]*.075,frame(J["shup"],J["shn"]))
     use("cape"); W,Hh=CAPE; dyn("cape",cape.reshape(-1,3),[(j*W+i,j*W+i+1,(j+1)*W+i+1,(j+1)*W+i) for j in range(Hh-1) for i in range(W-1)],"red",.010)
     use("armor"); n,m=20,5; ab=[]
     for j in range(m):

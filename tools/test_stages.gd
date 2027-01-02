@@ -905,6 +905,10 @@ func dark_play() -> void:
 		ng.append("明るくならない %.2f %.2f" % [before, z.dark_at(side)])
 	# 火台へ
 	p.global_position.x = goal.global_position.x - dir * 20.0
+	await wait(0.4)
+	if goal.lit:
+		ng.append("E を押す前に 火台がついた")
+	await tap("interact")
 	await wait(1.0)
 	if not goal.lit or not Game.collected.has(goal.stand_id):
 		ng.append("火台がつかない")
@@ -1999,7 +2003,8 @@ func gate_play() -> void:
 		var spot := lamp.global_position + Vector2(20, -30)
 		say.call("まっ暗 %.2f" % z.dark_at(spot), z.dark_at(spot) > 0.9 and not lamp.lit)
 		await _walk_to(p, 303.5)
-		say.call("松明なしでは つかない", not lamp.lit)
+		await tap("interact")
+		say.call("松明なしでは つかない", not lamp.lit and p.interact_target == null)
 		await _walk_to(p, 297)
 		Game.subs = {"torch": 1}
 		Game.sub_equipped = "torch"
@@ -2008,6 +2013,10 @@ func gate_play() -> void:
 		await wait(0.6)
 		say.call("松明が灯る", p.tools.torch_lit)
 		await _walk_to(p, 303.5)
+		await wait(0.3)
+		say.call("そばに行くだけでは つかない", not lamp.lit)
+		say.call("E の案内が出る", p.interact_target is LampSpot)
+		await tap("interact")
 		await wait(1.5)
 		await _one_shot("cave_lamp")
 		say.call("火が移る %.2f" % z.dark_at(spot), lamp.lit and z.dark_at(spot) < 0.3)

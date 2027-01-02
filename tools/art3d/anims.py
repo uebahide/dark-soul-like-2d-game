@@ -238,6 +238,40 @@ def sneak(t):
 
 
 ANIMS.append(('sneak', 10, 10 / SNEAK_T, 1, sneak, .15))
+# ---------- 松明をふる：左手で、ななめ上から横へ ふりぬく（1回だけ）。剣は右手で低く引いておく
+TORCH_T = .44         # 全部の長さ（player.gd の ATTACKS の "torch" と同じ）
+
+
+def torch_swing(t):
+    S0 = A.still(0); w = float(key([(0, 0), (.13, 1), (.17, 1), (.27, 0), (TORCH_T, 0)], t)); h = float(key([(0, 0), (.15, 0), (.28, 1), (TORCH_T, 1)], t)); k = max(w, h)
+    S = style(S0, -7 * w + 15 * h, .03 * w + .085 * h, 1 + .2 * k); S = turnS2(S, 10 * w - 18 * h); S = bend(S, -4 * w + 7 * h, 30 * w - 40 * h, 0, -24 * w + 36 * h)
+    fL, fR = S0['anL'][0], S0['anR'][0]; S = leg(S, 'L', fL + V(.17, 0, 0) * h + V(0, 0, .06) * math.sin(math.pi * min(1, max(0, (t - .13) / .13))), 0); S = leg(S, 'R', fR - V(.07, 0, 0) * h, 0)
+    sh = S['shL'][0]; rest = S0['haL'][0] - S0['shL'][0]
+    hand = sh + key([(0, rest), (.13, (-.16, .22, .36)), (.17, (-.10, .22, .42)), (.215, (.34, .16, .30)), (.26, (.50, .0, -.06)), (.32, (.34, -.16, -.34)), (TORCH_T, (.26, -.20, -.36))], t)
+    d = norm(key([(0, (.62, .1, .78)), (.13, (-.72, .25, .55)), (.17, (-.60, .25, .75)), (.215, (.50, .20, .84)), (.26, (.98, .05, -.10)), (.32, (.66, -.25, -.70)), (TORCH_T, (.55, -.30, -.78))], t))
+    f = norm(np.cross(d, V(0, 1, 0)) * -1); S = front(S, 0, 1, w=.9); S = reach(S, 'L', hand, d, f, V(-.3, .8, -.5))
+    S['_bow'] = lambda J: dict(torch_at=(J['armL'][2] + norm(J['hfL']) * .06, d)); return S
+
+
+def torch_back(J):
+    """両手を使う動きの間、松明は背中に"""
+    return dict(torch_at=(J['C'] + J['Rc'] @ V(-.17, .10, .10), norm(J['Rc'] @ V(-.15, .25, 1))))
+
+
+TORCH_BACK = ('heal', 'get', 'rest', 'plunge', 'hang', 'climb', 'throw', 'bow')
+TORCH_SKIP = ('guard', 'guard_walk', 'bow', 'throw')          # 松明を灯している間は 出ない動き
+
+
+def torch_recover(t):
+    u = min(1, t / .26); S = mixS({k: v for k, v in torch_swing(TORCH_T).items() if k != '_bow'}, A.still(0), ss(u) ** .85); k = math.sin(math.pi * u); d0 = norm(V(.55, -.30, -.78))
+
+    def things(J):
+        g, d = K.torch_at(J); a = ss(u); m = norm(V(.95, .0, -.1)); q = norm(d0 * (1 - a) ** 2 + m * 2 * a * (1 - a) + d * a * a); return dict(torch_at=(g, q))
+    S = bend(S, 2 * k); S['_bow'] = things; return S
+
+
+TORCH = [('torch', 12, 12 / TORCH_T, 0, torch_swing, 0), ('torch_r', 4, 5 / .26, 0, torch_recover, 0)]          # 灯している間だけ使う動き。絵は 防御（guard・guard_walk）のコマの場所に入れる（松明を持つ間は 防御できないので）
+if os.environ.get('TRY'): ANIMS += TORCH
 EXTRA = [('turn_b', 5, 30, 0, turn(True), 0)]     # 右のカメラで写すだけの物（左向き → 右向き。表には「turn」として入る）
 FR = OUT if SIDE == 'R' else OUT + '/L'           # 写したコマの置き場
 COLS, W, H, PX, CZ = 16, 256, 192, 256 / 5.7, 1.80
@@ -288,7 +322,7 @@ def fin_a(a):
 
 def render(part, parts, only=None):
     import bpy
-    K.reset(); K.mats(); P = K.build(); K.scene(W, H, 5.7, 52, cz=CZ, add=0 if SIDE == 'R' else ADD); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = 1 if parts > 2 else 2
+    K.reset(); K.mats(); K.wear(*os.environ.get('WEAR', '').split(',')); P = K.build(); K.scene(W, H, 5.7, 52, cz=CZ, add=0 if SIDE == 'R' else ADD); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = 1 if parts > 2 else 2
     todo = sorted([a for a in ANIMS + EXTRA if (not only or a[0] in only) and (SIDE == 'R' or not a[0].startswith('turn'))], key=lambda a: -a[1]); load = [0] * parts; mine = []
     for a in todo:
         k = load.index(min(load)); load[k] += a[1] * (2 if a[3] else 1.3)
@@ -313,6 +347,12 @@ GREAT = ('knight_sword', 'ember_sword', 'dragon_sword', 'anchor_blade', 'heartwo
 def layer_anims(form):
     """その形で写す動き。ふつうの剣は大剣の動き（_g）が要らず、大剣は ふつうの攻撃が要らない。何も持たない時の剣（def_weapon）は全部"""
     sl = K.FORMS.get(form, {}).get('slot', form[4:] if form.startswith('def_') else '')
+    if form == 'hand_torch': return [a for a in ANIMS if a[0] not in TORCH_SKIP] + TORCH
+    if sl != 'shield': return layer_anims0(form, sl) + TORCH
+    return layer_anims0(form, sl)
+
+
+def layer_anims0(form, sl):
     if sl != 'weapon' or form == 'def_weapon': return list(ANIMS)
     g = form in GREAT; att = lambda n: n.startswith('attack') or n.startswith('heavy')
     return [a for a in ANIMS if not att(a[0]) or (('_g' in a[0]) == g)]
@@ -342,6 +382,7 @@ def render_layer(part, parts, form, only=None):
             J['lag'] = lag
             if f < 0: continue
             P['sword'].k = 1.45 if form in GREAT else SW(name, (f + 1) / n)
+            if form == 'hand_torch' and name in TORCH_BACK: J.update(torch_back(J))
             K.place(P, J, cape)
             show((slot,) if wrap else BODY); sc.cycles.samples = 52; r.filepath = f'{d}/{f:02d}.png'; bpy.ops.render.render(write_still=True)
             if wrap: show((slot,), BODY); sc.cycles.samples = 6
@@ -361,7 +402,7 @@ def pack_layers(sides='RL'):
     """装備の重ね絵をまとめる → hero/lay/r・l/（body.hpng＝体だけ、<形>.hpng＝前に重ねる絵、<形>_b.hpng＝体の後ろに置く絵）と layers.json（コマごとの [置く x, y, はば, 高さ, 絵の中の x, y]）
     ゲームの重ね方（scripts/core/game.gd の hero_texture）：盾と剣の「後ろ」→ 体（よろい・くつ・かぶと・マントの差分をはった物）→ 盾と剣の「前」"""
     from PIL import Image, ImageDraw
-    ids = {k: np.array(c, float) for k, c in K.IDCOL.items()}; names = list(ids); cells = [(a, f) for a in ANIMS for f in range(a[1])]; rows = -(-len(cells) // COLS)
+    ids = {k: np.array(c, float) for k, c in K.IDCOL.items()}; names = list(ids); cells = [(a, f) for a in ANIMS for f in range(a[1])]; rows = -(-len(cells) // COLS); cells = list(enumerate(cells)) + [(rows * COLS + i, c) for i, c in enumerate((a, f) for a in TORCH for f in range(a[1]))]      # 松明をふる動きは 絵のいちばん下の次の行に（ゲームが guard の場所へ うつす）
     forms = [f for f in K.FORMS if K.FORMS[f]['slot'] != 'cape' and os.path.isdir(f'{OUT}/_{f}')]; info = {}
 
     def raw(side, form, a, f, m=''):
@@ -402,9 +443,9 @@ def pack_layers(sides='RL'):
         def put(name, i, px):
             """px（0〜255）を、絵 name のコマ i に置く。空でなければ四角をおぼえる"""
             if not px[..., 3].any(): return
-            if name not in sheets: sheets[name] = Image.new('RGBA', (W * COLS, H * rows)); rects[name] = []
+            if name not in sheets: sheets[name] = Image.new('RGBA', (W * COLS, H * (rows + 1))); rects[name] = []
             x0, y0 = (i % COLS) * W, (i // COLS) * H; sheets[name].paste(Image.fromarray(px, 'RGBA'), (x0, y0)); ys, xs = np.nonzero(px[..., 3]); rects[name].append([int(x0 + xs.min()), int(y0 + ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)])
-        for i, (a, f) in enumerate(cells):
+        for i, (a, f) in cells:
             b = raw(side, 'base', a, f)
             if b is None: raise SystemExit(f'体の絵が無い：{side} {a[0]} {f}')
             bf, bm = fin_a(b); bd = done(bf); bs = slots(raw(side, 'base', a, f, 'm')); put('body', i, bd); flat_back = np.zeros((H, W, 4)); flat_front = []
@@ -440,7 +481,7 @@ def pack_layers(sides='RL'):
             if i % 64 == 0: print(side, i, '/', len(cells), flush=True)
         info[sd] = {}
         for n, im in sheets.items():
-            if n == 'flat': im.save(f"{OUT}/{'player' if side == 'R' else 'player_l'}.png"); continue
+            if n == 'flat': im.crop((0, 0, W * COLS, H * rows)).save(f"{OUT}/{'player' if side == 'R' else 'player_l'}.png"); continue
             # コマごとの四角だけを つめた小さな絵（.hpng＝中身は PNG。Godot に取りこませず、ゲームが じかに読む）と、[置く x, y, はば, 高さ, 絵の中の x, y] の表
             AW = 2048; x = y = rh = 0; place = []
             for r in rects[n]:
@@ -452,7 +493,7 @@ def pack_layers(sides='RL'):
             at.save(f'{od}/{n}.hpng', format='PNG', optimize=True)
         print(side, 'sheets', len(sheets), flush=True)
     old = json.load(open(f'{OUT}/lay/layers.json')) if os.path.exists(f'{OUT}/lay/layers.json') else {}
-    old.update(info); old['size'] = [W * COLS, H * rows]; json.dump(old, open(f'{OUT}/lay/layers.json', 'w'))
+    old.update(info); old['size'] = [W * COLS, H * rows]; old['guard'] = sum(a[1] for a in ANIMS[:[a[0] for a in ANIMS].index('guard')]); json.dump(old, open(f'{OUT}/lay/layers.json', 'w'))
 
 
 def pack():
@@ -491,6 +532,22 @@ def pack():
     json.dump({'meta': meta, 'points': pts['R'], 'points_l': pts['L']}, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)      # points_l＝左向き用の絵での位置（ゲームが うら返す前。右向きと同じ向きの数字）
 
 
+def torch_points(out):
+    """松明の火のつく先の場所（ゲームの大きさ。足もとが 0）と、体より手前か（1／0）の表 → assets/sprites/hero3d/torch.json。SIDE ごとに呼ぶ"""
+    d = json.load(open(out)) if os.path.exists(out) else {}; e = d[SIDE.lower()] = {}
+    _a = math.radians(K.CAMYAW + (0 if SIDE == 'R' else ADD)); cam = V(math.sin(_a), -math.cos(_a), 0)
+    for a in ANIMS + TORCH:
+        if a[0] in TORCH_SKIP: continue
+        e[a[0]] = []
+        for f in range(a[1]):
+            t = times(a, f); tb = a[0] == 'turn'; J = moves.toJ((turn(SIDE == 'R') if tb else a[4])(t), t)
+            if a[0] in TORCH_BACK: J.update(torch_back(J))
+            g, q = K.torch_at(J); p = g + q * K.TORCH_L * .93; x = scr(p, 'R' if tb else SIDE); near = (p - J['C']) @ (V(math.sin(math.radians(K.CAMYAW)), -math.cos(math.radians(K.CAMYAW)), 0) if tb else cam) > .02
+            if tb and SIDE == 'L': x[0] = 256 - x[0]
+            e[a[0]].append([round((x[0] - 128) / 2, 1), round((x[1] - 180) / 2, 1), int(near)])
+    json.dump(d, open(out, 'w'), separators=(',', ':'))
+
+
 def sheet_preview(names, out):
     """確かめ用：動きごとに1行、コマを横にならべる"""
     from PIL import Image, ImageDraw
@@ -508,5 +565,6 @@ if __name__ == '__main__':
     if c == 'layer': render_layer(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5].split(',') if len(sys.argv) > 5 else None)
     elif c == 'render': render(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(',') if len(sys.argv) > 4 else None)
     elif c == 'pack': pack()
+    elif c == 'torch_points': torch_points(sys.argv[2])
     elif c == 'pack_layers': pack_layers(sys.argv[2] if len(sys.argv) > 2 else 'RL')
     elif c == 'view': sheet_preview(sys.argv[3].split(','), sys.argv[2])
