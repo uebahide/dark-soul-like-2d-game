@@ -7,7 +7,7 @@ import re, sys, pathlib, base64, json
 page = pathlib.Path(sys.argv[1])
 block = (pathlib.Path(__file__).parent / "touch_controls.html").read_text(encoding="utf-8").strip()
 # ボタンの絵（assets/ui/buttons の png）を、文字にして ページの中に入れる
-NEED = "pad jump attack roll heavy guard heal sub ring skill interact dash bag pause lr tool".split()      # さわるボタンで使う絵だけ
+NEED = "pad jump attack roll heavy guard heal sub ring skill interact dash bag pause lr tool fire".split()      # さわるボタンで使う絵だけ
 art = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((pathlib.Path(__file__).parent / "../../assets/ui/buttons").glob("*.png")) if p.stem in NEED}
 block = re.sub(r"/\*BTN_ART\*/.*?/\*BTN_END\*/", lambda m: json.dumps(art), block)
 html = page.read_text(encoding="utf-8")

@@ -487,6 +487,8 @@ func f_torch() -> void:
 	hud(false)
 	_crop = Rect2i(180, 105, 660, 371)
 	NAMES.sub = "火をつける"
+	NAMES.guard = "松明をふる"
+	NAMES.interact = "火を灯す"
 	Game.subs = {"torch": 1}
 	Game.sub_equipped = "torch"
 	var lamp: FireStand = null      # まだ火のついていない 壁の照明のうち、いちばん左
@@ -501,7 +503,11 @@ func f_torch() -> void:
 	await wait(0.6)
 	await tap("sub", 0.12)
 	await wait(1.0)
-	await push("move_right", 1.35)
+	await tap("guard", 0.12)
+	await wait(1.1)
+	await push("move_right", 1.0)
+	await wait(0.5)
+	await tap("interact", 0.12)
 	await wait(1.8)
 
 

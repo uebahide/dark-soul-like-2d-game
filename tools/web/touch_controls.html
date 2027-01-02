@@ -150,6 +150,15 @@
 		};
 		el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 	});
+	// 松明を灯している間、W のボタンは「防御」ではなく「松明をふる」（scripts/player/player_tools.gd が呼ぶ）
+	window.tcTorch = function (on) {
+		btns.forEach(function (b) {
+			if (b.d[0] !== 'guard') { return; }
+			b.el.firstChild.textContent = on ? '松明' : '防御';
+			var a = ART[on ? 'fire' : 'guard'];
+			if (a) { b.el.style.backgroundImage = 'url(' + a + ')'; }
+		});
+	};
 	// --- 左右の入れかえ：十字を右、アクションを左にできる。選んだ向きは このブラウザが覚える（覚えられない所では毎回もとにもどる） ---
 	var swapped = false;
 	try { swapped = window.localStorage.getItem('tc_swap') === '1'; } catch (e) { /* 覚えられないだけ */ }

@@ -1,6 +1,6 @@
 class_name FireStand
 extends StaticBody2D
-## 火台（ひだい）。【ステージ担当】灯した松明で近づくか、火の魔法・火の矢を当てると、火が移って ずっと燃えつづける。
+## 火台（ひだい）。【ステージ担当】灯した松明を手に持って、そばで E を押すと、火が移って ずっと燃えつづける（lamp_spot.gd）。松明が無いと灯せない。
 ## 燃えている火台のそばでは、松明のMPが へらない（player_tools.gd の _near_fire）。
 
 @export var stand_id := ""           ## ゲーム全体で重ならない名前
@@ -37,6 +37,10 @@ func _ready() -> void:
 	add_child(_light)
 	lit = start_lit or Game.collected.has(stand_id)
 	power = 1.0 if lit else 0.0
+	if not lit:
+		var spot := LampSpot.new()
+		spot.stand = self
+		add_child(spot)
 	_show()
 
 
@@ -50,14 +54,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	if lit:
 		power = move_toward(power, 1.0, delta * 1.8)
-	else:
-		var p := get_tree().get_first_node_in_group("player") as Player
-		if p != null and p.tools.torch_lit and absf(p.global_position.x - global_position.x) < REACH and absf(p.global_position.y - global_position.y) < 40.0:
-			fire_hit()
 	_show()
 
 
-func fire_hit() -> void:
+func light_up() -> void:
 	if lit:
 		return
 	lit = true

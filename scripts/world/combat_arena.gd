@@ -17,7 +17,7 @@ const FOES := [
 	["狼", "enemies/wolf", [110.0]],
 ]
 const SPEEDS := [1.0, 0.5, 0.25, 0.1]
-const MOVES := [["attack1", "弱攻撃 1回目"], ["attack2", "弱攻撃 2回目"], ["attack3", "弱攻撃 3回目"], ["heavy", "強攻撃"], ["plunge", "落下斬り"]]
+const MOVES := [["attack1", "弱攻撃 1回目"], ["attack2", "弱攻撃 2回目"], ["attack3", "弱攻撃 3回目"], ["heavy", "強攻撃"], ["plunge", "落下斬り"], ["torch", "松明をふる"]]
 const SAVE := "user://arena_attacks.json"
 const CHAIN := 1.6              ## この秒数 当てないと、連続の記録が 切れる
 

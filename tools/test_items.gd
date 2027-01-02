@@ -2263,3 +2263,114 @@ func smith_screen() -> GDScript:
 	var s: GDScript = load("res://scripts/ui/smith_menu.gd")
 	s.no_tour = true
 	return s
+
+
+## 左手の松明：盾が消える、W は防御でなく 松明をふる（1回だけ）、威力、火傷、消すと盾にもどる。写真 torch_*
+func torch_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.2)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.subs = {"torch": 1}
+	Game.sub_equipped = "torch"
+	Game.mp = Game.max_mp()
+	var photo := DisplayServer.get_name() != "headless"
+	p.global_position.x += 190.0       # かがり火の そばでは MPが へらない
+	p.camera.reset_smoothing()
+	await wait(1.0)
+	for side in [1, -1]:
+		p._set_facing(side)
+		await wait(0.5)
+		var n := "r" if side > 0 else "l"
+		await tap("sub")
+		await wait(0.4)
+		if not p.tools.torch_lit or not p._sheet_torch:
+			ng.append("松明を持った絵に ならない")
+		await still("torch_%s_idle" % n)
+		await tap("guard", 0.02)
+		var seen := []
+		for k in 40:
+			if p.state == Player.State.GUARD:
+				ng.append("松明を持っているのに 防御した")
+			if p._attack == "torch" and p.state == Player.State.ATTACK and not p.sprite.frame in seen:
+				seen.append(p.sprite.frame)
+				if photo and p.sprite.frame in [2, 4, 5, 6, 7, 9]:
+					await still("torch_%s_%d" % [n, p.sprite.frame])
+			await get_tree().physics_frame
+		if seen.size() < 10:
+			ng.append("松明をふる動きが 出ない %s" % [seen])
+		hold("move_right" if side > 0 else "move_left", true)
+		await wait(0.5)
+		await still("torch_%s_run" % n)
+		await tap("jump", 0.1)
+		await wait(0.2)
+		await still("torch_%s_jump" % n)
+		hold("move_right" if side > 0 else "move_left", false)
+		await wait(0.8)
+		# 続けて押しても 1回ずつ（剣の連続攻撃には つながらない）
+		await tap("sub")
+		await wait(0.3)
+		if p.tools.torch_lit or p._sheet_torch:
+			ng.append("消しても 盾にもどらない")
+		hold("guard", true)
+		await wait(0.3)
+		if p.state != Player.State.GUARD:
+			ng.append("消した後に 防御できない")
+		await still("torch_%s_guard" % n)
+		hold("guard", false)
+		await wait(0.3)
+	# 威力と火傷
+	p._set_facing(1)
+	await tap("sub")
+	await wait(0.3)
+	var d := dummy(32.0)
+	await wait(0.4)
+	var got := {}
+	for a in ["attack", "guard"]:
+		d.hp = d.max_hp
+		p.stamina = 100.0
+		await tap(a)
+		await wait(0.3)
+		got[a] = d.max_hp - d.hp
+		await wait(0.5)
+	print("torch_look 威力 剣 %.1f 松明 %.1f" % [got["attack"], got["guard"]])
+	if got["guard"] <= 0.0 or got["guard"] > got["attack"] * 0.75:
+		ng.append("松明の威力 %s" % got)
+	var burns := 0
+	var total := 400
+	for k in total:
+		var s := d.get_node_or_null("WeaponStatus")
+		if s != null:
+			s.free()
+		d.hp = d.max_hp
+		TorchHand.strike(p, d, 1.0, 0.0)
+		s = d.get_node_or_null("WeaponStatus")
+		if s != null and s._burn > 0.0:
+			burns += 1
+	if absf(burns / float(total) - TorchHand.BURN_CHANCE) > 0.09:
+		ng.append("火傷の確率 %d/%d" % [burns, total])
+	# 火傷の合計のダメージ
+	if d.get_node_or_null("WeaponStatus") != null:
+		d.get_node("WeaponStatus").free()
+	d.hp = d.max_hp
+	WeaponStatus.on(d).burn(p.base_damage * Game.damage_mult() * TorchHand.BURN_POWER, false, TorchHand.BURN_TIME)
+	var lost := 0.0
+	var h := d.hp
+	for k in 240:
+		await get_tree().physics_frame
+		lost += maxf(0.0, h - d.hp)
+		h = d.hp
+		if k == 60:
+			await still("torch_burn")
+	print("torch_look 火傷の合計 %.1f（弱攻撃 %.1f） 確率 %d/%d" % [lost, got["attack"], burns, total])
+	if lost <= 0.0 or lost > got["attack"] * 0.6:
+		ng.append("火傷の合計 %.1f" % lost)
+	# MPが切れたら 盾にもどる
+	Game.mp = 0.5
+	await wait(1.0)
+	if p.tools.torch_lit or p._sheet_torch:
+		ng.append("MPが切れても 松明のまま")
+	print("torch_look NG=", ng)
+	get_tree().quit()

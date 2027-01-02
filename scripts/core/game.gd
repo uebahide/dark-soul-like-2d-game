@@ -71,7 +71,7 @@ const SUBWEAPONS := {
 		"up": ["ばくはつが広くなる", "小さいばくだんが3つ飛びちる"], "cost": [{"gold": 400, "mats": {"iron": 8, "magic": 3}}, {"gold": 1200, "mats": {"ember": 8, "magic": 4}}]},
 	"knife": {"name": "投げナイフ", "desc": "刺して剣で斬ると強い", "more": "敵に5本まで刺さる。剣で斬ると全部抜けて大ダメージ", "cool": 0.2, "stamina": 6.0, "power": 0.4,
 		"up": ["3本いっぺんに投げる", "毒のナイフになる"], "cost": [{"gold": 300, "mats": {"iron": 6, "fang": 4}}, {"gold": 900, "mats": {"steel": 6, "spirit": 3}}]},
-	"torch": {"name": "たいまつ", "desc": "灯して暗がりを照らす", "more": "灯す間 MPを使い、暗がりを照らす。つたや火台に火を移せる", "cool": 0.0, "stamina": 0.0, "power": 0.0,
+	"torch": {"name": "たいまつ", "desc": "灯して暗がりを照らす", "more": "灯す間 MPを使い、暗がりを照らす。W でふると攻撃、E で照明に火を移せる", "cool": 0.0, "stamina": 0.0, "power": 0.0,
 		"up": ["照らす輪が広くなる", "MPの減りが ゆっくりになる"], "cost": [{"gold": 300, "mats": {"bone": 6, "ember": 2}}, {"gold": 900, "mats": {"ember": 8, "scale": 1}}]},
 	"hammer": {"name": "ハンマー", "desc": "敵を打ち上げる一撃", "more": "地面をたたいて敵を打ち上げる。盾ごとたたき、岩もくだく", "cool": 1.0, "stamina": 26.0, "power": 2.4,
 		"up": ["しょうげき波が左右に走る", "岩のとげが前へ走る"], "cost": [{"gold": 1000, "mats": {"iron": 10, "toadskin": 6}}, {"gold": 3000, "mats": {"steel": 10, "beetle": 5}}]},
@@ -1812,9 +1812,25 @@ func _hero_image(path: String) -> Image:
 	return img
 
 
+## 重ねる四角を置く場所。松明をふる動きの四角は、絵のいちばん下より さらに下に書いてある（anims.py の pack_layers）：
+## 松明を持った絵では「防御」のコマ（layers.json の guard から16コマ）の場所へ うつし、ふつうの絵では 置かない（画面の外＝ -9999）
+func _hero_at(r: Array, torch: bool) -> Vector2i:
+	var at := Vector2i(int(r[0]), int(r[1]))
+	var cell := at.y / 192 * 16 + at.x / 256
+	var guard := int(_hero_layers.get("guard", 187))
+	var extra := cell - int(_hero_layers.get("size", [4096, 4032])[1]) / 192 * 16
+	if extra >= 0:
+		if not torch:
+			return Vector2i(-9999, -9999)
+		var to := guard + extra
+		return Vector2i(to % 16 * 256 + at.x % 256, to / 16 * 192 + at.y % 192)
+	return Vector2i(-9999, -9999) if torch and cell >= guard and cell < guard + 16 else at
+
+
 ## いまの装備の形を重ねた、主人公の絵（全コマが入った1枚）
 ## left＝左向き用の絵（体の左側から写して うら返してある。ゲームが うら返して出すと、左を向いても剣は右手・盾は左手のまま）
-func hero_texture(equip_set: Dictionary = equipped, left := false) -> Texture2D:
+## torch＝松明を灯している時の絵：盾のかわりに松明（hand_torch）を持つ。その間は出ない「防御」のコマの場所に、松明をふる動き（torch・torch_r）を入れる
+func hero_texture(equip_set: Dictionary = equipped, left := false, torch := false) -> Texture2D:
 	if _hero_layers.is_empty():
 		var f := FileAccess.open("res://assets/sprites/hero3d/layers.json", FileAccess.READ)
 		if f != null:
@@ -1829,7 +1845,7 @@ func hero_texture(equip_set: Dictionary = equipped, left := false) -> Texture2D:
 	var wraps: Array = []
 	for slot in HERO_WRAP_SLOTS:
 		var form := _hero_form(equip_set, slot, have)
-		wraps.append(form if form != "" else "def_" + slot)
+		wraps.append("hand_torch" if torch and slot == "shield" else (form if form != "" else "def_" + slot))
 	var key := side + "/" + "/".join(body_forms) + "//" + "/".join(wraps)
 	if _hero_cache.has(key):
 		_hero_cache_order.erase(key)
@@ -1846,18 +1862,20 @@ func hero_texture(equip_set: Dictionary = equipped, left := false) -> Texture2D:
 		# 1）体
 		var body := _hero_layer(side, "body")
 		for r in have["body"]:
-			img.blit_rect(body, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), Vector2i(int(r[0]), int(r[1])))
+			img.blit_rect(body, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), _hero_at(r, torch))
 		# 2）体の変わる所だけ置きかえる（消すだけの所は「ほぼ透明な黒」が入っている）
 		for form in body_forms:
 			var patch := _hero_layer(side, form)
 			for r in have[form]:
-				img.blit_rect_mask(patch, patch, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), Vector2i(int(r[0]), int(r[1])))
+				img.blit_rect_mask(patch, patch, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), _hero_at(r, torch))
 		# 3）盾と剣の「体の後ろ」の絵：四角ごとに、後ろの絵を置いてから 体を上に もどす
 		for form in wraps:
 			if have.has(form + "_b"):
 				var back := _hero_layer(side, form + "_b")
 				for r in have[form + "_b"]:
-					var at := Vector2i(int(r[0]), int(r[1]))
+					var at := _hero_at(r, torch)
+					if at.y < 0:
+						continue
 					var src := Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3]))
 					var top := img.get_region(Rect2i(at, src.size))
 					var solid: Image = top.duplicate()
@@ -1869,7 +1887,7 @@ func hero_texture(equip_set: Dictionary = equipped, left := false) -> Texture2D:
 			if have.has(form):
 				var front := _hero_layer(side, form)
 				for r in have[form]:
-					img.blend_rect(front, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), Vector2i(int(r[0]), int(r[1])))
+					img.blend_rect(front, Rect2i(int(r[4]), int(r[5]), int(r[2]), int(r[3])), _hero_at(r, torch))
 	var tex := ImageTexture.create_from_image(img)
 	# 絵は2倍の細かさ。「見かけの大きさ」を もとの大きさにしておくと、コマの切り出し（128×96）も 置く場所も そのままで、細かく出る
 	if img.get_width() != HERO_SHEET_W:

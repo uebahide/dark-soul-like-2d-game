@@ -19,14 +19,14 @@ var _mirror_t := 0.0        # 鏡の盾をかまえている残り時間
 var _light: PointLight2D
 var _light_base := Vector2.ZERO
 
-## たいまつ【ステージ担当】：サブ武器のボタンで灯す・消す。灯している間はMPが減り、真っ暗な場所（dark_zone.gd）を照らす。攻撃はしない
+## たいまつ【ステージ担当】：サブ武器のボタンで灯す・消す。灯している間はMPが減り、真っ暗な場所（dark_zone.gd）を照らす。灯している間は 盾のかわりに左手に持ち、W でふって攻撃する（torch_hand.gd）
 const TORCH_COST := [2.0, 2.0, 1.2]       ## 1秒に減るMP（Lv1〜3）
 const TORCH_R := [88.0, 122.0, 122.0]     ## 照らす半径（ドット）
 const TORCH_MIN := 4.0                    ## 灯すのに要るMP
-const TORCH_TEX := preload("res://assets/props/hand_torch.tres")
 var torch_lit := false
 var _torch_t := 0.0
-var _torch: Sprite2D
+var _torch_shown := false
+var _torch: TorchHand        # 先の炎の絵
 
 
 func _ready() -> void:
@@ -39,12 +39,9 @@ func _ready() -> void:
 		if c is PointLight2D:
 			_light = c
 			_light_base = Vector2(c.energy, c.texture_scale)
-	_torch = Sprite2D.new()
-	_torch.texture = TORCH_TEX
-	_torch.hframes = 8
-	_torch.show_behind_parent = true
+	_torch = TorchHand.new()
+	_torch.player = player
 	_torch.visible = false
-	_torch.material = material
 	player.add_child.call_deferred(_torch)
 
 
@@ -121,11 +118,12 @@ func _torch_step(delta: float) -> void:
 	if _light != null:
 		_light.energy = _light_base.x * (1.8 if torch_lit else 1.0)
 		_light.texture_scale = _light_base.y * (1.7 if torch_lit else 1.0)
-	_torch.visible = torch_lit and player.sprite.visible
-	if torch_lit:       # うしろの手で 高くかかげる
-		_torch.frame = int(_torch_t * 11.0) % 8
-		_torch.position = Vector2(-player.facing * 9.0, -36.0 + (roundf(sin(_torch_t * 10.0)) if absf(player.velocity.x) > 20.0 else 0.0))
-		_torch.rotation = -player.facing * 0.22
+	if torch_lit != _torch_shown:
+		_torch_shown = torch_lit
+		if OS.has_feature("web"):       # さわるボタンの W の字と絵
+			JavaScriptBridge.eval("window.tcTorch && window.tcTorch(%s)" % ("true" if torch_lit else "false"), true)
+	player._use_sheet()       # 盾の絵と 松明の絵を 入れかえる（変わった時だけ）
+	_torch.step(delta, torch_lit)
 
 
 # ---------------------------------------------------------------- サブ武器
