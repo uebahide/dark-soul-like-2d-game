@@ -39,7 +39,7 @@ def frames():
     # 待っている間：地面をかぐ（頭を下げて、鼻先を左右へ）・見回す（頭を上げて、こちら側と むこう側を見る）
     lo=w(st,f1=(24,-22),f2=(2,-18),neck=54,head=36,pitch=9,x=1,jaw=.12,tail=-8);SF=[(0,st),(.55,lo),(.85,dict(lo,neck=60,head=28,hy=16)),(1.05,dict(lo,neck=55,head=35,hy=20,jaw=.2)),(1.25,dict(lo,neck=60,head=28,hy=6)),(1.55,dict(lo,neck=56,head=33,hy=-30,jaw=.2)),(1.75,dict(lo,neck=61,head=28,hy=-34)),(1.95,dict(lo,neck=56,head=33,hy=-26)),(2.3,lo),(2.9,st)]
     up=w(st,neck=st['neck']-16,head=st['head']+6,tail=-16);LO=[(0,st),(.35,dict(up,hy=-38)),(1.05,dict(up,hy=-42,hr=4)),(1.5,dict(up,hy=34)),(2.15,dict(up,hy=38,hr=-4,jaw=.2)),(2.6,st)]
-    return dict(sniff=once(2.9,14,tl(SF)),look=once(2.6,14,tl(LO)),idle=(10,1,bflow(I,5,True)),walk=(22,1,bflow([w(q) for q in _O.prowl],4,True,dict(neck=-.3,head=-.5))),run=(36,1,bflow([w(q) for q in _O.run],5,True,dict(neck=-.3,head=-.45,tail=-.6))),
-      crouch=once(.52,26,tl(CR)),leap=once(.46,28,tl(LE)),bite=once(.35,28,tl(BI)),skid=once(T,24,tl(SD)),howl=once(1.12,20,tl(HW)),attack=once(.8,28,tl(AT)),back=once(.52,26,tl(BA)),hurt=once(.44,26,tl(HU)),death=(28,0,bflow(d_,4)[:-3]),turn=turning(turn))
+    return ground(dict(sniff=once(2.9,14,tl(SF)),look=once(2.6,14,tl(LO)),idle=(10,1,bflow(I,5,True)),walk=(22,1,bflow([w(q) for q in _O.prowl],4,True,dict(neck=-.3,head=-.5))),run=(36,1,bflow([w(q) for q in _O.run],5,True,dict(neck=-.3,head=-.45,tail=-.6))),
+      crouch=once(.52,26,tl(CR)),leap=once(.46,28,tl(LE)),bite=once(.35,28,tl(BI)),skid=once(T,24,tl(SD)),howl=once(1.12,20,tl(HW)),attack=once(.8,28,tl(AT)),back=once(.52,26,tl(BA)),hurt=once(.44,26,tl(HU)),death=(28,0,bflow(d_,4)[:-3]),turn=turning(turn)),dict(sniff=1,look=1,idle=1,crouch=1,howl=1,attack=1,hurt=1,bite=lambda t:bl(t,-.04,.07),skid=lambda t:.4+.6*bl(t,0,.1),back=lambda t:bl(t,.24,.34),death=lambda t:1-bl(t,.1,.22)))
 SK=.9
 if __name__=='__main__': run('hungry_wolf',frames(),draw,build,SIZE,k=KS,spp=44,clip=lambda q:111)

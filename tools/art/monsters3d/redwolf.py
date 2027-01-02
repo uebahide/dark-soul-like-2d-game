@@ -61,7 +61,7 @@ def frames():
     A['stagger']=lp([g0,g1,dict(g0,neck=15,hy=6),g1],12,8,dict(head=.06,jaw=.05,tail=.1))
     d=_O.death;A['death']=mk(1.5,16,[(0,st),(.12,d[0]),(.26,dict(d[0],neck=-64,head=-36,jaw=1.1,pitch=-13)),(.52,d[1]),(.74,d[2]),(.84,dict(d[2],y=-.6)),(.96,dict(d[2],pitch=2)),(1.2,dict(d[3],eye=1)),(1.5,d[3])])
     def turn(u_): q=gline([(0,w(_O.prowl[0])),(.34,w(_O.prowl[1])),(.67,w(_O.prowl[2])),(1,w(st))],u_,{},ST);b=math.sin(3.14*u_);return dict(q,hy=-10+46*b*(1-u_)+20*b,curve=-1.5*b,pitch=2*b)
-    A['turn']=turning(turn);return A
+    A['turn']=turning(turn);return ground(A,dict(idle=1,crouch=1,tired=1,slash=1,roar=1,stagger=1,slam=lambda t:.4+.6*bl(t,0,.1),skid=lambda t:bl(t,-.04,.1),death=lambda t:1-bl(t,.3,.55)))
 FAST=dict(slash=(6,17),slam=(0,5),crouch=(0,6),skid=(0,5),death=(1,15),leap=(0,20),roar=(0,8))      # この間だけ 全部のコマを使う。ほかは2コマに1枚
 def same(n,i):
     if n=='roar' and i>8: return 9+(i-9)%4 if i<18 else i-i%2
