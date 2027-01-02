@@ -82,7 +82,18 @@ func _stick(p: Player) -> void:
 
 
 func _break() -> void:
-	Game.sfx("step", -4.0)
+	if is_queued_for_deletion():
+		return
+	ShotCut.burst(self, "web", -signf(_dir.x))
+	queue_free()
+
+
+## 剣で切れるか（shot_cut.gd）
+func cut_kind() -> String:
+	return "web" if _on == null else ""
+
+
+func cut() -> void:
 	queue_free()
 
 

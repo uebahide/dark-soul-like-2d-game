@@ -6209,3 +6209,74 @@ func souls_drop() -> void:
 		ng.append("穴の上")
 	print("SOULS NG=", ng)
 	get_tree().quit()
+
+
+## 飛んでくる物を剣で壊す：矢・羽・墓石・頭蓋骨・糸は 合わせて振ると壊れて 傷つかない。早すぎ・火の玉は壊れない
+func shot_cut() -> void:
+	var ng := []
+	await start_level()
+	await wait(2.0)
+	var p := player()
+	p.global_position.x += 120.0
+	p.camera.reset_smoothing()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if absf((e as Node2D).global_position.x - p.global_position.x) < 700.0 and e.scene_file_path != "res://scenes/enemies/skeleton.tscn":
+			e.queue_free()
+	var foe: Enemy = load("res://scenes/enemies/skeleton.tscn").instantiate()
+	p.get_parent().add_child(foe)
+	foe.global_position = p.global_position + Vector2(260, -2)
+	await wait(0.5)
+	foe.set_physics_process(false)
+	# [種類, 壊れるはずか, 剣を振りはじめる時の きょり]
+	for c in [["arrow", true, 62.0], ["feather", true, 62.0], ["stone", true, 62.0], ["bone", true, 62.0], ["web", true, 60.0], ["arrow", false, 190.0], ["fire", false, 62.0]]:
+		p._enter(Player.State.FREE)
+		p._set_facing(1)
+		p.hp = 100.0
+		p.stamina = 100.0
+		p._invincible = 0.0
+		await wait(0.5)
+		var s: Node2D
+		var from := p.global_position + Vector2(200, -18)
+		match c[0]:
+			"bone":
+				s = SkeletonSkull.new()
+				p.get_parent().add_child(s)
+				foe.global_position = from + Vector2(20, 16)
+				s.throw(foe, Vector2.LEFT, 10.0, 1.0)
+				s._out = 3.0
+			"web":
+				s = SpiderWeb.new()
+				p.get_parent().add_child(s)
+				s.launch(Vector2.LEFT, 5.0)
+			_:
+				s = load("res://scenes/props/%s.tscn" % ("fireball" if c[0] == "fire" else "arrow")).instantiate()
+				p.get_parent().add_child(s)
+				if c[0] in ["feather", "stone"]:
+					s.cut_as = c[0]
+				s.launch(Vector2.LEFT, 10.0)
+		s.global_position = from
+		for i in 200:
+			await get_tree().physics_frame
+			if not is_instance_valid(s) or s.global_position.x - p.global_position.x < c[2]:
+				break
+		await tap("attack", 0.02)
+		for i in 60:
+			await get_tree().physics_frame
+			if get_tree().current_scene.find_children("*", "ShotCut", true, false).size() > 0 or p.hp < 100.0:
+				break
+		var cut := p.hp >= 100.0
+		if c[1] and cut:
+			await wait(0.06)
+			await shot("cut_" + c[0])
+		print(c, " → ", "壊した" if cut else "当たった")
+		if cut != c[1]:
+			ng.append(c)
+		await wait(0.5)
+		if is_instance_valid(s) and c[0] != "bone":
+			s.queue_free()
+	foe.set_physics_process(true)
+	await wait(3.0)
+	if foe.is_headless():
+		ng.append("頭が もどらない")
+	print("shot_cut NG=", ng)
+	get_tree().quit()

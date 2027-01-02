@@ -766,6 +766,7 @@ func _state_attack(delta: float) -> void:
 		Game.voice("heavy" if _attack == "heavy" else "attack")
 	if active:
 		_check_hits(a)
+	ShotCut.check(self, a, _t)      # 飛んでくる矢や頭蓋骨を 剣で壊す（shot_cut.gd）
 
 	# 攻撃のおわり際に次の入力があれば、続けて出す（コンボ）
 	if _t >= a["time"] * 0.62 and _queued != "":
@@ -786,6 +787,7 @@ func _state_plunge(delta: float, a: Dictionary) -> void:
 	if _landed_t < 0.0:
 		velocity = Vector2(0.0, plunge_speed)
 		_check_hits(a)
+		ShotCut.check(self, a, _t)
 		if is_on_floor():
 			_landed_t = 0.0
 			_hit_done.clear()

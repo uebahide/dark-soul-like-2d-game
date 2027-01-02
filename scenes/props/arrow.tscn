@@ -10,6 +10,7 @@ size = Vector2(10, 3)
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("1_coq1b")
+cut_as = "arrow"
 
 [node name="Shape" type="CollisionShape2D" parent="." unique_id=758935817]
 position = Vector2(4, 0)
