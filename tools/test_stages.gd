@@ -1973,6 +1973,21 @@ func gate_play() -> void:
 		tap("interact", 0.1)
 		await wait(2.2)
 		say.call("橋から 城へ", near.call(885, 30))
+	elif from == 5:        # 全部の かがり火：休んだ後に出る所で、立てて 左右に歩けて 火を調べられる
+		var told := func(n: String, ok: bool) -> void: print("GATE2 ", n, " ", "OK" if ok else "NG")
+		for id in ["castle_1", "castle_2", "castle_3"]:
+			Game.checkpoint_id = id
+			Game.reload_level()
+			await wait(1.5)
+			p = player()
+			for n in get_tree().get_nodes_in_group("enemies"): n.queue_free()
+			var fires := get_tree().get_nodes_in_group("bonfires").filter(func(b): return b.bonfire_id == id)
+			var x0 := p.global_position.x
+			told.call(id + " 地面に立つ", p.is_on_floor() and p.global_position.distance_to(fires[0].global_position) < 40.0)
+			await _walk_to(p, x0 / 16.0 + 4.0)
+			told.call(id + " 右へ歩ける", p.global_position.x > x0 + 50.0)
+			await _walk_to(p, x0 / 16.0)
+			told.call(id + " 左へ歩ける", absf(p.global_position.x - x0) < 12.0)
 	elif from == 4:        # 松明で 壁の照明に 火を移す
 		await tele(290, 33.9)
 		await wait(0.6)
