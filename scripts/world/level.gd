@@ -138,7 +138,8 @@ func start_boss_fight(arena: Rect2) -> void:
 	boss_fight = true
 	_boss.arena_left = arena.position.x + 24.0
 	_boss.arena_right = arena.end.x - 24.0
-	player.camera.set_limits(arena)
+	# 下は 地面の中まで映す。部屋の下のはしで止めると、主人公が画面の下のボタンに かくれてしまう
+	player.camera.set_limits(Rect2(arena.position, Vector2(arena.size.x, minf(arena.size.y + 72.0, _bounds.end.y - arena.position.y))))
 	hud.show_boss(_boss)
 	Game.play_music(BOSS_MUSIC.get(_boss.boss_id, boss_music))
 	_boss.start_fight()
