@@ -168,15 +168,13 @@ func f_jump() -> void:
 func f_bough() -> void:
 	clear_foes()
 	wide()
-	await at(237.5)
+	await at(230.3)      # 枝の足場は 229〜233列（地面から3マス）
 	rec()
 	await wait(0.3)
-	await push("jump", 0.2)
+	await push("jump", 0.25)
 	await wait(0.9)
-	Input.action_press("move_right")
-	await wait(0.25)
-	Input.action_release("move_right")
-	await wait(0.3)
+	await push("move_right", 0.25)
+	await wait(0.5)
 	await push("ui_down", 0.8)
 	await wait(0.6)
 
@@ -190,11 +188,14 @@ func f_ledge() -> void:
 	await wait(0.8)
 	rec()
 	await wait(0.2)
-	for i in 3:
-		await push("jump", 0.2)
-		await wait(0.9)
-	await wait(0.3)
-	print(p.global_position / 16.0)
+	await push("jump", 0.2)
+	await wait(0.9)
+	Input.action_press("move_right")
+	await push("jump", 0.22)
+	await wait(1.9)
+	Input.action_release("move_right")
+	await wait(0.5)
+	print("崖 ", p.global_position / 16.0)
 
 
 func f_sneak() -> void:
@@ -437,7 +438,11 @@ func f_sub() -> void:
 	await wait(0.3)
 	await tap("sub", 0.12)
 	await wait(0.8)
-	await push("ring_sub", 0.9)
+	hold("ring_sub", true)
+	await wait(0.5)
+	await tap("move_right", 0.1)
+	await wait(0.5)
+	hold("ring_sub", false)
 	await wait(0.4)
 	await tap("sub", 0.12)
 	await wait(1.1)
@@ -492,13 +497,17 @@ func f_spikes() -> void:
 	await wait(0.6)
 	rec()
 	Input.action_press("move_right")
-	await wait(0.25)
-	await push("jump", 0.2)
-	await wait(0.62)
-	await push("jump", 0.2)
+	for x in [482.2, 492.2]:      # 板が割れる所の手前で とぶ
+		for i in 300:
+			await get_tree().physics_frame
+			if player().global_position.x > x * 16.0 and player().is_on_floor():
+				break
+		await push("jump", 0.3)
 	await wait(1.1)
 	Input.action_release("move_right")
-	await wait(0.4)
+	await wait(0.3)
+	# 下の棘も見せる：橋の下へ
+	print("橋 ", player().global_position / 16.0)
 
 
 func f_rock() -> void:
