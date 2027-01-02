@@ -1977,6 +1977,32 @@ func gate_play() -> void:
 		tap("interact", 0.1)
 		await wait(2.2)
 		say.call("橋から 城へ", near.call(885, 30))
+	elif from == 6:        # たて穴を 崖つかまりで登り返す（岩だな1つずつ）。とちゅうで説明も出る
+		for q in [["1の下→岩だな", 508, 77.9, 507.6, 502, 72], ["1の岩だな→上", 503, 71.9, 502, 498, 66], ["2の下→岩だな", 443, 91.9, 445.4, 450, 86], ["2の岩だな→上", 448.5, 85.9, 450, 454, 80]]:
+			await tele(q[1], q[2])
+			await wait(0.4)
+			for k in 4:
+				if absf(p.global_position.y / 16.0 - q[5]) < 0.4:
+					break
+				await _walk_to(p, q[3])
+				var go := "move_right" if q[4] > q[3] else "move_left"
+				hold(go, true)
+				await tap("jump", 0.35)
+				for w in 20:
+					await wait(0.1)
+					if p.is_on_floor() and absf(p.global_position.y / 16.0 - q[5]) < 0.4:
+						break
+				hold(go, false)
+				await wait(0.3)
+				say.call("　%d回め" % (k + 1), true)
+			await _walk_to(p, q[4])
+			say.call("たて穴 " + q[0], absf(p.global_position.y / 16.0 - q[5]) < 0.6)
+		Tutor.quiet = false
+		Game.collected.erase("tip_ledge")
+		await tele(503, 71.9)
+		await wait(4.0)
+		say.call("崖つかまりの説明が出る", Game.collected.has("tip_ledge"))
+		get_tree().paused = false
 	elif from == 5:        # 全部の かがり火：休んだ後に出る所で、立てて 左右に歩けて 火を調べられる
 		var told := func(n: String, ok: bool) -> void: print("GATE2 ", n, " ", "OK" if ok else "NG")
 		for id in ["castle_1", "castle_2", "castle_3"]:

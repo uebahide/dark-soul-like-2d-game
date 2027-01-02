@@ -250,7 +250,7 @@ const DROPS := {
 	"skeleton": "bone", "hand": "bone",
 	"wolf": "fang", "bat": "fang", "crow": "fang", "crawler": "fang",
 	"orc": "hide", "troll": "hide", "fishman": "hide", "bloated": "hide",
-	"spider": "silk", "centipede": "fang", "rock_beetle": "iron",
+	"spider": "silk", "centipede": "iron", "rock_beetle": "iron",
 	"soldier": "iron", "archer": "iron", "spearman": "iron",
 	"heavy_knight": "steel", "paladin": "steel", "ice_knight": "steel", "forge_guard": "steel", "headless": "steel", "jailer": "steel", "assassin": "steel",
 	"priest": "spirit", "gazer": "magic", "ooze": "magic",
