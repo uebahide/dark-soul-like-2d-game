@@ -540,6 +540,7 @@ func smith_traits() -> void:
 			Game.subs[id] = lv
 			menu._refresh_upgrade(id)
 			if menu._desc.get_line_count() > 2: print("CHECK 3行 ", id, " ", menu._desc.text)
+	menu._set_tab(7)
 	for id in Game.REFINED:
 		menu._refresh_refine(id)
 		if menu._desc.get_line_count() > 2: print("CHECK 3行 ", id)
@@ -1903,6 +1904,20 @@ func craft_order() -> void:
 				ng.append(["強いのに先に作れる", a, b])
 	if when["dragon_sword"] <= when["ember_sword"]:
 		ng.append("竜牙の剣が火石の大剣と同じ時期")
+	# 森と城の装備：どんな素材の持ち方でも、前の装備より先に「作」が出ない（蜘蛛糸のくつが 狼皮のくつより先に作れた。2027-01-02）
+	var bags := 0
+	for n in 3000:
+		Game.gold = randi_range(0, 1500)
+		Game.materials = {}
+		for m in ["bone", "fang", "hide", "silk", "iron", "steel", "leather", "ingot", "hardbone"]:
+			Game.materials[m] = randi_range(0, 14 if m.length() < 6 and m != "ingot" else 4)
+		for a in when:
+			var before := GearTree.parent(a)
+			if before != "" and when[a] < 3.0 and not Game.EQUIPMENT[a].has("from") and Game.can_craft(a):
+				bags += 1
+				if not Game.can_craft(before): ng.append(["前より先に作れる", before, a, Game.materials])
+		if ng.size() > 5: break
+	print("CHECK 前の装備と順番をくらべた数 ", bags)
 	# 実際に倒して、ステージごとの落とし物になるか
 	for row in [["stage2_castle", "reaper", "steel"], ["stage4_cathedral", "reaper", "spirit"], ["stage5_forge", "dragon", "ember"], ["stage6_tomb", "ice_dragon", "scale"], ["w2_5_abyss", "w2_golem", "abyssiron"], ["w3_5_mush", "w3_shroom", "glowstone"]]:
 		if Items.drop_of(row[1], row[0]) != row[2]:

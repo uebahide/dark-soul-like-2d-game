@@ -24,6 +24,11 @@ if __name__=='__main__':
     t=open(G.R+'scripts/core/gear_tree.gd',encoding='utf-8').read()
     for k,p in re.findall(r'"(\w+)": \["(\w+)", \d',t):
         if WHEN[p]>WHEN[k]: print('NG 前の装備のほうが後:',NAME[p],WHEN[p],'→',NAME[k],WHEN[k])
+    # 森と城の素材だけで作れる装備は、樹の前の装備に要る物を 全部・同じ数いじょう ふくめる（めずらしい落とし物があっても 順番が逆にならない）
+    for k,p in re.findall(r'"(\w+)": \["(\w+)", \d',t):
+        if WHEN[k]<3 and '"from"' not in re.search(r'^\s*"%s": \{"slot".*$'%k,G.it,re.M)[0]:
+            a,b=G.EQ[p],G.EQ[k]; short=[MAT[m] for m,n in a['mats'].items() if b['mats'].get(m,0)<n]+(['お金'] if b['gold']<a['gold'] else [])
+            if short: print('NG 前の装備より先に作れることがある:',NAME[p],'→',NAME[k],short)
     # 魔法とサブ武器：手に入るステージと、育てる素材がそろうステージ
     import json
     at={f['what']:i+1 for i,lv in enumerate(json.load(open(G.R+'resources/travel.json'))['levels']) for f in lv.get('finds',[]) if f['kind'] in('sub','spell')}

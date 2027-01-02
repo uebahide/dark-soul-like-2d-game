@@ -112,8 +112,7 @@ func _make_lists() -> void:
 			for id in Game.REFINED:
 				if Items.CONSUMABLES.has(id):
 					continue
-				if Game.material_count(id) > 0 or Game.world_unlocked(Game.material_world(id)):
-					ids.append(id)
+				ids.append(id)      # 全部ならべる。行けないワールドの物は 影と「？」（_hidden_item）
 		else:
 			for id in GearTree.TREE:
 				if Game.EQUIPMENT.has(id) and Game.EQUIPMENT[id]["slot"] == kind:
@@ -202,6 +201,13 @@ func _set_tab(t: int) -> void:
 		_cells.append(GearTree.cell(_ids[i]) if _is_gear() else Vector2i(i % GRID_COLS, i / GRID_COLS))
 	_refresh()
 	_scroll = _scroll_want()
+
+
+## まだ見せない物か（影と「？」にする）。装備と、行けないワールドの錬成素材
+func _hidden_item(id: String) -> bool:
+	if _is_gear():
+		return Game.craft_secret(id)
+	return _kind() == "refine" and Game.material_count(id) <= 0 and not Game.world_unlocked(Game.material_world(id))
 
 
 ## いま作れる（改造できる）か。もう持っている装備は数えない
@@ -375,6 +381,11 @@ func _numbers(worn: Dictionary) -> Array:
 
 ## 素材の錬成の表示
 func _refresh_refine(id: String) -> void:
+	if _hidden_item(id):
+		_name.text = "？？？"
+		_desc.text = "まだ見たことのない素材で作る 錬成素材"
+		_say_state("まだ作れない")
+		return
 	var uses := 0
 	for e in Game.EQUIPMENT:
 		if Game.EQUIPMENT[e].get("mats", {}).has(id):
@@ -546,10 +557,12 @@ func _draw_tree() -> void:
 		var id: String = _ids[i]
 		var gear := _is_gear()
 		var box := Rect2(at - Vector2(14, 14), Vector2(28, 28))
-		var secret := gear and Game.craft_secret(id)
-		var mine: bool = Game.owned.has(id) if gear else true
-		_tree.draw_style_box(UiSkin.box("slot_on" if gear and mine else "slot", 3, 3), box)
-		var tone := Color.WHITE if mine or _can[i] else (Color(0.03, 0.03, 0.05, 0.85) if secret else Color(0.5, 0.5, 0.56))
+		var secret := _hidden_item(id)
+		# 持っている物：明るいわく（装備は絵も明るい）。作れない物：絵を暗くする。どのタブも同じ（ユーザー 2027-01-02）
+		var mine: bool = Game.owned.has(id) if gear else (_kind() == "sub" or Game.material_count(id) > 0)
+		var lit: bool = _can[i] or (gear and mine) or (_kind() == "sub" and Game.sub_level(id) >= 3)
+		_tree.draw_style_box(UiSkin.box("slot_on" if mine else "slot", 3, 3), box)
+		var tone := Color.WHITE if lit else (Color(0.03, 0.03, 0.05, 0.85) if secret else Color(0.36, 0.36, 0.42))
 		_tree.draw_texture_rect(_tex(("sub_" + id) if _kind() == "sub" else id), Rect2(at - Vector2(12, 12), Vector2(24, 24)), false, tone)
 		if secret:
 			_text(_tree, at + Vector2(-_wide("？") * 0.5, 6), "？", Color(0.55, 0.52, 0.58))
@@ -558,12 +571,14 @@ func _draw_tree() -> void:
 			_tag(at, "改" if _kind() == "sub" else "作", C_CAN, Color(0.04, 0.12, 0.05))
 		elif gear and Game.is_equipped(id):
 			_tag(at, "装", C_GOLD, Color(0.14, 0.08, 0.02))
+		elif gear and mine:
+			_tag(at, "持", Color(0.5, 0.44, 0.34), Color(0.08, 0.05, 0.02))
 		elif _kind() == "sub":
 			_text(_tree, at + Vector2(6, 17), str(Game.sub_level(id)), C_GOLD)
-		elif not gear:
+		elif not gear and not secret:
 			var n := str(Game.material_count(id))
 			_tree.draw_string_outline(_font(), at + Vector2(13 - _wide(n), 14), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, 4, Color(0, 0, 0, 0.9))
-			_text(_tree, at + Vector2(13 - _wide(n), 15), n, C_TEXT)
+			_text(_tree, at + Vector2(13 - _wide(n), 15), n, C_GOLD if mine else Color(0.55, 0.53, 0.52))
 		if gear and mine and Game.grade_of(id) < 0:      # ひび割れ
 			_tree.draw_polyline(PackedVector2Array([at + Vector2(-11, -13), at + Vector2(-6, -7), at + Vector2(-9, -3), at + Vector2(-3, 3)]), C_BAD, 2.0)
 		elif gear and mine:      # 出来ばえのしるし（点の数）
@@ -626,7 +641,7 @@ func _draw_info() -> void:
 		for i in _stats.size():
 			_draw_stat(_stats[i], Rect2(STATS.position + Vector2(1, 18 + i * 18.5), Vector2(STATS.size.x - 2, 18)), i % 2 == 0)
 	elif id != "":
-		_info.draw_texture_rect(_tex(("sub_" + id) if _kind() == "sub" else id), Rect2(HERO.position + Vector2(5, 20), Vector2(72, 72)), false)
+		_info.draw_texture_rect(_tex(("sub_" + id) if _kind() == "sub" else id), Rect2(HERO.position + Vector2(5, 20), Vector2(72, 72)), false, Color(0.03, 0.03, 0.05, 0.85) if _hidden_item(id) else Color.WHITE)
 		var rows := []
 		if _kind() == "sub":
 			var lv := Game.sub_level(id)
@@ -980,7 +995,7 @@ func _tour() -> Array:
 	var purse := 474.0 - _wide(str(Game.souls)) - 28.0 - _wide(str(Game.gold)) - 22.0
 	return [
 		[[Rect2(3, 2, 288, 32)], ["まず、この画面の見方を教えてやろう。", "上に並ぶ絵は、作れる物の種類だ。武器、よろい、盾などがある。", "左右の矢印で種類を切り替え、下の矢印で中の物を選べる。", "緑の点がついた種類には、いますぐ作れる物があるぞ。"], Vector2(60, 62)],
-		[[TREE], ["ここに、その種類で作れる物が並ぶ。矢印で選ぶんだ。", "線でつながった右の物ほど、強い装備になる。", "「作」の印は、いますぐ作れる物。", "「装」の印は、いま身につけている物だ。"], Vector2(60, 158)],
+		[[TREE], ["ここに、その種類で作れる物が並ぶ。矢印で選ぶんだ。", "線でつながった右の物ほど、強い装備になる。", "「作」の印は、いますぐ作れる物。暗い絵は、まだ作れない物。", "「持」は持っている物、「装」は身につけている物だ。"], Vector2(60, 158)],
 		[[INFO], ["選んだ物の名前と説明は、ここに出る。", "攻撃力がどれだけ上がるか、その武器だけの", "特別な力があるかも、ここでわかる。"], Vector2(60, 68)],
 		[[HERO], ["選んだ物を身につけた時の、お前の姿だ。", "作る前に、見た目をたしかめられる。"], Vector2(20, 84)],
 		[[STATS], ["選んだ物を身につけた時の、強さの変化だ。", "左の数字がいまの強さ、右の数字が変わった後の強さ。", "緑の数字は強くなり、赤の数字は弱くなる。"], Vector2(20, 84)],
