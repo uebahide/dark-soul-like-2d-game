@@ -9846,6 +9846,8 @@ func path_run() -> void:
 	await load_stage(0, 6)
 	var p := player()
 	var space := get_viewport().get_world_2d().direct_space_state
+	for b in get_tree().get_nodes_in_group("drop_bridges"): b._set_down(true)
+	for w in get_tree().get_nodes_in_group("thorn_walls"): w.queue_free()
 	var rocks := get_tree().get_nodes_in_group("snowballs")
 	if a.size() > 4 and a[4] == "norock":
 		for r in rocks: r.queue_free()
@@ -9881,7 +9883,7 @@ func path_run() -> void:
 				continue
 			var d := e.global_position.distance_to(p.global_position)
 			if d < 170.0: alive[e] = true
-			if d < bd and (tired.get(e, 0) < 60 * 9 or not e.flying) and absf(e.global_position.y - p.global_position.y) < 120.0:
+			if d < bd and tired.get(e, 0) < 60 * (9 if e.flying else 20) and absf(e.global_position.y - p.global_position.y) < 120.0:
 				bd = d
 				best = e
 		if p.hp < old - 0.5:
@@ -9917,7 +9919,7 @@ func path_run() -> void:
 		for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:
 			if d[1]: Input.action_press(d[0])
 			else: Input.action_release(d[0])
-	print("FIEND 列", a[1], "〜", a[2], " 種", a[3], " 岩", a[4] if a.size() > 4 else "あり", " 秒=", k / 60, " 着いた列=", int(p.global_position.x / 16.0), " 失った体力=", roundi(lost), "/", roundi(full), " 当たった=", by, " 倒した=", kills, " 岩をとんだ=", jumped)
+	print("FIEND 列", a[1], "〜", a[2], " 種", a[3], " 岩", a[4] if a.size() > 4 else "あり", " 秒=", k / 60, " 着いた所=", Vector2i(p.global_position / 16.0), " 失った体力=", roundi(lost), "/", roundi(full), " 当たった=", by, " 倒した=", kills, " 岩をとんだ=", jumped)
 	_report("path_run", {"通れる": p.global_position.x >= float(a[2]) * 16.0})
 
 

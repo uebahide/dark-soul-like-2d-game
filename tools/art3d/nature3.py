@@ -18,28 +18,37 @@ END=11834;SPIDER=(1352,2360,3272);YARD=(5860,8740);TOWN=(9700,11750)            
 BAKE=('gravestone','cross','dead_tree','big_tree','big_tree2','road_fence','road_lantern','road_sign','rockslide','rubble')      # 絵の中に いっしょに写す飾り（ゲームからは外す。build_project.gd の BAKED と同じ）
 def zone(x): return [z for z in ZONES if x>=z[0]][-1]
 def put_in(o,k=1):
-    """足す前の場所で書いた置き場所 o（k 番めが x）を、いま写している場所に直す。足した道（ground3.ADD）の中の物も まぜる"""
-    a,n=GG().ADD
-    if GG().NEW: return [q if q[k]<a else q[:k]+(q[k]+n,)+q[k+1:] for q in o]
-    return [q for q in o if q[k]>=a]
-def GG(): return sys.modules['__main__'] if hasattr(sys.modules['__main__'],'ADD') else __import__('ground3')
+    """足す前の場所で書いた置き場所 o（k 番めが x）を、いま写している場所に直す"""
+    g=GG();return [q[:k]+(g.fwd(q[k])-g.FR,)+q[k+1:] for q in o]
+def GG(): return sys.modules['__main__'] if hasattr(sys.modules['__main__'],'ADDS') else __import__('ground3')
 def added():
-    """足した道の木・墓・さく（x は いまの場所）：丘の くずれた礼拝堂（1920）のまわりと、くぼ地"""
-    R=random.Random(64);o=[];x=1560
-    while x<2540:
-        x+=R.uniform(74,128)
-        if x<2550: o.append(('tree',x,R.uniform(5.6,7.6) if abs(x-1920)<130 else R.uniform(3.4,7.2) if abs(x-2288)>62 else R.uniform(5,7.4),R.randrange(40)))
-    for t,n in(('grave',9),('cross',5),('bush',5),('stump',3),('log',2),('thin',3)):
-        for _ in range(n):
-            x=R.uniform(1570,2540);y=R.uniform(2.3,6) if R.random()<.6 or t not in('grave','cross') else R.uniform(1.3,1.65)
-            if not(abs(x-1920)<100 and y<4.6) and not(abs(x-1784)<40 and y<3) and all(abs(x-c*16)>26 for c in(108,130,156)): o.append((t,x,y,R.randrange(3)))
-    o+=[('grave',1812,1.45,1),('grave',2030,1.5,3),('cross',2060,1.6,0)]+[('fence',x,R.uniform(3.4,4.2),0) for x in(1640,1704,2120,2392,2456)]+[('lantern',c*16,1.4,0) for c in(108,130,156)]
-    return [q+(6000+i,) for i,q in enumerate(o)]
+    """足した道の木・墓・さく。x は いま写している場所。clear＝建物の前（木を奥へ、小物を置かない）、pole＝灯ろうと止まり木の列"""
+    g=GG();o=[]
+    for k,(s,e,a,n,t) in enumerate(g.spans()):
+        kind,sd,clear,pole,extra=ADDED[k];R=random.Random(sd);x=a+24;c_=[c*16-t for c in clear];L=[c*16-t for c in pole[0]];P_=[c*16-t for c in pole[1]];p=[]
+        st=(74,128) if kind=='wood' else (52,92) if kind=='grave' else (150,300)
+        while x<a+n-20:
+            x+=R.uniform(*st)
+            if x<a+n-10: y=R.uniform(5.6,7.6) if any(abs(x-c)<130 for c in c_) else R.uniform(5,7.4) if any(abs(x-c)<62 for c in P_) else R.uniform(3.4,7.2);p.append(('yew' if kind=='grave' and R.random()<.6 else 'tree',x,y,R.randrange(40)))
+        for ty,m in NUMS[kind]:
+            for _ in range(m*n//1024):
+                x=R.uniform(a+34,a+n-20);y=R.uniform(2.3,6) if R.random()<.6 or ty not in('grave','cross') else R.uniform(1.3,1.65)
+                if not any(abs(x-c)<100 and y<4.6 for c in c_) and all(abs(x-c)>26 for c in L): p.append((ty,x,y,R.randrange(3)))
+        p+=[(ty,x-t,y if ty!='fence' else R.uniform(3.4,4.2),v) for ty,x,y,v in extra]+[('lantern',c,1.4,0) for c in L]
+        o+=[(q[0],q[1]+t-g.FR)+q[2:]+(6000+k*300+i,) for i,q in enumerate(p)]
+    return o
+NUMS=dict(wood=(('grave',9),('cross',5),('bush',5),('stump',3),('log',2),('thin',3)),grave=(('grave',26),('cross',12),('log',2),('stump',2),('thin',3)),town=(('grave',2),('cross',2),('bush',5),('stump',2),('thin',3)))
+# 道ごとに（種類, 乱数, 建物の列, (灯ろうの列, 止まり木の列), 決まった所に置く物）。列は いまの build_project.gd のもの。灯ろうは road_lanterns と そろえる
+ADDED=[('wood',61,(84,92,101),((72,105,122),(119,)),[('fence',q*16,0,0) for q in(68,76,80,109,113)]),
+    ('wood',64,(184,),((172,194,220),(207,)),[('grave',2836,1.45,1),('grave',3054,1.5,3),('cross',3084,1.6,0)]+[('fence',x,0,0) for x in(2664,2728,3144,3416,3480)]),
+    ('wood',66,(404,411,418),((376,396,426,452),(452,)),[('fence',q*16,0,0) for q in(384,388,432,436,458)]),
+    ('grave',67,(763,774,783),((741,755,790,818),()),[('fence',q*16,0,0) for q in(746,750,796,800,824)]),
+    ('town',68,(971,981,992,1002,1010,1018,1029,1039,1049),((966,987,1006,1024,1045),()),[('fence',q*16,0,0) for q in(962,1013,1034)])]
 def layout(d):
     """置き場所。layout_forest.json に しまってある物を使う（飾りや看板を少し動かしても、ほかの木が ずれないように）。まるごと作り直す時は そのファイルを消して layout0 の結果を しまい直す"""
     f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'layout_forest.json');o=[tuple(q) for q in json.load(open(f))] if os.path.exists(f) else layout0(d)
     camp=[p['x'] for p in d['props'] if p['t']=='bonfire' and p['x']<END]          # かがり火の野営（鍛冶屋・荷物・魔導士）の場所は あけておく
-    o+=vale();o=put_in(o)+[q if GG().NEW else (q[0],q[1]-GG().ADD[1])+q[2:] for q in added()]
+    o+=vale();o=put_in(o)+added()
     big={'tree':1.1,'yew':1.3,'fence':1.7,'log':1.5,'stump':.7,'lantern':.45,'bush':.7}
     def off(q):                                                                  # 小道と ほら穴の前は あける
         r=big.get(q[0],.5)
@@ -198,7 +207,7 @@ def dress(G,d,back,front,i):
     sg=lambda X0,H,R: H*math.exp(-((X0-.05)/1.7)**2)
     for p in d['props']:                                                        # 落石の山・石のかけら：ひとつずつ その場所の地面に のせる（坂でも 浮かない）
         if p['t'] not in('rockslide','rubble') or not lo-80<p['x']<hi+80: continue
-        R=random.Random(int(p['x'])*7+1);c=p['x'];f=-1 if p['f'] else 1;big=p['t']=='rockslide'
+        R=random.Random(int(GG.canon(p['x']))*7+1);c=p['x'];f=-1 if p['f'] else 1;big=p['t']=='rockslide'
         def on(X,Y,Z,r,m='stone2',sink=.25):
             q=c+f*X*S
             if not lo<q<hi: return
@@ -225,19 +234,21 @@ def dress(G,d,back,front,i):
                 if r1>=14 and 9<=n<16: continue
                 px=u*16+(144-qx if mir else qx);py=34*16+qy
                 if lo-200<px<hi+200 and G.deep(px,-(py-G.top)/S/CP)>-rr*.3: back.append(put(rock(R,rr,R.choice(['cave','cave','stone2','soil2'])),((px-G.x0)/S,R.uniform(-1.75,-.9) if n<16 else R.choice([R.uniform(-1.4,-.8),R.uniform(.8,1.4)]),-(py-G.top)/S/CP),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(0,360))))
-    mid=[];a_,n_=GG.ADD
-    if GG.NEW or lo<a_:                                                        # 足した道の 遠くの木立
-        RN=random.Random(78);x=a_
+    mid=[]
+    for k,(s_,e_,a_,n_,t_) in enumerate(GG.spans()):                            # 足した道の 遠くの木立・町なみ
+        kind=ADDED[k][0];RN=random.Random(77+k);x=a_
         while x<a_+n_-70:
-            x+=118*RN.uniform(.7,1.3);sd,y,dz=RN.randrange(9999),RN.uniform(12,17),RN.uniform(-.3,.3);X=x if GG.NEW else x-n_
-            if x>a_+n_-20 or not lo<X<hi: continue
-            h=G.at(X,5)
-            if h is not None: o=bigtree(random.Random(sd),sd%7);place(o,((X-G.x0)/S,y,h-1.9+dz),None,.86);mid+=o
+            x+=(118 if kind=='wood' else 88 if kind=='grave' else 160)*RN.uniform(.7,1.3);sd,y,dz=RN.randrange(9999),RN.uniform(12,17),RN.uniform(-.3,.3);X=x+t_-GG.FR
+            if x>a_+n_-20 or not lo-(60 if kind=='town' else 0)<X<hi+(60 if kind=='town' else 0): continue
+            h=G.at(min(hi,max(lo,X)),5)
+            if h is None: continue
+            if kind=='town': n=['town_house3','town_house4','ruin_house1','ruin_house2','town_chapel'][sd%5];o=MO4.__dict__['b_'+n](random.Random(sd));place(o,((X-G.x0)/S,min(y,16),h-1.7+dz),None,.85+(sd%25)/100)
+            else: ye=kind=='grave' and sd%5<3;o=MO4.yewtree(random.Random(sd),sd%7) if ye else bigtree(random.Random(sd),sd%7);place(o,((X-G.x0)/S,y,h-1.9+dz),None,1.15 if ye else .86)
+            mid+=o
     RM=random.Random(77);x=-100                                          # 遠くの木立（かすむ）
     while x<11700:
         z=zone(max(0,x));x+=(z[5] or 300)*RM.uniform(.7,1.3);sd,y,dz,yw=RM.randrange(9999),RM.uniform(12,17),RM.uniform(-.3,.3),RM.random()<.6
-        X=x if x<a_ or not GG.NEW else x+n_
-        if not GG.NEW and x<a_: continue
+        X=GG.fwd(x)-GG.FR
         if not z[5] or not lo<X<hi or any(a-60<x<b+60 for a,b in GAPS if b-a>100): continue
         h=G.at(X,5)
         if h is None: continue
@@ -251,8 +262,9 @@ def dress(G,d,back,front,i):
     x=TOWN[0]-60                                                                # 遠くの 町なみ（かすむ）
     while x<TOWN[1]:
         x+=RM.uniform(120,200);n,y,dz,sd,sc=RM.choice(['town_house3','town_house4','ruin_house1','ruin_house2','town_chapel','ruin_house2','town_house3']),RM.uniform(12,16),RM.uniform(-.2,.5),RM.randrange(9999),RM.uniform(.85,1.1)
-        if not G.x0-60<x<G.x0+G.w+60: continue
-        h=G.at(min(hi,max(lo,x)),5)
+        X=GG.fwd(x)-GG.FR
+        if not G.x0-60<X<G.x0+G.w+60: continue
+        h=G.at(min(hi,max(lo,X)),5)
         if h is None: continue
-        o=MO4.__dict__['b_'+n](random.Random(sd));place(o,((x-G.x0)/S,y,h-1.7+dz),None,sc);mid+=o
+        o=MO4.__dict__['b_'+n](random.Random(sd));place(o,((X-G.x0)/S,y,h-1.7+dz),None,sc);mid+=o
     return mid

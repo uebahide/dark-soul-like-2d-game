@@ -12,18 +12,32 @@ DY=dict(big_tree=2.6,big_tree2=2.6,bonfire=0,rubble=1.1,skulls=1.0)     # 飾り
 BACK,FRONT=7.5,-1.55
 NAT=os.environ.get('NAT','1')!='0'      # 1＝見本のような自然な置き方：飾りも この場面の中に立てて、いっしょに写す
 if NAT: BACK=9.5;MG=160
-# 森の 96列めに あとから 64列の道を足した（ADD＝はじめのドット, 足したドット）。その先は「足す前の場所」で計算するので、前に写した絵と ぴったり つながる。
-# 足した先の絵（森の5枚め〜）は、地形データを 左へずらして 前の番号の場所で写し、置き場所だけ 右へもどす。nature3.py の数字は 足す前のまま（build_project.gd の列 − 64）
-ADD=(1536,1024);NEW=False                       # NEW＝いま写しているのが 足した所より手前（ずらしていない場所）か
-def old(x):
-    """ずらしていない場所 x を、乱数と でこぼこの もとになる場所へ（2300ドットまでは そのまま、2304からは 足す前の場所）"""
-    return x-ADD[1] if NEW and x>=2304 else x
+# 森に あとから足した道（足す前の はじめのドット, 足したドット）。「足す前の場所」で計算するので、前に写した絵と ぴったり つながる。
+# 1枚ごとに、地形データを 左へ FR ドットずらして写し、置き場所だけ 右へもどす。nature3.py の数字は 全部 足す前のまま（build_project.gd の FOREST_ADD と そろえる）
+ADDS=[(1024,1024),(1536,1024),(3904,1536),(8192,1536),(10240,1536)];FR=0
+def spans():
+    """足した道の (いまの はじめ, おわり, 足す前のはじめ, ドット数, それまでに足した合計)"""
+    o=[];t=0
+    for a,n in ADDS: o.append((a+t,a+t+n,a,n,t));t+=n
+    return o
+def fwd(x): return x+sum(n for a,n in ADDS if x>=a)                  # 足す前 → いま
+def canon(x): x=x+FR;return x-sum(n for s,e,a,n,t in spans() if x>=e)     # 写している場所 → 乱数のもと（足した道の中は 左からの続き）
+def was(x):                                                          # いま → 足す前（足した道の中は その入口）
+    for s,e,a,n,t in spans():
+        if x<s: return x-t
+        if x<e: return a
+    return x-sum(n for _,n in ADDS)
+def edge(e): return -(-e//CW)*CW                                     # 足した道のおわりを ふくむ絵の 右はし
+def old(x): x=x+FR;return x-sum(n for s,e,a,n,t in spans() if x>=edge(e)-256)
 def noise3(P,f,seed):                        # なめらかな3Dのでこぼこ（−1〜1）
     from mathutils import noise as mn
     R=np.random.RandomState(seed);g=R.uniform(-1,1,(32,32,32)).astype('f4');q=[(c*f)%32 for c in P];return nd.map_coordinates(g,q,order=1,mode='grid-wrap',prefilter=False)
 def fbm(P,f,seed,o=3):
-    if NEW and P[2].max()*S>2304: k=np.clip((P[2]*S-2200)/200,0,1);return fbm0(P,f,seed,o)*(1-k)+fbm0((P[0],P[1],P[2]-ADD[1]/S),f,seed,o)*k
-    return fbm0(P,f,seed,o)
+    x=P[2]*S+FR;lo,hi=float(x.min()),float(x.max())
+    L=[(edge(e),n) for _,e,_,n,_ in spans()];P2=(P[0],P[1],(x-sum(n for B,n in L if lo>=B-160))/S)
+    for B,n in L:
+        if lo<B-160 and hi>B-360: k=np.clip((x-(B-360))/200,0,1);return fbm0(P2,f,seed,o)*(1-k)+fbm0((P[0],P[1],P2[2]-n/S),f,seed,o)*k
+    return fbm0(P2,f,seed,o)
 def fbm0(P,f,seed,o=3): return sum(noise3(P,f*2.1**i,seed+i)*.5**i for i in range(o))
 def branch(px,y):
     """丘へのびる小道（nature3.SIDES）の 道の度合い"""
@@ -133,14 +147,12 @@ import time
 T0=time.time()
 def tick(n): print('  %.1f %s'%(time.time()-T0,n),flush=True)
 def run(f,i,dry=False,spp=40):
-    global NEW
+    global FR
     d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;off=0
-    if f=='stage1_forest':
-        NEW=x0<ADD[0]+ADD[1]
-        if not NEW:
-            off=ADD[1];x0-=off;q=off//T;d['ground']=[[c-q,r] for c,r in d['ground']];d['back']=[[c-q,r] for c,r in d['back']]
-            for k in('shapes','roads'): d[k]=[[[p[0]-off,p[1]] for p in s] for s in d[k]]
-            for p in d['props']: p['x']-=off
+    if f!='stage1_forest': ADDS.clear()
+    off=FR=sum(n for _,e,_,n,_ in spans() if x0>=e);x0-=off;q=off//T;d['ground']=[[c-q,r] for c,r in d['ground']];d['back']=[[c-q,r] for c,r in d['back']]
+    for k in('shapes','roads'): d[k]=[[[p[0]-off,p[1]] for p in s] for s in d[k]]
+    for p in d['props']: p['x']-=off
     P3.fresh();R=random.Random((i-off//CW)*7+1);G=Ground(d,x0);g=G.mesh();tick('mesh');W=G.w/S;back=[g];front=[]
     out=lambda px: 0<=px<=896*T
     def add(o,px,y,dz=0,Rm=None):
@@ -214,7 +226,7 @@ def run(f,i,dry=False,spp=40):
         for o in back+front: o.is_holdout=False;o.visible_camera=False
         for o in mid: o.hide_render=False
         for o in back: o.hide_render=True
-        wx=x0+np.arange(CW*2)/2;yd=(np.clip((wx-6000)/420,0,1)*np.clip((8760-wx)/300,0,1))[None,:,None]                  # 集団墓地の 遠い木は くらい
+        wx=np.array([was(off+x0+q/2) for q in range(CW*2)]);yd=(np.clip((wx-6000)/420,0,1)*np.clip((8760-wx)/300,0,1))[None,:,None]                  # 集団墓地の 遠い木は くらい
         md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);v=np.clip((np.arange(Hh)/Hh)/max(.05,(U*2+120)/Hh),0,1)[:,None,None];q[...,:3]=q[...,:3]*.30+((np.array([98,88,122])*(1-v)+np.array([146,112,118])*v)*(1-yd)+(np.array([46,46,70])*(1-v)+np.array([72,64,86])*v)*yd)*.70;md=Image.fromarray(q.astype('uint8'),'RGBA')
         md.alpha_composite(b);b=md
     a=np.asarray(b).astype(float);yy=np.clip(np.arange(Hh)//2-U,0,G.h-1);col=slice(MG,MG+CW);dep=nd.gaussian_filter(np.maximum(G.sdf,0),5)[yy][:,col].repeat(2,1);k=np.interp(dep,[0,.9,2.2,3.6,4.6],[1,.9,.5,.14,0])[...,None]

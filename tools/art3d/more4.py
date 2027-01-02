@@ -41,13 +41,16 @@ def b_wbridge_brace(R):                                                       # 
 reg('wbridge_brace',200,150,150)
 # ---------- 長い石の橋：4つの アーチ、はしらの上に 小さな塔
 def b_stone_bridge_long(R):
+    GA,GB=480/PX,800/PX                                                         # いちばん右の アーチは 崩れて無い（木の橋 drop_bridge が下りる所）
+    hole=lambda x,z=0: GA+.16*math.sin(z*2.3)-min(0,z+.3)*.0<x<GB-.20+.22*math.sin(z*1.9+1)-.10*min(0,z)
     W=1728;A,B=-W/2/PX-.45,W/2/PX+.45;n=4;pit=W/n/PX;r=168/PX;cs=[(-W/2+W/n*(i+.5))/PX for i in range(n)];zs=-1.0-r;bot=-440/PX/CP;y=-.78
     def k(x,z):
+        if hole(x,z): return False
         for c in cs:
             if abs(x-c)<r and (z<zs or (x-c)**2+(z-zs)**2<(r+.02)**2): return False
         return True
     os=wall(R,A,B,bot,-.14,k,y,1.56,.38,(.5,1.05))
-    for c in cs: os+=arch(R,c,zs,r,y-.05,1.64,.44,25)
+    for c in cs[:3]: os+=arch(R,c,zs,r,y-.05,1.64,.44,25)
     ps=[-W/2/PX]+[(-W/2+W/n*i)/PX for i in range(1,n)]+[W/2/PX]
     for p in ps:                                                               # 水切りの はしら（前へ とがる）
         for z,h in((zs+.02,.16),(-.34,.16)): os.append(box((pit-2*r+.34,1.95,h),'stone',(p,-.02,z),.025))
@@ -55,22 +58,62 @@ def b_stone_bridge_long(R):
     x=A
     while x<B-.05:                                                             # 石だたみ。ところどころ 欠けて しずむ
         w=min(R.uniform(.5,.85),B-x)
+        if x<GA<x+w: w=GA-x
+        if GA-.01<=x<GB: x=GB;continue
         for a,b in((-.90,-.52),(-.52,.08),(.08,.62),(.62,.98)): os.append(put(box((w-.02,b-a-.02,.17),'stone',(0,0,0),.022),(x+w/2,(a+b)/2,-.09+R.uniform(-.014,.006)),K.Rx(R.uniform(-.8,.8))))
         x+=w
     def pk(x,z):
-        i=int((x-A)*1.9);h=.86 if R0[i%97]>.30 else(.18 if R0[i%97]<.14 else .5);return z<h
+        i=int((x-A)*1.9);h=.86 if R0[i%97]>.30 else(.18 if R0[i%97]<.14 else .5);return z<h and not GA-.1-.5*z<x<GB+.1+.5*z
     R0=[R.random() for _ in range(97)];os+=wall(R,A,B,-.02,.86,pk,.76,.30,.29,(.35,.62),brk=True)
     for j,p in enumerate(ps):                                                  # らんかんの柱と 玉・こわれた騎士の像
         h=1.15 if j in(0,2,4) else 1.0;os+=[box((.62,.5,h),'brick',(p,.90,h/2),.03),box((.78,.64,.13),'stone',(p,.90,h+.05),.025)]
         if j in(1,3): os+=statue(R,p,.90,h+.12,j==3)
         else: os.append(put(K.lathe('bl',[(.001,0),(.20,.02),(.10,.10),(.24,.28),(.26,.40),(.18,.56),(.001,.62)],'stone',n=20),(p,.90,h+.1)))
-    for x,n_,l in((A+.7,9,3.2),(ps[1]+.1,8,2.3),(ps[2]-.5,8,2.8),(ps[3]+.3,9,3.3),(B-.9,10,3.),(cs[0]+.4,4,.8),(cs[2]-.7,5,.9)): os+=ivy(R,x,-.06,n_,l,y-.08)
-    return os+rubs(R,ps[3]+.6,ps[3]+1.6,4,(.35,.55),(.08,.17))+rubs(R,cs[0]-.4,cs[0]+.6,4,(.35,.55),(.07,.15))
+    for x,n_,l in((A+.7,9,3.2),(ps[1]+.1,8,2.3),(ps[2]-.5,8,2.8),(ps[3]-.9,9,2.6),(B-.9,10,3.),(cs[0]+.4,4,.8),(cs[2]-.7,5,.9)): os+=ivy(R,x,-.06,n_,l,y-.08)
+    return os+rubs(R,ps[3]-1.9,ps[3]-1.0,4,(.35,.55),(.08,.17))+rubs(R,cs[0]-.4,cs[0]+.6,4,(.35,.55),(.07,.15))
 def statue(R,x,y,z,brk):                                                       # マントの騎士。片方は 上半身が 欠けている
     o=[put(K.lathe('sk',[(.001,0),(.30,0),(.27,.12),(.22,.55),(.19,.85),(.24,1.05),(.25,1.2),(.12,1.34),(.001,1.36)] if not brk else [(.001,0),(.30,0),(.27,.12),(.22,.55),(.20,.78),(.10,.86),(.001,.84)],'stone',n=18),(x,y,z))]
     if not brk: o+=[put(K.lathe('hd',[(.001,0),(.10,.02),(.125,.12),(.11,.24),(.05,.33),(.001,.36)],'stone',n=14),(x,y,z+1.33)),box((.055,.045,1.15),'stone',(x,y-.24,z+.62),.01),box((.30,.05,.05),'stone',(x,y-.24,z+1.08),.01)]+[log(V(x+s*.24,y,z+1.16),V(x+s*.05,y-.24,z+1.0),.075,.055,'stone',R) for s in(-1,1)]
     return o
 reg('stone_bridge_long',1776,584,440)
+# ---------- 石の橋の おわりの しかけ：くさりで つった木の橋・つり台・弓でうつ的・矢立て
+def b_drop_span(R):
+    a,b=-170/PX,170/PX;os=planks(R,a,b,.40,(),-.80,.86)
+    for y in(-.70,.72): os.append(log(V(a+.02,y,-.24),V(b-.02,y,-.24),.135,.13,'wood',R))
+    for x in(a+.30,-1.15,1.15,b-.30): os+=[box((.16,1.74,.05),'iron',(x,.03,.03),.01),box((.16,.05,.44),'iron',(x,-.86,-.17),.01)]+[put(K.lathe('nl',[(.001,.05),(.03,.03),(.045,0)],'iron',n=8),(x,-.89,z),K.Rx(90)) for z in(-.05,-.28)]
+    for x in(a+.30,b-.30): os.append(put(K.lathe('rg',[(.13,-.03),(.17,0),(.13,.03)],'iron',n=16),(x,-.62,.17),K.Rx(90)))
+    return os
+reg('drop_span',360,84,34)
+def b_hoist_frame(R):                                                          # 木の つり台：柱2本と 太い はり、滑車、向こう岸の まきあげ機
+    X=188/PX;H=6.15;Y=1.35;os=[]
+    for s in(-1,1):
+        os+=[log(V(s*(X+.10),Y,-.1),V(s*X,Y,H+.35),.21,.17,'wood',R),log(V(s*(X+.95),Y+.1,-.1),V(s*(X+.03),Y+.05,H*.66),.12,.10,'wood',R),log(V(s*(X-.02),Y-.03,H-1.35),V(s*(X-1.25),Y-.03,H-.05),.10,.09,'wood',R)]
+        os+=[put(rock(R,q,'stone2'),(s*X+d,Y-.28+e,q*.3)) for q,d,e in((.27,-.30,0),(.22,.32,-.05),(.18,.02,-.2))]
+        os+=[put(K.lathe('ib',[(.20,-.06),(.225,0),(.20,.06)],'iron',n=14),(s*(X+.05*(1-z/H)),Y,z)) for z in(.55,H-1.45)]
+        os+=[put(K.lathe('rp',[(.22,-.10),(.25,-.03),(.22,0),(.25,.05),(.22,.12)],'rope',n=14),(s*X,Y,H-.05))]
+    os+=[log(V(-X-.55,Y,H+.12),V(X+.55,Y,H+.06),.19,.175,'wood',R),log(V(-X-.2,Y+.28,H+.34),V(X+.25,Y+.28,H+.38),.10,.10,'wood',R)]
+    for x in(-140/PX,140/PX):                                                  # 滑車
+        os+=[box((.07,.05,.62),'iron',(x+d,Y-.30,H-.34),.01) for d in(-.13,.13)]+[put(K.lathe('pl',[(.001,-.07),(.27,-.07),(.27,-.045),(.21,0),(.27,.045),(.27,.07),(.001,.07)],'woodx',n=20),(x,Y-.32,H-.42),K.Rx(90)),put(K.lathe('ax',[(.001,-.13),(.05,-.13),(.05,.13),(.001,.13)],'iron',n=10),(x,Y-.32,H-.42),K.Rx(90))]
+    x=X+.02;os+=[put(K.lathe('dr',[(.001,-.34),(.30,-.34),(.30,-.28),(.19,-.26),(.20,0),(.19,.26),(.30,.28),(.30,.34),(.001,.34)],'woodx',n=18),(x,Y-.55,1.55),K.Rx(90))]+[log(V(x,Y-.92,1.55)+V(math.cos(t)*.05,0,math.sin(t)*.05),V(x,Y-.92,1.55)+V(math.cos(t)*.52,0,math.sin(t)*.52),.035,.03,'wood',R) for t in(.4,1.97,3.54,5.11)]
+    return os
+reg('hoist_frame',512,344,16)
+def _bow_mark(R,on):                                                           # 弓でうつ的：石の柱に 鉄わくの丸い的。まん中の玉が 赤く光り、当たると 緑になって 下がる
+    os=[box((.95,.8,.30),'stone',(0,.1,.13),.03),box((.62,.56,.34),'brick',(0,.1,.42),.03),log(V(0,.1,.5),V(0,.1,.8),.085,.075,'iron')];z=1.06;t=[]
+    for r,y,m in((.60,0,'iron'),(.52,-.05,'woodx'),(.36,-.085,'iron'),(.29,-.11,'limew')): t.append(put(K.lathe('tg',[(.001,-.05),(r,-.05),(r+.01,0),(r,.05),(.001,.05)],m,n=28),(0,-.10+y,z),K.Rx(90)))
+    t.append(put(K.lathe('ey',[(.001,.14),(.10,.11),(.155,.05),(.165,0),(.001,0)],'bowon' if on else 'bowoff',n=20),(0,-.25,z),K.Rx(90)))
+    for a in range(8): q=a*.785;t.append(put(K.lathe('rv',[(.001,.05),(.03,.03),(.04,0)],'iron',n=8),(math.cos(q)*.555,-.17,z+math.sin(q)*.555),K.Rx(90)))
+    lv=log(V(.55,.05,.80),V(1.0,.05,1.57 if not on else .14),.05,.04,'iron');kn=put(K.lathe('kb',[(.001,-.09),(.09,0),(.001,.09)],'rust',n=12),(1.0,.05,1.59 if not on else .14))
+    return os+t+[lv,kn,log(V(-.05,.07,.80),V(.62,.07,.80),.06,.06,'iron')]
+def b_bow_mark(R): glow('bowoff',(1.,.10,.04),3.2);return _bow_mark(R,False)
+def b_bow_mark_on(R): glow('bowon',(.15,.95,.45),2.4);return _bow_mark(R,True)
+reg('bow_mark',112,92,10);reg('bow_mark_on',112,92,10)
+def b_arrow_stand(R):                                                          # 矢立て：たるに さした矢の束
+    os=[put(K.lathe('br',[(.001,0),(.30,0),(.36,.22),(.37,.42),(.33,.72),(.29,.72),(.30,.60),(.001,.60)],'woodx',n=22),(0,0,0))]+[put(K.lathe('hp',[(r,-.03),(r+.022,0),(r,.03)],'iron',n=22),(0,0,z)) for r,z in((.325,.10),(.372,.42),(.345,.64))]
+    for i in range(13):
+        a=i*2.4;q=.05+.18*(i/13);h=R.uniform(1.25,1.5);p=V(math.cos(a)*q,math.sin(a)*q,.45);e=V(math.cos(a)*q*1.9+R.uniform(-.05,.05),math.sin(a)*q*1.6,h);os.append(log(p,e,.013,.013,'wood'));d=norm(e-p)
+        for w in(0,120,240): os.append(put(box((.085,.006,.19),'limew' if i%3 else 'canvas',(.05,0,-.10),.002),e,K.frame(d,V(math.cos(math.radians(w)),math.sin(math.radians(w)),.1))))
+    return os+rubs(R,-.55,-.35,2,(-.1,.1),(.07,.12))
+reg('arrow_stand',64,84,8)
 # ---------- 城下町
 def timber(R,x0,x1,z0,z1,y,n,keep=None):                                       # 木組みの壁（しっくいが はげている）
     os=[];keep=keep or (lambda x,z:True);h=z1-z0;w=(x1-x0)/n

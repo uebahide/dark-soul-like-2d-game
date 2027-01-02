@@ -55,6 +55,16 @@
      "what": "bow"
     },
     {
+     "id": "forest_chest_200",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "forest_chest_250",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
      "id": "forest_chest_300",
      "kind": "chest",
      "what": "loot"
@@ -75,7 +85,22 @@
      "what": "loot"
     },
     {
-     "id": "forest_souls_122_60",
+     "id": "forest_souls_94_65",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_774_31",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_1029_35",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "forest_souls_186_60",
      "kind": "souls",
      "what": "souls"
     },
