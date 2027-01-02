@@ -47,6 +47,7 @@ var _flask_label: Label
 var _souls_label: Label
 var _gold_label: Label
 var _toast: Label
+var _log: LootLog
 var _toast_time := 0.0
 var _bag_label: Label
 var _prompt: Label
@@ -178,6 +179,8 @@ func _build() -> void:
 	# 手に入れた物の知らせ（左下）と、「E：休む」などの案内（下の中央）。文字の長さに合わせて札がのびる
 	_toast_box = _plate(root, Vector2(6, 242), Vector2(300, 22), false)
 	_toast = _toast_box.get_child(0)
+	_log = LootLog.new()
+	root.add_child(_log)
 	_toast.add_theme_color_override("font_color", C_GOLD)
 	_prompt_box = _plate(root, Vector2(90, 194), Vector2(300, 22), true)
 	_prompt_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())      # ボタンに札がついているので、下じきは無し
@@ -358,11 +361,14 @@ func _process(delta: float) -> void:
 	_goal_box.position = Vector2(196, 26) if keys else Vector2(196 if wide else 280, 32 if wide else 4)
 	_boss_box.position = Vector2(2, 20) if keys else Vector2.ZERO
 	_toast_box.get_parent().position = Vector2(114 if keys else 6, 172 if fight else 242)
+	_log.position = Vector2(118 if keys else 6, (172 if fight else 244) - (24 if _toast_time > 0.0 else 0))      # 字の知らせが出ている間は その上
+	_log.tick(real)
 
 	# 調べる案内
 	var target := player.interact_target
 	if target != null and is_instance_valid(target) and player.state == Player.State.FREE and not _menu_open:
 		_prompt.text = "E：%s" % target.get_prompt()
+		_prompt.goods = target.prompt_goods() if target is LootDrop else []
 	else:
 		_prompt.text = ""
 	_prompt_box.visible = _prompt.text != ""

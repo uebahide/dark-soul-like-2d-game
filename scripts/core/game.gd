@@ -8,6 +8,7 @@ signal banner(text: String, sub: String, color: Color)
 signal got(info: Dictionary)      # 何かを手に入れた／覚えた（時間を止める演出。scripts/ui/get_show.gd）
 signal skill_learned(id: String)
 signal equipment_changed            # 装備を変えたとき（主人公の見た目を変える）
+signal loot_items(list: Array)   # 拾った物 [{id, name, n}]。アイコンつきの行で出す（scripts/ui/loot_log.gd）
 signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
 
 const SAVE_PATH := "user://save.json"   # セーブ1。セーブ2・3 は save2.json・save3.json（save_path を見る）
@@ -585,20 +586,20 @@ func give_loot(mats: Dictionary, money: int) -> void:
 	if money > 0:
 		money = int(round(money * (1.0 + equip("gold_up"))))
 		gold += money
-		parts.append("お金＋%d" % money)
+		parts.append({"id": "gold", "name": "お金", "n": money})
 	for m in mats:
 		if Items.ARROWS.has(m):      # 矢は持てる数が決まっている
 			var n := mini(int(mats[m]), Items.ARROW_MAX - material_count(m))
 			if n > 0:
 				materials[m] = material_count(m) + n
-				parts.append("%s＋%d" % [MATERIALS[m], n])
+				parts.append({"id": m, "name": MATERIALS[m], "n": n})
 			else:
-				parts.append("%sは もう持てない" % MATERIALS[m])
+				parts.append({"id": m, "name": MATERIALS[m], "n": 0, "full": true})
 		elif MATERIALS.has(m) and int(mats[m]) > 0:
 			materials[m] = material_count(m) + int(mats[m])
-			parts.append("%s＋%d" % [MATERIALS[m], mats[m]])
+			parts.append({"id": m, "name": MATERIALS[m], "n": int(mats[m])})
 	if not parts.is_empty():
-		loot.emit("　".join(parts))
+		loot_items.emit(parts)
 
 
 ## 敵が落とす素材の数を、装備（drop_up）で増やす。count＝もとの数。

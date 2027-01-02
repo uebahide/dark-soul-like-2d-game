@@ -5514,3 +5514,52 @@ func mash_look() -> void:
 		await wait(1.0)
 	print("MASH NG=", ng)
 	get_tree().quit()
+
+
+## 拾った物の知らせ（アイコン・名前・数の行）
+func loot_log() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var hud: Hud = get_tree().current_scene.hud
+	Game.give_loot({}, 61)
+	await wait(0.3)
+	Game.give_loot({"fang": 2}, 0)
+	await wait(0.3)
+	Game.give_loot({"fang": 1}, 0)
+	await wait(0.4)
+	if hud._log._rows.size() != 2 or hud._log._rows[0].n != 3:
+		ng.append("まとめ %s" % [hud._log._rows])
+	await shot("loot_1")
+	Game.materials["arrow_bone"] = Items.ARROW_MAX
+	Game.give_loot({"bone": 4, "iron": 1, "arrow_bone": 5}, 0)
+	await wait(0.4)
+	if hud._log._rows.size() != LootLog.MAX:
+		ng.append("行の数 %d" % hud._log._rows.size())
+	await shot("loot_2")
+	for m in Items.MATERIALS:
+		if Finds.pic("res://assets/icons/%s.png" % m) == null:
+			ng.append("絵がない %s" % m)
+	await wait(3.2)
+	if not hud._log._rows.is_empty():
+		ng.append("消えない")
+	# 拾う案内：ひとつの枠に全部
+	var at: Vector2 = player().global_position + Vector2(260, 0)
+	player().global_position = at
+	player().camera.reset_smoothing()
+	await wait(0.3)
+	for list in [[["gold", 29], ["fang", 2]], [["gold", 120], ["fang", 2], ["bone", 3], ["iron", 1], ["hide", 2]]]:
+		for g in list:
+			LootDrop.spawn(get_tree().current_scene, player().global_position + Vector2(0, -20), g[0], g[1])
+		await wait(1.6)
+		if not hud._prompt_box.visible or hud._prompt.goods.size() != list.size():
+			ng.append("案内 %s" % [hud._prompt.goods])
+		await shot("loot_p%d" % list.size())
+		await tap("interact")
+		await wait(1.0)
+		if hud._log._rows.size() != mini(list.size(), LootLog.MAX):
+			ng.append("拾った行 %d" % hud._log._rows.size())
+		await wait(3.0)
+	print("LOOTLOG NG=", ng)
+	get_tree().quit()
