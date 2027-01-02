@@ -32,6 +32,7 @@ var _brave := 0.0           # 残りの「ひるまない」時間
 
 func _ready() -> void:
 	super._ready()
+	roam = 48.0
 	if buried:
 		_hidden = true
 		collision_layer = 0        # 土の中には攻撃が当たらない

@@ -35,6 +35,9 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("wolves")
 	combo_chance = 0.0      # かみついたら、そこで終わり
+	roam = 96.0             # のそのそ歩き、地面をかぎ、見回す
+	roam_rest = Vector2(1.2, 3.0)
+	roam_acts = ["sniff", "sniff", "look"]
 
 
 ## とびのく・うしろへ すりぬける（かけひき）は しない

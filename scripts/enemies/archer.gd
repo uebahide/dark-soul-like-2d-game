@@ -31,6 +31,7 @@ func _ready() -> void:
 	super._ready()
 	ammo = ammo_max
 	combo_chance = 0.0
+	roam = 30.0
 	_line = Line2D.new()
 	_line.width = 1.0
 	_line.z_index = 3
