@@ -38,6 +38,8 @@ var _shock := -1.0          # 2回目の衝撃波まで
 func _ready() -> void:
 	super._ready()
 	combo_chance = 0.0
+	roam = 56.0
+	roam_speed = 0.6
 
 
 func _physics_process(delta: float) -> void:

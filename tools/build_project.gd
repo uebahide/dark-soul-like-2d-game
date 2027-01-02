@@ -1120,7 +1120,7 @@ func natural_slopes(file: String) -> void:
 			flat[c + Vector2i(0, k)] = true
 	for g in [hazards_group, points_group, props_group]:
 		for n in g.get_children():
-			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign")):
+			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign") or String(n.name) == "ThornWall"):      # いばらは 坂の上に そのまま生える
 				var at := Vector2i(floori(n.position.x / T), floori((n.position.y - 2.0) / T))
 				var wide: int = 1 if String(n.name).begins_with("Cleat") or String(n.name).begins_with("SideWay") else 2
 				for x in range(-wide, wide + 1):

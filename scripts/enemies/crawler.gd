@@ -38,6 +38,8 @@ var _heavy := false
 func _ready() -> void:
 	super._ready()
 	combo_chance = 0.0      # つづけて つかみかからない（外したときは、必ずすきができる）
+	roam = 36.0
+	roam_speed = 0.6
 
 
 func _physics_process(delta: float) -> void:

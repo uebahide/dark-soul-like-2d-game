@@ -37,6 +37,8 @@ var _swings := 0            # つづけた 横なぎの数
 func _ready() -> void:
 	super._ready()
 	combo_chance = 0.0
+	roam = 52.0
+	roam_speed = 0.55
 	_chain = Node2D.new()
 	_chain.z_index = 4
 	_chain.visible = false

@@ -10018,3 +10018,76 @@ func crow_branch() -> void:
 		b.queue_free()
 		await wait(0.1)
 	_report("crow_branch", ok)
+
+
+## 待っている敵の自然な動き：森の敵が、持ち場のまわりを歩く・止まる・向きを変えるか。落ちたり、離れすぎたり、動きっぱなしになったりしないか（60秒）
+func roam() -> void:
+	await load_stage(0, 6)
+	player()._invincible = 9999.0
+	Enemy.roam_far = 99999.0
+	var es: Array = get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is Enemy and n.roam > 0.0 and n.state == Enemy.State.IDLE and not n.get("_hidden"))
+	var d := {}
+	for e in es:
+		e.sight_range = 0.0
+		await get_tree().physics_frame
+		d[e] = {"lo": 0.0, "hi": 0.0, "go": 0, "turn": 0, "f": e.facing, "seen": {}, "y": e.global_position.y, "air": 0, "slip": 0}
+	for k in 60 * 60:
+		await get_tree().physics_frame
+		for e in es:
+			var q: Dictionary = d[e]
+			var x: float = e.global_position.x - e.home.x
+			q.lo = minf(q.lo, x)
+			q.hi = maxf(q.hi, x)
+			q.seen[e._act()] = true
+			if absf(e.velocity.x) > 2.0: q.go += 1
+			if e.facing != q.f: q.turn += 1
+			q.f = e.facing
+			if not e.is_on_floor(): q.air += 1
+			if e._act() == "walk" and absf(e.velocity.x) > 2.0 and e.velocity.x * e.facing < 0.0: q.slip += 1
+	var ok := {}
+	for e in es:
+		var q: Dictionary = d[e]
+		print("FIEND ", e.name, " 列", int(e.home.x / 16.0), " 横=", roundi(q.lo), "〜", roundi(q.hi), " 歩く割合=", snappedf(q.go / 3600.0, 0.01), " 向きを変えた=", q.turn, " 空中=", q.air, " 絵=", q.seen.keys())
+		ok[e.name + " 歩く・止まる"] = q.go > 250 and q.go < 2900
+		ok[e.name + " 持ち場を離れない"] = q.lo > -e.roam - 14.0 and q.hi < e.roam + 14.0 and q.air < 30
+		ok[e.name + " 後ろ歩きしない"] = q.slip < 30
+	_report("roam", ok)
+
+
+## 待っている狼の動く絵：roam_film <種> <何枚めから> <何枚めまで>（4コマに1枚、/tmp/shots/rf_000.png …）。狼は気づかない
+func roam_film() -> void:
+	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
+	var a := OS.get_cmdline_user_args()
+	await load_stage(0, 6)
+	var p := player()
+	p._invincible = 9999.0
+	var w: Enemy = get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is HungryWolf)[1]
+	w.sight_range = 0.0
+	p.global_position = w.global_position + Vector2(-150, -10)
+	for h in get_tree().root.find_children("*", "CanvasLayer", true, false): h.hide()
+	await wait(1.0)
+	p.global_position.x = w.home.x - 130.0
+	seed(int(a[1]))
+	var cam := Camera2D.new()        # 狼を大きく写す
+	cam.zoom = Vector2(2, 2)
+	cam.position = Vector2(w.home.x, w.home.y - 34.0)
+	p.get_parent().add_child(cam)
+	cam.make_current()
+	w._rm = ""
+	w._rm_t = 0.0
+	w._roam_stand()
+	w._rm_t = 0.6
+	await wait(0.3)
+	var log_ := ""
+	for i in int(a[3]):
+		for j in 4:
+			await get_tree().physics_frame
+		log_ += w._act().left(1)
+		if i < int(a[2]):
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/shots/rf_%03d.png" % i)
+		RenderingServer.render_loop_enabled = false
+	print("FIEND ", a[1], " ", log_)
+	get_tree().quit()

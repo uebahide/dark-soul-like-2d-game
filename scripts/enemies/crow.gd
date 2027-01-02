@@ -33,6 +33,7 @@ var _set_up := false
 var _dir := Vector2.DOWN
 var _side := 1.0
 var _shot_done := false
+var _peck := 4.0
 
 
 func _ready() -> void:
@@ -113,6 +114,10 @@ func _do_mode(delta: float) -> void:
 	match _mode:
 		"perch":
 			velocity = Vector2.ZERO
+			if _t > _peck:             # ときどき 向きを変えて、つつく場所をかえる
+				_t = 0.0
+				_peck = randf_range(3.0, 7.0)
+				_set_facing(-facing)
 			if _player_alive():
 				var to := player.global_position - global_position
 				if absf(to.x) < wake_range and to.y > -90.0 and to.y < 160.0:
