@@ -221,50 +221,9 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------- 当たる所と、ダメージの数字 ----------
 func _draw() -> void:
 	if inside and boxes:
-		for g in ["player", "enemies"]:
-			for b in get_tree().get_nodes_in_group(g):
-				if b is CharacterBody2D and absf(to_local(b.global_position).x) < half + 60.0:
-					_body_box(b)
-					_hit_box(b)
+		HitBoxes.paint(self, global_position.x, half + 60.0)
 	for p in _pops:
 		var t: float = p["t"]
 		var a := clampf((0.9 - t) / 0.3, 0.0, 1.0)
 		UiSkin.text_center(self, p["at"] + Vector2(0, -20.0 * (1.0 - pow(1.0 - minf(t / 0.5, 1.0), 2.0))), p["s"], Color(Color(1.0, 0.72, 0.30) if p["big"] else Color(1.0, 0.96, 0.86), a), UiSkin.FS_L if p["big"] else UiSkin.FS)
 
-
-func _box(shape: CollisionShape2D, col: Color, fill: float) -> void:
-	if shape == null or not shape.shape is RectangleShape2D:
-		return
-	var r := global_transform.affine_inverse() * (shape.global_transform * (shape.shape as RectangleShape2D).get_rect())
-	draw_rect(r, Color(col, fill))
-	draw_rect(r, col, false, 1.0)
-
-
-func _body_box(b: Node) -> void:
-	for c in b.get_children():
-		if c is CollisionShape2D:
-			_box(c, Color(0.45, 0.75, 1.0, 0.8), 0.10)
-
-
-## ふりかぶっている間は黄、当たる間は赤
-func _hit_box(b: Node) -> void:
-	var from := 0.0
-	var to := 0.0
-	var t := 0.0
-	if b is Player:
-		if b.state != Player.State.ATTACK:
-			return
-		var a: Dictionary = Player.ATTACKS[b._attack]
-		from = a["hit_from"]
-		to = a["hit_to"]
-		t = b._t
-	elif b is Enemy and b.state == Enemy.State.ATTACK and b._attack != null and not b._attack.ranged:
-		from = b._attack.hit_from
-		to = b._attack.hit_to
-		t = b._t
-	else:
-		return
-	if t > to or from > 5.0:
-		return
-	var on := t >= from
-	_box(b.hitbox.get_node("Shape"), Color(1.0, 0.30, 0.22, 0.95) if on else Color(1.0, 0.85, 0.35, 0.55), 0.30 if on else 0.05)
