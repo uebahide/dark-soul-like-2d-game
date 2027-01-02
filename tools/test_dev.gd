@@ -36,6 +36,12 @@ func enter() -> void:
 func dev_pages() -> void:
 	await enter()
 	var d := panel()
+	d.wear("iron_sword")
+	var weak := Game.attack_power()
+	d.turn_forge(3)
+	ok(Game.forge_level("iron_sword") == 3 and Game.attack_power() > weak, "武器の段が変わらない")
+	d.turn_forge(-3)
+	ok(Game.attack_power() == weak, "武器の段が もどらない")
 	d.open()
 	for i in DevItems.PAGES.size():
 		d.show_page(i)

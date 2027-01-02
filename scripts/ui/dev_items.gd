@@ -96,6 +96,7 @@ static func gear(p: Node) -> Array:
 	var out := [head("えらぶと、手に入れて身に着ける。もう一度えらぶと はずす")]
 	out.append({"t": "装備を全部はずす", "d": "武器・防具・アクセサリーを 全部はずして、はじめの姿にもどす。", "a": p.strip_gear})
 	out.append({"t": "アクセサリーを着けられる数", "d": "一度に着けられる アクセサリーの数。", "v": func() -> String: return "%dつ" % Game.accessory_slots, "s": func(by: int) -> void: p.accessory_slots(by)})
+	out.append({"t": "いまの武器を 鍛えた段", "d": "装備している武器を鍛えた段を、＋0〜＋5に変える。段が上がると攻撃力が増え、＋3と＋5では 武器の個性も強くなる。", "v": p.forge_name, "s": p.turn_forge})
 	for slot in Game.SLOTS:
 		out.append(head(Game.SLOTS[slot], 2))
 		for id in Game.EQUIPMENT:

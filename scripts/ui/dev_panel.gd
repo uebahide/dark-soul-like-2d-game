@@ -857,6 +857,26 @@ func accessory_slots(by: int) -> void:
 	Game.equipment_changed.emit()
 
 
+## いま持っている武器を鍛えた段（＋0〜＋5）。素材もお金も いらない
+func forge_name() -> String:
+	var id: String = Game.equipped.get("weapon", "")
+	return "武器がない" if id == "" else "＋%d" % Game.forge_level(id)
+
+
+func turn_forge(by: int) -> void:
+	var id: String = Game.equipped.get("weapon", "")
+	if id == "":
+		Game.loot.emit("先に 武器を装備する")
+		return
+	var n := wrapi(Game.forge_level(id) + by, 0, Game.FORGE_MAX + 1)
+	if n > 0:
+		Game.forged[id] = n
+	else:
+		Game.forged.erase(id)
+	Game.stats_changed.emit()
+	Game.equipment_changed.emit()
+
+
 func take_sub(id: String) -> void:
 	if Game.sub_level(id) <= 0:
 		Game.subs[id] = 1
@@ -1145,6 +1165,7 @@ func run_news(n: Dictionary) -> void:
 			"spell": take_spell(w[1])
 			"skill": _set_skill(true, w[1])
 			"arrows": take_arrow("arrow_bone")
+			"rich": _rich()
 			"equip":
 				if not Game.is_equipped(w[1]):
 					wear(w[1])

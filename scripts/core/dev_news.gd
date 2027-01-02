@@ -6,11 +6,13 @@ class_name DevNews
 ## day＝入れた日、name＝名前、text＝何をすると どうなるか（画面では 3行まで）
 ## at＝行く所："spot:low"（下の SPOTS）・"fire:forest_2"（かがり火）・"col:stage1_forest:905"（ステージの列）・"smith"（錬成所）。書かなければ その場
 ##     列の所は、上から見て はじめの地面に立つ。ほら穴の中などは "col:stage2_castle:300:90" のように 上はしの行も書く
-## give＝持たせる物："sub:bow"・"equip:bone_sword"・"skill:double_jump"・"spell:fire_ball"・"arrows"
+## give＝持たせる物："sub:bow"・"equip:bone_sword"・"skill:double_jump"・"spell:fire_ball"・"arrows"・"rich"（お金と素材）
 ## forget＝消す記録（Game.collected の名前）。一度しか出ない説明や、一度しか動かない仕かけを、また出すため
 ## foe＝出す敵のシーン（道を全部書く。ブラウザ版を作る道具が この字を見つけて、敵の絵を残す）
 ## do＝特別なこと："die"（やられる）
 const LIST := [
+	{"day": "1/2", "name": "武器を鍛える（＋1〜＋5）", "text": "錬成所へ行く。鍛冶屋の武器のページで R を押すと、骨の剣が1段強くなる。＋3と＋5では、武器の個性も強くなる。",
+		"at": "smith", "give": ["equip:bone_sword", "rich"]},
 	{"day": "1/2", "name": "松明をふる攻撃", "text": "G で松明を灯すと、盾のかわりに左手に持つ。W でふると1回だけ攻撃し、ときどき敵に火傷を負わせる。",
 		"at": "spot:hall", "give": ["sub:torch"], "foe": ["res://scenes/enemies/orc.tscn"]},
 	{"day": "1/2", "name": "壁の照明に 火を灯す", "text": "松明を灯して壁の照明の前に立つと「E：火を灯す」が出る。松明を灯していない時は、何も出ない。",
