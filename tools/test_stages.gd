@@ -1725,6 +1725,8 @@ func road_walk() -> void:
 	RenderingServer.render_loop_enabled = false
 	var p := await open_stage("res://scenes/levels/stage1_forest.tscn", "forest")
 	p._invincible = 9999.0
+	for w in get_tree().get_nodes_in_group("thorn_walls"):      # 骨の剣で切ったあと
+		w.queue_free()
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()

@@ -80,7 +80,11 @@ OLD_HP = {
 # 2026-12-31 ユーザー「モンスターが多い」→ 森の敵を 43体 → 26体 に減らした。もらえる残り火が半分近くになるので、
 # 森だけ 1体ぶんを 1.6倍にして、ひととおり倒すと ステータスを 約9回 上げられるようにした（前は 約11回）。
 # 森のボスの目安も 18回 → 12回（レベル10 → 7）に下げた：休んでも敵が復活しなくなり、何周もかせぐ遊び方では なくなったため
-SOULS_UP = {"stage1_forest": 1.6}
+# 2027-01-02 ユーザー「最初のステージでは残火を今の半分ぐらいの量しか もらえないように。レベル7に到達するのが簡単すぎる」
+# → 森は 敵（1.6 → 0.8）・ボス・落ちている かたまり（pickup）の 全部を半分にした
+SOULS_UP = {"stage1_forest": 0.8}
+BOSS_SOULS = {"stage1_forest": 0.5}
+PICKUP = {"stage1_forest": 0.5}
 
 
 def number(text, key, default):
@@ -153,6 +157,8 @@ def main():
             "goal": {"level": level_of(g), "attack": round(attack), "hp": round(hp), "def": g["def"], "magic": g["magic"], "flask": g["flask"]},
         }
         stages[key].update(FIXED.get(key, {}))
+        if key in PICKUP:
+            stages[key]["pickup"] = PICKUP[key]       # 落ちている残り火の かたまり（scripts/world/pickup.gd）
         for n in set(here):
             b = foes[n]
             if n in ELITES:
@@ -167,7 +173,7 @@ def main():
             bosses[b["boss"]] = {
                 "hp": round(BOSS_EASY.get(key, [BOSS_HITS])[0] * attack / 10.0) * 10,
                 "atk": round(hp / (BOSS_EASY.get(key, [0, BOSS_KILL])[1] * statistics.mean(b["hits"]) * (1.0 - g["def"])), 2),
-                "souls": round(1.0 + (OLD_HP[key] * 1.2 - 1.0) * 0.5, 2),
+                "souls": round((1.0 + (OLD_HP[key] * 1.2 - 1.0) * 0.5) * BOSS_SOULS.get(key, 1.0), 2),
                 "stage": key,
             }
             if len(sys.argv) > 1:

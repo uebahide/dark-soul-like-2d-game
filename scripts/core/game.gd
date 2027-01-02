@@ -8,6 +8,7 @@ signal banner(text: String, sub: String, color: Color)
 signal got(info: Dictionary)      # 何かを手に入れた／覚えた（時間を止める演出。scripts/ui/get_show.gd）
 signal skill_learned(id: String)
 signal equipment_changed            # 装備を変えたとき（主人公の見た目を変える）
+signal loot_items(list: Array)   # 拾った物 [{id, name, n}]。アイコンつきの行で出す（scripts/ui/loot_log.gd）
 signal loot(text: String)          # 素材やお金を手に入れたとき（画面の左下に出す）
 
 const SAVE_PATH := "user://save.json"   # セーブ1。セーブ2・3 は save2.json・save3.json（save_path を見る）
@@ -56,7 +57,7 @@ const DROP_MORE := Items.DROP_MORE
 ## up＝Lv2・Lv3 の説明、cost＝Lv2・Lv3 への改造の値段。動きの中身は scripts/player/subs.gd
 ## desc は14文字まで（えらぶ輪で1行）。more＝持ち物メニューと錬成所に出す、くわしい説明（34文字まで）
 const SUBWEAPONS := {
-	"bow": {"name": "弓", "desc": "遠くの敵ほど強くささる", "more": "矢を飛ばす。遠くの敵ほど強く当たる。的も撃てる", "cool": 0.25, "stamina": 10.0, "power": 1.0,
+	"bow": {"name": "弓", "desc": "長押しで 遠く強く飛ぶ", "more": "長押しで引きしぼると 遠く・速く・強く飛ぶ。的も撃てる", "cool": 0.25, "stamina": 10.0, "power": 1.0,
 		"up": ["矢が2本になる", "火の矢。当たると燃えつづける"], "cost": [{"gold": 300, "mats": {"fang": 6, "hide": 4}}, {"gold": 900, "mats": {"ember": 5, "steel": 4}}]},
 	"boomerang": {"name": "ブーメラン", "desc": "行きと帰りで2回切る", "more": "行きと帰りで切る。落とし物も持ち帰る", "cool": 0.9, "stamina": 12.0, "power": 0.65,
 		"up": ["先で回って、何度も切る", "2枚いっぺんに投げる"], "cost": [{"gold": 700, "mats": {"doubloon": 5, "seaweed": 6}}, {"gold": 2000, "mats": {"steel": 5, "abyssiron": 3}}]},
@@ -585,20 +586,20 @@ func give_loot(mats: Dictionary, money: int) -> void:
 	if money > 0:
 		money = int(round(money * (1.0 + equip("gold_up"))))
 		gold += money
-		parts.append("お金＋%d" % money)
+		parts.append({"id": "gold", "name": "お金", "n": money})
 	for m in mats:
 		if Items.ARROWS.has(m):      # 矢は持てる数が決まっている
 			var n := mini(int(mats[m]), Items.ARROW_MAX - material_count(m))
 			if n > 0:
 				materials[m] = material_count(m) + n
-				parts.append("%s＋%d" % [MATERIALS[m], n])
+				parts.append({"id": m, "name": MATERIALS[m], "n": n})
 			else:
-				parts.append("%sは もう持てない" % MATERIALS[m])
+				parts.append({"id": m, "name": MATERIALS[m], "n": 0, "full": true})
 		elif MATERIALS.has(m) and int(mats[m]) > 0:
 			materials[m] = material_count(m) + int(mats[m])
-			parts.append("%s＋%d" % [MATERIALS[m], mats[m]])
+			parts.append({"id": m, "name": MATERIALS[m], "n": int(mats[m])})
 	if not parts.is_empty():
-		loot.emit("　".join(parts))
+		loot_items.emit(parts)
 
 
 ## 敵が落とす素材の数を、装備（drop_up）で増やす。count＝もとの数。
@@ -629,6 +630,41 @@ func _grown(id: String) -> bool:
 		if EQUIPMENT[e].get("from", "") == id and (owned.has(e) or _grown(e)):
 			return true
 	return false
+
+
+## ---------- 鍛冶場が ひらくまでと、はじめの武器（骨の剣）。ユーザー 2027-01-02
+## 1個めの かがり火には 転移の石は出ない。2個めに火をともすと 地面から現れる（scripts/world/warp_zone.gd の _call）。
+## 骨の剣を作るまで、その先は いばらの壁（thorn_wall.gd）が ふさぐ
+const FIRST_FIRE := "forest_1"
+const SECOND_FIRE := "forest_2"
+const FORGE_OPEN := "forge_open"
+
+## 2個めの かがり火より先まで 進んでいるか（前のセーブでも ふさがらないように）
+func past_second_fire() -> bool:
+	return not defeated_bosses.is_empty() or lit_bonfires.any(func(b): return b != FIRST_FIRE and b != SECOND_FIRE)
+
+
+func forge_open() -> bool:
+	return collected.has(FORGE_OPEN) or not owned.is_empty() or past_second_fire()
+
+
+## 骨の剣（か、ほかの武器）を 作ったことがあるか
+func has_first_sword() -> bool:
+	return _grown("bone_sword") or owned.any(func(id): return EQUIPMENT.has(id) and EQUIPMENT[id]["slot"] == "weapon")
+
+
+## 骨の剣に足りない素材とお金 {"bone": 3, "gold": 40}。作ったあとや、足りていれば {}
+func first_sword_short() -> Dictionary:
+	var out := {}
+	if has_first_sword():
+		return out
+	var cost := craft_cost("bone_sword")
+	for m in cost["mats"]:
+		if material_count(m) < int(cost["mats"][m]):
+			out[m] = int(cost["mats"][m]) - material_count(m)
+	if gold < int(cost["gold"]):
+		out["gold"] = int(cost["gold"]) - gold
+	return out
 
 
 ## いま作れるか。足りない錬成素材は、もとの素材があれば一緒に作れる（craft_plan）

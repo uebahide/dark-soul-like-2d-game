@@ -167,18 +167,22 @@ func label() -> String:
 
 
 func get_prompt() -> String:
-	var money := 0
-	var parts := []
+	return "拾う"
+
+
+## 調べる案内に並べる物 [[アイコンの名前, 名前, 数]]。お金が先頭、同じ物は まとめる
+func prompt_goods() -> Array:
+	var sum := {}
 	for d in _pile():
-		if d.kind == "gold":
-			money += d.amount
+		sum[d.kind] = int(sum.get(d.kind, 0)) + d.amount
+	var out := []
+	for k in sum:
+		var one := [k, "お金" if k == "gold" else Game.MATERIALS[k], sum[k]]
+		if k == "gold":
+			out.push_front(one)
 		else:
-			parts.append(d.label())
-	if money > 0:
-		parts.push_front("お金 %d" % money)
-	if parts.size() > 3:
-		return "拾う（%d個）" % parts.size()
-	return "拾う：" + "　".join(parts)
+			out.append(one)
+	return out
 
 
 func can_interact() -> bool:

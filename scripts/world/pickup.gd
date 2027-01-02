@@ -30,8 +30,9 @@ func _on_body_entered(body: Node) -> void:
 		Game.flasks += 1
 		Game.show_get(true, "回復びんを手に入れた", "回復びんが %d本に増えた" % Game.flasks_max, "Q で飲む。かがり火で休むと 満たされる", Art.path("ui/flask"), Color(1.0, 0.8, 0.45))
 	else:
-		Game.add_souls(amount)
-		Game.banner.emit("残り火のかたまり", "＋%d" % amount, Color(0.6, 1.0, 0.9))
+		var n := roundi(amount * float(Game.stage_power().get("pickup", 1.0)))      # ステージごとの倍率（tools/power_table.py）
+		Game.add_souls(n)
+		Game.banner.emit("残り火のかたまり", "＋%d" % n, Color(0.6, 1.0, 0.9))
 	Game.sfx("soul", 0.0)
 	Game.save_game()
 	queue_free()

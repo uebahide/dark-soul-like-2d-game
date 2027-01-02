@@ -1120,7 +1120,7 @@ func natural_slopes(file: String) -> void:
 			flat[c + Vector2i(0, k)] = true
 	for g in [hazards_group, points_group, props_group]:
 		for n in g.get_children():
-			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign")):
+			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign") or String(n.name) == "ThornWall"):      # いばらは 坂の上に そのまま生える
 				var at := Vector2i(floori(n.position.x / T), floori((n.position.y - 2.0) / T))
 				var wide: int = 1 if String(n.name).begins_with("Cleat") or String(n.name).begins_with("SideWay") else 2
 				for x in range(-wide, wide + 1):
@@ -2637,6 +2637,12 @@ func build_level_forest() -> void:
 
 	bonfire(11, "forest_1", true)
 	bonfire(246, "forest_2")
+	# 骨の剣を作るまで先へ進めない いばらの壁（thorn_wall.gd）
+	var thorn := StaticBody2D.new()
+	thorn.name = "ThornWall"
+	thorn.set_script(load("res://scripts/world/thorn_wall.gd"))
+	thorn.position = Vector2(267 * T + 8.0, fy(267) * T)
+	points_group.add_child(thorn)
 	bonfire(436, "forest_3")
 	bonfire(598, "forest_5")      # 石の橋の前（森を長くしたときに足した）
 	bonfire(772, "forest_4")

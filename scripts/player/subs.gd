@@ -10,9 +10,13 @@ const AIM := ["bow", "gun", "hookshot", "mirror"]  ## 「かまえる」ポー�
 const BOW_TIME := 0.66          ## 弓の動きの長さ（秒）。絵は tools/art3d/anims.py の bow（11コマ）
 const BOW_SHOT := 0.40          ## 弓の矢を放す時刻（秒）。絵の BOW_SHOT と同じにする
 const BOW_HAND := Vector2(14, -32)     ## 放す時の矢の場所（弓をにぎる手）
-const BOW_SPEED := 300.0       ## 矢の速さ（ドット/秒）
-const BOW_RANGE := 200.0       ## まっすぐ飛ぶ長さ（ドット）。これをこえると落ちて、地面に刺さる
-const BOW_FALL := 520.0        ## 落ちる強さ
+## 弓のため：G を押したままにすると、引ききった姿のまま止まる。BOW_FULL 秒で いっぱい。はなすと飛ぶ
+const BOW_HOLD := 0.345        ## ここで止まる（引ききった絵）
+const BOW_FULL := 1.0
+const BOW_SPEED := [290.0, 500.0]      ## 矢の速さ（ドット/秒）［ためない, いっぱい］。速いほど 遠くまで飛ぶ（平らな所で 約200 → 約370）
+const BOW_RISE := [5.0, 4.0]   ## 少し上へ向けて放つ角度（度）
+const BOW_FALL := 210.0        ## 矢にかかる重さ。放した時から ずっと かかるので、ゆるい弓なりに飛ぶ
+const BOW_POWER := 1.0         ## いっぱいに ためた時に増える威力（1.0＝2倍）
 const KNIFE_MAX := 5            ## 敵に刺さるナイフの最大の数
 const KNIFE_BURST := 0.35       ## 剣で斬ったとき、刺さったナイフ1本ごとに増える威力
 
@@ -58,6 +62,11 @@ static func begin(p: Player, cast_kind: String) -> String:
 	var lv := Game.sub_level(_using)
 	if _using == "bow" and p.sprite.sprite_frames.has_animation("bow"):      # 弓は主人公の絵に入っている
 		sound("bow", "draw", -6.0)
+		_charge = 0.0
+		var ar := SubFx.put(p, Vector2.ZERO, "hold_arrow", {"life": 30.0, "dir": p.facing, "arrow": Game.current_arrow(), "fire": lv >= 3})      # 種類ごとの矢を、主人公の絵の矢に かさねる
+		ar.name = "SubHold"
+		ar.material = null
+		ar.each = _hold_arrow.bind(p)
 		return "bow"
 	var time := 0.34 / speed()
 	if _using == "mirror":
@@ -68,6 +77,53 @@ static func begin(p: Player, cast_kind: String) -> String:
 	if _using == "hammer":
 		sound("hammer", "use", -4.0)
 	return _pose(p, "aim" if _using in AIM else "throw", "guard")
+
+
+## つがえた矢の先（主人公の絵の まん中から見た場所 x, y）・角度・手から前に見えている長さ。コマごと（tools/art3d/arrows.py hold で出す）
+const ARROW_AT := [[13.2, 35.3, 54.0, 13], [26.5, 11.0, 0.0, 12], [25.9, 7.8, -5.2, 12], [25.6, 8.4, -2.5, 12], [20.1, 8.8, 0.0, 7], [18.3, 8.8, 0.0, 6]]
+const ARROW_AT_L := [[14.1, 35.0, 55.1, 13], [26.9, 10.9, 0.0, 12], [27.1, 7.5, -5.8, 12], [24.0, 8.9, 0.0, 10], [19.0, 9.2, 3.2, 7], [17.6, 9.0, 3.8, 6]]
+
+static func _hold_arrow(fx: SpellFx, _delta: float, p: Player) -> void:
+	var table: Array = ARROW_AT_L if p.facing < 0 else ARROW_AT
+	if p.sprite.animation != "bow" or p._cast_done or p.state != Player.State.ATTACK:
+		fx.queue_free()
+		return
+	fx.visible = p.sprite.frame < table.size()
+	if fx.visible:
+		var a: Array = table[p.sprite.frame]
+		var mid := p.sprite.position + Vector2(0, p.sprite.offset.y)
+		fx.dir = p.facing
+		fx.scale.x = p.facing
+		fx.position = mid + Vector2(p.facing * (a[0] - 1.0), a[1] - 3.0)
+		fx.ang = deg_to_rad(a[2])
+		fx.show_len = a[3]
+		fx.power = bow_charge()
+
+
+static var _charge := 0.0       # 弓をためている秒数
+
+## 弓の ためぐあい 0〜1
+static func bow_charge() -> float:
+	return clampf(_charge / BOW_FULL, 0.0, 1.0) if _using == "bow" else 0.0
+
+
+## 弓を引いたまま G を押している間 true（動きを ここで止める。player.gd の _state_attack から 毎コマ）
+static func bow_hold(p: Player, delta: float) -> bool:
+	if _using != "bow" or p._cast_done or p._t < BOW_HOLD or p.sprite.animation != "bow":
+		return false
+	if not Input.is_action_pressed("sub") or not p.controllable:
+		if p.sprite.speed_scale == 0.0:
+			p.sprite.speed_scale = 1.0
+		return false
+	var old := _charge
+	_charge += delta
+	p._t = BOW_HOLD
+	p.sprite.frame = 5
+	p.sprite.speed_scale = 0.0
+	if old < BOW_FULL and _charge >= BOW_FULL:        # いっぱいに なった合図
+		sound("bow", "draw", -8.0)
+		Game.sfx("ui", -4.0, 0.0)
+	return true
 
 
 static func _pose(p: Player, want: String, other: String) -> String:
@@ -100,31 +156,34 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 		sound(id, "use")
 	match id:
 		"bow":
-			# まっすぐ BOW_RANGE 飛ぶと、落ちはじめて地面に刺さる。遠くまで飛ぶほど強い（10マスで1.6倍）。Lv2：2本、Lv3：火の矢
+			# 放した時から ゆるい弓なりに飛び、地面や かべに刺さる。遠くまで飛ぶほど強い（10マスで1.6倍）。長くためるほど 速く・遠く・強い。Lv2：2本、Lv3：火の矢
 			var shot: String = Game.arrow_shot
+			var k := bow_charge()
+			var rise := deg_to_rad(lerpf(BOW_RISE[0], BOW_RISE[1], k))
+			var v0 := Vector2(f * cos(rise), -sin(rise)) * lerpf(BOW_SPEED[0], BOW_SPEED[1], k)
 			var box := BOX + Vector2(0, SHOT.y - BOW_HAND.y)          # 当たりの高さは ほかの弾と同じ（小さい敵にも当たる）
 			hand = at + Vector2(f * BOW_HAND.x, BOW_HAND.y)
+			if k >= 1.0:
+				p.shake(2.0)
+				SubFx.put(par, hand + Vector2(f * 12, 0), "bow_burst", {"dir": f, "life": 0.28})
 			for i in (2 if lv >= 2 else 1):
-				var dmg := d * (0.75 if lv >= 2 else 1.0)
-				var fly := {"dist": 0.0, "ang": 0.0}
-				SubFx.put(par, hand + Vector2(0, -7 * i), "arrow", {"dir": f, "vel": Vector2(f * BOW_SPEED, 0), "life": 3.0, "delay": i * 0.07, "damage": dmg, "center": box, "area": Vector2(9, 9), "solid": true, "pierce": 1, "fire": lv >= 3, "arrow": shot,
-					"tags": ["arrow", "fire"] if lv >= 3 else ["arrow"], "poise": 1.0, "knock": 70.0, "on_hit": _bow_hit.bind(unit, lv),
+				var dmg := d * (0.75 if lv >= 2 else 1.0) * (1.0 + BOW_POWER * k)
+				var fly := {"dist": 0.0, "ang": -rise, "top": hand.y - 7 * i}
+				SubFx.put(par, hand + Vector2(0, -7 * i), "arrow", {"dir": f, "vel": v0, "life": 4.0, "delay": i * 0.07, "damage": dmg, "center": box, "area": Vector2(9, 9), "solid": true, "pierce": 1, "fire": lv >= 3, "arrow": shot, "power": k, "ang": -rise,
+					"tags": ["arrow", "fire"] if lv >= 3 else ["arrow"], "poise": 1.0 + k, "knock": 70.0 + 70.0 * k, "on_hit": _bow_hit.bind(unit, lv),
 					"each": func(fx: SpellFx, delta: float) -> void:
 						fly["dist"] += absf(fx.vel.x) * delta
-						if fly["dist"] > BOW_RANGE:            # 力がなくなって落ちる
-							fx.vel.y += BOW_FALL * delta
-							fx.vel.x = move_toward(fx.vel.x, f * BOW_SPEED * 0.45, 260.0 * delta)
+						fx.vel.y += BOW_FALL * delta
 						fly["ang"] = atan2(fx.vel.y, absf(fx.vel.x))
-						fx.rotation = fly["ang"] * f
-						fx.center = box * (1.0 - clampf((fly["dist"] - BOW_RANGE) / 30.0, 0.0, 1.0))      # 落ちる時は、矢そのものの場所で地面に当たる
+						fx.ang = fly["ang"]
+						fx.center = box * (1.0 - clampf((fx.global_position.y - fly["top"]) / 16.0, 0.0, 1.0))      # 落ちるにつれて、矢そのものの場所で当たる
 						fx.damage = dmg * (1.0 + 0.6 * minf(fly["dist"] / 160.0, 1.0)),
 					"on_end": func(pos: Vector2) -> void:
 						var way := Vector2(f * cos(fly["ang"]), sin(fly["ang"]))
 						var ray := PhysicsRayQueryParameters2D.create(pos - way * 6.0, pos + way * 16.0, 1)
 						var hit := p.get_world_2d().direct_space_state.intersect_ray(ray)
 						if not hit.is_empty():       # かべ・地面に刺さって、しばらく残る
-							var stuck := SubFx.put(par, hit["position"] + way * 3.0, "arrow_stuck", {"dir": f, "life": 5.0, "arrow": shot})
-							stuck.rotation = fly["ang"] * f
+							var stuck := SubFx.put(par, hit["position"] + way * 1.0, "arrow_stuck", {"dir": f, "life": 5.0, "arrow": shot, "ang": fly["ang"]})
 							stuck.z_index = 1
 							sound("bow", "hit", -12.0)})
 		"boomerang":

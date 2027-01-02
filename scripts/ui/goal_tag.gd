@@ -42,6 +42,11 @@ func refresh() -> void:
 	queue_redraw()
 
 
+## 札の高さ（出していなければ0）。下に 拾った物の知らせがならぶ（hud.gd）
+func tall() -> float:
+	return 0.0 if _name == "" else 24.0 + (16.0 if _ready_to_make else _rows.size() * 18.0)
+
+
 func _draw() -> void:
 	if _name == "":
 		return

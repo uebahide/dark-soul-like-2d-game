@@ -2780,7 +2780,7 @@ func saves() -> void:
 	var ids := []
 	for it in title._items:
 		ids.append(it["id"])
-	if ids != ["new", "voice", "help"]:
+	if ids != ["new", "setting", "help"]:
 		ng.append("からのときのメニュー %s" % [ids])
 	await shot("saves_empty")
 	# 2) 前の形のデータ（場所や時刻が入っていない）は セーブ1 として読める
@@ -2805,7 +2805,7 @@ func saves() -> void:
 		ng.append("最後のデータ %d・あき %d" % [Game.last_slot(), Game.empty_slot()])
 	# 4) 読みこむと、そのデータに切りかわる。もう片方は変わらない
 	if not Game.load_game(1) or Game.vitality != 2 or Game.save_slot != 1 or Game.deaths != 4:
-		ng.append("セーブ1 を読む")
+		ng.append("セーブ1 を読む %s %s %s" % [Game.vitality, Game.save_slot, Game.deaths])
 	Game.save_game()                    # セーブ1 に書く（最後に遊んだのは 1 になる）
 	if not Game.load_game(3) or Game.vitality != 5 or Game.deaths != 7 or Game.save_slot != 3:
 		ng.append("セーブ3 を読む")
@@ -3441,7 +3441,7 @@ func voice() -> void:
 	Input.parse_input_event(ev)
 	await wait(0.2)
 	print("pause line: ", hud._bag_label.text)
-	if Game.hero_voice != "female" or not hud._bag_label.text.contains("主人公の声（女性）"):
+	if Game.hero_voice != "female" or not hud._bag_label.text.contains("声（女性）"):
 		ng.append("一時停止の R %s [%s]" % [Game.hero_voice, hud._bag_label.text])
 	await shot("voice_pause")
 	await tap("pause")
@@ -3450,6 +3450,7 @@ func voice() -> void:
 	Game.go_to_title()
 	await wait(0.6)
 	var title = get_tree().current_scene
+	title._open_setting(true)
 	for i in title._items.size():
 		if title._items[i]["id"] == "voice":
 			title._index = i
@@ -3730,6 +3731,14 @@ func bonfire_look() -> void:
 		var hud: Hud = get_tree().current_scene.hud
 		if not hud._menu_open:
 			ng.append("休めない")
+		await tap("guard")
+		await wait(0.15)
+		await shot("bonfire_tab1")
+		await tap("ui_right")
+		await wait(0.5)
+		await shot("bonfire_tab2")
+		await tap("ui_right")
+		await wait(0.3)
 		Game.souls = 500
 		await tap("interact", 0.03)
 		await wait(0.1)
@@ -4864,8 +4873,9 @@ func camp_look() -> void:
 	await wait(2.0)
 	var p := player()
 	var args := OS.get_cmdline_user_args()
-	var want: String = args[1] if args.size() > 1 else "forest_1"
+	var want: String = args[1] if args.size() > 1 else "forest_3"
 	var fire: Node2D = null
+	Game.collected.append_array([Game.FORGE_OPEN, ThornWall.ID])      # 入口は 2個めの かがり火のイベントで ひらく（forge_event）
 	for b in get_tree().get_nodes_in_group("bonfires"):
 		if b.bonfire_id == want:
 			fire = b
@@ -5027,7 +5037,7 @@ func bow_look() -> void:
 		print("bow ", kinds[n], " far ", snappedf(far, 1.0), " drop ", snappedf(drop, 1.0), " stuck ", stuck.size())
 		if not seen:
 			ng.append("矢が出ない")
-		elif far < Subs.BOW_RANGE or far > Subs.BOW_RANGE + 160.0:
+		elif far < 170.0 or far > 300.0:
 			ng.append("%s 飛んだ長さが変 %d" % [kinds[n], far])
 		elif stuck.is_empty():
 			ng.append("%s 地面に刺さらない" % kinds[n])
@@ -5513,4 +5523,278 @@ func mash_look() -> void:
 		e.queue_free()
 		await wait(1.0)
 	print("MASH NG=", ng)
+	get_tree().quit()
+
+
+## 拾った物の知らせ（アイコン・名前・数の行）
+func loot_log() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var hud: Hud = get_tree().current_scene.hud
+	Game.give_loot({}, 61)
+	await wait(0.3)
+	Game.give_loot({"fang": 2}, 0)
+	await wait(0.3)
+	Game.give_loot({"fang": 1}, 0)
+	await wait(0.4)
+	if hud._log._rows.size() != 2 or hud._log._rows[1].n != 3:
+		ng.append("まとめ %s" % [hud._log._rows])
+	await shot("loot_1")
+	Game.materials["arrow_bone"] = Items.ARROW_MAX
+	Game.give_loot({"bone": 4, "iron": 1, "arrow_bone": 5}, 0)
+	await wait(0.4)
+	if hud._log.showing() != LootLog.MAX:
+		ng.append("行の数 %d" % hud._log._rows.size())
+	await shot("loot_2")
+	for m in Items.MATERIALS:
+		if Finds.pic("res://assets/icons/%s.png" % m) == null:
+			ng.append("絵がない %s" % m)
+	await shot("loot_3")
+	await wait(2.1)
+	await still("loot_4")
+	await wait(2.6)
+	if not hud._log._rows.is_empty():
+		ng.append("消えない")
+	# 拾う案内：ひとつの枠に全部
+	var at: Vector2 = player().global_position + Vector2(260, 0)
+	player().global_position = at
+	player().camera.reset_smoothing()
+	await wait(0.3)
+	for list in [[["gold", 29], ["fang", 2]], [["gold", 120], ["fang", 2], ["bone", 3], ["iron", 1], ["hide", 2]]]:
+		for g in list:
+			LootDrop.spawn(get_tree().current_scene, player().global_position + Vector2(0, -20), g[0], g[1])
+		await wait(1.6)
+		if not hud._prompt_box.visible or hud._prompt.goods.size() != list.size():
+			ng.append("案内 %s" % [hud._prompt.goods])
+		await shot("loot_p%d" % list.size())
+		await tap("interact")
+		await wait(1.0)
+		if hud._log.showing() != mini(list.size(), LootLog.MAX):
+			ng.append("拾った行 %d" % hud._log.showing())
+		await wait(5.0)
+	print("LOOTLOG NG=", ng)
+	get_tree().quit()
+
+
+## 弓のため：G を長く押すほど、速く・遠く・強く飛ぶ。軌道の写真と数字
+func bow_charge() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(1.5)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.subs = {"bow": 1}
+	Game.sub_equipped = "bow"
+	var kinds := ["arrow_bone", "arrow_iron", "arrow_silk"]
+	var fars := []
+	var hits := []
+	for n in 3:
+		Game.materials = {kinds[n]: 30}
+		p.stamina = 100.0
+		p.tools._cool = 0.0
+		p.sprite.speed_scale = 1.0
+		p._set_facing(1)
+		await wait(0.3)
+		var x0 := p.global_position.x
+		Input.action_press("sub")
+		await wait([0.05, 0.85, 1.6][n])
+		if n > 0:
+			if p._cast_done:
+				ng.append("押している間に 飛んだ")
+			await still("bowc_hold_%d" % n)
+		Input.action_release("sub")
+		var arrow: SubFx = null
+		var far := 0.0
+		var path := ""
+		var last := 0.0
+		for i in 240:
+			await get_tree().physics_frame
+			if arrow == null:
+				for c in p.get_parent().get_children():
+					if c is SubFx and c.kind == "arrow":
+						arrow = c
+			elif not is_instance_valid(arrow):
+				break
+			else:
+				far = arrow.global_position.x - x0
+				last = arrow.damage / Items.ARROWS[kinds[n]]["power"]
+				if i % 8 == 0:
+					path += "(%d,%d) " % [far, arrow.global_position.y - p.global_position.y]
+				if far > 90.0 and not path.contains("*"):
+					path += "*"
+					await still("bowc_fly_%d" % n)
+		fars.append(far)
+		hits.append(last)
+		print("bow ", n, " far ", roundi(far), " dmg ", snappedf(last, 0.1), " ", path)
+		await wait(0.1)
+		await still("bowc_stuck_%d" % n)
+		await wait(0.6)
+	if not (fars[0] < fars[1] and fars[1] < fars[2]) or not (hits[0] < hits[1] and hits[1] < hits[2]):
+		ng.append("ためても 伸びない %s %s" % [fars, hits])
+	# 左向き・回避でやめる（矢は へらない）
+	var left: int = Game.materials["arrow_silk"]
+	p._set_facing(-1)
+	p.tools._cool = 0.0
+	p.stamina = 100.0
+	Input.action_press("sub")
+	await wait(0.7)
+	await still("bowc_left")
+	await tap("roll")
+	Input.action_release("sub")
+	await wait(0.1)
+	if p.state != Player.State.ROLL or Game.materials["arrow_silk"] != left or p.sprite.speed_scale <= 0.0:
+		ng.append("回避で やめられない %d %s" % [p.state, p.sprite.speed_scale])
+	print("bow_charge NG=", ng)
+	get_tree().quit()
+
+
+## タイトルの字だけのメニューと「設定」
+func title_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	Game.go_to_title()
+	await wait(1.0)
+	var title = get_tree().current_scene
+	await shot("title_1")
+	title._index = title._items.find_custom(func(it): return it["id"] == "setting")
+	await tap("interact")
+	await wait(0.2)
+	if title._items[0]["id"] != "level":
+		ng.append("設定が開かない")
+	await shot("title_2")
+	var was := Game.difficulty
+	await tap("interact")
+	if Game.difficulty == was:
+		ng.append("難しさが変わらない")
+	while Game.difficulty != was:
+		Game.next_difficulty()
+	await tap("roll")
+	await wait(0.2)
+	if title._setting or title._items[title._index]["id"] != "setting":
+		ng.append("もどれない")
+	print("TITLE NG=", ng)
+	get_tree().quit()
+
+
+## 空中ではスタミナがもどらない：走る → とぶ のくり返しで、いつか走れなくなる
+func air_regen() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(1.5)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	p.stamina = 40.0
+	p._regen_wait = 0.0
+	await tap("jump")
+	await wait(0.1)
+	var s0 := p.stamina
+	while not p.is_on_floor():
+		await get_tree().physics_frame
+		if p.stamina > s0 + 0.01 and not p.is_on_floor():
+			ng.append("空中で もどった %f" % (p.stamina - s0))
+			break
+	await wait(0.3)
+	if p.stamina <= s0:
+		ng.append("地面で もどらない")
+	print("AIR NG=", ng)
+	get_tree().quit()
+
+
+## 2個めの かがり火：転移の石が現れる演出 → 鍛冶場 → 骨の剣 → いばらの壁を切る
+func forge_event() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(2.0)
+	var p := player()
+	Game.owned = []
+	Game.collected = []
+	var fires := {}
+	for b in get_tree().get_nodes_in_group("bonfires"):
+		fires[b.bonfire_id] = b
+	if fires["forest_1"].get_node("Warp").visible:
+		ng.append("1個めに 石が出ている")
+	var wall: Node2D = get_tree().get_first_node_in_group("thorn_walls")
+	var fire: Node2D = fires["forest_2"]
+	p.global_position = fire.global_position + Vector2(-10, -2)
+	p.camera.reset_smoothing()
+	await wait(0.6)
+	if fire.get_node("Warp").visible:
+		ng.append("火をつける前に 石が出ている")
+	# 壁は まだ切れない・とびこえられない
+	p.global_position = wall.global_position + Vector2(-40, -4)
+	p._set_facing(1)
+	await wait(0.4)
+	await tap("attack")
+	await wait(0.5)
+	await shot("forge_0_wall")
+	if wall._cut >= 0.0:
+		ng.append("骨の剣なしで 切れた")
+	Input.action_press("move_right")
+	for i in 3:
+		await tap("jump")
+		await wait(0.5)
+	Input.action_release("move_right")
+	if p.global_position.x > wall.global_position.x:
+		ng.append("壁を こえた")
+	p.global_position = fire.global_position + Vector2(-10, -2)
+	await wait(0.6)
+	await tap("interact")
+	await wait(2.2)
+	await shot("forge_1_rise")
+	await wait(1.9)
+	await shot("forge_2_wake")
+	await wait(1.6)
+	await shot("forge_3_talk")
+	for i in 2:
+		await tap("interact")
+		await wait(0.3)
+		await tap("interact")
+		await wait(1.6)
+	await shot("forge_4_wall")
+	await tap("interact")
+	await wait(0.2)
+	await tap("interact")
+	await wait(1.8)
+	if not p.controllable or not Game.collected.has(Game.FORGE_OPEN) or not fire.get_node("Warp").visible:
+		ng.append("演出が 終わらない %s" % [[p.controllable, Game.collected]])
+	# 落ちた骨を拾う
+	for i in 4:
+		if p.interact_target is LootDrop:
+			break
+		Input.action_press("move_right")
+		await wait(0.25)
+		Input.action_release("move_right")
+		await wait(0.1)
+	await shot("forge_5_loot")
+	await tap("interact")
+	await wait(0.6)
+	print("もちもの ", Game.materials, " お金 ", Game.gold, " 足りない ", Game.first_sword_short())
+	if not Game.first_sword_short().is_empty():
+		ng.append("素材が 足りない")
+	if not Game.craft("bone_sword") or not Game.has_first_sword():
+		ng.append("骨の剣が 作れない")
+	p.global_position = wall.global_position + Vector2(-40, -4)
+	p._set_facing(1)
+	p.stamina = 100.0
+	await wait(0.5)
+	await wait(3.0)      # 札が消えるのを待つ
+	await tap("attack")
+	for i in 60:
+		await get_tree().physics_frame
+		if not is_instance_valid(wall) or wall._cut >= 0.12:
+			break
+	await shot("forge_6_cut")
+	await wait(0.4)
+	await shot("forge_7_fall")
+	await wait(2.6)
+	if is_instance_valid(wall) or not Game.collected.has(ThornWall.ID):
+		ng.append("壁が 切れない")
+	print("FORGE NG=", ng)
 	get_tree().quit()
