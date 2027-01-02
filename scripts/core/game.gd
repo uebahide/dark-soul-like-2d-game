@@ -178,6 +178,7 @@ var drop_level := ""
 # 再読み込みのあとで、かがり火メニューを開くかどうか
 var open_rest_menu := false
 var ring_open := false             # えらぶ輪が開いている間 true（主人公は動かない）
+var base_speed := 1.0              # ふだんの時間の速さ（格闘場の「ゆっくり」だけが変える）
 var dev_invincible := false        # 開発パネルの「無敵」
 var dev_pick_on_load := false      # ステージに入ったら、場所選びを始める
 var dev_panel: CanvasLayer
@@ -273,13 +274,13 @@ func _input(event: InputEvent) -> void:
 
 
 ## 開発者の部屋へ行く（どこからでも）
-func go_dev_room() -> void:
+func go_dev_room(door := "") -> void:
 	if dev_panel != null and dev_panel.is_open():
 		dev_panel.close()
 	get_tree().paused = false
 	level_path = DEV_ROOM
 	checkpoint_id = ""
-	arrive_door = ""
+	arrive_door = door
 	reload_level()
 
 
@@ -1515,7 +1516,7 @@ func hitstop(seconds := 0.06) -> void:
 	Engine.time_scale = 0.05
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	if id == _hitstop_id:
-		Engine.time_scale = ToolRing.SLOW if ring_open else 1.0
+		Engine.time_scale = ToolRing.SLOW if ring_open else base_speed
 
 
 # ---------- セーブ ----------

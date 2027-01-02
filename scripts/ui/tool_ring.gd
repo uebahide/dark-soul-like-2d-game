@@ -166,7 +166,7 @@ func _close(confirm: bool) -> void:
 		_equip(kind, _ids[_sel])
 	kind = ""
 	Game.ring_open = false
-	Engine.time_scale = 1.0
+	Engine.time_scale = Game.base_speed
 
 
 func _next(k: String) -> void:

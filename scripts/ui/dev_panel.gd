@@ -281,6 +281,7 @@ func _build() -> void:
 	_button(right, "能力を最初にもどす", _reset_stats)
 	_button(right, "ボスを全員 復活", _revive_bosses)
 	_button(right, "開発者の部屋へ", _go_room)
+	_button(right, "格闘場へ（剣をためす）", _go_arena)
 
 
 	# 場所選びのときの表示（画面のまん中に十字）
@@ -511,3 +512,8 @@ func _revive_bosses() -> void:
 func _go_room() -> void:
 	close()
 	Game.go_dev_room()
+
+
+func _go_arena() -> void:
+	close()
+	Game.go_dev_room("arena_back")

@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/training_dummy.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/props/dummy_hang.tres" id="2"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3"]
+
+[sub_resource type="SpriteFrames" id="frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}]
+
+[sub_resource type="ShaderMaterial" id="mat"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+shader_parameter/flash = 0.0
+
+[sub_resource type="RectangleShape2D" id="body"]
+size = Vector2(18, 46)
+
+[sub_resource type="RectangleShape2D" id="hit"]
+size = Vector2(4, 4)
+
+[node name="TrainingDummy" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+hang = true
+display_name = "わらの人形"
+max_hp = 99999.0
+souls = 0
+wits = 0.0
+bar_height = 60.0
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -73)
+shape = SubResource("body")
+
+[node name="Visuals" type="Node2D" parent="."]
+position = Vector2(0, -96)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals"]
+material = SubResource("mat")
+sprite_frames = SubResource("frames")
+animation = &"idle"
+offset = Vector2(0, 15.0)
+
+[node name="Hitbox" type="Area2D" parent="Visuals"]
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox"]
+shape = SubResource("hit")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals"]
+enabled = false
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals"]
+enabled = false

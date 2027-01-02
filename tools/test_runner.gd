@@ -6712,3 +6712,128 @@ func bow_aim() -> void:
 	print("bow_aim NG=", ng)
 	get_tree().quit()
 
+
+## 開発室の格闘場（combat_arena.gd）：人形・記録・ゆっくり・数字を変える画面・外へ出たら もとにもどる
+func arena() -> void:
+	var ng := []
+	if FileAccess.file_exists(CombatArena.SAVE):
+		DirAccess.remove_absolute(CombatArena.SAVE)
+	CombatArena.tuned = {}
+	Game.new_game()
+	Game.key_guide = true
+	Game.go_dev_room("arena_back")
+	await wait(1.2)
+	var p := player()
+	var ar: CombatArena = get_tree().current_scene.find_child("CombatArena", true, false)
+	if not ar.inside:
+		ng.append("格闘場に 入っていない")
+	await wait(2.2)
+	await shot("arena_0")
+	var go := func(x: float) -> void:
+		p.global_position.x = ar.global_position.x + x
+		p._set_facing(1)
+		p.velocity = Vector2.ZERO
+	go.call(30.0)
+	await wait(0.4)
+	for i in 3:
+		await tap("attack")
+		await wait(0.22)
+	await shot("arena_1")
+	await wait(0.6)
+	print("3連：", ar.chain, " ", ar.last)
+	if ar.chain["hits"] != 3 or ar.last.get("id") != "attack3":
+		ng.append("3連が 3回と数えられていない %s %s" % [ar.chain["hits"], ar.last])
+	if p.stamina < Game.max_stamina():
+		ng.append("スタミナが へっている")
+	# 当たる所・ゆっくり・3体
+	await press(KEY_4)
+	await press(KEY_5)
+	await press(KEY_6)
+	if not ar.boxes or not is_equal_approx(Engine.time_scale, 0.5) or ar._list.size() != 3:
+		ng.append("4・5・6 のキーが効かない %s %s %d" % [ar.boxes, Engine.time_scale, ar._list.size()])
+	await tap("heavy")
+	for i in 120:
+		await get_tree().physics_frame
+		if p.state == Player.State.ATTACK and p._t > 0.36:
+			break
+	await shot("arena_2")
+	await wait(1.6)
+	print("強：", ar.last)
+	if ar.last.get("hits", 0) < 2:
+		ng.append("強攻撃が 並んだ人形の2体以上に当たらない %s" % ar.last)
+	if not is_equal_approx(Engine.time_scale, 0.5):
+		ng.append("当たったあと、ゆっくりが もどってしまった %.2f" % Engine.time_scale)
+	# 数字を変える：強攻撃の「ふりかぶり」を短く、「横に届く長さ」を長く
+	await press(KEY_7)
+	await wait(0.1)
+	if not ar.panel.open or not get_tree().paused:
+		ng.append("7 で画面が開かない")
+	for i in 1:
+		await press(KEY_DOWN, 0.05)
+	for i in 10:
+		await press(KEY_LEFT, 0.04)
+	for i in 7:
+		await press(KEY_DOWN, 0.04)
+	for i in 10:
+		await press(KEY_RIGHT, 0.04)
+	await shot("arena_3")
+	print("変えた数字：", CombatArena.tuned)
+	if not is_equal_approx(Player.ATTACKS["heavy"]["hit_from"], 0.23) or not is_equal_approx(Player.ATTACKS["heavy"].get("reach", 1.0), 1.5):
+		ng.append("数字が変わらない %s" % Player.ATTACKS["heavy"])
+	await press(KEY_7)
+	await wait(0.2)
+	if get_tree().paused or ar.panel.open:
+		ng.append("7 で画面が閉じない")
+	await press(KEY_6)
+	await press(KEY_6)
+	await press(KEY_6)
+	go.call(0.0)
+	await wait(0.3)
+	await tap("heavy")
+	await wait(1.1)
+	print("長くした強：", ar.last, " 広さ ", p.hitbox.scale)
+	if ar.last.get("hits", 0) < 1 or p.hitbox.scale.x < 1.45:
+		ng.append("長くした攻撃が 届かない")
+	# つるした人形
+	await press(KEY_4)
+	go.call(36.0)
+	await wait(0.3)
+	await tap("jump")
+	await wait(0.25)
+	await tap("attack")
+	await wait(0.1)
+	await shot("arena_4")
+	await wait(0.5)
+	if ar.last.get("hits", 0) < 1:
+		ng.append("つるした人形に 当たらない %s" % ar.last)
+	# 本物の敵：倒すと また出る
+	for i in [3, 4, 5]:
+		await press(KEY_4)
+		await wait(0.5)
+		await shot("arena_foe%d" % i)
+		if ar._list.size() != 1:
+			ng.append("相手 %d が出ない" % i)
+	ar._list[0].take_hit(99999.0, p.global_position.x, 9.0)
+	await wait(0.3)
+	if not ar._list.is_empty():
+		ng.append("倒した相手が 残っている")
+	await wait(2.2)
+	if ar._list.size() != 1:
+		ng.append("倒した相手が また出ない")
+	# 外へ出ると、はじめの数字に もどる。もう一度入ると 変えた数字
+	ar.call_foe(0)
+	p.global_position.x = 60 * 16
+	await wait(0.3)
+	if ar.inside or not is_equal_approx(Player.ATTACKS["heavy"]["hit_from"], 0.33) or Player.ATTACKS["heavy"].has("reach") or Engine.time_scale != 1.0:
+		ng.append("外へ出ても 数字が もどらない %s" % Player.ATTACKS["heavy"])
+	go.call(0.0)
+	await wait(0.3)
+	if not is_equal_approx(Player.ATTACKS["heavy"]["hit_from"], 0.23):
+		ng.append("入り直すと 変えた数字が消えている")
+	Game.go_dev_room()
+	await wait(1.0)
+	if Player.ATTACKS["heavy"].has("reach"):
+		ng.append("部屋を読み直しても もどらない")
+	DirAccess.remove_absolute(CombatArena.SAVE)
+	print("ARENA NG=", ng)
+	get_tree().quit()

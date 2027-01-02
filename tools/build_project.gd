@@ -3879,8 +3879,9 @@ func build_level_tomb() -> void:
 func build_level_dev() -> void:
 	begin_level("DevRoom", "dev", "castle", "開発者の部屋", "なんでも試せる場所", "music_castle", Color(0.95, 0.95, 1.0))
 	level_bottom = 39
-	fill(0, 0, 129, level_bottom)
-	room(2, 8, 127, 27)
+	fill(0, 0, 202, level_bottom)
+	room(2, 8, 143, 27)          # 右はしは、ワールドの扉12個ぶん
+	room(150, 8, 198, 27)        # 格闘場
 	# とぶ練習：幅5・8・12マスの穴（落ちても もどれる）
 	carve(88, 28, 92, 30)
 	carve(98, 28, 105, 30)
@@ -3920,6 +3921,23 @@ func build_level_dev() -> void:
 	hint(90.0, 22, "幅5")
 	hint(101.5, 22, "幅8")
 	hint(116.5, 22, "幅12")
+	# 格闘場（combat_arena.gd）：剣の攻撃を ためして作る場所
+	var back := "res://scenes/levels/dev_room.tscn"
+	for d in [[40.0, "dev_arena", "arena_back", "格闘場へ（剣の攻撃をためす）"], [154.0, "arena_back", "dev_arena", "開発者の部屋へ もどる"]]:
+		passage(d[0], 26, d[1], "", d[2], d[3], Color(1.0, 0.55, 0.25))
+		(points_group.get_child(points_group.get_child_count() - 1) as Node2D).set("target_level", back)
+	for x in [160, 189]:
+		stand("sword_rack", x, -8, 2, 28)
+	for x in [164, 174, 184]:
+		torches([[x, 21]])
+	for x in [169, 179]:
+		put(props_group, "props/banner", x, 17)
+	var arena := Node2D.new()
+	arena.name = "CombatArena"
+	arena.set_script(load("res://scripts/world/combat_arena.gd"))
+	arena.position = Vector2(174 * T, 28 * T)
+	arena.set("half", 24.0 * T)
+	points_group.add_child(arena)
 	end_level("dev_room", 42, 26)
 
 

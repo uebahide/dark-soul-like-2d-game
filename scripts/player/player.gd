@@ -42,7 +42,8 @@ enum State { FREE, ROLL, ATTACK, GUARD, HEAL, HURT, DEAD, REST, LEDGE }
 ## 攻撃の一覧。time=全体の長さ、hit_from〜hit_to=当たり判定が出る時間、
 ## power=ダメージ倍率、stamina=使うスタミナ、push=踏み込む速さ、
 ## poise=敵をひるませる強さ、next=続けて出せる攻撃
-const ATTACKS := {
+## reach・high（書けば）＝当たる所の 横の広さと高さの倍率、anim＝絵の速さの倍率。格闘場（combat_arena.gd）が その場で書きかえるので static var
+static var ATTACKS := {
 	"attack1": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.0, "stamina": 16.0, "push": 60.0, "poise": 1.0, "next": "attack2", "sfx": "swing"},
 	"attack2": {"time": 0.38, "hit_from": 0.11, "hit_to": 0.24, "power": 1.05, "stamina": 16.0, "push": 60.0, "poise": 1.0, "next": "attack3", "sfx": "swing"},
 	"attack3": {"time": 0.46, "hit_from": 0.19, "hit_to": 0.32, "power": 1.35, "stamina": 20.0, "push": 150.0, "poise": 1.6, "next": "", "sfx": "swing"},
@@ -705,6 +706,7 @@ func _start_attack(attack_name: String) -> void:
 		_set_facing(1 if dir > 0.0 else -1)
 	_attack = attack_name
 	_hit_done.clear()
+	hitbox.scale = Vector2(Game.reach() * float(a.get("reach", 1.0)), float(a.get("high", 1.0)))
 	_enter(State.ATTACK)
 	# サブ武器ごとの構えと、手に持つ道具の絵（subs.gd）。魔法は attack2 のまま
 	var anim: String = Subs.begin(self, _cast_kind) if attack_name == "use" else ({"cast": "attack2", "flame": "heavy"}.get(attack_name, attack_name))
@@ -1118,7 +1120,7 @@ func _enter(new_state: State) -> void:
 	_recover = ""
 	if new_state != State.FREE:
 		_combo_t = 0.0
-	sprite.speed_scale = WeaponTraits.speed(_attack) if new_state == State.ATTACK else 1.0     # 武器の個性（weapon_traits.gd）
+	sprite.speed_scale = WeaponTraits.speed(_attack) * float(ATTACKS.get(_attack, {}).get("anim", 1.0)) if new_state == State.ATTACK else 1.0     # 武器の個性（weapon_traits.gd）
 
 
 func _play(anim: String) -> void:
