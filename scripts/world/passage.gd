@@ -44,6 +44,8 @@ func get_prompt() -> String:
 		return "門は閉ざされている（むこうの主を倒すと開く）"
 	if need_skill != "" and not Game.has_skill(need_skill):
 		return "「%s」を覚えていないと通れない" % Game.SKILLS[need_skill]["name"]
+	if target_level != "" and not Game.stage_open(target_level):
+		return "まだ入れない（作り直し中のステージ）"
 	return label
 
 

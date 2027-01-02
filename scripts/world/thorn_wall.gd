@@ -6,6 +6,8 @@ extends StaticBody2D
 const ID := "thorn_wall"
 const SIZE := Vector2(96, 144)     ## 絵の大きさ（ゲームのドット）。足もとは 下から7
 
+@export var practice := false      ## 開発室の練習用：冒険の進みぐあいに関係なく 立っていて、切っても 記録しない
+
 var _wait := 0.0
 var _cut := -1.0                    # 切れてからの時間
 var _tex: Texture2D = preload("res://assets/props/thorn_wall.png")
@@ -14,7 +16,7 @@ var _shake := 0.0
 
 
 func _ready() -> void:
-	if open_now():
+	if open_now() and not practice:
 		queue_free()
 		return
 	collision_layer = 5          # 1＝通れない壁、4＝主人公の剣が当たる
@@ -76,8 +78,9 @@ func take_hit(_damage: float, from_x: float, _poise := 1.0, _knockback := 0.0) -
 			_tell()
 		return false
 	_cut = 0.0
-	Game.collected.append(ID)
-	Game.save_game()
+	if not practice:
+		Game.collected.append(ID)
+		Game.save_game()
 	collision_layer = 0
 	Game.sfx("slam", 0.0)
 	Game.sfx("foe_rush", -4.0)

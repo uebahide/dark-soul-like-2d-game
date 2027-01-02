@@ -4041,13 +4041,26 @@ func build_level_tomb() -> void:
 func build_level_dev() -> void:
 	begin_level("DevRoom", "dev", "castle", "開発者の部屋", "なんでも試せる場所", "music_castle", Color(0.95, 0.95, 1.0))
 	level_bottom = 39
-	fill(0, 0, 202, level_bottom)
+	fill(0, 0, 447, level_bottom)
 	room(2, 8, 143, 27)          # 右はしは、ワールドの扉12個ぶん
 	room(150, 8, 198, 27)        # 格闘場
 	# とぶ練習：幅5・8・12マスの穴（落ちても もどれる）
 	carve(88, 28, 92, 30)
 	carve(98, 28, 105, 30)
 	carve(111, 28, 122, 30)
+	# ためす部屋（開発パネルの「場所」から行く。名前と説明は scripts/core/dev_news.gd の SPOTS）。左右は かべ、部屋どうしは 扉でつながる
+	room(206, 21, 240, 27)       # 低い天井（高さ7マス）
+	room(246, 6, 290, 27)        # 登る練習
+	for c in [[256, 4], [265, 5], [274, 6]]:
+		fill(c[0], 28 - c[1], c[0] + 2, 27)
+	room(296, 8, 345, 27)        # 弓の練習
+	carve(312, 28, 321, 36)
+	back(312, 28, 321, 36)
+	room(351, 14, 380, 27)       # くずれる床
+	carve(360, 28, 369, 31)
+	back(360, 28, 369, 31)
+	room(386, 14, 414, 27)       # まっ暗な部屋
+	room(420, 10, 443, 27)       # いばらの壁
 	finish_terrain()
 	# 高さ3・6マスの足場
 	plat(72, 76, 25)
@@ -4056,7 +4069,7 @@ func build_level_dev() -> void:
 	for x in range(8, 126, 10):
 		torches([[x, 23]])
 		pillar(x + 3, 8, 27)
-	var names := ["枯れ森と墓地", "暗いお城", "地下牢と水路", "灰の大聖堂", "溶鉱の鍛冶場", "凍った王墓"]
+	var names := ["枯れ森と墓地", "閉ざされた城", "地下牢と水路", "灰の大聖堂", "溶鉱の鍛冶場", "凍った王墓"]
 	for i in STAGES.size():
 		passage(6 + i * 6, 26, "dev_%d" % (i + 1), STAGES[i], "", "第%dステージ「%s」へ" % [i + 1, names[i]], Color.from_hsv(i / 6.0, 0.5, 1.0))
 		hint(6.0 + i * 6, 21, "%d" % (i + 1))
@@ -4076,7 +4089,7 @@ func build_level_dev() -> void:
 		chest(50.0 + i * 1.5, 26, all_items[i])
 	hint(61.0, 18, "宝箱と魔法の本（E）")
 	hint(61.0, 16, "R：魔法の切りかえ　T：サブ武器の切りかえ（長押しで輪）")
-	hint(46.0, 15, "2：開発パネル\n3：マップワープ\n1：この部屋にもどる")
+	hint(46.0, 15, "1：この部屋にもどる\n2：開発パネル（ためす道具）\n3：マップワープ\n9：時間を止めて1コマずつ")
 	hint(20.0, 18, "↓ 各ステージへの扉（E）")
 	hint(60.0, 21, "» ここで敵と戦う")
 	hint(79.0, 12, "高さ 3マス・6マス")
@@ -4100,6 +4113,47 @@ func build_level_dev() -> void:
 	arena.position = Vector2(174 * T, 28 * T)
 	arena.set("half", 24.0 * T)
 	points_group.add_child(arena)
+	# ---- ためす部屋の中身
+	var rooms := [["low", 206, 240, "低い天井の部屋"], ["climb", 246, 290, "登る練習"], ["bow", 296, 345, "弓の練習"], ["floor", 351, 380, "くずれる床"], ["dark", 386, 414, "まっ暗な部屋"], ["thorn", 420, 443, "いばらの壁"]]
+	passage(194, 26, "arena_next", "", "low_in", "ためす部屋へ（低い天井の部屋）", Color(0.5, 0.9, 0.7))
+	(points_group.get_child(-1) as Node2D).set("target_level", back)
+	for i in rooms.size():
+		var r: Array = rooms[i]
+		passage(r[1] + 2, 26, r[0] + "_in", "", "arena_next" if i == 0 else rooms[i - 1][0] + "_out", "前の部屋へ もどる", Color(1.0, 0.55, 0.25))
+		(points_group.get_child(-1) as Node2D).set("target_level", back)
+		if i < rooms.size() - 1:
+			passage(r[2] - 2, 26, r[0] + "_out", "", rooms[i + 1][0] + "_in", "次の部屋へ（%s）" % rooms[i + 1][3], Color(0.5, 0.9, 0.7))
+			(points_group.get_child(-1) as Node2D).set("target_level", back)
+	torches([[214, 24], [223, 24], [232, 24], [251, 23], [262, 18], [271, 18], [284, 18], [302, 23], [308, 23], [326, 23], [334, 23], [342, 23], [356, 22], [365, 22], [374, 22], [426, 22], [438, 22]])
+	# 登る：うすい板と、上下に動く床
+	plat(261, 263, 20)
+	plat(270, 272, 15)
+	mover(282.0, 24.0, Vector2(0, -160), 6.0)
+	# 弓：矢立て・下ろす橋・的・遠くの人形
+	gadget("arrow_stand", 306, 28)
+	gadget("drop_bridge", 317, 28, {"link": "dev_drop_bridge", "gap": 160.0})
+	gadget("bow_switch", 323.2, 28, {"link": "dev_drop_bridge"}).z_index = -3
+	for c in [["training_dummy", 329.0], ["training_dummy", 334.0], ["training_dummy_hang", 339.0]]:
+		put(enemies_group, "props/" + c[0], c[1], 28)
+	# くずれる床と とげ
+	for x in [361.5, 364.5, 367.5]:
+		crumble(x, 28)
+	for x in range(360, 370):
+		spikes(x, 32)
+	dark_zone(386, 14, 414, 28, Vector4(20, 20, 20, 20), [[392, 26, true], [401, 26, false], [409, 26, false]])
+	# いばらの壁（切っても 記録に残らない練習用）
+	var thorn := StaticBody2D.new()
+	thorn.name = "ThornWall"
+	thorn.set_script(load("res://scripts/world/thorn_wall.gd"))
+	thorn.set("practice", true)
+	thorn.position = Vector2(434 * T, 28 * T)
+	points_group.add_child(thorn)
+	# 開発パネルから行く所の しるし
+	for c in [["start", 43.0], ["hall", 70.0], ["jump", 70.5], ["arena", 168.0], ["low", 213.0], ["climb", 252.0], ["bow", 304.0], ["floor", 356.0], ["dark", 390.5], ["thorn", 428.0]]:
+		var m := Marker2D.new()
+		m.name = "Spot_" + c[0]
+		m.position = Vector2(c[1] * T, 28 * T - 1)
+		points_group.add_child(m)
 	end_level("dev_room", 42, 26)
 
 

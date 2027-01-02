@@ -181,6 +181,7 @@ var ring_open := false             # えらぶ輪が開いている間 true（�
 var base_speed := 1.0              # ふだんの時間の速さ（格闘場の「ゆっくり」だけが変える）
 var dev_invincible := false        # 開発パネルの「無敵」
 var dev_pick_on_load := false      # ステージに入ったら、場所選びを始める
+var dev_power := ""                # 開発パネルの「敵の強さ」。ステージの名前を入れると、どこにいても そのステージの強さになる
 var dev_panel: CanvasLayer
 
 var _sfx_cache := {}
@@ -275,7 +276,8 @@ func _input(event: InputEvent) -> void:
 
 ## 開発者の部屋へ行く（どこからでも）
 func go_dev_room(door := "") -> void:
-	if dev_panel != null and dev_panel.is_open():
+	if dev_panel != null:
+		dev_panel.keep_save()      # いまの冒険を とっておく（開発室で変えた物から もどせるように）
 		dev_panel.close()
 	get_tree().paused = false
 	level_path = DEV_ROOM
@@ -1101,6 +1103,8 @@ func power() -> Dictionary:
 
 ## いまのステージの行（表に無いステージは {}）
 func stage_power() -> Dictionary:
+	if dev_power != "":        # 開発パネルの「敵の強さ」
+		return power()["stages"].get(dev_power, {})
 	return power()["stages"].get(level_path.get_file().get_basename(), {})
 
 
