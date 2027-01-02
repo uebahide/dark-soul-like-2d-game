@@ -28,7 +28,7 @@ def raw(mats,n=1):
 def num(t,k,d):
     m=re.search(r'^%s = ([\d.]+)'%k,t,re.M); return float(m[1]) if m else d
 pw=json.load(open(R+'resources/power.json'))
-RA={a:int(b) for a,b in re.findall(r'"(\w+)": (\d)',tab('RARITY'))}; RD=eval(re.search(r'const RARITY_DROP := (.*)',it)[1]); DM=eval(re.search(r'const DROP_MORE := (.*)',it)[1]); SM=eval(re.search(r'const STAGE_MORE := (.*)',it)[1])
+RA={a:int(b) for a,b in re.findall(r'"(\w+)": (\d)',tab('RARITY'))}; RD=eval(re.search(r'const RARITY_DROP := (.*)',it)[1]); DM=eval(re.search(r'const DROP_MORE := (.*)',it)[1]); SM=eval(re.search(r'const STAGE_MORE := (.*)',it)[1]); AL=eval(re.search(r'const ALSO_DROPS := (.*)',it)[1])
 def lap(st):
     s=open(R+f'scenes/levels/{st}.tscn').read(); ids=dict((b,a) for a,b in re.findall(r'path="res://scenes/enemies/(\w+)\.tscn" id="([^"]+)"',s)); m=collections.Counter(); g=0; boss=None
     for i in re.findall(r'instance=ExtResource\("([^"]+)"\)',s):
@@ -36,6 +36,7 @@ def lap(st):
         e=ids[i]; t=open(R+f'scenes/enemies/{e}.tscn').read(); so=num(t,'souls',10)*pw['stages'][st]['souls']
         if e.startswith('boss'): b=re.search(r'boss_id = "(\w+)"',t); boss=(BD.get(b[1] if b else 'ash_king','scale'),so*.4); continue
         el='elite = true' in t; k=dr(e,st); m[k]+=2 if el else num(t,'drop_chance',.6)*RD[RA[k]]*DM.get(k,1)*SM.get(st,1); g+=so*.4
+        if e in AL: m[AL[e][0]]+=float(AL[e][1])
     return m,g,boss
 num2=lambda n:{a:float(b) for a,b in re.findall(r'"(\w+)": ([\d.]+)',tab(n) if n not in('CARRY','CARRY_MORE') else re.search(r'const %s := (.*)'%n,it)[1])}
 CR,CW=num2('CARRY'),{x:float(re.search(r'const CARRY_WEIGHT := \{.*?%d: ([\d.]+)'%r,it)[1])*num2('CARRY_MORE').get(x,1) for x,r in RA.items() if r<5}

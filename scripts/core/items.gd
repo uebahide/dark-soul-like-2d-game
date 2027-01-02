@@ -87,48 +87,50 @@ const SLOTS := {"weapon": "剣", "armor": "防具", "shield": "盾", "helmet": "
 ## drop_up=敵が落とす素材の数＋割合（game.gd の loot_count）、from=材料になる前の装備（作るとなくなり、新しい物に育つ）
 ## kind=アイコンの形、tint=色（下の TINTS の名前）、form=主人公に重ねる形の名前（立体の主人公用の絵は assets/sprites/hero3d/r・l/<form>.hpng。作り方は tools/art3d/README.md。前の手描き用は assets/sprites/hero/ のファイル名。無ければ色だけ変わる）、
 ## plume=かぶとの羽の色（TINTS の名前）、reach=剣のとどく距離（1.0 がふつう。長い剣ほど大きい）
+## 値段の決まり（2027-01-02）：森と城の素材だけで作れる装備は、樹（gear_tree.gd）の前の装備に要る物を「全部・同じ数いじょう」ふくめる。
+## こうすると、めずらしい落とし物があっても、前の装備より先に「作」が出ることがない。確かめるのは tools/gear_when.py
 const EQUIPMENT := {
 	# ---- 剣
 	"bone_sword": {"slot": "weapon", "name": "骨の剣", "desc": "攻撃力＋15％", "kind": "sword", "tint": "bone", "atk": 0.15, "form": "bone_sword", "gold": 100, "mats": {"bone": 8}},
-	"fang_dagger": {"slot": "weapon", "name": "牙の短剣", "desc": "攻撃力＋12％、足の速さ＋8％、リーチ−20％", "kind": "dagger", "tint": "fang", "atk": 0.12, "speed": 0.08, "form": "fang_dagger", "reach": 0.8, "gold": 100, "mats": {"fang": 9}},
-	"iron_sword": {"slot": "weapon", "name": "鉄の剣", "desc": "攻撃力＋25％、リーチ＋5％", "kind": "sword", "tint": "iron", "atk": 0.25, "form": "iron_sword", "reach": 1.05, "gold": 200, "mats": {"iron": 9}},
-	"steel_sword": {"slot": "weapon", "name": "鋼の剣", "desc": "攻撃力＋35％、リーチ＋15％", "kind": "sword", "tint": "steel", "atk": 0.35, "form": "steel_sword", "reach": 1.15, "gold": 600, "mats": {"steel": 8, "fang": 5, "ingot": 1}},
-	"silk_rapier": {"slot": "weapon", "name": "蜘蛛糸の細剣", "desc": "攻撃力＋30％、スタミナ回復＋20％、リーチ＋25％", "kind": "rapier", "tint": "silk", "atk": 0.3, "regen": 0.2, "form": "silk_rapier", "reach": 1.25, "gold": 700, "mats": {"silk": 10, "steel": 3, "leather": 1}},
-	"magic_sword": {"slot": "weapon", "name": "魔石の剣", "desc": "攻撃力＋45％、スタミナ＋20、リーチ＋10％", "kind": "sword", "tint": "magic", "atk": 0.45, "stamina": 20.0, "form": "magic_sword", "reach": 1.1, "gold": 1300, "mats": {"magic": 12, "steel": 6, "crystal": 2, "ingot": 1}},
+	"fang_dagger": {"slot": "weapon", "name": "牙の短剣", "desc": "攻撃力＋12％、足の速さ＋8％、リーチ−20％", "kind": "dagger", "tint": "fang", "atk": 0.12, "speed": 0.08, "form": "fang_dagger", "reach": 0.8, "gold": 100, "mats": {"fang": 9, "bone": 8}},
+	"iron_sword": {"slot": "weapon", "name": "鉄の剣", "desc": "攻撃力＋25％、リーチ＋5％", "kind": "sword", "tint": "iron", "atk": 0.25, "form": "iron_sword", "reach": 1.05, "gold": 200, "mats": {"iron": 8, "bone": 8}},
+	"steel_sword": {"slot": "weapon", "name": "鋼の剣", "desc": "攻撃力＋35％、リーチ＋15％", "kind": "sword", "tint": "steel", "atk": 0.35, "form": "steel_sword", "reach": 1.15, "gold": 600, "mats": {"steel": 8, "iron": 8, "bone": 8, "fang": 5}},
+	"silk_rapier": {"slot": "weapon", "name": "蜘蛛糸の細剣", "desc": "攻撃力＋30％、スタミナ回復＋20％、リーチ＋25％", "kind": "rapier", "tint": "silk", "atk": 0.3, "regen": 0.2, "form": "silk_rapier", "reach": 1.25, "gold": 700, "mats": {"silk": 10, "fang": 9, "bone": 8, "steel": 3, "leather": 1}},
+	"magic_sword": {"slot": "weapon", "name": "魔石の剣", "desc": "攻撃力＋45％、スタミナ＋20、リーチ＋10％", "kind": "sword", "tint": "magic", "atk": 0.45, "stamina": 20.0, "form": "magic_sword", "reach": 1.1, "gold": 1300, "mats": {"magic": 12, "steel": 6, "iron": 8, "bone": 8, "crystal": 2}},
 	"spirit_blade": {"slot": "weapon", "name": "霊刀", "desc": "攻撃力＋50％、もらえる経験値＋15％、リーチ＋20％", "kind": "rapier", "tint": "spirit", "atk": 0.5, "souls_up": 0.15, "form": "spirit_blade", "reach": 1.2, "gold": 1600, "souls": 900, "mats": {"spirit": 12, "magic": 6, "crystal": 2, "alloy": 1}},
 	"knight_sword": {"slot": "weapon", "name": "騎士の大剣", "desc": "攻撃力＋55％、受けるダメージ−5％、リーチ＋30％", "kind": "greatsword", "tint": "steel", "atk": 0.55, "def": 0.05, "form": "knight_sword", "reach": 1.3, "gold": 1700, "mats": {"steel": 14, "spirit": 6, "ingot": 2, "leather": 1}},
 	"ember_sword": {"slot": "weapon", "name": "火石の大剣", "desc": "攻撃力＋65％、リーチ＋35％", "kind": "greatsword", "tint": "magma", "atk": 0.65, "form": "ember_sword", "reach": 1.35, "gold": 2000, "souls": 1200, "mats": {"ember": 15, "steel": 9, "ingot": 2, "alloy": 1}},
 	"dragon_sword": {"slot": "weapon", "name": "竜牙の剣", "desc": "攻撃力＋80％、リーチ＋40％", "kind": "greatsword", "tint": "fang", "atk": 0.8, "form": "dragon_sword", "reach": 1.4, "gold": 3750, "souls": 3000, "mats": {"scale": 4, "steel": 12, "dragoncore": 1, "alloy": 2}},
 	# ---- よろい
-	"leather_armor": {"slot": "armor", "name": "革のよろい", "desc": "防御力＋1、受けるダメージ−10％", "kind": "armor", "tint": "hide", "defense": 1, "def": 0.1, "form": "leather_armor", "gold": 100, "mats": {"hide": 8}},
-	"bone_armor": {"slot": "armor", "name": "骨のよろい", "desc": "防御力＋1、受けるダメージ−12％、最大HP＋10", "kind": "armor", "tint": "bone", "defense": 1, "def": 0.12, "hp": 10.0, "form": "bone_armor", "gold": 150, "mats": {"bone": 15}},
-	"silk_robe": {"slot": "armor", "name": "蜘蛛糸の衣", "desc": "魔力＋2、受けるダメージ−8％、スタミナ回復＋25％", "kind": "robe", "tint": "silk", "mind": 2, "def": 0.08, "regen": 0.25, "form": "silk_robe", "gold": 450, "mats": {"silk": 10, "leather": 1}},
-	"iron_armor": {"slot": "armor", "name": "鉄のよろい", "desc": "防御力＋2、受けるダメージ−18％", "kind": "armor", "tint": "iron", "defense": 2, "def": 0.18, "form": "iron_armor", "gold": 500, "mats": {"iron": 12, "ingot": 1}},
-	"steel_armor": {"slot": "armor", "name": "鋼のよろい", "desc": "防御力＋3、受けるダメージ−25％", "kind": "armor", "tint": "steel", "defense": 3, "def": 0.25, "form": "steel_armor", "gold": 800, "mats": {"steel": 12, "hide": 5, "ingot": 1}},
+	"leather_armor": {"slot": "armor", "name": "革のよろい", "desc": "防御力＋1、受けるダメージ−10％", "kind": "armor", "tint": "hide", "defense": 1, "def": 0.1, "form": "leather_armor", "gold": 100, "mats": {"hide": 6}},
+	"bone_armor": {"slot": "armor", "name": "骨のよろい", "desc": "防御力＋1、受けるダメージ−12％、最大HP＋10", "kind": "armor", "tint": "bone", "defense": 1, "def": 0.12, "hp": 10.0, "form": "bone_armor", "gold": 150, "mats": {"bone": 12, "hide": 6}},
+	"silk_robe": {"slot": "armor", "name": "蜘蛛糸の衣", "desc": "魔力＋2、受けるダメージ−8％、スタミナ回復＋25％", "kind": "robe", "tint": "silk", "mind": 2, "def": 0.08, "regen": 0.25, "form": "silk_robe", "gold": 450, "mats": {"silk": 8, "hide": 6, "leather": 1}},
+	"iron_armor": {"slot": "armor", "name": "鉄のよろい", "desc": "防御力＋2、受けるダメージ−18％", "kind": "armor", "tint": "iron", "defense": 2, "def": 0.18, "form": "iron_armor", "gold": 500, "mats": {"iron": 12, "bone": 12, "hide": 6}},
+	"steel_armor": {"slot": "armor", "name": "鋼のよろい", "desc": "防御力＋3、受けるダメージ−25％", "kind": "armor", "tint": "steel", "defense": 3, "def": 0.25, "form": "steel_armor", "gold": 800, "mats": {"steel": 12, "iron": 12, "bone": 12, "hide": 6}},
 	"magic_robe": {"slot": "armor", "name": "魔石のローブ", "desc": "防御力＋1、魔力＋3、受けるダメージ−15％、スタミナ＋30", "kind": "robe", "tint": "magic", "defense": 1, "mind": 3, "def": 0.15, "stamina": 30.0, "form": "magic_robe", "gold": 1200, "mats": {"magic": 12, "silk": 6, "crystal": 2, "leather": 1}},
 	"ember_armor": {"slot": "armor", "name": "火石のよろい", "desc": "防御力＋3、受けるダメージ−30％、攻撃力＋8％", "kind": "armor", "tint": "magma", "defense": 3, "def": 0.3, "atk": 0.08, "form": "ember_armor", "gold": 2000, "souls": 1200, "mats": {"ember": 15, "steel": 9, "ingot": 2, "alloy": 1}},
 	"dragon_armor": {"slot": "armor", "name": "竜鱗のよろい", "desc": "防御力＋4、受けるダメージ−40％", "kind": "armor", "tint": "dragon", "defense": 4, "def": 0.4, "form": "dragon_armor", "gold": 3750, "souls": 3000, "mats": {"scale": 3, "steel": 12, "dragoncore": 1, "alloy": 2}},
 	# ---- 盾
 	"bone_shield": {"slot": "shield", "name": "骨の盾", "desc": "防御力＋1、守るスタミナ−25％、守ると15％反撃", "kind": "shield", "tint": "bone", "defense": 1, "thorns": 0.15, "guard": 0.25, "form": "bone_shield", "gold": 100, "mats": {"bone": 9}},
-	"hide_shield": {"slot": "shield", "name": "皮の盾", "desc": "防御力＋1、守るスタミナ−20％、スタミナ回復＋10％、ぴったり防御しやすい", "kind": "shield", "tint": "hide", "defense": 1, "parry": 0.04, "guard": 0.2, "regen": 0.1, "form": "hide_shield", "gold": 150, "mats": {"hide": 9}},
-	"iron_shield": {"slot": "shield", "name": "鉄の盾", "desc": "防御力＋2、守るスタミナ−35％", "kind": "shield", "tint": "iron", "defense": 2, "guard": 0.35, "form": "iron_shield", "gold": 400, "mats": {"iron": 10, "ingot": 1}},
-	"steel_shield": {"slot": "shield", "name": "鋼の大盾", "desc": "防御力＋3、守るスタミナ−50％", "kind": "shield", "tint": "steel", "defense": 3, "guard": 0.5, "form": "steel_shield", "gold": 700, "mats": {"steel": 12, "ingot": 1}},
+	"hide_shield": {"slot": "shield", "name": "皮の盾", "desc": "防御力＋1、守るスタミナ−20％、スタミナ回復＋10％、ぴったり防御しやすい", "kind": "shield", "tint": "hide", "defense": 1, "parry": 0.04, "guard": 0.2, "regen": 0.1, "form": "hide_shield", "gold": 150, "mats": {"hide": 7, "bone": 9}},
+	"iron_shield": {"slot": "shield", "name": "鉄の盾", "desc": "防御力＋2、守るスタミナ−35％", "kind": "shield", "tint": "iron", "defense": 2, "guard": 0.35, "form": "iron_shield", "gold": 400, "mats": {"iron": 10, "bone": 9}},
+	"steel_shield": {"slot": "shield", "name": "鋼の大盾", "desc": "防御力＋3、守るスタミナ−50％", "kind": "shield", "tint": "steel", "defense": 3, "guard": 0.5, "form": "steel_shield", "gold": 700, "mats": {"steel": 12, "iron": 10, "bone": 9}},
 	"spirit_shield": {"slot": "shield", "name": "霊の盾", "desc": "防御力＋1、魔力＋1、守るスタミナ−40％、もらえる経験値＋10％、守るとMP＋4", "kind": "shield", "tint": "spirit", "defense": 1, "mind": 1, "guard_mp": 4, "guard": 0.4, "souls_up": 0.1, "form": "spirit_shield", "gold": 1200, "souls": 600, "mats": {"spirit": 9, "iron": 6, "crystal": 2, "ingot": 1}},
 	"ember_shield": {"slot": "shield", "name": "火石の盾", "desc": "防御力＋2、守るスタミナ−45％、攻撃力＋5％、守ると40％反撃", "kind": "shield", "tint": "magma", "defense": 2, "thorns": 0.4, "guard": 0.45, "atk": 0.05, "form": "ember_shield", "gold": 1600, "souls": 750, "mats": {"ember": 12, "steel": 6, "ingot": 2, "alloy": 1}},
 	"dragon_shield": {"slot": "shield", "name": "竜鱗の大盾", "desc": "防御力＋4、守るスタミナ−65％、受けるダメージ−5％、守ると25％反撃", "kind": "shield", "tint": "dragon", "defense": 4, "thorns": 0.25, "guard": 0.65, "def": 0.05, "form": "dragon_shield", "gold": 3250, "souls": 2400, "mats": {"scale": 2, "steel": 9, "dragoncore": 1, "alloy": 2}},
 	# ---- かぶと
 	"bone_helm": {"slot": "helmet", "name": "骨のかぶと", "desc": "防御力＋1、最大HP＋20", "kind": "helm", "tint": "bone", "defense": 1, "hp": 20.0, "form": "bone_helm", "gold": 100, "mats": {"bone": 8}},
-	"hide_hood": {"slot": "helmet", "name": "皮のずきん", "desc": "防御力＋1、最大HP＋15、足の速さ＋5％", "kind": "hood", "tint": "hide", "defense": 1, "hp": 15.0, "speed": 0.05, "form": "hide_hood", "gold": 100, "mats": {"hide": 6, "fang": 3}},
-	"iron_helm": {"slot": "helmet", "name": "鉄のかぶと", "desc": "防御力＋2、最大HP＋35", "kind": "helm", "tint": "iron", "defense": 2, "hp": 35.0, "form": "iron_helm", "gold": 400, "mats": {"iron": 9, "ingot": 1}},
-	"steel_helm": {"slot": "helmet", "name": "鋼のかぶと", "desc": "防御力＋2、最大HP＋50", "kind": "helm", "tint": "steel", "defense": 2, "hp": 50.0, "form": "steel_helm", "plume": "steel", "gold": 650, "mats": {"steel": 10, "ingot": 1}},
+	"hide_hood": {"slot": "helmet", "name": "皮のずきん", "desc": "防御力＋1、最大HP＋15、足の速さ＋5％", "kind": "hood", "tint": "hide", "defense": 1, "hp": 15.0, "speed": 0.05, "form": "hide_hood", "gold": 100, "mats": {"hide": 5, "fang": 3, "bone": 8}},
+	"iron_helm": {"slot": "helmet", "name": "鉄のかぶと", "desc": "防御力＋2、最大HP＋35", "kind": "helm", "tint": "iron", "defense": 2, "hp": 35.0, "form": "iron_helm", "gold": 400, "mats": {"iron": 9, "bone": 8}},
+	"steel_helm": {"slot": "helmet", "name": "鋼のかぶと", "desc": "防御力＋2、最大HP＋50", "kind": "helm", "tint": "steel", "defense": 2, "hp": 50.0, "form": "steel_helm", "plume": "steel", "gold": 650, "mats": {"steel": 10, "iron": 9, "bone": 8}},
 	"magic_crown": {"slot": "helmet", "name": "魔石のかんむり", "desc": "魔力＋3、最大HP＋40、スタミナ＋30", "kind": "crown", "tint": "gold", "mind": 3, "hp": 40.0, "stamina": 30.0, "form": "magic_crown", "plume": "magic", "gold": 1400, "souls": 750, "mats": {"magic": 12, "iron": 6, "crystal": 2, "ingot": 1}},
 	"spirit_mask": {"slot": "helmet", "name": "霊の仮面", "desc": "防御力＋1、魔力＋2、最大HP＋30、もらえる経験値＋15％", "kind": "mask", "tint": "spirit", "defense": 1, "mind": 2, "hp": 30.0, "souls_up": 0.15, "plume": "spirit", "form": "spirit_mask", "gold": 1300, "souls": 750, "mats": {"spirit": 11, "crystal": 2, "alloy": 1}},
 	"dragon_helm": {"slot": "helmet", "name": "竜のかぶと", "desc": "防御力＋3、最大HP＋80、受けるダメージ−5％", "kind": "helm", "tint": "dragon", "defense": 3, "hp": 80.0, "def": 0.05, "form": "dragon_helm", "plume": "ember", "gold": 3250, "souls": 2400, "mats": {"scale": 2, "steel": 9, "dragoncore": 1, "alloy": 2}},
 	# ---- くつ
-	"hide_shoes": {"slot": "shoes", "name": "皮のくつ", "desc": "防御力＋1、足の速さ＋6％", "kind": "shoes", "tint": "hide", "defense": 1, "form": "hide_shoes", "speed": 0.06, "gold": 100, "mats": {"hide": 6}},
-	"wolf_shoes": {"slot": "shoes", "name": "狼皮のくつ", "desc": "防御力＋1、足の速さ＋10％", "kind": "shoes", "tint": "wolf", "defense": 1, "form": "wolf_shoes", "speed": 0.1, "gold": 150, "mats": {"fang": 9, "hide": 5}},
-	"silk_shoes": {"slot": "shoes", "name": "蜘蛛糸のくつ", "desc": "魔力＋1、足の速さ＋12％、スタミナ回復＋10％", "kind": "shoes", "tint": "silk", "mind": 1, "form": "silk_shoes", "speed": 0.12, "regen": 0.1, "gold": 500, "mats": {"silk": 8, "leather": 1}},
-	"iron_boots": {"slot": "shoes", "name": "鉄のブーツ", "desc": "防御力＋2、受けるダメージ−6％、最大HP＋15", "kind": "boots", "tint": "iron", "defense": 2, "form": "iron_boots", "def": 0.06, "hp": 15.0, "gold": 450, "mats": {"iron": 10, "ingot": 1}},
+	"hide_shoes": {"slot": "shoes", "name": "皮のくつ", "desc": "防御力＋1、足の速さ＋6％", "kind": "shoes", "tint": "hide", "defense": 1, "form": "hide_shoes", "speed": 0.06, "gold": 100, "mats": {"hide": 4}},
+	"wolf_shoes": {"slot": "shoes", "name": "狼皮のくつ", "desc": "防御力＋1、足の速さ＋10％", "kind": "shoes", "tint": "wolf", "defense": 1, "form": "wolf_shoes", "speed": 0.1, "gold": 150, "mats": {"fang": 9, "hide": 6}},
+	"silk_shoes": {"slot": "shoes", "name": "蜘蛛糸のくつ", "desc": "魔力＋1、足の速さ＋12％、スタミナ回復＋10％", "kind": "shoes", "tint": "silk", "mind": 1, "form": "silk_shoes", "speed": 0.12, "regen": 0.1, "gold": 500, "mats": {"silk": 8, "fang": 9, "hide": 6, "leather": 1}},
+	"iron_boots": {"slot": "shoes", "name": "鉄のブーツ", "desc": "防御力＋2、受けるダメージ−6％、最大HP＋15", "kind": "boots", "tint": "iron", "defense": 2, "form": "iron_boots", "def": 0.06, "hp": 15.0, "gold": 450, "mats": {"iron": 10, "hide": 4}},
 	"wind_shoes": {"slot": "shoes", "name": "疾風のくつ", "desc": "防御力＋1、足の速さ＋20％、スタミナ回復＋20％", "kind": "shoes", "tint": "wind", "defense": 1, "form": "wind_shoes", "speed": 0.2, "regen": 0.2, "gold": 1200, "souls": 900, "mats": {"magic": 6, "silk": 9, "crystal": 2, "leather": 1}},
 	"ember_boots": {"slot": "shoes", "name": "火石のブーツ", "desc": "防御力＋2、足の速さ＋10％、攻撃力＋5％", "kind": "boots", "tint": "magma", "defense": 2, "form": "ember_boots", "speed": 0.1, "atk": 0.05, "gold": 1400, "souls": 600, "mats": {"ember": 9, "hide": 6, "ingot": 2, "leather": 1}},
 	"dragon_boots": {"slot": "shoes", "name": "竜鱗のブーツ", "desc": "防御力＋2、足の速さ＋15％、受けるダメージ−8％", "kind": "boots", "tint": "dragon", "defense": 2, "form": "dragon_boots", "speed": 0.15, "def": 0.08, "gold": 3000, "souls": 2000, "mats": {"scale": 2, "steel": 6, "dragoncore": 1, "crystal": 2}},
@@ -137,7 +139,7 @@ const EQUIPMENT := {
 	"bone_charm": {"slot": "accessory", "name": "骨のお守り", "desc": "最大HP＋25", "kind": "charm", "tint": "bone", "hp": 25.0, "gold": 100, "mats": {"bone": 12}},
 	"iron_bracelet": {"slot": "accessory", "name": "鉄のうでわ", "desc": "防御のスタミナ消費−20％、受けるダメージ−5％", "kind": "bracelet", "tint": "iron", "guard": 0.2, "def": 0.05, "gold": 400, "mats": {"iron": 10, "ingot": 1}},
 	"ash_cape": {"slot": "accessory", "name": "灰のマント", "desc": "スタミナ回復＋35％", "kind": "cape", "tint": "ash", "regen": 0.35, "form": "ash_cape", "gold": 450, "mats": {"hide": 6, "fang": 8, "leather": 1}},
-	"silk_cape": {"slot": "accessory", "name": "蜘蛛糸のマント", "desc": "足の速さ＋8％、スタミナ回復＋15％", "kind": "cape", "tint": "silk", "speed": 0.08, "regen": 0.15, "form": "silk_cape", "gold": 500, "mats": {"silk": 10, "leather": 1}},
+	"silk_cape": {"slot": "accessory", "name": "蜘蛛糸のマント", "desc": "足の速さ＋8％、スタミナ回復＋15％", "kind": "cape", "tint": "silk", "speed": 0.08, "regen": 0.15, "form": "silk_cape", "gold": 500, "mats": {"silk": 10, "hide": 6, "fang": 8, "leather": 1}},
 	"gold_ring": {"slot": "accessory", "name": "金運の指輪", "desc": "もらえるお金＋50％", "kind": "ring", "tint": "gold", "gold_up": 0.5, "gold": 450, "mats": {"bone": 8, "iron": 5, "hardbone": 1}},
 	# 素材の数が増える指輪（5段階）。前の指輪を材料にして育てる。2段階目からは、前の指輪を持つまで錬成所に出ない
 	"finder_ring": {"slot": "accessory", "name": "骨ひろいの指輪", "desc": "敵が落とす素材の数が1.25倍（ボスは＋1）", "kind": "ring", "tint": "bone", "drop_up": 0.25, "gold": 150, "mats": {"bone": 10, "fang": 6}},
@@ -268,6 +270,8 @@ const DROPS := {
 	"w2_mage": "pearl", "w2_nurse": "coral", "w2_summoner": "doubloon",
 	"w3_mage": "venom", "w3_nurse": "toadskin", "w3_summoner": "thorn",
 }
+## 上の素材とは別に、もう1つ落とすことがある敵：[素材, 確率]。森では皮が足りなくて、皮のくつより蜘蛛糸のくつが先に作れてしまった（ユーザーの指摘 2027-01-02）
+const ALSO_DROPS := {"wolf": ["hide", 0.5]}
 ## ボスが落とす素材（書いていないボスは 竜のうろこ）
 ## ボスは、そのステージで初めて出る（いちばん新しい）素材を落とす
 const BOSS_DROPS := {
