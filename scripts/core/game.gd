@@ -130,7 +130,7 @@ const MAGIC_UP := 0.08         # 魔力1につき、魔法のダメージが増�
 const MAGIC_MP := 3.0          # 魔力1につき、MPの上限が増える数
 
 # ---- 持ち物 ----
-var souls := 0          # 敵を倒すと手に入る「残り火」
+var souls := 0          # 敵を倒すと手に入る「経験値」
 var flasks_max := 3     # 回復びんの最大数
 var flasks := 3
 var gold := 0           # お金。敵を倒すと手に入る。錬成に使う
@@ -169,7 +169,7 @@ var play_time := 0.0
 var save_slot := 1                      # いま遊んでいるセーブデータ（1〜SAVE_SLOTS）
 var place := ""                         # 最後にセーブした場所の名前（セーブを選ぶ画面に出す）
 
-# ---- 落とした残り火 ----
+# ---- 落とした経験値 ----
 var has_drop := false
 var drop_amount := 0
 var drop_pos := Vector2.ZERO
@@ -328,7 +328,7 @@ func defense_total() -> int:
 func magic_total() -> int:
 	return magic + roundi(equip("mind"))
 
-## ステータスを上げた回数の合計（レベルと、次に必要な残り火のもと）
+## ステータスを上げた回数の合計（レベルと、次に必要な経験値のもと）
 func stat_points() -> int:
 	return vitality + endurance + strength + defense + magic
 
@@ -347,7 +347,7 @@ func player_level() -> int:
 func level_ups_left() -> int:
 	return LEVEL_STEP - stat_points() % LEVEL_STEP
 
-## 次のレベルアップに必要な残り火
+## 次のレベルアップに必要な経験値
 func level_cost() -> int:
 	return 80 + stat_points() * 45
 
@@ -575,14 +575,14 @@ func drop_loot(pos: Vector2, drop: String, count: int, money: int, souls_ := 0) 
 	var direct_money := 0
 	if money > 0 and not LootDrop.spawn(scene, pos, "gold", money):
 		direct_money = money
-	if souls_ > 0 and not LootDrop.spawn(scene, pos, "souls", souls_):      # 残り火（ユーザー 2027-01-02「他のアイテムと同じようにドロップ」）
+	if souls_ > 0 and not LootDrop.spawn(scene, pos, "souls", souls_):      # 経験値（ユーザー 2027-01-02「他のアイテムと同じようにドロップ」）
 		direct["souls"] = souls_
 	if drop != "" and count > 0 and MATERIALS.has(drop) and not LootDrop.spawn(scene, pos, drop, count):
 		direct[drop] = count
 	give_loot(direct, direct_money)
 
 
-## お金と素材を手に入れる。mats は {素材の名前: 個数}。"souls"＝残り火も入れてよい
+## お金と素材を手に入れる。mats は {素材の名前: 個数}。"souls"＝経験値も入れてよい
 func give_loot(mats: Dictionary, money: int) -> void:
 	var parts := []
 	if money > 0:
@@ -591,7 +591,7 @@ func give_loot(mats: Dictionary, money: int) -> void:
 		parts.append({"id": "gold", "name": "お金", "n": money})
 	if int(mats.get("souls", 0)) > 0:
 		add_souls(int(mats["souls"]))
-		parts.append({"id": "souls", "name": "残り火", "n": int(mats["souls"])})
+		parts.append({"id": "souls", "name": "経験値", "n": int(mats["souls"])})
 	for m in mats:
 		if Items.ARROWS.has(m):      # 矢は持てる数が決まっている
 			var n := mini(int(mats[m]), Items.ARROW_MAX - material_count(m))
@@ -714,7 +714,7 @@ func refine(id: String) -> bool:
 	return true
 
 
-## 錬成する：お金・残り火・素材をはらって手に入れ、そのまま装備する。grade＝出来ばえ（0〜2）
+## 錬成する：お金・経験値・素材をはらって手に入れ、そのまま装備する。grade＝出来ばえ（0〜2）
 func craft(id: String, grade := 0) -> bool:
 	if not can_craft(id):
 		return false
@@ -949,7 +949,7 @@ func travel_spots() -> Array:
 
 
 ## そのステージで手に入る物（宝箱・魔法の本・落ちている宝物・石碑）。lv は travel.json のステージの行。
-## [{"kind", "what", "got", "boss"}, …]。boss＝ボスを倒すと手に入る（ステージの中をさがしても無い）。kind は sub＝サブ武器・spell＝魔法・chest＝宝箱・flask＝回復びん・souls＝残り火のかたまり・stone＝技の石碑（この順）。
+## [{"kind", "what", "got", "boss"}, …]。boss＝ボスを倒すと手に入る（ステージの中をさがしても無い）。kind は sub＝サブ武器・spell＝魔法・chest＝宝箱・flask＝回復びん・souls＝経験値のかたまり・stone＝技の石碑（この順）。
 ## what は中身の名前。まだ取っていない物の名前は、画面に出さない（ネタバレになるから）
 func stage_finds(lv: Dictionary) -> Array:
 	var out := []
@@ -1108,7 +1108,7 @@ func stage_goal() -> Dictionary:
 	return stage_power().get("goal", {})
 
 
-## 敵が出てきたときに1回呼ぶ（enemy.gd の _ready）：表に合わせて HP と残り火を決める。
+## 敵が出てきたときに1回呼ぶ（enemy.gd の _ready）：表に合わせて HP と経験値を決める。
 ## ボスと中ボスは HP を表の数字そのものに、ほかの敵は もとの HP に ステージの倍率をかける
 func scale_foe(e: Node) -> void:
 	var row: Dictionary = stage_power()
@@ -1296,7 +1296,7 @@ func rest_at(bonfire_id: String) -> void:
 	reload_level()
 
 
-## やられたとき：残り火をその場に落として、かがり火からやり直す
+## やられたとき：経験値をその場に落として、かがり火からやり直す
 func player_died(at: Vector2) -> void:
 	deaths += 1
 	if souls > 0:
@@ -1690,7 +1690,7 @@ func load_game(slot := 0) -> bool:
 	drop_amount = int(data.get("drop_amount", 0))
 	drop_pos = Vector2(float(data.get("drop_x", 0)), float(data.get("drop_y", 0)))
 	drop_level = str(data.get("drop_level", ""))
-	if has_drop and not stage_open(drop_level):      # 取りに行けないので、落とした残り火は返す
+	if has_drop and not stage_open(drop_level):      # 取りに行けないので、落とした経験値は返す
 		souls += drop_amount
 		has_drop = false
 	open_rest_menu = false

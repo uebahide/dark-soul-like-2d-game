@@ -1,10 +1,10 @@
 class_name FoeReward
 extends Node2D
 ## 強い敵（騎士・魔法使い・大きな獣・強敵）を倒したときの ごほうび（ユーザーの希望 2026-12-31「倒して嬉しいと感じる要素」）。
-## ・残り火：たくさんの火の玉が飛び散って、主人公に吸いこまれる（FIRST_SOULS・AGAIN_SOULS）
+## ・経験値：たくさんの火の玉が飛び散って、主人公に吸いこまれる（FIRST_SOULS・AGAIN_SOULS）
 ## ・宝：作るのに手間のかかる錬成素材が★の数だけ、光の柱の中に浮かんで、主人公へ飛んでくる（いつも CHANCE の確率。ユーザーの希望 2026-12-31「確率で入手」）
 ## ・力：騎士は 回復びん＋1／魔法使いは 魔力が満ちる／獣は 体力が回復する
-## 残り火の量は はじめてだけ多い。はじめてかどうかは、敵1体ごとに Game.collected におぼえる。よび出された敵（残り火0）には出ない。
+## 経験値の量は はじめてだけ多い。はじめてかどうかは、敵1体ごとに Game.collected におぼえる。よび出された敵（経験値0）には出ない。
 ## 宝の中身は TREASURE（そのステージまでの素材で作れる物だけ。装備が早く作れてしまわないように）
 
 ## 敵 → [種類, ★の数]。★＝騎士・剣士・魔法使いと、強さ（体力×攻撃）が そのステージのまん中の敵の2倍以上の敵／★★＝5倍以上／★★★＝中ボスと「強敵」（elite）
@@ -26,11 +26,11 @@ const TREASURE := {
 	"w3_4_hollow": ["amberorb", "amberorb", "thornthread"], "w3_5_mush": ["beetlesteel", "amberorb", "beetlesteel"], "w3_6_crown": ["beetlesteel", "amberorb", "beetlesteel"],
 }
 ## ★の数ごと（0番目は使わない）
-const FIRST_SOULS := [0.0, 1.0, 1.5, 1.0]     ## はじめて倒したとき、残り火に足す割合（強敵は もとが4倍）
+const FIRST_SOULS := [0.0, 1.0, 1.5, 1.0]     ## はじめて倒したとき、経験値に足す割合（強敵は もとが4倍）
 const AGAIN_SOULS := [0.0, 0.5, 0.75, 0.5]
 const CHANCE := [0.0, 0.25, 0.4, 0.6]         ## 宝が出る確率（はじめても同じ）。宝の数は★の数
 const COLORS := {"knight": Color(1.0, 0.82, 0.42), "mage": Color(0.62, 0.72, 1.0), "beast": Color(1.0, 0.5, 0.32)}
-const FIRE := Color(1.0, 0.55, 0.18)
+const FIRE := Color(0.42, 0.68, 1.0)      # 経験値の玉の色
 const SHOW := 2.3           ## 文字が出ている秒数
 
 static var luck := 1.0      # テスト用（0＝出ない、9＝必ず）
@@ -40,7 +40,7 @@ var rank := 1
 var title := ""
 var treasure := ""
 var souls := 0
-var _left := 0              # まだ渡していない残り火
+var _left := 0              # まだ渡していない経験値
 var _balls: Array[Dictionary] = []
 var _t := 0.0
 var _icon: Texture2D
@@ -162,7 +162,7 @@ func _hand(amount: int) -> void:
 	if amount > 0:
 		Game.add_souls(amount)
 		if _left <= 0:      # ぜんぶ吸いこんだら、いくつ増えたかを 右上に出す
-			Game.loot_items.emit([{"id": "souls", "name": "残り火", "n": souls}])
+			Game.loot_items.emit([{"id": "souls", "name": "経験値", "n": souls}])
 
 
 ## 倒した相手の種類ごとに、主人公の力がもどる
@@ -222,7 +222,7 @@ func _draw() -> void:
 			last = b.old[i]
 		draw_circle(b.at, b.size * 2.4, Color(FIRE, 0.16))
 		draw_circle(b.at, b.size, Color(FIRE, 0.9))
-		draw_circle(b.at, b.size * 0.5, Color(1.0, 0.95, 0.7))
+		draw_circle(b.at, b.size * 0.5, Color(0.92, 0.97, 1.0))
 	if _icon != null and _gem_state < 2:
 		for i in 8:                 # 宝のうしろで回る光のすじ
 			var a := _t * 0.8 + i * TAU / 8.0
@@ -241,7 +241,7 @@ func _paint() -> void:
 		return
 	var y := -78.0 - 3.0 * clampf(_t / SHOW, 0.0, 1.0)
 	UiSkin.text_center(_words, Vector2(0, y), "★".repeat(rank) + " %sを 討ち取った" % title, Color(COLORS[kind].lerp(Color.WHITE, 0.35), a), UiSkin.FS)
-	var got := "残り火＋%d" % souls
+	var got := "経験値＋%d" % souls
 	if treasure != "":
 		got += "　%s＋%d" % [Game.MATERIALS[treasure], rank]
 	UiSkin.text_center(_words, Vector2(0, y + 17.0), got, Color(1.0, 0.72, 0.42, a), UiSkin.FS)

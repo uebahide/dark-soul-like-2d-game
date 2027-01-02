@@ -3,7 +3,7 @@ class_name Finds
 ## もとの表は Game.stage_finds()。まだ取っていないサブ武器と魔法は、名前も形も出さずに「？」にする。
 ## 使い方：for g in Finds.group(Game.stage_finds(info)): Finds.draw(c, Vector2(x, y), g)
 
-const LABEL := {"sub": "サブ武器", "spell": "魔法", "chest": "宝箱", "flask": "回復びん", "souls": "残り火", "stone": "技の石碑"}
+const LABEL := {"sub": "サブ武器", "spell": "魔法", "chest": "宝箱", "flask": "回復びん", "souls": "経験値", "stone": "技の石碑"}
 
 static var _kept := {}      # 読んだ絵は持っておく（持たないと、描いたときに白い四角になる）
 

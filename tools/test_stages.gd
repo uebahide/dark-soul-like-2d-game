@@ -1019,7 +1019,7 @@ func only_first() -> void:
 	Game.save_game()
 	Game.load_game(3)
 	say.call("別のステージのセーブは森から", Game.level_path == Game.FIRST_LEVEL and Game.checkpoint_id == "" and Game.smith_return_level == Game.FIRST_LEVEL, Game.level_path)
-	say.call("落とした残り火は返る", Game.souls == 75 and not Game.has_drop, Game.souls)
+	say.call("落とした経験値は返る", Game.souls == 75 and not Game.has_drop, Game.souls)
 	say.call("移動できるのは森だけ", Game.travel_spots()[0].size() == 2 and not Game.travel_to("castle_1"))
 	Game.travel_world(1)
 	await wait(1.0)

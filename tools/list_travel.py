@@ -16,7 +16,7 @@ NODE = re.compile(r'^\[node name="([^"]+)"(.*)\]$')
 EXT = re.compile(r'^\[ext_resource .*\]$')
 
 
-FINDS = ["sub", "spell", "chest", "flask", "souls", "stone"]   # サブ武器・魔法・宝箱・回復びん・残り火のかたまり・技の石碑
+FINDS = ["sub", "spell", "chest", "flask", "souls", "stone"]   # サブ武器・魔法・宝箱・回復びん・経験値のかたまり・技の石碑
 
 
 def default_of(script, key):

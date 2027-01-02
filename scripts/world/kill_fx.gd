@@ -1,12 +1,12 @@
 class_name KillFx
 extends Node2D
-## とどめの光：敵を倒した瞬間に、白い輪・四方へ走る光のすじ・主人公へ吸いこまれる残り火の粒を出す。
+## とどめの光：敵を倒した瞬間に、白い輪・四方へ走る光のすじ・主人公へ吸いこまれる経験値の粒を出す。
 ## Enemy の _finish_death が KillFx.burst(敵, 向き) で出す。数字を変えたいとき：下の LIFE・RING・RAYS
 
 const LIFE := 0.55              ## 消えるまでの秒
 const RING := 30.0              ## 輪の大きさ（ドット）
 const RAYS := 9                 ## 光のすじの本数
-const MOTES := 8                ## 主人公へ飛ぶ残り火の粒
+const MOTES := 8                ## 主人公へ飛ぶ経験値の粒
 
 var dir := 1.0
 var big := 1.0                  ## 強い敵・ボスは大きく
@@ -76,5 +76,5 @@ func _draw() -> void:
 		var p: Vector2 = m[0]
 		if p.x > 9000.0:
 			continue
-		draw_circle(p, 2.0, Color(1.0, 0.62, 0.22, 0.9))
-		draw_circle(p, 1.0, Color(1.0, 0.95, 0.7, 1.0))
+		draw_circle(p, 2.0, Color(0.42, 0.68, 1.0, 0.9))
+		draw_circle(p, 1.0, Color(0.92, 0.97, 1.0, 1.0))

@@ -893,7 +893,7 @@ func torn_corpse() -> void:
 	var souls := Game.souls
 	e.take_hit(999.0, p.global_position.x)
 	await wait(0.5)
-	ok["倒れたふり（残り火は出ない）"] = e._mode == "fallen" and Game.souls == souls
+	ok["倒れたふり（経験値は出ない）"] = e._mode == "fallen" and Game.souls == souls
 	await shot("corpse_6_fallen")
 	await wait(1.6)
 	ok["はね起きる"] = e.hp > 0.0 and not e._down and e.state != Enemy.State.DEAD
@@ -2075,7 +2075,7 @@ func headless_knight() -> void:
 	get_tree().quit()
 
 
-## 魂刈りの死神：大鎌とすき・消えて後ろに出る・残り火をうばう・倒すと1.5倍でもどる
+## 魂刈りの死神：大鎌とすき・消えて後ろに出る・経験値をうばう・倒すと1.5倍でもどる
 func soul_reaper() -> void:
 	Game.new_game()
 	Game.seen_intro = []
@@ -2130,7 +2130,7 @@ func soul_reaper() -> void:
 	await wait(0.1)
 	await shot("sr_5_rise")
 	await wait(2.0)
-	# 残り火をうばう
+	# 経験値をうばう
 	calm.call()
 	Game.souls = 1000
 	p._invincible = 0.0
@@ -2141,7 +2141,7 @@ func soul_reaper() -> void:
 	await wait(0.2)
 	await shot("sr_6_snatch")
 	await wait(0.3)
-	ok["残り火をうばう"] = Game.souls == 800 and e.stolen == 200 and e._mode == "eat"
+	ok["経験値をうばう"] = Game.souls == 800 and e.stolen == 200 and e._mode == "eat"
 	print("FIEND うばう ダメージ=", 100.0 - p.hp)
 	await shot("sr_7_eat")
 	p._invincible = 9999.0
@@ -2151,7 +2151,7 @@ func soul_reaper() -> void:
 	var gain := e.souls
 	e.take_hit(99999.0, p.global_position.x)
 	await wait(1.2)
-	print("FIEND 残り火=", Game.souls, " 死神の残り火=", gain)
+	print("FIEND 経験値=", Game.souls, " 死神の経験値=", gain)
 	ok["1.5倍でもどる"] = Game.souls >= 1100
 	await shot("sr_9_dead")
 	for k in ok:
@@ -9422,7 +9422,7 @@ func body_danger() -> void:
 	get_tree().quit()
 
 
-## 強い敵のごほうび：はじめては残り火2倍と宝、2回目は1.5倍。騎士は回復びん、魔法使いは魔力、獣は体力。ふつうの敵には出ない
+## 強い敵のごほうび：はじめては経験値2倍と宝、2回目は1.5倍。騎士は回復びん、魔法使いは魔力、獣は体力。ふつうの敵には出ない
 ## 鍵を持つ敵：見た目・倒すと鍵が入る・2回目は出ない・穴に落ちても帰る
 func key_foe() -> void:
 	Game.new_game()
@@ -9676,7 +9676,7 @@ func foe_reward() -> void:
 		all += 1
 		ok += 1 if good else 0
 		if not good:
-			print("FIEND NG %s 残り火 %d/%d びん%d 魔力%.0f 体力%.0f %s" % [row[0], got, base, Game.flasks, Game.mp, p.hp, Game.materials])
+			print("FIEND NG %s 経験値 %d/%d びん%d 魔力%.0f 体力%.0f %s" % [row[0], got, base, Game.flasks, Game.mp, p.hp, Game.materials])
 		if is_instance_valid(e):
 			e.queue_free()
 		for d in get_tree().get_nodes_in_group("loot"):

@@ -3,12 +3,12 @@ extends Enemy
 ## 魂刈りの死神：ういていて、壁をすりぬける。背中に、長すぎる三本目のうでがある。
 ## ・消えて（blink）、主人公の後ろに あらわれ（rise）、大鎌をふる（reap）。あらわれる場所には、先に影が出る
 ## ・大鎌のあとは、鎌が重くて しばらく動けない（tired）＝攻めどき
-## ・長いうでで魂をつかむ（snatch。赤い合図）。当たると残り火の一部をうばい、食べて（eat）速く強くなる。食べている間は すきだらけ
-## ・倒すと、うばった残り火は1.5倍になって もどってくる
+## ・長いうでで魂をつかむ（snatch。赤い合図）。当たると経験値の一部をうばい、食べて（eat）速く強くなる。食べている間は すきだらけ
+## ・倒すと、うばった経験値は1.5倍になって もどってくる
 ## 絵は tools/art/monsters/soul_reaper.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("魂刈り")
-@export var steal := 0.2                ## うばう残り火の割合
+@export var steal := 0.2                ## うばう経験値の割合
 @export var snatch_damage := 10.0
 @export var tired_time := 1.1
 @export var open_bonus := 1.4           ## すきの間に受けるダメージの倍率
@@ -178,7 +178,7 @@ func _take_souls() -> void:
 	Game.souls_changed.emit()
 	Game.sfx("souls" if ResourceLoader.exists("res://assets/audio/souls.wav") else "magic", -6.0)
 	if n > 0:
-		call_out("残り火を うばわれた", "死神を倒すと、1.5倍になって もどる", Color(0.7, 0.9, 1.0))
+		call_out("経験値を うばわれた", "死神を倒すと、1.5倍になって もどる", Color(0.7, 0.9, 1.0))
 	_set_mode("eat", "eat")
 
 

@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## 画面の表示：HP・スタミナ・回復びん・残り火・ボスのHP・メッセージ・かがり火メニュー。
+## 画面の表示：HP・スタミナ・回復びん・経験値・ボスのHP・メッセージ・かがり火メニュー。
 ## 表示の部品は、このスクリプトの _build() で作っている（色や位置はここで変えられる）。
 
 const C_BACK := Color(0.04, 0.03, 0.07, 0.85)
@@ -18,7 +18,7 @@ var player: Player
 var boss: Boss
 var _goal_tag: GoalTag
 var _keys: KeyGuide
-var _purse: Control           # お金と残り火（右下）のまとまり
+var _purse: Control           # お金と経験値（右下）のまとまり
 var _goal_box: Control
 var _goal_rows: Array[Label] = []
 var _goal_t := 0.0
@@ -166,7 +166,7 @@ func _build() -> void:
 	root.add_child(_arrow_icon)
 	_arrow_label = _label(root, Vector2(71, 57), Vector2(24, 16), "", UiSkin.FS, Color.WHITE)
 
-	# お金と残り火（右下）。しるし＋数字
+	# お金と経験値（右下）。しるし＋数字
 	_purse = Control.new()
 	_purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_purse)
@@ -345,7 +345,7 @@ func _process(delta: float) -> void:
 	if spell != "":
 		_tool_icons[1].modulate = Color.WHITE if Game.mp >= float(Game.SPELLS[spell]["mp"]) else Color(0.4, 0.4, 0.45)
 
-	# 残り火は、数字がするすると増える
+	# 経験値は、数字がするすると増える
 	_souls_shown = move_toward(_souls_shown, float(Game.souls), maxf(60.0, absf(Game.souls - _souls_shown) * 4.0) * real)
 	_souls_label.text = "%d" % int(round(_souls_shown))
 	_gold_label.text = "%d" % Game.gold
@@ -362,7 +362,7 @@ func _process(delta: float) -> void:
 	_goal_box.position = Vector2(196, 26) if keys else Vector2(196 if wide else 280, 32 if wide else 4)
 	_boss_box.position = Vector2(2, 20) if keys else Vector2.ZERO
 	_toast_box.get_parent().position = Vector2(114 if keys else 6, 172 if fight else 242)
-	# 拾った物：お金と残り火の すぐ下（作る物の札が出ていれば その下）。お金が画面の下にある時は その上へ のびる
+	# 拾った物：お金と経験値の すぐ下（作る物の札が出ていれば その下）。お金が画面の下にある時は その上へ のびる
 	_log.up = not keys and not wide
 	_log.position = Vector2(476, 226.0 if _log.up else _purse.position.y + 273.0)
 	if not _log.up and _goal_tag.visible:

@@ -188,7 +188,7 @@ func _draw_finds() -> void:
 	var sum := {}
 	var rows := []
 	for lv in stages:
-		var groups := Finds.group(Game.stage_finds(lv)).filter(func(g): return g["kind"] != "souls")     # 残り火のかたまりは多いので出さない
+		var groups := Finds.group(Game.stage_finds(lv)).filter(func(g): return g["kind"] != "souls")     # 経験値のかたまりは多いので出さない
 		rows.append(groups)
 		for g in groups:
 			var s: Dictionary = sum.get_or_add(g["kind"], {"all": 0, "got": 0, "boss": 0})

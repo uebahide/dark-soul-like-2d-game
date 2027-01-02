@@ -13,7 +13,7 @@ const SMALL := preload("res://assets/fonts/small.fnt")     # 敵の名前の小�
 @export_group("能力")
 @export var display_name := "亡者の兵"
 @export var max_hp := 60.0
-@export var souls := 40                 ## 倒したときにもらえる残り火
+@export var souls := 40                 ## 倒したときにもらえる経験値
 @export var move_speed := 45.0
 @export var poise_max := 1.0            ## この値ぶん攻撃を受けるとひるむ（大きいほどひるみにくい）
 @export var hurt_time := 0.35
@@ -58,7 +58,7 @@ const SNEAK_FRONT := 0.38                ## こちらを向いている時（150
 @export var look := 1.0                 ## 見た目の大きさ（tools/enemy_look.json の数字が入る）。絵は もう この大きさで描いてある。当たる場所や間合いも いっしょに変わる
 @export var dens := 1.0                 ## 絵の細かさ（sprite_meta.json の dens が入る）。2 なら、2倍細かく描いた絵を 半分の大きさで置く
 @export var wits := -1.0                ## かけひきの うまさ（0〜1）。-1 なら、ステージの表 WITS から自動で決まる。0 なら かけひきをしない
-@export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・残り火4倍
+@export var elite := false              ## 強敵にする：体が大きく、体力2.6倍・攻撃1.4倍・ひるみにくい・経験値4倍
 @export var key_id := ""                ## 書くと、鍵を持つ敵になる。はじめて倒すと Game.collected に この名前が入り、同じ名前の扉が開けられる（key_keeper.gd）
 
 ## ステージごとの、敵の かけひきの うまさ。大きいほど、下の「かけひき」をよく使う
@@ -188,7 +188,7 @@ func _ready() -> void:
 	if wits < 0.0:
 		wits = WITS.get(Game.level_path.get_file().get_basename(), 0.0)
 	KeyKeeper.attach(self)
-	Game.scale_foe(self)      # ステージやボスごとの強さ（HPと残り火。resources/power.json）
+	Game.scale_foe(self)      # ステージやボスごとの強さ（HPと経験値。resources/power.json）
 
 
 func _physics_process(delta: float) -> void:

@@ -44,7 +44,7 @@ const NOTES := {
 	"wind_blade": ["小さな風が2回当たる", "3回当たる", "4回当たる", "竜巻になり5回当たる", "大竜巻。7回当たる"],
 }
 ## 育てる値段。左から Lv2・3・4・5 にするとき。素材は、その魔法が手に入るステージより後の物を使い、少しずつ育つようにする（表は python3 tools/gear_when.py）。
-## gold＝お金、souls＝残り火。素材は魔法ごとにちがう（COST_MATS）
+## gold＝お金、souls＝経験値。素材は魔法ごとにちがう（COST_MATS）
 const COST_GOLD := [[300, 0], [900, 600], [2600, 2000], [6000, 5000]]
 const COST_MATS := {
 	"light_blade": [{"bone": 10, "magic": 2}, {"spirit": 5, "scale": 1, "crystal": 1}, {"pearl": 6, "deeplight": 4, "crystal": 1}, {"leaf": 6, "amberorb": 1, "mist": 4}],
@@ -82,7 +82,7 @@ static func can_grow(id: String) -> bool:
 	return cost["mats"].keys().all(func(m): return Game.material_count(m) >= cost["mats"][m])
 
 
-## 1段階育てる（魔導士の画面から）。お金・残り火・素材をはらう
+## 1段階育てる（魔導士の画面から）。お金・経験値・素材をはらう
 static func grow(id: String) -> bool:
 	if not can_grow(id):
 		return false

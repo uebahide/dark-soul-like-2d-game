@@ -179,6 +179,19 @@ func f_bough() -> void:
 	await wait(0.6)
 
 
+func f_drop() -> void:
+	clear_foes()
+	wide()
+	await at(345.0, 51.9)      # はじめの木の橋（342〜359列。下の谷に 経験値）
+	await wait(0.4)
+	rec()
+	await wait(0.3)
+	await push("move_right", 0.75)
+	await wait(0.4)
+	await push("ui_down", 0.8)
+	await wait(1.2)
+
+
 func f_ledge() -> void:
 	clear_foes()
 	wide()

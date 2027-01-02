@@ -3516,7 +3516,7 @@ func guard2() -> void:
 	if not is_equal_approx(Game.magic_mult(), m0 * 1.4) or not is_equal_approx(Game.max_mp(), mp0 + 15.0):
 		ng.append("魔力の計算")
 	Game.magic = 0
-	# 3) レベル：5つの数字の合計で数える。上げるのに残り火がいる
+	# 3) レベル：5つの数字の合計で数える。上げるのに経験値がいる
 	Game.vitality = 0
 	Game.souls = 100000
 	for id in ["defense", "magic", "defense"]:
@@ -3525,7 +3525,7 @@ func guard2() -> void:
 	if Game.defense != 2 or Game.magic != 1 or Game.player_level() != 2:
 		ng.append("かがり火で上げる %d %d Lv%d" % [Game.defense, Game.magic, Game.player_level()])
 	if Game.try_level_up("nothing") or Game.souls != 100000 - (80 + 125 + 170):
-		ng.append("知らない名前で残り火がへった %d" % Game.souls)
+		ng.append("知らない名前で経験値がへった %d" % Game.souls)
 	Game.defense = 0
 	Game.magic = 0
 	Game.vitality = 20
@@ -3617,7 +3617,7 @@ func guard2() -> void:
 
 
 
-## かがり火の画面「残り火の星座」：えらぶ・上げる・星がともる・10個そろう・レベルアップ・ページ
+## かがり火の画面「経験値の星座」：えらぶ・上げる・星がともる・10個そろう・レベルアップ・ページ
 func levelup() -> void:
 	var ng := []
 	await start_level()
@@ -3645,7 +3645,7 @@ func levelup() -> void:
 	await wait(0.2)
 	if lv.index != 2:
 		ng.append("えらぶ %d" % lv.index)
-	# 上げる：残り火が飛んで（途中の写真）、星がともる
+	# 上げる：経験値が飛んで（途中の写真）、星がともる
 	var before := Game.strength
 	var level := Game.player_level()
 	await tap("interact", 0.03)
@@ -3672,7 +3672,7 @@ func levelup() -> void:
 	await tap("ui_right")
 	await wait(0.2)
 	await shot("levelup_magic")
-	# 残り火が足りない：上がらず、字が赤くゆれる
+	# 経験値が足りない：上がらず、字が赤くゆれる
 	Game.souls = 10
 	var magic := Game.magic
 	await tap("interact", 0.03)
@@ -6001,6 +6001,7 @@ func smith_guide() -> void:
 	Game.materials = {}
 	Game.gold = 0
 	Game.collected = [Game.FORGE_OPEN]
+	Game.lit_bonfires = ["forest_1", "forest_2"]
 	Game.smith_return_bonfire = "forest_2"
 	get_tree().change_scene_to_file("res://scenes/levels/smith_room.tscn")
 	await wait(2.2)
@@ -6044,6 +6045,32 @@ func smith_guide() -> void:
 	for n in get_tree().current_scene.get_children():
 		if n.get_script() != null and n.get_script().resource_path.ends_with("smith_menu.gd"):
 			menu = n
+	if menu != null and menu._guide == "tour":      # 画面の見方
+		for a in ["roll", "pause", "ui_down"]:
+			await tap(a)
+			await wait(0.1)
+		if not is_instance_valid(menu) or menu._step != 0:
+			ng.append("見方の間に ほかの操作を 受けた")
+		for i in menu._tour_steps.size():
+			await wait(0.5)
+			await shot("tour_%d" % i)
+			if menu._guide != "tour" or menu._step != i:
+				ng.append("見方 %d 番めに 進まない" % i)
+			if i == menu.TOUR_SHORT and not menu._state.text.contains("F：素材を探しに行く"):
+				ng.append("足りない物が 見せられない")
+			if i == 3:
+				await tap("ui_left")
+				await wait(0.5)
+				if menu._step != 2:
+					ng.append("前へ もどれない")
+				await tap("interact")
+				await wait(0.5)
+			await tap("interact")
+		await wait(0.9)
+		if menu._ids[menu._index] != "bone_sword":
+			ng.append("骨の剣に もどらない")
+	else:
+		ng.append("画面の見方が 出ない")
 	if menu == null or menu._guide != "make":
 		print("GUIDE NG=", ng, " 画面が ひらかない")
 		get_tree().quit()
@@ -6102,6 +6129,67 @@ func smith_guide() -> void:
 	if not p.controllable:
 		ng.append("動けない")
 	print("GUIDE NG=", ng)
+	get_tree().quit()
+
+
+## 錬成の画面：左右でタブ、下で中へ、上でタブへ。はしで さらに左右で となりのタブ。はじめての時だけ 見方が出る
+func smith_tabs() -> void:
+	var ng := []
+	Game.new_game()
+	Game.owned = ["bone_sword"]
+	await start_level()
+	await wait(1.0)
+	var M: GDScript = load("res://scripts/ui/smith_menu.gd")
+	M.last_tab = 0
+	var menu := CanvasLayer.new()
+	menu.set_script(M)
+	get_tree().current_scene.add_child(menu)
+	await wait(0.3)
+	if menu._guide != "": ng.append("見方が テストで 出た")
+	for want in [1, 2, 1]:
+		await tap("ui_right" if want != 1 or menu._tab == 0 else "ui_left")
+		await wait(0.1)
+		if menu._tab != want: ng.append("左右でタブ %d → %d" % [want, menu._tab])
+	await tap("ui_left")
+	await wait(0.2)
+	await shot("tabs_0")
+	await tap("ui_down")
+	await wait(0.2)
+	if menu._on_tabs or menu._tab != 0: ng.append("下で 中へ入らない")
+	var was: int = menu._index
+	await tap("ui_right")
+	await wait(0.2)
+	if menu._index == was or menu._tab != 0: ng.append("中で 右へ えらべない")
+	await shot("tabs_1")
+	for i in 12:
+		await tap("ui_up")
+		await wait(0.05)
+	if not menu._on_tabs: ng.append("上で タブへ もどらない")
+	await tap("ui_down")
+	for i in 20:
+		if menu._tab != 0: break
+		await tap("ui_right")
+		await wait(0.05)
+	if menu._tab != 1 or menu._on_tabs: ng.append("右はしで となりのタブへ 行かない")
+	for i in 9:
+		menu._set_tab(i)
+	menu._set_tab(6)      # サブ武器なし＝からっぽ
+	await tap("ui_right")
+	await wait(0.1)
+	if menu._tab != 7: ng.append("からっぽのタブから 動けない")
+	menu._close()
+	await wait(0.3)
+	Tutor.quiet = false
+	menu = CanvasLayer.new()
+	menu.set_script(M)
+	get_tree().current_scene.add_child(menu)
+	await wait(0.6)
+	if menu._guide != "tour": ng.append("前から遊ぶ人に 見方が 出ない")
+	for i in 8:
+		await tap("interact")
+		await wait(0.5)
+	if menu._guide != "" or not Tutor.seen("smith_tour"): ng.append("見方が 終わらない %s" % menu._guide)
+	print("TABS NG=", ng)
 	get_tree().quit()
 
 
@@ -6182,7 +6270,59 @@ func lessons() -> void:
 	get_tree().quit()
 
 
-## 残り火：敵を倒すと 地面に落ち、拾うと 右上に数が出る。穴の上なら そのまま手に入る
+## はじめての木の橋で「橋から降りる」の説明が出て、↓長押しで 下の谷へ降りられる。経験値の玉（拾い物・やられて落とした物）の写真も
+func bridge_tip() -> void:
+	var ng := []
+	Game.collected = ["tip_attack", "tip_roll", "tip_look", "tip_guard", Game.FORGE_OPEN]
+	await start_level()
+	await wait(0.6)
+	Game.collected.append_array(["tip_attack", "tip_roll", "tip_look", "tip_guard", Game.FORGE_OPEN])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var p := player()
+	p.global_position = Vector2(334 * 16, 51 * 16 - 2)
+	await wait(0.5)
+	Tutor.quiet = false
+	await wait(2.0)
+	if LessonView.now != null: ng.append("橋の前で もう出た")
+	Input.action_press("move_right")
+	for i in 60:
+		await wait(0.05)
+		if LessonView.now != null: break
+	Input.action_release("move_right")
+	if LessonView.now == null or LessonView.now._items[0][0] != "drop":
+		ng.append("説明が 出ない")
+	await wait(1.3)
+	await shot("bridge_tip")
+	await tap("interact")
+	await wait(0.6)
+	p.global_position = Vector2(349 * 16, 52 * 16 - 2)
+	p.camera.reset_smoothing()
+	await wait(0.6)
+	await shot("bridge_on")
+	var y := p.global_position.y
+	await hold("ui_down", true)
+	await wait(1.2)
+	hold("ui_down", false)
+	await wait(0.8)
+	if p.global_position.y < y + 90.0: ng.append("降りられない")
+	await shot("bridge_under")
+	Input.action_press("move_right")
+	await wait(0.5)
+	Input.action_release("move_right")
+	if Game.souls <= 0: ng.append("経験値の玉が 拾えない")
+	var drop: Node2D = load("res://scenes/props/soul_drop.tscn").instantiate()
+	get_tree().current_scene.add_child(drop)
+	drop.global_position = p.global_position + Vector2(40, -14)
+	Game.has_drop = true
+	Game.drop_amount = 120
+	await wait(0.5)
+	await shot("bridge_orb")
+	print("BRIDGE NG=", ng)
+	get_tree().quit()
+
+
+## 経験値：敵を倒すと 地面に落ち、拾うと 右上に数が出る。穴の上なら そのまま手に入る
 func souls_drop() -> void:
 	var ng := []
 	await start_level()

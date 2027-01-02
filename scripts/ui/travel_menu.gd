@@ -379,7 +379,7 @@ func _paint_banner(spot: Dictionary) -> void:
 		_txt_right(c, Vector2(472, 25), "目安 レベル%d" % int(goal["level"]), Color(C_GREEN if ok else C_WARM, a))
 
 
-## 上の景色の1行目の右：このステージで手に入る物（サブ武器・魔法・宝箱・回復びん・残り火・石碑）。
+## 上の景色の1行目の右：このステージで手に入る物（サブ武器・魔法・宝箱・回復びん・経験値・石碑）。
 ## 何が入っているかは出さない（名前も本当の絵も ひみつ）。種類ごとに しるし1つと「取った数/全部の数」、全部取ったら緑の ✓
 ## 表は Game.stage_finds(info)（ステージ担当）：[{"kind", "what", "got"}]
 func _paint_finds(info: Dictionary, left: float, a: float) -> void:

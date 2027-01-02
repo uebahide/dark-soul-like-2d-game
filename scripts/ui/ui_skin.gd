@@ -195,7 +195,7 @@ static func text_center(c: CanvasItem, mid: Vector2, s: String, col: Color, size
 const ICONS := [
 	["目標", "aim"], ["はずす", "back"], ["矢", "sub"], ["これにする", "skill"], ["装備", "gear"],
 	["錬成", "forge"], ["作る", "forge"], ["改造", "forge"], ["打", "forge"], ["鍛冶", "forge"], ["育てる", "up"], ["上げる", "up"],
-	["探し", "walk"], ["行く", "walk"], ["ワールド", "lr"], ["飛ぶ", "fire"], ["休む", "fire"], ["残り火", "fire"], ["今ここ", "fire"],
+	["探し", "walk"], ["行く", "walk"], ["ワールド", "lr"], ["飛ぶ", "fire"], ["休む", "fire"], ["経験値", "up"], ["今ここ", "fire"],
 	["けす", "trash"], ["とじる", "back"], ["もどる", "back"], ["やめる", "back"], ["立ち上がる", "back"], ["停止", "pause"],
 	["タイトル", "title"], ["難しさ", "level"], ["声", "voice"], ["キーの案内", "keys"], ["光の演出", "light"], ["持ち物", "bag"],
 	["つづきから", "start"], ["はじめから", "start"], ["セーブ", "save"], ["操作方法", "help"], ["読む", "help"], ["操作方法", "help"], ["連打", "attack"], ["奥へ", "walk"], ["えらぶ", "ring"], ["ページ", "ring"],

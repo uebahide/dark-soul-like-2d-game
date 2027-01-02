@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## 錬成所。鍛冶屋に話しかけると開く。装備は「錬成の樹」（gear_tree.gd）の形でならび、作るときはハンマーで3回打つ（forge_hammer.gd）。
-## Q・W：種類　矢印：選ぶ　E／Enter／A：錬成する（持っている物は 装備する／はずす）　R：目標にする　F：素材をさがしに行く／打ち直す　D／Esc：とじる
+## 左右：種類（上のタブ）　下：中へ　矢印：選ぶ（いちばん上で さらに上：タブへ。左右のはしで さらに：となりのタブ）　E／Enter／A：錬成する（持っている物は 装備する／はずす）　R：目標にする　F：素材をさがしに行く／打ち直す　D／Esc：とじる
 ##
 ## 左＝樹、右＝着けた姿と 強さの前後、下＝説明と値段。足りない錬成素材は、もとの素材があれば一緒に作られる（Game.craft_plan）。
 ## タブを足す・名前を変えるときは、下の TABS を直す。
@@ -24,8 +24,11 @@ const MATS := Rect2(6, 206, 468, 46)       # 必要な素材
 const STAT_ROWS := [["攻撃", "atk", ""], ["防御", "defense", ""], ["軽減", "def", "％"], ["魔力", "mind", ""], ["HP", "hp", ""], ["MP", "mp", ""], ["スタミナ", "stamina", ""], ["足", "speed", "％"]]
 
 const MAKE_PARTS := "E：素材を錬成する"
-## はじめの骨の剣の案内（本体）："make"＝骨の剣を作らせる、"wear"＝着けさせる、"done"＝とじる、""＝ふつう。骨の剣ができるまで ほかの操作は受けない
+## はじめの骨の剣の案内（本体）："tour"＝画面の見方を1つずつ（_tour。中身は そこに足す）、"make"＝骨の剣を作らせる、"wear"＝着けさせる、"done"＝とじる、""＝ふつう。骨の剣ができるまで ほかの操作は受けない
 var _guide := ""
+var _step := 0                    # "tour" の何番めか
+var _tour_steps: Array = []       # [明るくする所のならび, 言葉のならび, 札の左上]
+var _on_tabs := true              # 上のタブの行にいる（左右でタブが動く）
 var _guide_t := 0.0
 var _guide_c: Control
 var _no := 0.0                    # ちがうキーを押した直後に 光らせる残り時間
@@ -70,8 +73,11 @@ func _ready() -> void:
 		_pos.append("")
 	_build()
 	if Game.first_sword_quest():
-		_guide = "make"
+		_guide = "tour"
 		_pos[0] = "bone_sword"
+		last_tab = 0
+	elif not Tutor.quiet and not Tutor.seen("smith_tour"):      # 前から遊んでいる人にも、見方は1回だけ見せる
+		_guide = "tour"
 		last_tab = 0
 	_set_tab(clampi(last_tab, 0, TABS.size() - 1))
 	get_tree().paused = true
@@ -81,6 +87,8 @@ func _ready() -> void:
 		_guide_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_guide_c.draw.connect(_draw_guide)
 		add_child(_guide_c)
+		_on_tabs = false
+		_go_step(0)
 
 
 ## タブごとの一覧を作る（錬成すると中身が変わることがあるので、そのたびに作り直す）
@@ -137,7 +145,7 @@ func _build() -> void:
 	_back = _canvas(Rect2(0, 0, 480, 270), _draw_back)
 	_info = _canvas(Rect2(0, 0, 480, 270), _draw_info)
 	_tree = _canvas(TREE, _draw_tree, true)
-	_top = _canvas(Rect2(0, 0, 480, 34), _draw_top)
+	_top = _canvas(Rect2(0, 0, 480, 40), _draw_top)
 	# 着けた姿
 	_hero_box = Control.new()
 	_hero_box.position = HERO.position + Vector2(1, 1)
@@ -180,6 +188,7 @@ func _set_tab(t: int) -> void:
 	_tab = (t + TABS.size()) % TABS.size()
 	last_tab = _tab
 	_ids = _lists[_tab]
+	_on_tabs = _on_tabs or _ids.is_empty()
 	_index = maxi(0, _ids.find(_pos[_tab]))
 	if _pos[_tab] == "" and _is_gear():     # はじめは、いま着けている物から
 		for i in _ids.size():
@@ -272,7 +281,7 @@ func _say_short(cost: Dictionary) -> void:
 	if not _place.is_empty():
 		_say_state("F：素材を探しに行く")
 	elif Game.craft_plan(cost)["short"].is_empty():
-		_say_state("お金か残り火が足りない")
+		_say_state("お金か経験値が足りない")
 	else:
 		_say_state("素材が足りない")
 	if RefineBox.can_open(cost):      # 足りない錬成素材を、ここで作れる
@@ -451,8 +460,8 @@ func _draw_back() -> void:
 
 
 func _draw_top() -> void:
-	_key(_top, Vector2(6, 10), "Q", "")
-	_key(_top, Vector2(280, 10), "W", "")
+	_key(_top, Vector2(6, 10), "<", "")
+	_key(_top, Vector2(280, 10), ">", "")
 	for i in TABS.size():
 		var on := i == _tab
 		var box := Rect2(25 + i * 28.0, 4 if on else 5, 26, 26).abs()
@@ -461,7 +470,10 @@ func _draw_top() -> void:
 			_top.draw_rect(box.grow(1), Color(0.55, 0.3, 0.1, 0.55 + 0.15 * sin(_t * 3.0)))
 		else:
 			_top.draw_rect(box, Color(0.05, 0.045, 0.08, 0.85))
-		_top.draw_rect(box.grow(0.5), C_GOLD if on else Color(0.3, 0.26, 0.24), false, 1.0)
+		_top.draw_rect(box.grow(0.5), C_GOLD if on else Color(0.3, 0.26, 0.24), false, 2.0 if on and _on_tabs else 1.0)
+		if on and _on_tabs and not _ids.is_empty():      # 下で 中へ入れる
+			var m := Vector2(box.get_center().x, 33.0 + sin(_t * 4.0))
+			_top.draw_colored_polygon(PackedVector2Array([m + Vector2(-5, -1), m + Vector2(5, -1), m + Vector2(0, 4)]), C_GOLD)
 		_top.draw_texture_rect(_tex(TABS[i][2]), Rect2(box.position + Vector2(1, 1), Vector2(24, 24)), false, Color.WHITE if on else Color(0.55, 0.53, 0.58))
 		if _tab_can[i]:           # 作れる物があるタブ
 			_top.draw_rect(Rect2(box.position + Vector2(19, 1), Vector2(6, 6)), Color(0.02, 0.08, 0.02))
@@ -558,7 +570,9 @@ func _draw_tree() -> void:
 		if gear and Game.goal_item == id:  # 目標の旗
 			_tree.draw_rect(Rect2(at + Vector2(8, -18), Vector2(1, 11)), C_TEXT)
 			_tree.draw_colored_polygon(PackedVector2Array([at + Vector2(9, -18), at + Vector2(17, -15), at + Vector2(9, -11)]), Color(1.0, 0.36, 0.3))
-		if i == _index:
+		if i == _index and _on_tabs:      # タブの行にいる間は うすく
+			_tree.draw_rect(box.grow(2.5), Color(C_GOLD, 0.45), false, 1.0)
+		elif i == _index:
 			_tree.draw_style_box(UiSkin.box("slot_sel", 9, 9), box.grow(3))
 	# つづきがある方の しるし
 	var far := _scroll_far()
@@ -748,7 +762,7 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- 操作
 ## 樹の中を、その向きの いちばん近い物へ動く
-func _move(dir: Vector2i) -> void:
+func _move(dir: Vector2i) -> bool:
 	var best := -1
 	var best_score := 1e9
 	for i in _cells.size():
@@ -768,6 +782,16 @@ func _move(dir: Vector2i) -> void:
 	if best >= 0:
 		_index = best
 		Game.sfx("ui", -10.0)
+	return best >= 0
+
+
+## 左右：タブの行にいれば タブを動かす。中にいれば となりの物へ、はしで さらに押すと となりのタブへ
+func _side(step: int, first: bool) -> void:
+	if not _on_tabs and _move(Vector2i(step, 0)):
+		return
+	if first:
+		Game.sfx("ui", -8.0)
+		_set_tab(_tab + step)
 
 
 func _input(event: InputEvent) -> void:
@@ -792,17 +816,23 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("roll") or event.is_action_pressed("pause"):
 		_close()
 		return
+	if event.is_action_pressed("ui_right", true) or event.is_action_pressed("ui_left", true):
+		_side(1 if event.is_action_pressed("ui_right", true) else -1, not event.is_echo())
+		_refresh()
+		return
 	if _ids.is_empty():   # 何もないタブでは、とじる・タブ切りかえだけ
 		return
 	var id: String = _ids[_index]
-	if event.is_action_pressed("ui_right", true):
-		_move(Vector2i.RIGHT)
-	elif event.is_action_pressed("ui_left", true):
-		_move(Vector2i.LEFT)
-	elif event.is_action_pressed("ui_down", true) or event.is_action_pressed("menu_down", true):
-		_move(Vector2i.DOWN)
+	if event.is_action_pressed("ui_down", true) or event.is_action_pressed("menu_down", true):
+		if _on_tabs:
+			_on_tabs = false
+			Game.sfx("ui", -10.0)
+		else:
+			_move(Vector2i.DOWN)
 	elif event.is_action_pressed("ui_up", true) or event.is_action_pressed("menu_up", true):
-		_move(Vector2i.UP)
+		if not _on_tabs and not _move(Vector2i.UP) and not event.is_echo():
+			_on_tabs = true
+			Game.sfx("ui", -10.0)
 	elif event.is_echo():
 		return
 	elif key == KEY_R:
@@ -916,8 +946,53 @@ func _hammer_done(grade: int) -> void:
 
 
 # ---------------------------------------------------------------- はじめの骨の剣の案内
+## 画面の見方。番号 n の所を明るくして、鍛冶屋が話す。終わったら 骨の剣づくり（または ふつうの画面）へ
+func _go_step(n: int) -> void:
+	_step = n
+	_guide_t = 0.0
+	if n == 0:
+		_tour_steps = _tour()
+	if n >= _tour_steps.size():
+		if not Tutor.seen("smith_tour"):
+			Game.collected.append("tip_smith_tour")
+		_guide = "make" if Game.first_sword_quest() else ""
+	# 6番め（素材が足りない時）からは、本当に足りない物を えらんで見せる。ほかは 骨の剣
+	var want := _ids.find("bone_sword")
+	if _guide == "tour" and n >= TOUR_SHORT:
+		for i in _ids.size():
+			_index = i
+			_refresh()
+			if _state.text.contains("F：素材") and not _can[i]:
+				want = i
+				break
+			if not _can[i] and not Game.craft_secret(_ids[i]) and want == _ids.find("bone_sword"):
+				want = i      # 探しに行ける所が まだ無い時は、ただ足りない物
+	_index = maxi(0, want)
+	_refresh()
+
+
+const TOUR_SHORT := 6
+
+func _tour() -> Array:
+	var purse := 474.0 - _wide(str(Game.souls)) - 28.0 - _wide(str(Game.gold)) - 22.0
+	return [
+		[[Rect2(3, 2, 288, 32)], ["打つ前に、この画面の 見方を 教えてやる。", "上の絵は 種類だ。武器、よろい、盾と ならんでおる。", "左右の矢印で 切りかえ、下で 中へ入る。", "緑の点は、いま作れる物が ある しるしだ。"], Vector2(60, 62)],
+		[[TREE], ["ここに 作れる物が ならぶ。矢印で えらべ。", "線の先ほど 強い物になる。", "「作」は いま作れる物、「装」は 身につけている物だ。"], Vector2(60, 158)],
+		[[INFO], ["えらんだ物の 名前と 説明だ。", "武器は、ふりの速さなどの くせも ここに出る。"], Vector2(60, 84)],
+		[[HERO], ["身につけた時の お前の 姿だ。", "作る前に 見た目を たしかめられる。"], Vector2(20, 84)],
+		[[STATS], ["身につけた時の 強さだ。", "左の数字が いま、右の数字が 変わった後。", "緑は 上がる、赤は 下がる。"], Vector2(20, 84)],
+		[[MATS, Rect2(purse, 3, 477.0 - purse, 30)], ["作るのに いる 素材と お金だ。", "「持っている数／いる数」で、緑は 足りている、赤は 足りない。", "お金と 経験値は、右上にも 出ておる。"], Vector2(40, 124)],
+		[[MATS, Rect2(3, 251, 250, 18)], ["これは まだ 素材が 足りない物だ。数字が 赤いだろう。", "そんな時は F の「素材を探しに行く」を 押せ。", "その素材が 手に入る場所の 篝火へ、飛んで行ける。"], Vector2(40, 124)],
+		[[Rect2(300, 251, 177, 18)], ["R で「目標」に すると、足りない素材が", "歩いている間も 画面に 出る。", "D で この画面を とじる。見方は これで 全部だ。"], Vector2(120, 166)],
+	]
+
+
 func _guide_press(event: InputEvent) -> void:
-	if event.is_echo() or _guide_t < 0.7 or LessonView.now != null:
+	if event.is_echo() or _guide_t < (0.35 if _guide == "tour" else 0.7) or LessonView.now != null:
+		return
+	if _guide == "tour" and _step > 0 and event.is_action_pressed("ui_left"):      # 1つ前へ
+		Game.sfx("ui", -8.0)
+		_go_step(_step - 1)
 		return
 	if not (event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept")):
 		if _guide == "done" and (event.is_action_pressed("roll") or event.is_action_pressed("pause")):
@@ -927,6 +1002,9 @@ func _guide_press(event: InputEvent) -> void:
 		Game.sfx("ui", -6.0, 0.0)
 		return
 	match _guide:
+		"tour":
+			Game.sfx("ui", -8.0)
+			_go_step(_step + 1)
 		"make":
 			if not Tutor.seen("forge"):      # 鍛え方の説明（動画）を見てから 打ち始める
 				Game.collected.append("tip_forge")
@@ -951,7 +1029,7 @@ func _draw_guide() -> void:
 	var a := clampf(_guide_t * 4.0, 0.0, 1.0)
 	var cell := Rect2(TREE.position + _node_at(_index) - Vector2(19, 19), Vector2(38, 38))
 	var keys := Rect2(5, 251, UiSkin.button_width("E", "装備する" if _guide == "wear" else "錬成する") + 8.0, 21)
-	var holes: Array = {"make": [cell, MATS, keys], "wear": [HERO, STATS, keys], "done": [HERO, STATS]}[_guide]
+	var holes: Array = _tour_steps[_step][0] if _guide == "tour" else {"make": [cell, MATS, keys], "wear": [HERO, STATS, keys], "done": [HERO, STATS]}[_guide]
 	# 明るい所を のこして ぬる（横の帯に分けて、その中の すきまだけを ぬる）
 	var ys := [0.0, 270.0]
 	for h: Rect2 in holes:
@@ -970,15 +1048,20 @@ func _draw_guide() -> void:
 		c.draw_rect(Rect2(x, ys[i], 480.0 - x, ys[i + 1] - ys[i]), Color(0.01, 0.01, 0.02, 0.66 * a))
 	var k := 0.6 + 0.4 * sin(_guide_t * 5.0)
 	for h: Rect2 in holes:
-		if h == MATS or h == STATS:
+		if _guide != "tour" and (h == MATS or h == STATS):
 			continue
 		c.draw_rect(h.grow(1.0), Color(1.0, 0.80, 0.40, a * k), false, 1.5 + (1.5 if _no > 0.0 else 0.0))
 	# 言葉の札
-	var words: Array = {
+	var words: Array = _tour_steps[_step][1] if _guide == "tour" else {
 		"make": ["それが 骨の剣だ。素材は そろっている。", "E を押して、打ち始めるぞ。"],
 		"wear": ["できたな。さっそく 右手に 持て。", "E で 装備する。"],
 		"done": ["攻撃の数字が 上がったろう。", "ほかの物も 素材が そろえば 打ってやる。"]}[_guide]
 	var box := Rect2(112, 44, 240, 50) if _guide == "make" else Rect2(14, 70, 246, 50)
+	if _guide == "tour":
+		var wide := 0.0
+		for line in words:
+			wide = maxf(wide, UiSkin.width(line, UiSkin.FS_S) + (34.0 if line == words[0] else 0.0))      # 1行目の右は「1／8」
+		box = Rect2(_tour_steps[_step][2], Vector2(wide + 24.0, 22.0 + words.size() * 18.0))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.035, 0.03, 0.055, 0.97 * a)
 	sb.border_color = Color(1.0, 0.45, 0.35, a) if _no > 0.0 else Color(0.72, 0.58, 0.34, a)
@@ -992,6 +1075,13 @@ func _draw_guide() -> void:
 		UiSkin.text(c, box.position + Vector2(12, 8 + i * 18), words[i], Color(0.94, 0.91, 0.85, a), UiSkin.FS_S, 0)
 	if _guide == "make":
 		c.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 1, box.position.y + 14), Vector2(box.position.x + 1, box.position.y + 26), Vector2(cell.end.x + 4, cell.get_center().y)]), Color(0.72, 0.58, 0.34, a))
+	elif _guide == "tour":
+		var bx := box.end.x - UiSkin.button_width("E", "つぎへ") - 4.0
+		UiSkin.button(c, Vector2(bx, box.end.y - 9), "E", "つぎへ", _guide_t > 0.35, UiSkin.FS_S, "ok")
+		if _step > 0:
+			UiSkin.button(c, Vector2(bx - UiSkin.button_width("←", "まえへ") - 5.0, box.end.y - 9), "←", "まえへ", false, UiSkin.FS_S, "lr")
+		var n := "%d／%d" % [_step + 1, _tour_steps.size()]
+		UiSkin.text(c, Vector2(box.end.x - 10 - UiSkin.width(n, UiSkin.FS_S), box.position.y + 1), n, Color(UiSkin.C_GOLD, 0.8 * a), UiSkin.FS_S, 0)
 	elif _guide == "done":
 		UiSkin.button(c, Vector2(box.end.x - 62, box.end.y - 8), "E", "とじる", true)
 

@@ -273,7 +273,7 @@ func _build() -> void:
 	hf.add_child(lf)
 	_button(right, "無敵 切りかえ", _toggle_invincible)
 	_button(right, "全回復", _heal)
-	_button(right, "残り火 ＋1000", _souls)
+	_button(right, "経験値 ＋1000", _souls)
 	_button(right, "お金と素材 ＋", _rich)
 	_button(right, "サブ武器と魔法 ぜんぶ", _all_tools)
 	_button(right, "魔法のレベル ＋1", _spell_levels)

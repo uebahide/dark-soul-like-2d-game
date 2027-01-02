@@ -469,7 +469,7 @@ func build_unique_enemies() -> void:
 		{"display_name": "首なしの騎士", "bar_height": 78.0, "max_hp": 200.0, "souls": 300, "move_speed": 40.0, "poise_max": 5.0, "hurt_time": 0.4, "attack_cooldown": 1.0, "sight_range": 210.0, "front_guard": 0.0},
 		[{"anim": "slam", "damage": 34.0, "use_range": 136.0, "min_range": 60.0, "total": 0.84, "hit_from": 0.56, "hit_to": 0.68, "hit_offset": Vector2(82, -22), "hit_size": Vector2(100, 44), "lunge": 30.0, "knockback": 220.0, "unblockable": true, "sfx": "foe_chain"},
 		 {"anim": "swing", "damage": 21.0, "use_range": 78.0, "total": 0.76, "hit_from": 0.42, "hit_to": 0.58, "hit_offset": Vector2(48, -30), "hit_size": Vector2(76, 44), "lunge": 60.0, "knockback": 170.0, "sfx": "foe_chain"}])
-	# 死神（魂刈り）：消えて後ろに あらわれる・大鎌・長い三本目のうでで 残り火をうばう
+	# 死神（魂刈り）：消えて後ろに あらわれる・大鎌・長い三本目のうでで 経験値をうばう
 	make_enemy("reaper", "soul_reaper", "res://scripts/enemies/reaper.gd", Vector2(9, 2), Vector2(18, 48),
 		{"display_name": "魂刈りの死神", "bar_height": 50.0, "max_hp": 170.0, "souls": 480, "move_speed": 60.0, "poise_max": 4.0, "hurt_time": 0.35, "flying": true, "ghost": true, "sight_range": 220.0, "sight_height": 150.0, "attack_cooldown": 1.3, "leash": 520.0},
 		[{"anim": "reap", "damage": 32.0, "use_range": 78.0, "total": 0.86, "hit_from": 0.5, "hit_to": 0.68, "hit_offset": Vector2(44, 6), "hit_size": Vector2(86, 66), "lunge": 90.0, "knockback": 190.0, "sfx": "swing_heavy"}])

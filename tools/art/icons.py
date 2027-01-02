@@ -1,11 +1,11 @@
-"""残り火・宝箱・魔法の本の絵（48×48。画面では 24×24 の大きさで置く）。【装備・錬成担当のファイル】
+"""経験値・宝箱・魔法の本の絵（48×48。画面では 24×24 の大きさで置く）。【装備・錬成担当のファイル】
 使い方：python3 tools/art/icons.py  →  assets/icons/souls・chest・chest_open・book.png　　　python3 tools/art/icons.py /tmp/x.png  →  見本だけ
 装備は gear_art.py、素材とお金は loot_art.py、魔法とサブ武器は spell_icons.py。道具は loot_art.py と同じ（大きく描いて縮める）。"""
 import os,sys;sys.dont_write_bytecode=True
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 from loot_art import *
 WD=(118,76,46);WDD=(58,34,24);BR=(196,148,62);BRD=(104,66,26)
-def souls(A):      # 残り火：外は赤く、中は白い炎
+def souls(A):      # 経験値：外は赤く、中は白い炎
     A.t((206,60,18),(12,16.4,5.4),(11.6,10,3.6),(13.4,2.2,.3),rad=4,drop=0,grit=0);A.t((214,70,20),(16,14.4,2.6),(18.2,8.4,.2),rad=2,drop=0,grit=0);A.t((206,60,18),(8,14.4,2.6),(6,9.4,.2),rad=2,drop=0,grit=0)
     A.glow((255,130,30),(12,16.4,4.2),(11.8,10.4,2.4),(13,5,.3),k=1,blur=.7);A.glow((255,204,80),(12,17,2.9),(12.2,11.6,1.3),(12.8,8.4,.2),k=1,blur=.5);A.glow((255,250,214),(12,17.8,1.6),(12.2,14.4,.6),k=1,blur=.4)
     for q in (((9,19),(8,15),(9.4,11.6)),((15,19),(16.4,15.4),(15.6,12.6)),((11,9),(11.6,6.4),(12.8,4.4))): fine(A,(255,232,150),*q,r=.14,k=.6)
@@ -40,7 +40,8 @@ def book(A):       # 開いた魔法の本。字が光っている
     for r in (2.7,1.9): A.glow((120,40,190),*[(16.2+r*sn(a),11.4+r*1.15*cs(a),.16) for a in np.linspace(0,6.3,24)],k=.9,blur=.08)
     st=[(16.2+2.6*sn(i*4*math.pi/5),11.4-3*cs(i*4*math.pi/5)) for i in range(6)];[fine(A,(150,60,220),a,b,r=.14,k=.9) for a,b in zip(st,st[1:])]
     A.glow((255,240,255),(16.2,11.4,.6),k=1,blur=.3);A.t(dk(c,.8),(12,7,.5),(12,21.4,.5),rad=.5);A.t((190,40,60),(12.4,20,.5),(13.4,22.8,.35),rad=.4)
-ALL=dict(souls=souls,chest=chest,chest_open=chest_open,book=book)
+ALL=dict(      # souls（経験値）は exp_orb.py が書く
+    chest=chest,chest_open=chest_open,book=book)
 if __name__=='__main__':
     P={k:icon(draw(f)) for k,f in ALL.items()}
     if len(sys.argv)>1:

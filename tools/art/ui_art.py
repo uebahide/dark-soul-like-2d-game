@@ -133,7 +133,7 @@ def plate():
 
 
 def fade_plate():
-    """右下の お金・残り火の下じき。左へ行くほど うすくなる。"""
+    """右下の お金・経験値の下じき。左へ行くほど うすくなる。"""
     w, h = 84, 40
     img = new(w, h)
     px = img.load()
@@ -277,7 +277,7 @@ FLASK_EMPTY_PAL = dict(FLASK_PAL, **{'1': (58, 62, 78, 255), '2': (44, 46, 62, 2
                                      'w': (150, 160, 176, 255), 'g': (140, 152, 166, 255), 'G': (78, 90, 108, 255),
                                      'b': (150, 126, 86, 255), 'B': (100, 80, 52, 255), 'c': (130, 104, 76, 255), 'C': (92, 70, 50, 255)})
 
-EMBER = [                                   # 残り火のしるし（12×14）
+EMBER = [                                   # 経験値のしるし（12×14）
     ".....o......",
     "....o1o.....",
     "....o1o..o..",
@@ -507,7 +507,6 @@ if __name__ == '__main__':
     save(find_mini(_chest), 'find_chest', big=find_mini(_chest, 32))
     save(find_mini(_book), 'find_spell', big=find_mini(_book, 32))
     save(find_mini(from_map(FLASK, FLASK_PAL)), 'find_flask', big=find_mini(_up(from_map(FLASK, FLASK_PAL)), 32))
-    save(find_mini(from_map(EMBER, EMBER_PAL)), 'find_souls', big=find_mini(_up(from_map(EMBER, EMBER_PAL)), 32))
     for _name, (_rows, _color) in STAT_ICONS.items():
         save(stat_icon(_rows, _color), 'stat_' + _name)
     save(panel(), 'panel')
@@ -523,7 +522,7 @@ if __name__ == '__main__':
     save(emblem(), 'emblem')
     save(from_map(FLASK, FLASK_PAL), 'flask')
     save(from_map(FLASK, FLASK_EMPTY_PAL), 'flask_empty')
-    save(from_map(EMBER, EMBER_PAL), 'ember')
+    # 経験値の しるし（ember・find_souls）は exp_orb.py が書く
     save(from_map(COIN, COIN_PAL), 'coin')
     save(from_map(CURSOR, CURSOR_PAL), 'cursor')
     save(band(), 'band')

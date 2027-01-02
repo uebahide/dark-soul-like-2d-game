@@ -202,7 +202,7 @@ func _paint() -> void:
 			UiSkin.text(c, Vector2(x, 4), name, C_DIM)
 		x += w + pad
 	UiSkin.rule_center(c, Vector2(240, 24), 464.0, 1.0, false, Color(UiSkin.C_LINE, 0.8))
-	# ---- 下の案内と、お金・残り火 ----
+	# ---- 下の案内と、お金・経験値 ----
 	UiSkin.rule_center(c, Vector2(240, 247), 464.0, 1.0, false, Color(UiSkin.C_LINE, 0.6))
 	var kx := 10.0
 	if _on_tabs:
@@ -568,7 +568,7 @@ func _show_stars(n: int) -> void:
 
 
 func _item_name(id: String) -> String:
-	return {"gold": "お金", "souls": "残り火"}.get(id, Game.MATERIALS.get(id, id))
+	return {"gold": "お金", "souls": "経験値"}.get(id, Game.MATERIALS.get(id, id))
 
 
 func _count(id: String) -> int:

@@ -358,7 +358,7 @@ func build_props() -> void:
 	light(fg, Vector2(0, -40), Color(0.7, 0.8, 1.0), 0.6, 1.0, false)
 	save_scene(fg, "res://scenes/props/fog_gate.tscn")
 
-	# 落とした残り火
+	# 落とした経験値
 	var sd := Area2D.new()
 	sd.name = "SoulDrop"
 	sd.collision_layer = 0
@@ -731,7 +731,7 @@ func build_props2() -> void:
 	col(sen, rect_shape(Vector2(30, 6)), Vector2(0, -3))
 	save_scene(ff, "res://scenes/props/falling_floor.tscn")
 
-	# 宝物（回復びん・残り火のかたまり）
+	# 宝物（回復びん・経験値のかたまり）
 	for v in [["flask", "flask_item"], ["souls", "soul"]]:
 		var pk := Area2D.new()
 		pk.name = "Pickup"
@@ -1801,7 +1801,7 @@ func bonfire_at(x: int, y: int, id: String, lit := false) -> void:
 		b.set("start_lit", true)
 
 
-## 宝物。kind は "flask"（回復びん＋1）か "souls"（残り火）
+## 宝物。kind は "flask"（回復びん＋1）か "souls"（経験値）
 func treasure(kind: String, x: float, y: int, amount := 300) -> void:
 	var t := put(points_group, "props/pickup_" + kind, x, floor_at(x, y))
 	t.set("pickup_id", "%s_%s_%d_%d" % [level_stage, kind, int(x), y])

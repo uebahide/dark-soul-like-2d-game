@@ -33,7 +33,7 @@ const GLOW := {
 
 static var _last_sound := 0     # 音が重なりすぎないようにする
 
-var kind := "gold"     ## "gold"（お金）か "souls"（残り火。青白い玉）か、素材の名前（Game.MATERIALS のキー）
+var kind := "gold"     ## "gold"（お金）か "souls"（経験値。青白い玉）か、素材の名前（Game.MATERIALS のキー）
 var amount := 1
 var from_chest := false
 var _t := 0.0
@@ -134,7 +134,7 @@ func _scatter(power: float) -> void:
 			goal *= 0.6
 		var up := randf_range(130, 215) * power
 		var long := (up + sqrt(up * up + 2.0 * GRAVITY * maxf(high - p.at.y, 1.0))) / GRAVITY
-		p.vel = Vector2((goal - p.at.x) / long * (1.7 if kind == "souls" else 0.8), -up * (0.5 if air else 1.0))      # 残り火の玉は くっつかないように 広く
+		p.vel = Vector2((goal - p.at.x) / long * (1.7 if kind == "souls" else 0.8), -up * (0.5 if air else 1.0))      # 経験値の玉は くっつかないように 広く
 		p.spin = randf_range(9, 20) * (1.0 if p.vel.x >= 0.0 else -1.0) * (0.5 if FEEL[_stuff()][0] < 0.2 else 1.0)
 		p.still = false
 		p.hits = 0
@@ -165,7 +165,7 @@ func label() -> String:
 	if kind == "gold":
 		return "お金 %d" % amount
 	if kind == "souls":
-		return "残り火 %d" % amount
+		return "経験値 %d" % amount
 	return "%s×%d" % [Game.MATERIALS.get(kind, kind), amount]
 
 
@@ -173,7 +173,7 @@ func get_prompt() -> String:
 	return "拾う"
 
 
-## 調べる案内に並べる物 [[アイコンの名前, 名前, 数]]。お金・残り火が先頭、同じ物は まとめる
+## 調べる案内に並べる物 [[アイコンの名前, 名前, 数]]。お金・経験値が先頭、同じ物は まとめる
 func prompt_goods() -> Array:
 	var sum := {}
 	for d in _pile():
@@ -181,7 +181,7 @@ func prompt_goods() -> Array:
 	var out := []
 	for k in ["gold", "souls"]:
 		if sum.has(k):
-			out.append([k, "お金" if k == "gold" else "残り火", sum[k]])
+			out.append([k, "お金" if k == "gold" else "経験値", sum[k]])
 			sum.erase(k)
 	for k in sum:
 		out.append([k, Game.MATERIALS[k], sum[k]])
@@ -441,18 +441,21 @@ func _draw() -> void:
 			draw_rect(Rect2(at.x, at.y - r, 1, r * 2 + 1), Color(1, 1, 0.92, 0.85))
 
 
-## 残り火：青白く光る 小さな玉（ユーザー 2027-01-02）
+## 経験値：青白く光る 小さな玉（ユーザー 2027-01-02）
 func _draw_ember(at: Vector2, p: Dictionary) -> void:
 	var t: float = _t * 2.2 + p.shine * 5.0
 	var beat := 1.0 + 0.10 * sin(t * 1.7)
+	orb(self, at + Vector2(sin(t * 0.9), cos(t * 0.7)) * 0.8, 2.7 * beat, t)
+
+
+## 経験値の玉の絵。拾い物（pickup.gd）・やられて落とした物（soul_drop.gd）も これを使う
+static func orb(c: CanvasItem, at: Vector2, r: float, t: float) -> void:
 	var blue := Color(0.42, 0.68, 1.0)
 	var pale := Color(0.78, 0.90, 1.0)
-	at += Vector2(sin(t * 0.9), cos(t * 0.7)) * 0.8
-	var r := 2.7 * beat
 	for i in 5:              # まわりの ぼんやりした光
-		draw_circle(at, r * (2.6 - i * 0.34), Color(blue, 0.05 + 0.02 * i), true, -1.0, true)
-	draw_circle(at, r, Color(pale, 0.95), true, -1.0, true)
-	draw_circle(at, r * 0.62, Color(1, 1, 1), true, -1.0, true)
+		c.draw_circle(at, r * (2.6 - i * 0.34), Color(blue, 0.05 + 0.02 * i), true, -1.0, true)
+	c.draw_circle(at, r, Color(pale, 0.95), true, -1.0, true)
+	c.draw_circle(at, r * 0.62, Color(1, 1, 1), true, -1.0, true)
 	for i in 2:              # まわりを ゆっくり回る 小さな粒
 		var a := t * 1.1 + i * PI
-		draw_circle(at + Vector2(cos(a) * 6.0, sin(a) * 2.4), 0.7, Color(pale, 0.85), true, -1.0, true)
+		c.draw_circle(at + Vector2(cos(a) * r * 2.2, sin(a) * r * 0.9), r * 0.26, Color(pale, 0.85), true, -1.0, true)

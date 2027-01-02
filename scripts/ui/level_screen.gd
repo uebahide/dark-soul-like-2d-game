@@ -1,10 +1,10 @@
 class_name LevelScreen
 extends Control
-## かがり火の画面「残り火の星座」。
-## かがり火から5本の光のすじがのびていて、数字を1つ上げるたびに、残り火が飛んで星が1つともる。
+## かがり火の画面「経験値の星座」。
+## かがり火から5本の光のすじがのびていて、数字を1つ上げるたびに、経験値が飛んで星が1つともる。
 ## 星が RING 個そろうと、すじ全体が光って「大きな星」1つにまとまる。
 ## 出し入れと、えらんだ結果（立ち上がる・かがり火へ移動・ワールド）は hud.gd が受け取る。
-## 上げたときの中身（必要な残り火・増える数）は game.gd の try_level_up・max_hp などで、ここは見た目だけ。
+## 上げたときの中身（必要な経験値・増える数）は game.gd の try_level_up・max_hp などで、ここは見た目だけ。
 
 signal picked(what: String)      # "leave"（立ち上がる）
 
@@ -44,7 +44,7 @@ var _t := 0.0
 var _fx: Array = []          # 動いている演出（{"kind", "t", "dur", ...}）
 var _pending := [0, 0, 0, 0, 0]     # 飛んでいる途中で、まだ ともっていない星の数
 var _flare := 0.0            # 上げた直後、炎が大きくなる残り時間
-var _deny := 0.0             # 残り火が足りないとき、字がゆれる残り時間
+var _deny := 0.0             # 経験値が足りないとき、字がゆれる残り時間
 var _level_t := 0.0          # 「レベルアップ！」を出す残り時間
 var _font: Font
 var _hero: TextureRect
@@ -218,7 +218,7 @@ func let_go() -> void:
 	picked.emit("leave")
 
 
-## えらんでいる数字を1つ上げる。残り火が飛んで、星がともる
+## えらんでいる数字を1つ上げる。経験値が飛んで、星がともる
 func _raise() -> void:
 	var id: String = STATS[index]["id"]
 	var level := Game.player_level()
@@ -461,7 +461,7 @@ func _paint_fx() -> void:
 	for f in _fx:
 		var p: float = f["t"] / f["dur"]
 		match f["kind"]:
-			"fly":             # 残り火が、かがり火から星の場所へ飛ぶ
+			"fly":             # 経験値が、かがり火から星の場所へ飛ぶ
 				var to := _slot(f["stat"], f["slot"])
 				var at := ORIGIN.lerp(to, ease(p, 0.5)) + Vector2(0, -sin(p * PI) * 10.0)
 				var col: Color = STATS[f["stat"]]["color"]

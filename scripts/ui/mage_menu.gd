@@ -47,20 +47,20 @@ func _tex(id: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-## 値段の行を出す。cost＝{"gold": お金, "souls": 残り火, "mats": {素材: 数}}
+## 値段の行を出す。cost＝{"gold": お金, "souls": 経験値, "mats": {素材: 数}}
 func _show_cost(cost: Dictionary, _before := "") -> void:
 	var lines := []   # [アイコン, 文, 足りているか]
 	var g := int(cost.get("gold", 0))
 	var s := int(cost.get("souls", 0))
 	var mats: Dictionary = cost.get("mats", {})
 	var before: String = cost.get("from", "")
-	if s > 0 and mats.size() + (0 if before == "" else 1) > 4:      # 行が足りないときは、お金と残り火を1行にまとめる
-		lines.append(["gold", "お金 %d・残り火 %d" % [g, s], Game.gold >= g and Game.souls >= s])
+	if s > 0 and mats.size() + (0 if before == "" else 1) > 4:      # 行が足りないときは、お金と経験値を1行にまとめる
+		lines.append(["gold", "お金 %d・経験値 %d" % [g, s], Game.gold >= g and Game.souls >= s])
 	else:
 		if g > 0:
 			lines.append(["gold", "お金 %d（今 %d）" % [g, Game.gold], Game.gold >= g])
 		if s > 0:
-			lines.append(["souls", "残り火 %d（今 %d）" % [s, Game.souls], Game.souls >= s])
+			lines.append(["souls", "経験値 %d（今 %d）" % [s, Game.souls], Game.souls >= s])
 	if before != "":
 		lines.append([before, "%s（育てる）" % Game.EQUIPMENT[before]["name"], Game.owned.has(before)])
 	for m in mats:
@@ -152,7 +152,7 @@ func _refresh() -> void:
 		for k in 5:
 			_pips[i][k].visible = on
 			_pips[i][k].color = C_DIM.darkened(0.45) if not on or k >= Game.spell_level(_ids[i]) else SpellFx.COLORS[_ids[i]][1]
-	_bag.text = "お金 %d　残り火 %d\n育てた魔法は、F を長押しして ためると出せる" % [Game.gold, Game.souls]
+	_bag.text = "お金 %d　経験値 %d\n育てた魔法は、F を長押しして ためると出せる" % [Game.gold, Game.souls]
 	if _ids.is_empty():
 		_name.text = "魔法を育てる"
 		_desc.text = ""

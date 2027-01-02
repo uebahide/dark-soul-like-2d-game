@@ -1,6 +1,6 @@
 extends Area2D
 ## 宝物。触れると手に入る。一度取ると、もう出てこない。
-## kind："flask"＝回復びんが1本増える、"souls"＝残り火のかたまり
+## kind："flask"＝回復びんが1本増える、"souls"＝経験値のかたまり
 
 @export var pickup_id := ""          ## ゲーム全体で重ならない名前
 @export_enum("flask", "souls") var kind := "souls"
@@ -14,11 +14,21 @@ func _ready() -> void:
 		queue_free()
 		return
 	body_entered.connect(_on_body_entered)
+	if kind == "souls":      # 経験値は 青白い玉（落とし物と同じ）。炎の絵は出さない
+		$Sprite.visible = false
+		$Light.color = Color(0.5, 0.72, 1.0)
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	$Sprite.position.y = -10.0 + sin(_t * 3.0) * 2.0
+	if kind == "souls":
+		queue_redraw()
+
+
+func _draw() -> void:
+	if kind == "souls":
+		LootDrop.orb(self, $Sprite.position, 4.6 + 0.4 * sin(_t * 3.7), _t * 2.2)
 
 
 func _on_body_entered(body: Node) -> void:
