@@ -9,18 +9,15 @@ const IRON := Color8(104, 112, 134)
 const IRON_HI := Color8(206, 216, 234)
 const DARK := Color8(28, 26, 38)
 const GOLD := Color8(236, 184, 72)
-## 矢の色：種類 → [矢じり, 羽, 羽のすじ]
-const ARROW_LOOK := {
-	"arrow_bone": [Color8(232, 222, 196), Color8(140, 96, 60), Color8(196, 160, 116)],
-	"arrow_iron": [Color8(206, 216, 234), Color8(214, 66, 66), Color8(240, 236, 228)],
-	"arrow_silk": [Color8(78, 66, 100), Color8(168, 126, 222), Color8(240, 236, 248)],
-}
 const FIRE := [Color8(210, 50, 16), Color8(255, 140, 30), Color8(255, 235, 130)]
 
 var lv := 1
 var to := Vector2.ZERO      ## くさり・むちの先（この場所から見た位置）
 var fire := false           ## 火の矢か
 var arrow := "arrow_iron"   ## 矢の種類（色を変える。items.gd の ARROWS の名前）
+var ang := 0.0              ## 矢の向き（ラジアン。下が＋）
+var power := 0.0            ## 弓の ためぐあい 0〜1
+var show_len := 0.0         ## つがえた矢の、手より前に見えている長さ
 var hit_k := 0.41           ## 道具を出す瞬間（life の何割のところか）
 
 
@@ -41,19 +38,17 @@ static func put(parent: Node, pos: Vector2, kind_: String, opts := {}) -> SubFx:
 	return f
 
 
-## 矢（弓を引く主人公の絵の矢と、同じ大きさ・細さ）。tail＝羽の側のゆれ、tip＝先の場所（1以下なら矢じりは出さない）
-func _arrow(tail: float, tip: float) -> void:
-	var look: Array = ARROW_LOOK.get(arrow, ARROW_LOOK["arrow_iron"])
-	var end := Vector2(tip - 21.0, tail)
-	var front := Vector2(tip - (3.0 if tip > 1.0 else 0.0), 0)
-	draw_line(end, front, _c(DARK), 2.0)
-	draw_line(end, front, _c(WOOD_HI), 1.0)
-	if arrow == "arrow_silk":          # 矢に巻いた白い糸
-		draw_line(front - Vector2(6, 0), front - Vector2(1, 0), _c(look[2]), 1.5)
-	if tip > 1.0:
-		_poly([Vector2(tip - 4.5, -2.2), Vector2(tip + 1.0, 0), Vector2(tip - 4.5, 2.2), Vector2(tip - 3.5, 0)], FIRE[2] if fire else look[0])
-	_poly([end + Vector2(6, 0), end + Vector2(3.5, -2), end + Vector2(-1, -2), end + Vector2(0.5, 0), end + Vector2(-1, 2), end + Vector2(3.5, 2)], look[1])
-	draw_line(end, end + Vector2(5, 0), _c(look[2]), 0.5)
+## 矢の絵（tools/art3d/arrows.py。弓を構える主人公の矢と同じ形・同じ光で写した物）。横＝角度、縦＝矢の種類、下の3段＝刺さった矢（矢じりなし）
+const ARROW_SHEET := preload("res://assets/sprites/arrows.png")
+const ARROW_KINDS := ["arrow_bone", "arrow_iron", "arrow_silk"]
+const ARROW_TIP := 9.6       ## 矢の まん中から先まで（ドット）
+
+## at＝矢の まん中。angle＝向き（ラジアン、下が＋）。cut＝先から この長さだけ描く（0 なら全部）
+func _arrow(at: Vector2, angle: float, stuck := false, cut := 0.0) -> void:
+	var col := clampi(roundi((rad_to_deg(angle) + 15.0) / 5.0), 0, 21)
+	var row := maxi(0, ARROW_KINDS.find(arrow)) + (3 if stuck else 0)
+	var skip := clampf(16.0 + ARROW_TIP * cos(angle) - cut * cos(angle), 0.0, 31.0) if cut > 0.0 else 0.0
+	draw_texture_rect_region(ARROW_SHEET, Rect2(at + Vector2(-16.0 + skip, -16), Vector2(32.0 - skip, 32)), Rect2(col * 64 + skip * 2.0, row * 64, 64.0 - skip * 2.0, 64), Color(1, 1, 1, _a))
 
 
 ## 回した座標で多角形を描く
@@ -195,15 +190,49 @@ func _draw() -> void:
 		# ================ 弓
 		"arrow":
 			_a = 1.0
-			for i in 3:
-				draw_line(Vector2(-20 - i * 7, (i - 1) * 1.5), Vector2(-13, (i - 1)), _c(Color8(200, 215, 240, 80)), 0.5)
+			var back := -Vector2.from_angle(ang)
+			var far := (10.0 + 34.0 * power) * minf(1.0, _t * 10.0)
+			var side := back.orthogonal()
+			for i in 3:          # 風の すじ。ためた矢ほど長い
+				var from := back * 10.0 + side * (i - 1) * 1.6
+				var len: float = far * [0.7, 1.0, 0.55][i]
+				for n in 4:
+					draw_line(from + back * len * n / 4.0, from + back * len * (n + 1) / 4.0, _c(Color8(225, 232, 250), (0.42 + 0.3 * power) * (1.0 - n / 4.0)), 1.0 if i == 1 else 0.5)
+			if arrow == "arrow_silk":          # なびく白い糸
+				var old := back * 2.0
+				for n in 6:
+					var q := back * (2.0 + n * 3.2) + side * sin(_t * 26.0 - n * 1.1) * (0.4 + n * 0.5)
+					draw_line(old, q, _c(Color8(240, 236, 255), 0.9 - n * 0.12), 0.5)
+					old = q
+			_arrow(Vector2.ZERO, ang)
 			if fire:
 				for i in 4:
-					_dot(4 - i * 6, sin(_t * 40 + i) * 2, 4 - i, FIRE[mini(i, 1)], 0.8)
-			_arrow(0.0, 9.0)
+					_dot(-back.x * ARROW_TIP + back.x * i * 5, -back.y * ARROW_TIP + back.y * i * 5 + sin(_t * 40 + i) * 1.5, 3.4 - i * 0.8, FIRE[mini(i, 1)], 0.75)
+				_dot(-back.x * ARROW_TIP, -back.y * ARROW_TIP, 1.6, FIRE[2])
 		"arrow_stuck":
 			_a = clampf((life - _t) * 2.0, 0.0, 1.0)          # 消える前に うすくなる
-			_arrow(sin(_t * 60) * 1.5 * maxf(0.0, 1.0 - _t * 2.5), 1.0)     # 刺さった直後は ふるえる。矢じりは 中にかくれる
+			draw_set_transform(Vector2.ZERO, sin(_t * 60) * 0.10 * maxf(0.0, 1.0 - _t * 2.5))     # 刺さった直後は ふるえる。矢じりは 中にかくれる
+			_arrow(Vector2.from_angle(ang) * -7.0, ang, true)
+			draw_set_transform(Vector2.ZERO)
+		"hold_arrow":          # 弓につがえた矢（原点は矢の先）
+			_a = 1.0
+			_arrow(Vector2.from_angle(ang) * -ARROW_TIP, ang, false, show_len)
+			if power > 0.0:          # ため：まわりの光が 矢じりに集まる。いっぱいで かがやく
+				var full := power >= 1.0
+				var glow := Color8(255, 214, 130)
+				for i in 6:
+					var g := fposmod(_t * 1.5 + i / 6.0, 1.0)
+					var u := Vector2.from_angle(i * 2.4 + 0.4) * lerpf(17.0, 2.0, g)
+					draw_line(u, u * 1.22, _c(glow, g * (0.35 + 0.55 * power)), 1.0)
+				_dot(0, 0, 2.0 + 2.6 * power + (sin(_t * 24.0) * 0.6 if full else 0.0), glow, 0.25 + 0.2 * power)
+				draw_arc(Vector2.ZERO, 7.0, -PI * 0.5, -PI * 0.5 + TAU * power, 28, _c(Color8(255, 236, 180), 0.9), 1.0, true)
+				if full:
+					_star(0, 0, 7.0 + sin(_t * 18.0) * 2.0, Color8(255, 246, 214))
+		"bow_burst":           # いっぱいに ためて放した時の 風の輪
+			for i in 2:
+				draw_set_transform(Vector2(s * (10 + 12 * i), 0), 0.0, Vector2(0.38, 1.0))
+				draw_arc(Vector2.ZERO, 6.0 + s * (16.0 - 5.0 * i), 0.0, TAU, 30, _c(Color8(255, 236, 190), (1.0 - k) * 0.9), 1.5, true)
+			draw_set_transform(Vector2.ZERO)
 		"arrow_hit":
 			_star(0, 0, 12, Color8(255, 240, 200))
 			for i in 5:

@@ -3,7 +3,7 @@
   "stage1_forest": {
    "hp": 1.25,
    "atk": 1.15,
-   "souls": 1.6,
+   "souls": 0.8,
    "goal": {
     "level": 7,
     "attack": 32,
@@ -11,7 +11,8 @@
     "def": 0.1,
     "magic": 1,
     "flask": 3
-   }
+   },
+   "pickup": 0.5
   },
   "stage2_castle": {
    "hp": 1.76,
@@ -239,7 +240,7 @@
   "grave_wolf": {
    "hp": 1930,
    "atk": 1.69,
-   "souls": 1.1,
+   "souls": 0.55,
    "stage": "stage1_forest"
   },
   "ash_king": {

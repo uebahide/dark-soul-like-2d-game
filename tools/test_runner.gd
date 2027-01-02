@@ -2780,7 +2780,7 @@ func saves() -> void:
 	var ids := []
 	for it in title._items:
 		ids.append(it["id"])
-	if ids != ["new", "voice", "help"]:
+	if ids != ["new", "setting", "help"]:
 		ng.append("からのときのメニュー %s" % [ids])
 	await shot("saves_empty")
 	# 2) 前の形のデータ（場所や時刻が入っていない）は セーブ1 として読める
@@ -3450,6 +3450,7 @@ func voice() -> void:
 	Game.go_to_title()
 	await wait(0.6)
 	var title = get_tree().current_scene
+	title._open_setting(true)
 	for i in title._items.size():
 		if title._items[i]["id"] == "voice":
 			title._index = i
@@ -5027,7 +5028,7 @@ func bow_look() -> void:
 		print("bow ", kinds[n], " far ", snappedf(far, 1.0), " drop ", snappedf(drop, 1.0), " stuck ", stuck.size())
 		if not seen:
 			ng.append("矢が出ない")
-		elif far < Subs.BOW_RANGE or far > Subs.BOW_RANGE + 160.0:
+		elif far < 170.0 or far > 300.0:
 			ng.append("%s 飛んだ長さが変 %d" % [kinds[n], far])
 		elif stuck.is_empty():
 			ng.append("%s 地面に刺さらない" % kinds[n])
@@ -5562,4 +5563,106 @@ func loot_log() -> void:
 			ng.append("拾った行 %d" % hud._log._rows.size())
 		await wait(3.0)
 	print("LOOTLOG NG=", ng)
+	get_tree().quit()
+
+
+## 弓のため：G を長く押すほど、速く・遠く・強く飛ぶ。軌道の写真と数字
+func bow_charge() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(1.5)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.subs = {"bow": 1}
+	Game.sub_equipped = "bow"
+	var kinds := ["arrow_bone", "arrow_iron", "arrow_silk"]
+	var fars := []
+	var hits := []
+	for n in 3:
+		Game.materials = {kinds[n]: 30}
+		p.stamina = 100.0
+		p.tools._cool = 0.0
+		p.sprite.speed_scale = 1.0
+		p._set_facing(1)
+		await wait(0.3)
+		var x0 := p.global_position.x
+		Input.action_press("sub")
+		await wait([0.05, 0.85, 1.6][n])
+		if n > 0:
+			if p._cast_done:
+				ng.append("押している間に 飛んだ")
+			await still("bowc_hold_%d" % n)
+		Input.action_release("sub")
+		var arrow: SubFx = null
+		var far := 0.0
+		var path := ""
+		var last := 0.0
+		for i in 240:
+			await get_tree().physics_frame
+			if arrow == null:
+				for c in p.get_parent().get_children():
+					if c is SubFx and c.kind == "arrow":
+						arrow = c
+			elif not is_instance_valid(arrow):
+				break
+			else:
+				far = arrow.global_position.x - x0
+				last = arrow.damage / Items.ARROWS[kinds[n]]["power"]
+				if i % 8 == 0:
+					path += "(%d,%d) " % [far, arrow.global_position.y - p.global_position.y]
+				if far > 90.0 and not path.contains("*"):
+					path += "*"
+					await still("bowc_fly_%d" % n)
+		fars.append(far)
+		hits.append(last)
+		print("bow ", n, " far ", roundi(far), " dmg ", snappedf(last, 0.1), " ", path)
+		await wait(0.1)
+		await still("bowc_stuck_%d" % n)
+		await wait(0.6)
+	if not (fars[0] < fars[1] and fars[1] < fars[2]) or not (hits[0] < hits[1] and hits[1] < hits[2]):
+		ng.append("ためても 伸びない %s %s" % [fars, hits])
+	# 左向き・回避でやめる（矢は へらない）
+	var left: int = Game.materials["arrow_silk"]
+	p._set_facing(-1)
+	p.tools._cool = 0.0
+	p.stamina = 100.0
+	Input.action_press("sub")
+	await wait(0.7)
+	await still("bowc_left")
+	await tap("roll")
+	Input.action_release("sub")
+	await wait(0.1)
+	if p.state != Player.State.ROLL or Game.materials["arrow_silk"] != left or p.sprite.speed_scale <= 0.0:
+		ng.append("回避で やめられない %d %s" % [p.state, p.sprite.speed_scale])
+	print("bow_charge NG=", ng)
+	get_tree().quit()
+
+
+## タイトルの字だけのメニューと「設定」
+func title_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	Game.go_to_title()
+	await wait(1.0)
+	var title = get_tree().current_scene
+	await shot("title_1")
+	title._index = title._items.find_custom(func(it): return it["id"] == "setting")
+	await tap("interact")
+	await wait(0.2)
+	if title._items[0]["id"] != "level":
+		ng.append("設定が開かない")
+	await shot("title_2")
+	var was := Game.difficulty
+	await tap("interact")
+	if Game.difficulty == was:
+		ng.append("難しさが変わらない")
+	while Game.difficulty != was:
+		Game.next_difficulty()
+	await tap("roll")
+	await wait(0.2)
+	if title._setting or title._items[title._index]["id"] != "setting":
+		ng.append("もどれない")
+	print("TITLE NG=", ng)
 	get_tree().quit()

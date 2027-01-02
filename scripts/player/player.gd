@@ -693,6 +693,17 @@ func _state_attack(delta: float) -> void:
 	if _attack == "plunge":
 		_state_plunge(delta, a)
 		return
+	if _attack == "use" and _cast_kind == "sub" and Subs.bow_hold(self, delta):      # 弓を引いたまま ためている。左右で向きを変えられ、回避で やめられる
+		var way := _move_input()
+		if way != 0.0:
+			_set_facing(1 if way > 0.0 else -1)
+		if is_on_floor():
+			velocity.x = move_toward(velocity.x, 0.0, 1400.0 * delta)
+		if _queued == "roll" and is_on_floor() and stamina > 0.0:
+			_take_queued()
+			sprite.speed_scale = 1.0
+			_start_roll()
+		return
 	if (_attack == "use" and not _cast_done and _t >= Subs.shot_time()) or (_attack == "flame" and not _cast_done and _t >= 0.27):
 		_cast_done = true
 		if _cast_kind == "sub":

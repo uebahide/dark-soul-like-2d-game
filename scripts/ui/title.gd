@@ -6,9 +6,9 @@ const SUBTITLE := "（仮題）"
 
 var _items: Array[Dictionary] = []
 var _rows: Control
-const ROW_Y := 128.0          # メニューのいちばん上の行の高さ
-const ROW_H := 17.3
-const ROW_W := 176.0
+const ROW_Y := 146.0          # メニューのいちばん上の行の高さ
+const ROW_H := 21.0
+var _setting := false         # 「設定」の中を出しているか
 var _index := 0
 var _help: Panel
 var _foot: Label
@@ -40,11 +40,18 @@ func _set_items() -> void:
 	else:
 		_items = [{"id": "new", "label": "はじめから"}]
 		_slot = 1
+	if not _setting:
+		_items.append({"id": "setting", "label": "設定"})
+		_items.append({"id": "help", "label": "操作方法"})
+		_index = clampi(_index, 0, _items.size() - 1)
+		_refresh()
+		return
+	_items.clear()
 	_items.append({"id": "level", "label": "難しさ：%s" % Game.difficulty_name()})
 	_items.append({"id": "voice", "label": "主人公の声：%s" % Game.voice_name()})
 	_items.append({"id": "air", "label": "光の演出：%s" % ("あり" if Air.enabled else "なし")})
 	_items.append({"id": "keys", "label": "キーの案内：%s" % ("あり" if Game.key_guide else "なし")})
-	_items.append({"id": "help", "label": "操作方法"})
+	_items.append({"id": "back", "label": "もどる"})
 	_index = clampi(_index, 0, _items.size() - 1)
 	_refresh()
 
@@ -66,10 +73,10 @@ func _text(parent: Node, y: float, text: String, font_size: int, color: Color) -
 func _build() -> void:
 	_text(self, 52, GAME_TITLE, 48, Color(0.92, 0.9, 0.84))
 	_text(self, 108, SUBTITLE, UiSkin.FS, Color(0.93, 0.76, 0.42))
-	_rows = Control.new()              # 行のボタン（アイコンつき）。字も ここで描く
+	_rows = Control.new()              # 行の字。ユーザー「もっとシンプルに」→ 枠もアイコンも無し（2027-01-02）
 	_rows.draw.connect(_draw_rows)
 	add_child(_rows)
-	_foot = KeyLine.on(_text(self, 251, "↑↓：えらぶ　　E・A：決定", UiSkin.FS, Color(0.6, 0.6, 0.66)))
+	_foot = _text(self, 250, "", UiSkin.FS_S, Color(0.66, 0.63, 0.66))
 
 	_help = Panel.new()
 	_help.position = Vector2(60, 12)
@@ -131,7 +138,7 @@ func _refresh() -> void:
 	_foot.visible = not _slots.visible
 	# 「主人公の声」の行では、録音の作者名とライセンスを出す
 	var on_voice: bool = _index < _items.size() and _items[_index]["id"] == "voice"
-	_foot.text = Game.VOICE_CREDIT if on_voice else "↑↓：えらぶ　　E・A：決定"
+	_foot.text = Game.VOICE_CREDIT if on_voice else "↑↓ えらぶ　　E 決定" + ("　　D もどる" if _setting else "")
 	if _index < _items.size() and _items[_index]["id"] == "level":
 		_foot.text = {
 			"easy": "優しい：受けるダメージと、攻撃で減るスタミナが半分くらい",
@@ -223,6 +230,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _slots.visible:
 		_slot_input(event)
 		return
+	if _setting and (event.is_action_pressed("roll") or event.is_action_pressed("ui_cancel")):
+		_open_setting(false)
+		return
 	if event.is_action_pressed("ui_down") or event.is_action_pressed("menu_down"):
 		_index = (_index + 1) % _items.size()
 		Game.sfx("ui", -10.0)
@@ -237,6 +247,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_start(1)
 			"slots":
 				_show_slots(true)
+			"setting":
+				_open_setting(true)
+			"back":
+				_open_setting(false)
 			"help":
 				_help.visible = true
 			"voice":
@@ -269,17 +283,38 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if _cursor == null:
 		_cursor = UiSkin.image(self, "cursor", Vector2.ZERO)
-	_cursor.visible = not _help.visible
+	_cursor.visible = _slots.visible and not _help.visible
 	var sway := roundf(sin(Time.get_ticks_msec() / 160.0) * 1.2)
 	if _slots.visible:
 		var row := Vector2(14, 32 + (_slot - 1) * 46)
 		_band.position = row + Vector2(-2, 0)
 		_cursor.position = _slots.position + row + Vector2(2 + sway, 6)
-	else:
-		_cursor.position = Vector2(240 - ROW_W * 0.5 - 14 + sway, ROW_Y + _index * ROW_H + 5).round()
+	elif _rows.visible:
+		_rows.queue_redraw()
 
 
-## メニューの行：1行が1つのボタン。えらんでいる行は光る
+## 「設定」の中に入る／もどる
+func _open_setting(on: bool) -> void:
+	_setting = on
+	_index = 0
+	_set_items()
+	if not on:
+		_index = _items.find_custom(func(it): return it["id"] == "setting")
+		_refresh()
+	Game.sfx("ui", -8.0)
+
+
+## メニューの行：字だけ。えらんでいる行は 金色になり、両わきに小さな ひし形と 細い線
 func _draw_rows() -> void:
 	for i in _items.size():
-		UiSkin.button(_rows, Vector2(240 - ROW_W * 0.5, ROW_Y + i * ROW_H), "", _items[i]["label"], i == _index, UiSkin.FS_S, "", ROW_W)
+		var hot := i == _index
+		var w := UiSkin.width(_items[i]["label"], UiSkin.FS)
+		var y := ROW_Y + i * ROW_H
+		UiSkin.text(_rows, Vector2(240 - w * 0.5, y), _items[i]["label"], Color(1.0, 0.86, 0.55) if hot else Color(0.80, 0.77, 0.76), UiSkin.FS)
+		if hot:
+			var k := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 260.0)
+			for side in [-1.0, 1.0]:
+				var x: float = 240.0 + side * (w * 0.5 + 12.0)
+				UiSkin.gem(_rows, Vector2(x, y + 9.5))
+				for n in 12:
+					_rows.draw_rect(Rect2(x + side * (6.0 + n * 3.0) - (3.0 if side < 0 else 0.0), y + 9.0, 3, 1), Color(0.93, 0.76, 0.42, (1.0 - n / 12.0) * 0.7 * k))
