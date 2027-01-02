@@ -1777,7 +1777,7 @@ func drop_bridge() -> void:
 	Game.sub_equipped = "bow"
 	st.interact(p)
 	print("DROP 矢立て ", "OK" if Game.material_count("arrow_bone") == 10 else "NG")
-	for x in ([909.4] if shot else [905.0, 907.0, 909.4]):
+	for x in ([909.4] if shot else [906.5, 908.0, 909.4]):
 		sw._on = false
 		sw._look()
 		b._set_down(false)
