@@ -4,9 +4,9 @@ extends "res://tools/test_runner.gd"
 
 const FPS := 20
 const STEP := 60 / FPS
-const KEYS := {"move": ["move_left", "move_right"], "dash": ["dash"], "jump": ["jump"], "attack": ["attack"], "heavy": ["heavy"], "roll": ["roll"], "guard": ["guard"],
+var KEYS := {"move": ["move_left", "move_right"], "dash": ["dash"], "jump": ["jump"], "attack": ["attack"], "heavy": ["heavy"], "roll": ["roll"], "guard": ["guard"],
 	"heal": ["heal"], "interact": ["interact"], "sub": ["sub"], "ud": ["ui_down"]}
-const NAMES := {"move": "移動", "dash": "走る", "jump": "ジャンプ", "attack": "攻撃", "heavy": "強攻撃", "roll": "回避", "guard": "防御", "heal": "回復", "interact": "調べる", "sub": "サブ武器", "ud": "かがむ"}
+var NAMES := {"move": "移動", "dash": "走る", "jump": "ジャンプ", "attack": "攻撃", "heavy": "強攻撃", "roll": "回避", "guard": "防御", "heal": "回復", "interact": "調べる", "sub": "サブ武器", "ud": "かがむ"}
 
 var _dir := ""
 var _on := false
@@ -103,6 +103,19 @@ func foe(name_: String, dx: float) -> Enemy:
 	return e
 
 
+## 弓の場面：上下キーは「ねらい」、G は「弓」
+func _aim_keys() -> void:
+	KEYS.ud = ["ui_up", "ui_down"]
+	NAMES.ud = "ねらい"
+	NAMES.sub = "弓をためる"
+
+
+## たおれない敵（HPバーが のびないように、いちばん上の数も一緒に変える）
+func _tough(e: Enemy) -> void:
+	e.max_hp = 900.0
+	e.hp = 900.0
+
+
 func whole() -> void:
 	_crop = Rect2i(0, 0, 960, 540)
 
@@ -155,7 +168,7 @@ func f_jump() -> void:
 func f_bough() -> void:
 	clear_foes()
 	wide()
-	await at(173.5)
+	await at(237.5)
 	rec()
 	await wait(0.3)
 	await push("jump", 0.2)
@@ -173,7 +186,7 @@ func f_ledge() -> void:
 	wide()
 	# 岩だなのある所：ほら穴の入口の段
 	var p := player()
-	await tele(491, 48.9)
+	await tele(651, 48.9)
 	await wait(0.8)
 	rec()
 	await wait(0.2)
@@ -206,7 +219,7 @@ func f_attack() -> void:
 	clear_foes()
 	await at(50)
 	var e := foe("skeleton", 44)
-	e.hp = 400.0
+	_tough(e)
 	e.set_physics_process(false)
 	await wait(0.3)
 	rec()
@@ -239,11 +252,11 @@ func _duel(act: String) -> void:
 	Game.vitality = 30
 	player().hp = 999.0
 	var e := foe("skeleton", 60)
-	e.hp = 900.0
+	_tough(e)
 	rec()
 	for k in 400:
 		await get_tree().physics_frame
-		e.hp = 900.0
+		_tough(e)
 		if e.state == Enemy.State.ATTACK:
 			break
 	if act == "guard":
@@ -330,7 +343,7 @@ func f_hp() -> void:
 	rec()
 	for k in 300:
 		await get_tree().physics_frame
-		e.hp = 900.0
+		_tough(e)
 		if player().hp < Game.max_hp():
 			break
 	await wait(1.6)
@@ -401,7 +414,7 @@ func f_side() -> void:
 	hud(true)
 	whole()
 	Game.collected.append(ThornWall.ID)
-	await at(255)
+	await at(319)
 	rec()
 	await push("move_right", 0.55)
 	await wait(0.5)
@@ -418,7 +431,7 @@ func f_sub() -> void:
 	Game.sub_equipped = "knife"
 	await at(50)
 	var e := foe("skeleton", 110)
-	e.hp = 900.0
+	_tough(e)
 	e._cooldown = 9.0
 	rec()
 	await wait(0.3)
@@ -433,6 +446,7 @@ func f_sub() -> void:
 func f_bow() -> void:
 	clear_foes()
 	_crop = Rect2i(300, 105, 660, 371)
+	_aim_keys()
 	Game.subs = {"bow": 1}
 	Game.sub_equipped = "bow"
 	await at(44)
@@ -448,10 +462,33 @@ func f_bow() -> void:
 	await wait(1.5)
 
 
+func f_switch() -> void:
+	clear_foes()
+	_crop = Rect2i(300, 105, 660, 371)
+	_aim_keys()
+	Game.subs = {"bow": 1}
+	Game.sub_equipped = "bow"
+	await tele(908.6, 33.9)
+	player().facing = 1
+	await wait(1.0)
+	rec()
+	await wait(0.3)
+	Input.action_press("sub")
+	await wait(1.0)
+	await push("ui_up", 0.3)
+	await wait(0.3)
+	await push("ui_down", 0.32)
+	await wait(0.5)
+	Input.action_release("sub")
+	await wait(2.6)
+	await push("move_right", 1.5)
+	await wait(0.2)
+
+
 func f_spikes() -> void:
 	clear_foes()
 	wide()
-	await tele(318.5, 49.9)
+	await tele(478.5, 49.9)
 	await wait(0.6)
 	rec()
 	Input.action_press("move_right")
@@ -468,7 +505,7 @@ func f_rock() -> void:
 	clear_foes()
 	wide()
 	player()._invincible = 0.0
-	await at(392)
+	await at(552)
 	var rock: Node2D = null
 	for i in 900:
 		await get_tree().physics_frame

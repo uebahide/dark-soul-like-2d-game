@@ -291,10 +291,14 @@ static func tabs(c: CanvasItem, x0: float, x1: float, y: float, items: Array, no
 		x = button(c, Vector2(x, y), "", items[i][0], i == now, size, items[i][1], 0.0, 1.0 if i == now else 0.62)
 
 
-## キーだけの小さな丸いボタン（タブの左右の Q・W など）。mid は まん中
+## キーだけの小さな丸いボタン。"<" ">" は 左右の矢印（タブの両はし）。mid は まん中
 static func key_dot(c: CanvasItem, mid: Vector2, key: String) -> void:
 	c.draw_circle(mid, 8.0, Color(0.10, 0.09, 0.12), true, -1.0, true)
 	c.draw_arc(mid, 7.5, 0.0, TAU, 32, Color(0.80, 0.64, 0.34), 1.2, true)
+	if key in ["<", ">"]:       # 左右の矢印
+		var s := -1.0 if key == "<" else 1.0
+		c.draw_colored_polygon(PackedVector2Array([mid + Vector2(4.2 * s, 0), mid + Vector2(-2.6 * s, -4.2), mid + Vector2(-2.6 * s, 4.2)]), C_KEY)
+		return
 	text(c, mid - Vector2(width(key, FS_S) * 0.5, _f().get_height(FS_S) * 0.5), key, C_KEY, FS_S, 0)
 
 

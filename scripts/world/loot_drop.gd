@@ -28,12 +28,12 @@ const STUFF := {
 const GLOW := {
 	"spirit": Color(0.45, 1.0, 0.88), "mist": Color(0.75, 0.75, 1.0), "ember": Color(1.0, 0.45, 0.12), "deeplight": Color(1.0, 0.85, 0.4),
 	"magic": Color(0.7, 0.4, 1.0), "heartwood": Color(1.0, 0.35, 0.2), "seaking": Color(0.35, 0.65, 1.0), "leaf": Color(0.7, 1.0, 0.4), "glowstone": Color(0.35, 1.0, 0.75),
-	"souls": Color(1.0, 0.45, 0.14),
+	"souls": Color(0.45, 0.70, 1.0),
 }
 
 static var _last_sound := 0     # 音が重なりすぎないようにする
 
-var kind := "gold"     ## "gold"（お金）か "souls"（残り火。ゆれる小さな火）か、素材の名前（Game.MATERIALS のキー）
+var kind := "gold"     ## "gold"（お金）か "souls"（残り火。青白い玉）か、素材の名前（Game.MATERIALS のキー）
 var amount := 1
 var from_chest := false
 var _t := 0.0
@@ -121,7 +121,7 @@ func _scatter(power: float) -> void:
 	var first := _pieces.is_empty()
 	var air := _is_air()
 	if first:
-		var n := clampi(2 + int(sqrt(amount) * 0.5), 3, 14) if kind == "gold" else (clampi(2 + int(sqrt(amount) * 0.35), 3, 12) if kind == "souls" else clampi(amount, 1, 8))
+		var n := clampi(2 + int(sqrt(amount) * 0.5), 3, 14) if kind == "gold" else (clampi(2 + int(sqrt(amount) * 0.25), 3, 8) if kind == "souls" else clampi(amount, 1, 8))
 		for i in n:
 			_pieces.append({"row": _coin() if kind == "gold" else kind, "at": Vector2(randf_range(-5, 5), -4.0) if from_chest else Vector2(randf_range(-6, 6), randf_range(-20, -4)), "f": randf() * 8.0, "shine": randf_range(0.3, 2.5)})
 	var high := maxf(_floor_y - global_position.y, 0.0)
@@ -134,7 +134,7 @@ func _scatter(power: float) -> void:
 			goal *= 0.6
 		var up := randf_range(130, 215) * power
 		var long := (up + sqrt(up * up + 2.0 * GRAVITY * maxf(high - p.at.y, 1.0))) / GRAVITY
-		p.vel = Vector2((goal - p.at.x) / long * 0.8, -up * (0.5 if air else 1.0))
+		p.vel = Vector2((goal - p.at.x) / long * (1.7 if kind == "souls" else 0.8), -up * (0.5 if air else 1.0))      # 残り火の玉は くっつかないように 広く
 		p.spin = randf_range(9, 20) * (1.0 if p.vel.x >= 0.0 else -1.0) * (0.5 if FEEL[_stuff()][0] < 0.2 else 1.0)
 		p.still = false
 		p.hits = 0
@@ -421,7 +421,7 @@ func _draw() -> void:
 			var a := clampf(1.0 - (floor_at - p.at.y) / 40.0, 0.0, 1.0) * 0.4
 			if a > 0.02:
 				draw_rect(Rect2(at.x - 4, roundf(floor_at) - 1, 8, 1), Color(0, 0, 0, a))
-		if glow != Color.BLACK:
+		if glow != Color.BLACK and kind != "souls":
 			var big := 1.0 + 0.12 * sin(_t * 3.0 + p.shine * 4.0)
 			draw_circle(at, 11.0 * big, Color(glow, 0.07))
 			draw_circle(at, 7.5 * big, Color(glow, 0.12))
@@ -441,16 +441,18 @@ func _draw() -> void:
 			draw_rect(Rect2(at.x, at.y - r, 1, r * 2 + 1), Color(1, 1, 0.92, 0.85))
 
 
-## 残り火：ゆれながら燃える 小さな火（外から 赤・だいだい・黄・白）。上へ 火の粉が のぼる
+## 残り火：青白く光る 小さな玉（ユーザー 2027-01-02）
 func _draw_ember(at: Vector2, p: Dictionary) -> void:
-	var t: float = _t * 7.0 + p.shine * 9.0
-	var big: float = 0.85 + 0.15 * sin(t * 1.3)
-	for l: Array in [[5.0, 10.0, Color(0.85, 0.16, 0.05, 0.9)], [3.7, 7.4, Color(1.0, 0.45, 0.10)], [2.4, 4.8, Color(1.0, 0.78, 0.30)], [1.3, 2.4, Color(1.0, 0.97, 0.82)]]:
-		var w: float = l[0] * big
-		var h: float = l[1] * big
-		var tip := Vector2(sin(t) * 1.6 * h / 10.0, -h)
-		draw_colored_polygon(PackedVector2Array([at + tip, at + Vector2(w * 0.55, -h * 0.35), at + Vector2(w * 0.8, h * 0.12), at + Vector2(w * 0.45, h * 0.4), at + Vector2(0, h * 0.5),
-			at + Vector2(-w * 0.45, h * 0.4), at + Vector2(-w * 0.8, h * 0.12), at + Vector2(-w * 0.55, -h * 0.35)]), l[2])
-	for i in 2:
-		var k := fmod(_t * 0.9 + p.shine + i * 0.5, 1.0)
-		draw_rect(Rect2(at + Vector2(sin(t * 0.4 + i * 3.0) * 4.0, -7.0 - k * 13.0), Vector2(1, 1)), Color(1.0, 0.62, 0.25, 1.0 - k))
+	var t: float = _t * 2.2 + p.shine * 5.0
+	var beat := 1.0 + 0.10 * sin(t * 1.7)
+	var blue := Color(0.42, 0.68, 1.0)
+	var pale := Color(0.78, 0.90, 1.0)
+	at += Vector2(sin(t * 0.9), cos(t * 0.7)) * 0.8
+	var r := 2.7 * beat
+	for i in 5:              # まわりの ぼんやりした光
+		draw_circle(at, r * (2.6 - i * 0.34), Color(blue, 0.05 + 0.02 * i), true, -1.0, true)
+	draw_circle(at, r, Color(pale, 0.95), true, -1.0, true)
+	draw_circle(at, r * 0.62, Color(1, 1, 1), true, -1.0, true)
+	for i in 2:              # まわりを ゆっくり回る 小さな粒
+		var a := t * 1.1 + i * PI
+		draw_circle(at + Vector2(cos(a) * 6.0, sin(a) * 2.4), 0.7, Color(pale, 0.85), true, -1.0, true)

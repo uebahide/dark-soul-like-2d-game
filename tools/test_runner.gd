@@ -5845,7 +5845,7 @@ func ledge_turn() -> void:
 					ok = ok and not solid.call(c + Vector2i(x * dir, -y))
 			for x in 3:
 				ok = ok and solid.call(c + Vector2i(-x * dir, 0))
-			if ok and not (c.x > 310 and c.x < 346):      # こわれた橋の所は 板に乗れるので のぞく
+			if ok and not (c.x > 470 and c.x < 506 or c.x > 905 and c.x < 925):      # こわれた橋の所は 板に乗れるので のぞく
 				spots.append([c, dir])
 	spots.shuffle()
 	spots = spots.slice(0, 5)
@@ -6335,3 +6335,4 @@ func bow_aim() -> void:
 			ng.append("ずれ %d %d" % [n, goal.distance_to(last)])
 	print("bow_aim NG=", ng)
 	get_tree().quit()
+

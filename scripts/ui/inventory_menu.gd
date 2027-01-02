@@ -187,17 +187,14 @@ func _paint() -> void:
 	for t in TABS:
 		total += UiSkin.width(t["name"]) + pad
 	var x := roundf((480.0 - total) * 0.5 + pad * 0.5)
-	UiSkin.key_dot(c, Vector2(13, 13), "Q")
-	UiSkin.key_dot(c, Vector2(467, 13), "W")
+	UiSkin.key_dot(c, Vector2(13, 13), "<")
+	UiSkin.key_dot(c, Vector2(467, 13), ">")
 	for i in TABS.size():
 		var name: String = TABS[i]["name"]
 		var w := UiSkin.width(name)
 		if i == _tab:
-			if _on_tabs:      # タブの行にいる間は、下じきと 左右のしるしを出す
+			if _on_tabs:      # タブの行にいる間は、下じきを出す
 				c.draw_texture_rect(UiSkin.tex("band"), Rect2(x - 12, 5, w + 24, 17), false, Color(1, 1, 1, 0.9))
-				var bob := roundf(sin(_t * 6.0))
-				UiSkin.text(c, Vector2(x - 11 - bob, 5), "＜", C_GOLD, UiSkin.FS_S)
-				UiSkin.text(c, Vector2(x + w + bob, 5), "＞", C_GOLD, UiSkin.FS_S)
 			UiSkin.text(c, Vector2(x, 4), name, C_GOLD)
 			c.draw_rect(Rect2(x - 2, 22, w + 4, 1), C_GOLD)
 			UiSkin.gem(c, Vector2(roundf(x + w * 0.5), 22))

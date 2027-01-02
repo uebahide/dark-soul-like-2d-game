@@ -25,7 +25,8 @@ const PAGE_SCALE := 0.9                 # タブの下（27ドットから下）
 const RING := 10                       # 1本のすじに ともる星の数
 const FIRE := Vector2(240, 194)        # かがり火の足もと
 const ORIGIN := Vector2(240, 152)      # 光のすじが出る所（三脚から下がる「残り火のかご」）
-const EMBLEM := Vector2(270, 158)      # レベルの丸いかざり
+const EMBLEM := Vector2(273, 146)      # レベルの丸いかざり
+const EMBLEM_BIG := 1.65               # 大きさ（もとの絵の何倍か。ユーザー 2027-01-02「レベルをもっと見やすく」）
 const C_GOLD := UiSkin.C_GOLD
 const C_TEXT := Color(0.89, 0.87, 0.82)
 const C_DIM := Color(0.51, 0.5, 0.55)
@@ -390,21 +391,28 @@ func _paint_label(i: int, a: float) -> void:
 
 func _paint_emblem(a: float) -> void:
 	var c := _canvas
-	c.draw_texture(UiSkin.tex("emblem"), EMBLEM, Color(1, 1, 1, maxf(a, 0.6)))
+	var tex := UiSkin.tex("emblem")
+	var mid := EMBLEM + Vector2(14, 14) * EMBLEM_BIG
+	for g in 4:       # うしろの ほのかな光
+		c.draw_circle(mid, 20.0 + g * 5.0, Color(1.0, 0.76, 0.36, 0.07), true, -1.0, true)
+	c.draw_texture_rect(tex, Rect2(EMBLEM, tex.get_size() * EMBLEM_BIG), false)
 	var level := "%d" % Game.player_level()
-	_txt(Vector2(EMBLEM.x + 14.0 - _width(level) * 0.5, EMBLEM.y + 3), level, Color(1.0, 0.93, 0.74))
+	var size := 26 if level.length() < 3 else 20
+	_txt(Vector2(mid.x - _width(level, size) * 0.5, mid.y - 1.0 - _font.get_height(size) * 0.5), level, Color(1.0, 0.95, 0.78), size)
 	# 次のレベルまで：小さなますが うまっていく
+	var x := EMBLEM.x + 28.0 * EMBLEM_BIG + 6.0
+	_txt(Vector2(x, EMBLEM.y - 1), "レベル %s" % level, C_GOLD)
 	var done := Game.stat_points() % Game.LEVEL_STEP
 	for k in Game.LEVEL_STEP:
-		var r := Rect2(EMBLEM.x + 32 + k * 9, EMBLEM.y + 8, 7, 5)
+		var r := Rect2(x + 1 + k * 15, EMBLEM.y + 21, 12, 5)
 		c.draw_rect(r.grow(1.0), Color(INK, a))
-		c.draw_rect(r, Color(C_GOLD if k < done else Color(0.24, 0.22, 0.28), a))
-	_txt(Vector2(EMBLEM.x + 31, EMBLEM.y + 15), "あと%d回" % Game.level_ups_left(), Color(C_DIM, a))
+		c.draw_rect(r, Color(C_GOLD if k < done else Color(0.34, 0.31, 0.38), a))
+	_txt(Vector2(x, EMBLEM.y + 27), "次まで あと%d回" % Game.level_ups_left(), Color(C_TEXT, a))
 
 
 func _paint_top() -> void:
 	var c := _canvas
-	UiSkin.tabs(c, 10.0, 412.0, 5.0, TABS.map(func(t): return [t["label"], t["icon"]]), tab, "Q", "W", maxf(_tab_k, 0.75 + 0.25 * sin(_t * 5.0) if on_tabs else 0.0), 12)
+	UiSkin.tabs(c, 10.0, 412.0, 5.0, TABS.map(func(t): return [t["label"], t["icon"]]), tab, "<", ">", maxf(_tab_k, 0.75 + 0.25 * sin(_t * 5.0) if on_tabs else 0.0), 12)
 	var souls := "%d" % Game.souls
 	var sx := 468.0 - _width(souls)
 	_txt(Vector2(sx, 7), souls, C_TEXT)
@@ -475,7 +483,7 @@ func _paint_fx() -> void:
 				c.draw_line(_slot(i, 0), _slot(i, RING - 1), Color(1, 1, 1, (1.0 - p) * 0.9), 3.0 + (1.0 - p) * 3.0)
 				c.draw_circle(_slot(i, RING - 1), 6.0 + p * 16.0, Color(1.0, 0.9, 0.6, (1.0 - p) * 0.5))
 			"ring":            # レベルアップ：金の輪が広がる
-				var mid := EMBLEM + Vector2(14, 14)
+				var mid := EMBLEM + Vector2(14, 14) * EMBLEM_BIG
 				c.draw_arc(mid, 12.0 + p * 70.0, 0.0, TAU, 40, Color(1.0, 0.86, 0.46, (1.0 - p) * 0.9), 2.0)
 				c.draw_arc(mid, 12.0 + p * 44.0, 0.0, TAU, 32, Color(1.0, 0.96, 0.8, (1.0 - p) * 0.6), 1.0)
 	if _level_t > 0.0:
