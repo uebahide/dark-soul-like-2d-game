@@ -103,7 +103,7 @@ Changes: trimmed, re-pitched, filtered, levelled, light room sound added. Male v
 
 
 ----------------------------------------
-魔法とサブ武器の音（spell_*・sub_*）と、刃物を持たない敵の攻撃の音（foe_*）、盾を構えた音（guard_up）
+魔法とサブ武器の音（spell_*・sub_*）と、刃物を持たない敵の攻撃の音（foe_*）、盾を構えた音（guard_up）、飛んでくる物を壊す音（break_*・parry_metal）
 
 次の録音を、切り出し・高さ・音量を変えて重ねています（tools/art/real_magic.py・foe_swings.py）。どれも CC0 で、作者名をのせる決まりはありません。
 （上の「剣と打撃の音」の録音も、いっしょに使っています）
