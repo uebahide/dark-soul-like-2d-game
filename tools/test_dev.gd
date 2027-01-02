@@ -359,3 +359,25 @@ func dev_fire() -> void:
 			Input.action_release(a)
 			print(id, " ", a, " ", p.global_position.x - x, " ", p.global_position.y)
 	done("DEV_FIRE")
+
+
+## 第2ステージの洞窟の仕かけ：「新しい物」から行って 右へ歩くと、本当に動くか
+func dev_traps() -> void:
+	await enter()
+	var d := panel()
+	for c in [["追ってくる大岩", "res://scripts/world/chase_boulder.gd"], ["落ちてくる つらら石", "res://scripts/world/stone_spike.gd"], ["三つの照明の扉", "res://scripts/world/lamp_door.gd"]]:
+		d.run_news(DevNews.LIST.filter(func(n: Dictionary) -> bool: return n["name"] == c[0])[0])
+		await _settle()
+		Game.dev_invincible = true
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		var things := get_tree().current_scene.find_children("*", "Node2D", true, false).filter(func(n: Node) -> bool: return n.get_script() != null and n.get_script().resource_path == c[1])
+		ok(things.size() > 0, "仕かけがない " + c[0])
+		var moved := false
+		Input.action_press("move_right")
+		for i in 40:
+			await wait(0.1)
+			moved = moved or things.any(func(n: Variant) -> bool: return not is_instance_valid(n) or (not n.get("is_open") and absf(n.global_position.x - player().global_position.x) < 40.0 if n is LampDoor else n.state > 0))
+		Input.action_release("move_right")
+		ok(moved, "動かない " + c[0])
+	done("DEV_TRAPS")
