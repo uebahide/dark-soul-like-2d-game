@@ -2453,6 +2453,7 @@ func smith_sub() -> void:
 	await wait(1.0)
 	var SmithMenu: GDScript = load("res://scripts/ui/smith_menu.gd")
 	var tab := 0
+	SmithMenu.no_tour = true
 	for i in SmithMenu.TABS.size():
 		if SmithMenu.TABS[i][1] == "sub":
 			tab = i
