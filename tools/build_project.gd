@@ -2949,7 +2949,7 @@ func build_level_castle() -> void:
 
 	# ---- かがり火
 	bonfire(8, "castle_1", true)
-	bonfire_at(450, 61, "castle_2")      # 洞窟や城の中は、上にも地面があるので 行も書く
+	bonfire_at(454, 61, "castle_2")      # 洞窟や城の中は、上にも地面があるので 行も書く
 	bonfire_at(700, 81, "castle_3")
 
 	passage(1.5, G - 1, "back", "forest", "boss_exit", "森へもどる", Color(0.6, 0.6, 0.9))      # 橋の はじまり。絵は無い
@@ -2967,7 +2967,7 @@ func build_level_castle() -> void:
 	# ---- 壁の照明（松明の火を移すと、ずっと燃える）。はじめから ついているのは ところどころ
 	dark_zone(263, 14, 541, 104, Vector4(70, 60, 90, 90), [])
 	for q in [[264, 29, true], [284, 31, false], [303, 35, false], [321, 37, false], [341, 42, true], [365, 45, false], [388, 51, false], [411, 57, false], [399, 56, false], [433, 59, true],
-			[446.5, 61, true], [470, 61, false], [492, 63, false], [503, 77, false], [476, 77, false], [456, 79, true], [446, 91, false], [466, 91, false], [488, 95, false], [509, 95, false], [527, 97, true]]:
+			[450.5, 61, true], [470, 61, false], [492, 63, false], [503, 77, false], [476, 77, false], [456, 79, true], [446, 91, false], [466, 91, false], [488, 95, false], [509, 95, false], [527, 97, true]]:
 		wall_lamp(q[0], q[1], q[2])
 
 	# 城の中と橋の たいまつ（柱の かべかけ）
