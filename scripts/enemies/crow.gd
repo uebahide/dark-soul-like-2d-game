@@ -6,6 +6,7 @@ extends Enemy
 ## ・よけられて地面にぶつかると、くちばしがささって動けない（stuck）＝攻めどき
 ## ・急降下が当たっても、すぐには逃げない。地面に落ちて しばらく もがく（down）＝攻めどき（ユーザーの決まり 2027-01-01）
 ## ・空中で羽を広げて、羽を3本とばす（fan。盾で防げる）。そのあと つかれて、剣の届く高さまで下りてくる（sink）
+## ・枝や木の橋のような、下からぬけられる足場は すりぬけて飛ぶ（枝の下の主人公にも届く。ユーザー 2027-01-02）
 ## ・いちどに急降下するのは1羽だけ（_turn）
 ## 絵は tools/art/monsters/crow.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
@@ -34,12 +35,40 @@ var _side := 1.0
 var _shot_done := false
 
 
+func _ready() -> void:
+	super._ready()
+	collision_mask = 1      # 乗れる枝・うすい足場（8）には ぶつからない
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if state != State.DEAD:
+		_slip_through()
 	if not _set_up:
 		_set_up = true
 		_side = 1.0 if randf() < 0.5 else -1.0
 		_try_perch()
+
+
+## 止まり木のように 本当の地面と同じ層にある足場は、ぶつかった時に すりぬける相手として おぼえる
+func _slip_through() -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if _one_way(c):
+			add_collision_exception_with(c.get_collider())
+			global_position += c.get_remainder()
+
+
+func _one_way(c: KinematicCollision2D) -> bool:
+	var body := c.get_collider() as PhysicsBody2D
+	return body != null and body.is_shape_owner_one_way_collision_enabled(body.shape_find_owner(c.get_collider_shape_index()))
+
+
+## 急降下の先が、主人公の立っている高さの足場か。とちゅうの枝（主人公の頭より上）は数えない
+func _on_footing() -> bool:
+	var q := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, BEAK * 0.6), 9)
+	var hit := get_world_2d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and _player_alive() and hit.position.y > player.global_position.y - 6.0
 
 
 ## 下に地面があれば、おりて死肉をつつく
@@ -116,7 +145,9 @@ func _do_mode(delta: float) -> void:
 						velocity = Vector2(-facing * 50.0, -40.0)
 						_set_mode("down", "hurt")
 						return
-			if _t > 0.03 and get_slide_collision_count() > 0:
+			if _t > 0.03 and _on_footing():
+				_stick()
+			elif _t > 0.03 and get_slide_collision_count() > 0 and not _one_way(get_slide_collision(0)):
 				if get_slide_collision(0).get_normal().y < -0.6:
 					_stick()
 				else:

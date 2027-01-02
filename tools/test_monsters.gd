@@ -9964,3 +9964,57 @@ func foe_gap() -> void:
 			else: Input.action_release(d[0])
 	print("FIEND ", a[1], " 種", a[2], " 斬れる時間=", snappedf(open / 60.0, 0.1), "秒/50秒 すきの回数=", runs.size(), " ", runs, " 当たった=", hits)
 	get_tree().quit()
+
+
+## カラスの急降下が、とちゅうの枝で止まらないか（枝は 層8の足場と、止まり木＝層1の足場の2種類）。枝の上の主人公をねらって よけられたら、その枝にささる
+func crow_branch() -> void:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var p := player()
+	var ok := {}
+	var foot := p.global_position
+	for layer in [8, 1]:
+		var b := StaticBody2D.new()
+		b.collision_layer = layer
+		b.collision_mask = 0
+		var c := CollisionShape2D.new()
+		c.shape = RectangleShape2D.new()
+		c.shape.size = Vector2(260, 6)
+		c.one_way_collision = true
+		b.add_child(c)
+		b.position = foot + Vector2(0, -70)
+		get_tree().current_scene.add_child(b)
+		for dx in [0.0, 70.0]:
+			p.global_position = foot
+			p.velocity = Vector2.ZERO
+			p._invincible = 0.0
+			p.hp = 100.0
+			var e: FaceCrow = load("res://scenes/enemies/crow.tscn").instantiate()
+			e.position = foot + Vector2(dx, -112)
+			get_tree().current_scene.add_child(e)
+			await wait(0.1)
+			e.global_position = foot + Vector2(dx, -112)
+			e._set_mode("caw", "caw")
+			await wait(1.1)
+			ok["層%d 横%d 枝の下まで届く" % [layer, dx]] = p.hp < 100.0 or e.global_position.y > foot.y - 40.0
+			e.queue_free()
+			await wait(0.1)
+		# 枝の上の主人公をねらって、よけられた
+		p._invincible = 9999.0
+		p.global_position = b.position + Vector2(0, -6)
+		var d: FaceCrow = load("res://scenes/enemies/crow.tscn").instantiate()
+		d.position = p.global_position + Vector2(60, -80)
+		get_tree().current_scene.add_child(d)
+		await wait(0.1)
+		d.global_position = p.global_position + Vector2(60, -80)
+		d._set_mode("caw", "caw")
+		for k in 30:
+			await wait(0.05)
+			if d._mode == "stuck": break
+		ok["層%d 枝の上では 枝にささる" % layer] = d._mode == "stuck" and absf(d.global_position.y + FaceCrow.BEAK - b.position.y) < 6.0
+		d.queue_free()
+		b.queue_free()
+		await wait(0.1)
+	_report("crow_branch", ok)
