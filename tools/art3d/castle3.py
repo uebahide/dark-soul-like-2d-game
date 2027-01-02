@@ -9,7 +9,7 @@ import more4 as MO4,b3
 GATE_OUT,GATE_IN=84*16,885*16;G0=30*16                                          # 門の まん中（build_project.gd の great_gate と同じ）
 WIN=[(x*16,70*16-58,2.1,6.6) for x in(764.5,773.5,782.5,791.5,800.5,809.5)]     # 大広間の窓（まん中, 窓の下, はば m, 高さ m）
 SLIT=[(821.5*16,y*16,.55,1.7) for y in(64,55,47)]+[(x*16,82*16-56,.9,2.0) for x in(694,710,726)]
-TORCH=[]
+TORCH=[];IN=dict(key=.0,fill=.5,amb=.55,side=0)                                        # IN＝中の 明るさ（dev3.py が変える）
 class S3:
     """いま写している絵の 場所の変換。px,py＝世界のドット"""
     def __init__(s,x0,top): s.x0=x0-MG;s.w=CW+2*MG;s.top=top;s.lo=s.x0;s.hi=s.x0+s.w
@@ -249,7 +249,7 @@ def inside(C,G,d,R0):
         for _ in range(46): u=R.random();px=544*16+R.gauss(0,16);py=100*16-u*128;y=R.uniform(.9,2.6);os.append(put(rock(R,R.uniform(.14,.42),R.choice(['damp','stone2'])),(X(px),y,Z(py)),K.Rz(R.uniform(0,360))@K.Ry(R.uniform(-30,30))))
     return os
 def run(f,i,dry=False,spp=24):
-    d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;ADDS.clear();g3.STAGE=f;P3.fresh();mats();R0=random.Random(i);out=i<4
+    d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;ADDS.clear();g3.STAGE=f;P3.fresh();mats();R0=random.Random(i);out=i<4 and f=='stage2_castle'
     if out: top=G0-400;h=570;C=S3(x0,top);back,front=outside(C,d,R0);G=None
     else: g3.KIND='castle';G=Ground(d,x0);top=G.top;h=G.h;C=S3(x0,top);back=inside(C,G,d,R0);front=[]
     for p in d['props']:
@@ -257,7 +257,7 @@ def run(f,i,dry=False,spp=24):
         if p['t']=='bonfire' and C.lo<p['x']<C.hi: lit(C,p['x'],p['y']-20,-.3,150,(1,.42,.12),.3)
     for px,py in TORCH:
         if C.lo-40<px<C.hi+40: lit(C,px,py-6,1.1 if not out else(3.6 if 1100<px else 1.2),190 if not out else 95)
-    L=dict(key=1.25,fill=.95,amb=.50,side=.12) if out else dict(key=.0,fill=.5,amb=.55,side=0);setup(spp,**L);bpy.context.scene.cycles.max_bounces=3
+    L=dict(key=1.25,fill=.95,amb=.50,side=.12) if out else IN;setup(spp,**L);bpy.context.scene.cycles.max_bounces=3
     bpy.context.scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.20,.23,.42,1) if out else (.20,.21,.34,1)
     for l in bpy.data.lights:
         if l.type=='SUN': l.color=(.50,.62,1.)

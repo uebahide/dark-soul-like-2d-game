@@ -1039,11 +1039,11 @@ func ground3d(file: String) -> void:
 	level_root.move_child(box, ground_layer.get_index())
 	ground_layer.visible = false
 	back_layer.visible = false
-	for n in level_root.get_node("NaturalGround").get_children():
+	var natural: Array = level_root.get_node("NaturalGround").get_children() if level_root.has_node("NaturalGround") else []      # 開発室は 床がタイルのまま（平ら）
+	for n in natural:
 		if not n is CollisionPolygon2D and not n.name.begins_with("Road"):
 			n.free()
-	for n in level_root.get_node("NaturalGround").get_children():
-		if n.name.begins_with("Road"):
+		elif n.name.begins_with("Road"):
 			n.visible = false              # 道の範囲（ground3.py が読む）
 	for n in props_group.get_children():
 		var t: String = n.texture.resource_path.get_file().get_basename() if n is Sprite2D else n.scene_file_path.get_file().get_basename()
@@ -4045,9 +4045,8 @@ func build_level_dev() -> void:
 	room(2, 8, 143, 27)          # 右はしは、ワールドの扉12個ぶん
 	room(150, 8, 198, 27)        # 格闘場
 	# とぶ練習：幅5・8・12マスの穴（落ちても もどれる）
-	carve(88, 28, 92, 30)
-	carve(98, 28, 105, 30)
-	carve(111, 28, 122, 30)
+	for c in [[88, 92], [98, 105], [111, 122]]:
+		room(c[0], 28, c[1], 30)
 	# ためす部屋（開発パネルの「場所」から行く。名前と説明は scripts/core/dev_news.gd の SPOTS）。左右は かべ、部屋どうしは 扉でつながる
 	room(206, 21, 240, 27)       # 低い天井（高さ7マス）
 	room(246, 6, 290, 27)        # 登る練習
@@ -4067,8 +4066,7 @@ func build_level_dev() -> void:
 	plat(78, 82, 22)
 	plat(84, 86, 16)
 	for x in range(8, 126, 10):
-		torches([[x, 23]])
-		pillar(x + 3, 8, 27)
+		torches([[x, 19 if x == 78 else 23]])      # 78 は 板の足場の上
 	var names := ["枯れ森と墓地", "閉ざされた城", "地下牢と水路", "灰の大聖堂", "溶鉱の鍛冶場", "凍った王墓"]
 	for i in STAGES.size():
 		passage(6 + i * 6, 26, "dev_%d" % (i + 1), STAGES[i], "", "第%dステージ「%s」へ" % [i + 1, names[i]], Color.from_hsv(i / 6.0, 0.5, 1.0))
@@ -4105,8 +4103,6 @@ func build_level_dev() -> void:
 		stand("sword_rack", x, -8, 2, 28)
 	for x in [164, 174, 184]:
 		torches([[x, 21]])
-	for x in [169, 179]:
-		put(props_group, "props/banner", x, 17)
 	var arena := Node2D.new()
 	arena.name = "CombatArena"
 	arena.set_script(load("res://scripts/world/combat_arena.gd"))
@@ -4124,7 +4120,7 @@ func build_level_dev() -> void:
 		if i < rooms.size() - 1:
 			passage(r[2] - 2, 26, r[0] + "_out", "", rooms[i + 1][0] + "_in", "次の部屋へ（%s）" % rooms[i + 1][3], Color(0.5, 0.9, 0.7))
 			(points_group.get_child(-1) as Node2D).set("target_level", back)
-	torches([[214, 24], [223, 24], [232, 24], [251, 23], [262, 18], [271, 18], [284, 18], [302, 23], [308, 23], [326, 23], [334, 23], [342, 23], [356, 22], [365, 22], [374, 22], [426, 22], [438, 22]])
+	torches([[214, 24], [223, 24], [232, 24], [251, 23], [262, 18], [262, 24], [271, 18], [271, 24], [284, 18], [302, 23], [308, 23], [326, 23], [334, 23], [342, 23], [356, 22], [365, 22], [374, 22], [426, 22], [438, 22]])
 	# 登る：うすい板と、上下に動く床
 	plat(261, 263, 20)
 	plat(270, 272, 15)

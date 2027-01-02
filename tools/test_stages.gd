@@ -1880,7 +1880,7 @@ func dump3d() -> void:
 	var level: Node = load("res://scenes/levels/%s.tscn" % f).instantiate()
 	var cells := func(n: String) -> Array: return Array(level.get_node(n).get_used_cells()).map(func(c): return [c.x, c.y])
 	var out := {"ground": cells.call("Ground"), "back": cells.call("BackWall"), "shapes": [], "roads": [], "props": []}
-	for n in level.get_node("NaturalGround").get_children():
+	for n in level.get_node("NaturalGround").get_children() if level.has_node("NaturalGround") else []:
 		if n is CollisionPolygon2D:
 			out.shapes.append(Array(n.polygon).map(func(v): return [v.x, v.y]))
 		elif str(n.name).begins_with("Road") and n is Polygon2D:
