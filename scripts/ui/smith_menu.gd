@@ -24,6 +24,11 @@ const MATS := Rect2(6, 206, 468, 46)       # 必要な素材
 const STAT_ROWS := [["攻撃", "atk", ""], ["防御", "defense", ""], ["軽減", "def", "％"], ["魔力", "mind", ""], ["HP", "hp", ""], ["MP", "mp", ""], ["スタミナ", "stamina", ""], ["足", "speed", "％"]]
 
 const MAKE_PARTS := "E：素材を錬成する"
+## はじめの骨の剣の案内（本体）："make"＝骨の剣を作らせる、"wear"＝着けさせる、"done"＝とじる、""＝ふつう。骨の剣ができるまで ほかの操作は受けない
+var _guide := ""
+var _guide_t := 0.0
+var _guide_c: Control
+var _no := 0.0                    # ちがうキーを押した直後に 光らせる残り時間
 static var last_tab := 0          # 前に開いていたタブ（次に開いたときも同じタブから始める）
 
 var _tab := 0
@@ -64,8 +69,18 @@ func _ready() -> void:
 	for t in TABS:
 		_pos.append("")
 	_build()
+	if Game.first_sword_quest():
+		_guide = "make"
+		_pos[0] = "bone_sword"
+		last_tab = 0
 	_set_tab(clampi(last_tab, 0, TABS.size() - 1))
 	get_tree().paused = true
+	if _guide != "":
+		_guide_c = Control.new()
+		_guide_c.size = Vector2(480, 270)
+		_guide_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_guide_c.draw.connect(_draw_guide)
+		add_child(_guide_c)
 
 
 ## タブごとの一覧を作る（錬成すると中身が変わることがあるので、そのたびに作り直す）
@@ -716,6 +731,11 @@ func _cost_icon(c: Array, at: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _guide_c != null:
+		_guide_t += delta
+		_no = maxf(0.0, _no - delta)
+		_guide_c.visible = _guide != ""
+		_guide_c.queue_redraw()
 	_hero_tex.region = Rect2((int(_t * 8.0) % 8) * 128, 0, 128, 96)      # 立ちポーズ
 	_scroll = _scroll.lerp(_scroll_want(), 1.0 - exp(-delta * 14.0))
 	for d in _dust:
@@ -751,7 +771,7 @@ func _move(dir: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouse or not event.is_pressed():
+	if event is InputEventMouse or not event.is_pressed() or LessonView.now != null or (_guide != "" and GetShow.active):      # 操作の説明が出ている間は そちらが受ける
 		return
 	get_viewport().set_input_as_handled()
 	if _hammer != null:
@@ -760,6 +780,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if _box != null:
 		_box.press(event)
+		return
+	if _guide != "":
+		_guide_press(event)
 		return
 	var key := (event as InputEventKey).physical_keycode if event is InputEventKey else KEY_NONE
 	if key == KEY_W or key == KEY_TAB or key == KEY_Q:
@@ -885,8 +908,92 @@ func _hammer_done(grade: int) -> void:
 		_make_lists()
 		_ids = _lists[_tab]
 		_index = maxi(0, _ids.find(_hammer_id))
+	if _guide == "make" and Game.owned.has("bone_sword"):
+		_guide = "done" if Game.is_equipped("bone_sword") else "wear"
+		_guide_t = 0.0
 	_fix_player()
 	_end_hammer()
+
+
+# ---------------------------------------------------------------- はじめの骨の剣の案内
+func _guide_press(event: InputEvent) -> void:
+	if event.is_echo() or _guide_t < 0.7 or LessonView.now != null:
+		return
+	if not (event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept")):
+		if _guide == "done" and (event.is_action_pressed("roll") or event.is_action_pressed("pause")):
+			_close()
+			return
+		_no = 0.5
+		Game.sfx("ui", -6.0, 0.0)
+		return
+	match _guide:
+		"make":
+			if not Tutor.seen("forge"):      # 鍛え方の説明（動画）を見てから 打ち始める
+				Game.collected.append("tip_forge")
+				await LessonView.pop(self, "forge").closed
+			_start_hammer("bone_sword")
+		"wear":
+			Game.toggle_equip("bone_sword")
+			Game.sfx("clang", -6.0, 0.0)
+			_fix_player()
+			_guide = "done"
+			_guide_t = 0.0
+			_refresh()
+		"done":
+			_close()
+
+
+## 暗くして、見てほしい所だけ 明るく囲む。その横に 鍛冶屋の言葉
+func _draw_guide() -> void:
+	if _hammer != null:
+		return
+	var c := _guide_c
+	var a := clampf(_guide_t * 4.0, 0.0, 1.0)
+	var cell := Rect2(TREE.position + _node_at(_index) - Vector2(19, 19), Vector2(38, 38))
+	var keys := Rect2(5, 251, UiSkin.button_width("E", "装備する" if _guide == "wear" else "錬成する") + 8.0, 21)
+	var holes: Array = {"make": [cell, MATS, keys], "wear": [HERO, STATS, keys], "done": [HERO, STATS]}[_guide]
+	# 明るい所を のこして ぬる（横の帯に分けて、その中の すきまだけを ぬる）
+	var ys := [0.0, 270.0]
+	for h: Rect2 in holes:
+		ys.append_array([h.position.y, minf(h.end.y, 270.0)])
+	ys.sort()
+	for i in ys.size() - 1:
+		if ys[i + 1] - ys[i] < 0.01:
+			continue
+		var mid: float = (ys[i] + ys[i + 1]) * 0.5
+		var spans := holes.filter(func(h): return h.position.y < mid and h.end.y > mid)
+		spans.sort_custom(func(p, q): return p.position.x < q.position.x)
+		var x := 0.0
+		for h: Rect2 in spans:
+			c.draw_rect(Rect2(x, ys[i], maxf(0.0, h.position.x - x), ys[i + 1] - ys[i]), Color(0.01, 0.01, 0.02, 0.66 * a))
+			x = h.end.x
+		c.draw_rect(Rect2(x, ys[i], 480.0 - x, ys[i + 1] - ys[i]), Color(0.01, 0.01, 0.02, 0.66 * a))
+	var k := 0.6 + 0.4 * sin(_guide_t * 5.0)
+	for h: Rect2 in holes:
+		if h == MATS or h == STATS:
+			continue
+		c.draw_rect(h.grow(1.0), Color(1.0, 0.80, 0.40, a * k), false, 1.5 + (1.5 if _no > 0.0 else 0.0))
+	# 言葉の札
+	var words: Array = {
+		"make": ["それが 骨の剣だ。素材は そろっている。", "E を押して、打ち始めるぞ。"],
+		"wear": ["できたな。さっそく 右手に 持て。", "E で 装備する。"],
+		"done": ["攻撃の数字が 上がったろう。", "ほかの物も 素材が そろえば 打ってやる。"]}[_guide]
+	var box := Rect2(112, 44, 240, 50) if _guide == "make" else Rect2(14, 70, 246, 50)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.03, 0.055, 0.97 * a)
+	sb.border_color = Color(1.0, 0.45, 0.35, a) if _no > 0.0 else Color(0.72, 0.58, 0.34, a)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	c.draw_style_box(sb, box)
+	var w := UiSkin.width("鍛冶屋", UiSkin.FS_S)
+	c.draw_rect(Rect2(box.position + Vector2(8, -6), Vector2(w + 10, 12)), Color(0.035, 0.03, 0.055, a))
+	UiSkin.text(c, box.position + Vector2(13, -9), "鍛冶屋", Color(UiSkin.C_GOLD, a), UiSkin.FS_S, 0)
+	for i in words.size():
+		UiSkin.text(c, box.position + Vector2(12, 8 + i * 18), words[i], Color(0.94, 0.91, 0.85, a), UiSkin.FS_S, 0)
+	if _guide == "make":
+		c.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 1, box.position.y + 14), Vector2(box.position.x + 1, box.position.y + 26), Vector2(cell.end.x + 4, cell.get_center().y)]), Color(0.72, 0.58, 0.34, a))
+	elif _guide == "done":
+		UiSkin.button(c, Vector2(box.end.x - 62, box.end.y - 8), "E", "とじる", true)
 
 
 ## 足りない素材が出る所へ：この画面をとじて、かがり火の移動の画面を その場所に合わせて開く

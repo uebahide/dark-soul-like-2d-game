@@ -9,7 +9,7 @@ func _ready() -> void:
 func _on_body_entered(body: Node) -> void:
 	if body is Player and Game.has_drop:
 		Game.has_drop = false
-		Game.add_souls(Game.drop_amount)
+		Game.give_loot({"souls": Game.drop_amount}, 0)
 		Game.drop_amount = 0
 		Game.save_game()
 		Game.sfx("soul", 0.0)

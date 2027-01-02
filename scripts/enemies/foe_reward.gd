@@ -161,6 +161,8 @@ func _hand(amount: int) -> void:
 	_left -= amount
 	if amount > 0:
 		Game.add_souls(amount)
+		if _left <= 0:      # ぜんぶ吸いこんだら、いくつ増えたかを 右上に出す
+			Game.loot_items.emit([{"id": "souls", "name": "残り火", "n": souls}])
 
 
 ## 倒した相手の種類ごとに、主人公の力がもどる

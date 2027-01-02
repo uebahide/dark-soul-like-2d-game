@@ -2927,14 +2927,18 @@ func travel() -> void:
 	hud.open_rest_menu()
 	await wait(0.2)
 	await shot("travel_rest")
-	await tap("guard")                       # W：次のページ（かがり火へ移動）
+	await tap("ui_up")                       # 上：タブへ → 右：かがり火へ移動（中身がすぐ出る）
 	await wait(0.08)
+	if not hud._level.on_tabs:
+		ng.append("上で タブへ行かない")
+	await tap("ui_right")
+	await wait(0.2)
 	if LevelScreen.TABS[hud._level.tab]["id"] != "travel":
 		ng.append("ページの位置 %d" % hud._level.tab)
-	await tap("interact")
+	await tap("ui_down")
 	await wait(0.3)
 	var menu = get_tree().get_first_node_in_group("travel_menu")
-	if menu == null or not get_tree().paused:
+	if menu == null or hud._level.on_tabs:
 		ng.append("画面が開かない")
 		print("travel NG=", ng)
 		get_tree().quit()
@@ -3731,14 +3735,31 @@ func bonfire_look() -> void:
 		var hud: Hud = get_tree().current_scene.hud
 		if not hud._menu_open:
 			ng.append("休めない")
-		await tap("guard")
-		await wait(0.15)
+		await tap("ui_right")
+		await wait(0.1)
+		if hud._level.index != 1:
+			ng.append("左右で ステータスが 動かない")
+		await tap("ui_up")
+		await wait(0.3)
+		await shot("bonfire_tab0")
+		await tap("ui_right")
+		await wait(0.4)
 		await shot("bonfire_tab1")
+		await tap("ui_down")
+		await wait(0.3)
+		await shot("bonfire_tab1in")
+		await tap("ui_up")
+		await wait(0.1)
+		if not hud._level.on_tabs:
+			ng.append("上で タブへ もどらない")
 		await tap("ui_right")
 		await wait(0.5)
 		await shot("bonfire_tab2")
 		await tap("ui_right")
+		await tap("ui_down")
 		await wait(0.3)
+		if hud._level.tab != 0 or hud._level.on_tabs or hud._level.get_children().any(func(n): return n is CanvasLayer and not n.is_queued_for_deletion()):
+			ng.append("強くなるに もどらない")
 		Game.souls = 500
 		await tap("interact", 0.03)
 		await wait(0.1)
@@ -4875,6 +4896,7 @@ func camp_look() -> void:
 	var args := OS.get_cmdline_user_args()
 	var want: String = args[1] if args.size() > 1 else "forest_3"
 	var fire: Node2D = null
+	Game.owned.append("bone_sword")      # 剣が無いと 鍛冶場から出られない（smith_guide）
 	Game.collected.append_array([Game.FORGE_OPEN, ThornWall.ID])      # 入口は 2個めの かがり火のイベントで ひらく（forge_event）
 	for b in get_tree().get_nodes_in_group("bonfires"):
 		if b.bonfire_id == want:
@@ -5078,6 +5100,9 @@ func ledge_look() -> void:
 			p._enter(Player.State.FREE)
 			p._ledge_wait = 0.0
 			p.velocity = Vector2.ZERO
+			p._set_facing(dir)
+			p._off_dir = dir
+			p._off_y = at.y + 22.0
 			p.global_position = at + Vector2(-dir * 9.0, 22.0)
 			p.camera.reset_smoothing()
 			var key := "move_right" if dir > 0 else "move_left"
@@ -5406,10 +5431,6 @@ func buttons_b() -> void:
 	await wait(0.6)
 	var t := get_tree().current_scene
 	await shot("bt_title")
-	t._help.visible = true
-	await wait(0.1)
-	await shot("bt_help")
-	t._help.visible = false
 	t._show_slots(true)
 	await wait(0.1)
 	await shot("bt_slots")
@@ -5562,7 +5583,7 @@ func loot_log() -> void:
 	player().global_position = at
 	player().camera.reset_smoothing()
 	await wait(0.3)
-	for list in [[["gold", 29], ["fang", 2]], [["gold", 120], ["fang", 2], ["bone", 3], ["iron", 1], ["hide", 2]]]:
+	for list in [[["gold", 29], ["souls", 40], ["fang", 2]], [["gold", 120], ["fang", 2], ["bone", 3], ["iron", 1], ["hide", 2]]]:
 		for g in list:
 			LootDrop.spawn(get_tree().current_scene, player().global_position + Vector2(0, -20), g[0], g[1])
 		await wait(1.6)
@@ -5797,4 +5818,394 @@ func forge_event() -> void:
 	if is_instance_valid(wall) or not Game.collected.has(ThornWall.ID):
 		ng.append("壁が 切れない")
 	print("FORGE NG=", ng)
+	get_tree().quit()
+
+
+## 段差から落ちながら ふり向くと、端につかまるか。走って／歩いて 落ち、ふり向くまでの間（コマ）を変えて ためす
+func ledge_turn() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var ground: TileMapLayer = get_tree().current_scene.find_child("Ground", true, false)
+	var solid := func(c: Vector2i) -> bool:
+		var td := ground.get_cell_tile_data(c)
+		return td != null and td.get_collision_polygons_count(0) > 0
+	var spots := []
+	for c: Vector2i in ground.get_used_cells():
+		for dir in [1, -1]:      # dir＝落ちていく向き
+			var ok: bool = solid.call(c)
+			for y in range(0, 6):
+				ok = ok and solid.call(c + Vector2i(0, y)) and not solid.call(c + Vector2i(dir, y)) and not solid.call(c + Vector2i(2 * dir, y)) and not solid.call(c + Vector2i(3 * dir, y))
+				ok = ok and ground.get_cell_source_id(c + Vector2i(dir, y)) < 0 and ground.get_cell_source_id(c + Vector2i(3 * dir, y)) < 0
+			for x in range(-3, 4):
+				for y in range(1, 5):
+					ok = ok and not solid.call(c + Vector2i(x * dir, -y))
+			for x in 3:
+				ok = ok and solid.call(c + Vector2i(-x * dir, 0))
+			if ok and not (c.x > 310 and c.x < 346):      # こわれた橋の所は 板に乗れるので のぞく
+				spots.append([c, dir])
+	spots.shuffle()
+	spots = spots.slice(0, 5)
+	var table := {}
+	for s in spots:
+		var dir: int = s[1]
+		var at := ground.to_global(ground.map_to_local(s[0])) + Vector2(dir * 8.0, -8.0)
+		for dash in [false, true]:
+			for late in [2, 6, 10, 14, 18]:
+				p._enter(Player.State.FREE)
+				p._ledge_wait = 0.0
+				p.velocity = Vector2.ZERO
+				p.stamina = 100.0
+				p.hp = 999.0
+				p._set_facing(dir)
+				p.global_position = at + Vector2(-dir * 34.0, -1.0)
+				p.camera.reset_smoothing()
+				await wait(0.1)
+				var go := "move_right" if dir > 0 else "move_left"
+				var back := "move_left" if dir > 0 else "move_right"
+				if dash:
+					Input.action_press("dash")
+				Input.action_press(go)
+				for i in 90:
+					await get_tree().physics_frame
+					if not p.is_on_floor():
+						break
+				for i in late:
+					await get_tree().physics_frame
+				Input.action_release(go)
+				Input.action_press(back)
+				var got := false
+				for i in 40:
+					await get_tree().physics_frame
+					if p.state == Player.State.LEDGE:
+						got = true
+						break
+				if got and not table.has("shot"):
+					table["shot"] = 1
+					await wait(0.3)
+					if p._ledge_climb:
+						ng.append("すぐ登ってしまう")
+					await shot("ledge_turn")
+				Input.action_release(back)
+				Input.action_release("dash")
+				var k := "%s%d" % ["走" if dash else "歩", late]
+				table[k] = table.get(k, 0) + (1 if got else 0)
+				if not got:
+					print("だめ ", s, k, " ", p.global_position - at, " ", Ledge.find(p, -dir, true), " ", p._off_dir, p.facing, p._ledge_wait)
+				await wait(0.05)
+	print("ledge_turn ", spots.size(), "か所 ", table)
+	for k in ["歩2", "歩6", "歩10", "走6", "走10"]:
+		if table.get(k, 0) < spots.size():
+			ng.append("%s %d" % [k, table.get(k, 0)])
+	print("ledge_turn NG=", ng)
+	get_tree().quit()
+
+
+## しのび足：かがむ絵・速さ・枝のすり抜け・敵の気づき方
+func sneak_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(2.0)
+	var p := player()
+	p.global_position.x += 90.0
+	await wait(0.4)
+	Input.action_press("ui_down")
+	await wait(0.3)
+	await shot("sneak_0")
+	if not p.sneaking or p.get_node("Shape").shape.size.y > 20.0:
+		ng.append("かがまない")
+	Input.action_press("move_right")
+	var x := p.global_position.x
+	await wait(0.5)
+	await shot("sneak_1")
+	await wait(0.5)
+	print("速さ ", p.global_position.x - x)
+	if absf(p.global_position.x - x - 46.0) > 8.0:
+		ng.append("速さ")
+	Input.action_release("move_right")
+	Input.action_release("ui_down")
+	await wait(0.2)
+	if p.sneaking or p.get_node("Shape").shape.size.y < 25.0:
+		ng.append("立たない")
+	# 気づき方
+	var foe: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.flying and (foe == null or e.global_position.x < foe.global_position.x) and e.global_position.x > p.global_position.x:
+			foe = e
+	foe.set_physics_process(false)
+	var want := [[1, false, 60.0, true], [1, true, 60.0, false], [-1, false, 100.0, true], [-1, true, 75.0, false], [-1, true, 45.0, true], [1, true, 20.0, true]]
+	for c in want:
+		foe.facing = c[0]
+		p.global_position = foe.global_position + Vector2(-c[2], -1)
+		if c[1]:
+			Input.action_press("ui_down")
+		await wait(0.2)
+		if foe._sees_player() != c[3]:
+			ng.append("気づき方 %s" % [c])
+		Input.action_release("ui_down")
+		await wait(0.1)
+	p._invincible = 99.0
+	# 枝：かがみ続けると すり抜ける。歩いている間は 降りない
+	var bough := get_tree().current_scene.find_children("ThinFloor*", "StaticBody2D", true, false)
+	p.global_position = bough[0].global_position + Vector2(-8, -2)
+	p.camera.reset_smoothing()
+	p.velocity = Vector2.ZERO
+	await wait(0.5)
+	var y := p.global_position.y
+	Input.action_press("ui_down")
+	for k in 3:
+		Input.action_press("move_right")
+		await wait(0.3)
+		Input.action_release("move_right")
+		Input.action_press("move_left")
+		await wait(0.3)
+		Input.action_release("move_left")
+	if absf(p.global_position.y - y) > 4.0:
+		ng.append("しのび足の間に 落ちた")
+	await wait(0.2)
+	await shot("sneak_2")
+	if p.global_position.y > y + 4.0:
+		ng.append("すぐ落ちた")
+	await wait(0.5)
+	print("枝 ", p.global_position.y - y, " ", p._down_t, " ", p._drop_t, " ", p.sneaking, p.is_on_floor(), " ", p.global_position)
+	if p.global_position.y < y + 10.0:
+		ng.append("すり抜けない")
+	Input.action_release("ui_down")
+	print("sneak_look NG=", ng)
+	get_tree().quit()
+
+
+## はじめての鍛冶場：よびかけ → 話しかける → 骨の剣だけ作れる → 鍛え方の説明 → ハンマー → 装備 → 出口。途中では出られない
+func smith_guide() -> void:
+	var ng := []
+	Tutor.quiet = true
+	Game.owned = []
+	Game.materials = {}
+	Game.gold = 0
+	Game.collected = [Game.FORGE_OPEN]
+	Game.smith_return_bonfire = "forest_2"
+	get_tree().change_scene_to_file("res://scenes/levels/smith_room.tscn")
+	await wait(2.2)
+	var p := player()
+	await shot("guide_0_call")
+	for i in 9:
+		if TalkBox.open == 0:
+			break
+		await tap("interact")
+		await wait(0.5)
+	await wait(0.4)
+	if not p.controllable:
+		ng.append("よびかけが 終わらない")
+	await shot("guide_1_arrow")
+	var exit: Node = get_tree().current_scene.find_child("SmithExit", true, false)
+	exit.interact(p)
+	await wait(1.8)
+	await shot("guide_2_wait")
+	for i in 9:
+		if TalkBox.open == 0:
+			break
+		await tap("interact")
+		await wait(0.5)
+	if get_tree().current_scene.find_child("SmithExit", true, false) == null or (Game.mover != null and Game.mover.busy):
+		ng.append("剣なしで 出られた")
+	var smith: Node2D = get_tree().current_scene.find_child("SmithGuide", true, false)
+	for n in get_tree().current_scene.find_children("*", "Area2D", true, false):
+		if n.get_script() != null and n.get_script().resource_path.ends_with("blacksmith.gd"):
+			smith = n
+	p.global_position.x = smith.global_position.x - 20.0
+	await wait(0.4)
+	await tap("interact")
+	await wait(0.6)
+	for i in 9:
+		if TalkBox.open == 0 or get_tree().paused:
+			break
+		await tap("interact")
+		await wait(0.3)
+	await wait(0.9)
+	var menu: CanvasLayer = null
+	for n in get_tree().current_scene.get_children():
+		if n.get_script() != null and n.get_script().resource_path.ends_with("smith_menu.gd"):
+			menu = n
+	if menu == null or menu._guide != "make":
+		print("GUIDE NG=", ng, " 画面が ひらかない")
+		get_tree().quit()
+		return
+	await shot("guide_3_make")
+	for a in ["roll", "pause", "ui_left", "ui_down"]:
+		await tap(a)
+		await wait(0.1)
+	if not is_instance_valid(menu) or menu._tab != 0:
+		ng.append("ほかの操作を 受けた")
+	await shot("guide_4_no")
+	await tap("interact")
+	await wait(0.8)
+	if LessonView.now == null:
+		ng.append("鍛え方の説明が 出ない")
+	await shot("guide_5_lesson")
+	await tap("interact")
+	await wait(0.8)
+	if LessonView.now != null or menu._hammer == null:
+		ng.append("ハンマーが はじまらない")
+	else:
+		await shot("guide_6_hammer")
+		for i in 900:
+			await get_tree().process_frame
+			if menu._hammer == null:
+				break
+			if menu._hammer._t > 0.0 and absf(menu._hammer.radius() - ForgeHammer.RING) < 1.5 and menu._hammer._end < 0.0:
+				await tap("interact")
+	await wait(1.0)
+	for i in 6:      # 手に入れた時の演出を とじる
+		if menu._guide in ["wear", "done"] and not GetShow.active:
+			break
+		await tap("interact")
+		await wait(0.6)
+	await wait(1.4)
+	await shot("guide_7_wear")
+	if menu._guide == "wear":
+		await tap("interact")
+		await wait(0.8)
+	await shot("guide_8_done")
+	if not Game.is_equipped("bone_sword"):
+		ng.append("装備していない")
+	await tap("interact")
+	await wait(0.5)
+	await wait(1.1)
+	if is_instance_valid(menu):
+		ng.append("とじない")
+	await shot("guide_9_back")
+	for i in 9:
+		if TalkBox.open == 0:
+			break
+		await tap("interact")
+		await wait(0.5)
+	await wait(0.4)
+	await shot("guide_10_out")
+	if not p.controllable:
+		ng.append("動けない")
+	print("GUIDE NG=", ng)
+	get_tree().quit()
+
+
+## 操作の説明：はじめての窓が 出る順と、とじ方。一覧（Esc とタイトル）
+func lessons() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	for l in Lessons.LIST:
+		if Lessons.clip(l[0]) == null:
+			print("動画なし ", l[0])
+	for id in ["ledge", "guard", "bow", "switch", "grab"]:
+		var w := LessonView.pop(get_tree().current_scene, id)
+		await wait(1.3)
+		await shot("les_" + id)
+		await tap("interact")
+		await wait(0.5)
+		if LessonView.now != null or get_tree().paused:
+			ng.append("とじない " + id)
+	await tap("pause")
+	await wait(0.5)
+	await shot("les_pause")
+	await tap("interact")
+	await wait(1.2)
+	if LessonView.now == null:
+		ng.append("一時停止から ひらかない")
+	await shot("les_book0")
+	for i in 7:
+		await tap("ui_down")
+		await wait(0.15)
+	await wait(0.8)
+	await shot("les_book1")
+	for i in 2:
+		await tap("ui_up")
+		await wait(0.1)
+	for i in Lessons.LIST.size() - 5:
+		await tap("ui_down")
+		await wait(0.05)
+	await wait(0.6)
+	await shot("les_book2")
+	await tap("roll")
+	await wait(0.5)
+	if LessonView.now != null or not get_tree().paused:
+		ng.append("一時停止に もどらない")
+	await tap("pause")
+	await wait(0.5)
+	if get_tree().paused:
+		ng.append("一時停止が とけない")
+	# はじめての窓
+	Tutor.quiet = false
+	Game.collected = []
+	var p := player()
+	await wait(2.0)
+	var foe: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.flying and (foe == null or e.global_position.x < foe.global_position.x) and e.global_position.x > p.global_position.x:
+			foe = e
+	p.global_position = foe.global_position + Vector2(-110, -2)
+	p.camera.reset_smoothing()
+	var got := []
+	for i in 240:
+		await wait(0.1)
+		if LessonView.now != null:
+			var id: String = LessonView.now._items[0][0]
+			got.append(id)
+			if got.size() == 1:
+				await wait(0.9)
+				await shot("les_first")
+			await wait(0.8)
+			await tap("interact")
+			await wait(0.4)
+		if got.has("guard") and p.hp > 0.0:
+			break
+	print("出た順 ", got)
+	if got.is_empty() or got[0] != "attack" or not got.has("guard"):
+		ng.append("はじめての窓")
+	print("LESSONS NG=", ng)
+	get_tree().quit()
+
+
+## 残り火：敵を倒すと 地面に落ち、拾うと 右上に数が出る。穴の上なら そのまま手に入る
+func souls_drop() -> void:
+	var ng := []
+	await start_level()
+	await wait(2.0)
+	var p := player()
+	var foe: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.flying and e.souls > 0 and (foe == null or e.global_position.x < foe.global_position.x) and e.global_position.x > p.global_position.x:
+			foe = e
+	p.global_position = foe.global_position + Vector2(-50, -2)
+	p.camera.reset_smoothing()
+	p._invincible = 99.0
+	await wait(0.2)
+	var s0 := Game.souls
+	var want := foe.souls
+	foe.take_hit(9999.0, p.global_position.x)
+	await wait(0.35)
+	await shot("souls_0")
+	await wait(1.2)
+	if Game.souls != s0:
+		ng.append("拾う前に ふえた")
+	var at := Vector2.ZERO
+	for d in get_tree().get_nodes_in_group("loot"):
+		if d.kind == "souls":
+			at = d.global_position
+	if at == Vector2.ZERO:
+		ng.append("落ちていない")
+	p.global_position = at + Vector2(0, -2)
+	await wait(0.5)
+	await shot("souls_1")
+	await tap("interact")
+	await wait(0.6)
+	await shot("souls_2")
+	if Game.souls != s0 + want:
+		ng.append("数 %d → %d（%d）" % [s0, Game.souls, want])
+	Game.drop_loot(Vector2(-5000, 0), "", 0, 0, 25)
+	await wait(0.3)
+	if Game.souls != s0 + want + 25:
+		ng.append("穴の上")
+	print("SOULS NG=", ng)
 	get_tree().quit()

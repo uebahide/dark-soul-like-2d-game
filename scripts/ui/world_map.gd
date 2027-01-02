@@ -9,7 +9,9 @@ const C_GOLD := Color(1.0, 0.84, 0.43)
 const C_DIM := Color(0.4, 0.38, 0.48)
 const Y := 26.0            # 世界の絵の上の位置
 
+var host: LevelScreen = null   # かがり火の画面のタブの中に出ている時（キーは そこから来る）
 var _index := 0
+var _keys: Label
 var _orbs: Array[TextureRect] = []
 var _names: Array[Label] = []
 var _clear: Array[Label] = []
@@ -94,10 +96,17 @@ func _ready() -> void:
 	_finds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_finds.draw.connect(_draw_finds)
 	add_child(_finds)
-	KeyLine.on(_label(Vector2(0, 252), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.62, 0.61, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, UiSkin.FS_S))
+	_keys = _label(Vector2(0, 252), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.62, 0.61, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, UiSkin.FS_S)
+	KeyLine.on(_keys)
 	_index = Game.world_of(Game.level_path)
 	_refresh()
-	get_tree().paused = true
+	if host == null:
+		get_tree().paused = true
+
+
+## 上を押したら タブへもどる所か（タブの中に出ている時）
+func at_top() -> bool:
+	return true
 
 
 func _x(i: int) -> float:
@@ -123,6 +132,8 @@ func _label(pos: Vector2, size: Vector2, text: String, color: Color, align := HO
 
 func _process(delta: float) -> void:
 	_t += delta
+	if host != null:
+		_keys.text = "左右キー：タブ　下：中へ　D：立ち上がる" if host.on_tabs else "左右キー：選ぶ　E：行く　上：タブへ　D：立ち上がる"
 	_cursor.position = Vector2(_x(_index), Y + 50.0)
 	_cursor.queue_redraw()
 
@@ -248,6 +259,9 @@ func _input(event: InputEvent) -> void:
 func _go(world: int) -> void:
 	visible = false
 	set_process_input(false)
+	get_tree().paused = true
+	if host != null:
+		host.let_go()
 	for i in 2:
 		await get_tree().physics_frame
 	queue_free()

@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal done
 
+static var open := 0           ## いま出ている数（tutor.gd が この間は窓を出さない）
+
 const SPEED := 30.0            ## 1秒に出る字の数
 const BOX := Rect2(70, 196, 340, 58)
 
@@ -27,7 +29,12 @@ static func say(parent: Node, name_: String, list: Array, each := Callable()) ->
 	await b.done
 
 
+func _exit_tree() -> void:
+	open -= 1
+
+
 func _ready() -> void:
+	open += 1
 	layer = 12
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_c = Control.new()

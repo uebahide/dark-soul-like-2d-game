@@ -129,9 +129,9 @@ def turn(back=False, dur=6 / 30):
     return f
 
 
-RECOVER = 6          # 戻りのコマ数
+RECOVER = 5          # 戻りのコマ数（6こまの さいごは 立ち姿と同じなので 入れない）
 for _n, _d in [('attack1', .30), ('attack2', .30), ('attack3', .32), ('heavy', .34), ('attack1_g', .32), ('attack2_g', .32), ('attack3_g', .34), ('heavy_g', .36)]:
-    ANIMS.append((_n + '_r', RECOVER, RECOVER / _d, 0, recover(_n, _d), 0))
+    ANIMS.append((_n + '_r', RECOVER, 6 / _d, 0, recover(_n, _d), 0))
 ANIMS.append(('turn', 5, 30, 0, turn(), 0))
 # ---------- 弓：矢づつから矢を抜いてつがえ、ほおまで引いて放し、ゆっくり下ろす
 BOW_T, BOW_SHOT = .66, .40         # 全部の長さ、放す時刻（scripts/player/subs.gd の BOW_TIME・BOW_SHOT と同じ）
@@ -227,6 +227,17 @@ def climb(t, sway=0.0):
 
 ANIMS.append(('hang', 2, 2.2, 1, lambda t: climb(0, math.sin(2 * math.pi * t / (2 / 2.2))), 0))
 ANIMS.append(('climb', 12, 12 / CLIMB_T, 0, climb, 0))
+# ---------- しのび足（かがんで そっと歩く）。止まっている時は 0コマめで止める（player.gd の State.CROUCH）
+SNEAK_T = .84
+
+
+def sneak(t):
+    u = t / SNEAK_T; S, _ = ual('Crouch_Fwd_Loop', u * moves.G1.clip('Crouch_Fwd_Loop')[1], True); sw = math.sin(2 * math.pi * u)
+    S = front(S, .25 * sw, 3, w=.80)
+    return arm(S, 'L', V(.30 + .02 * sw, .12, .06), .9, V(.15, -.1, 1), V(.55, -.8, .1), V(-.5, .9, -.5))
+
+
+ANIMS.append(('sneak', 10, 10 / SNEAK_T, 1, sneak, .15))
 EXTRA = [('turn_b', 5, 30, 0, turn(True), 0)]     # 右のカメラで写すだけの物（左向き → 右向き。表には「turn」として入る）
 FR = OUT if SIDE == 'R' else OUT + '/L'           # 写したコマの置き場
 COLS, W, H, PX, CZ = 16, 256, 192, 256 / 5.7, 1.80

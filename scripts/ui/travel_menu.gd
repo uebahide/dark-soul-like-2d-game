@@ -28,6 +28,7 @@ const FIND_COLORS := {"sub": Color(0.8, 0.82, 0.9), "spell": Color(0.6, 0.7, 1.0
 static var want := ""        # はじめに合わせる かがり火（錬成所の「さがしに行く」が入れる）
 static var want_mat := ""    # さがしている素材（同じく）。金色で目立たせる
 
+var host: LevelScreen = null   # かがり火の画面のタブの中に出ている時（キーは そこから来る）
 var _spots: Array = []         # ワールドごとの かがり火のならび（Game.travel_spots）
 var _worlds: Array[int] = []   # 飛べるかがり火があるワールドの番号
 var _w := 0                    # _worlds の中の位置
@@ -89,7 +90,13 @@ func _ready() -> void:
 		_need = Game.craft_plan(Game.craft_cost(Game.goal_item))["short"]
 	_refresh()
 	_scroll = _scroll_want()
-	get_tree().paused = true
+	if host == null:
+		get_tree().paused = true
+
+
+## 上を押したら タブへもどる所か（タブの中に出ている時）
+func at_top() -> bool:
+	return _index == 0
 
 
 func _layer(r: Rect2, paint: Callable) -> Control:
@@ -223,6 +230,9 @@ func _close() -> void:
 func _go(bonfire_id: String) -> void:
 	visible = false
 	set_process_input(false)
+	get_tree().paused = true
+	if host != null:
+		host.let_go()
 	for i in 2:
 		await get_tree().physics_frame
 	queue_free()
@@ -303,18 +313,25 @@ func _paint() -> void:
 	if list.is_empty():
 		_txt_right(c, Vector2(472, 2), "かがり火へ移動", Color(C_GOLD, 0.9))
 		_txt(c, Vector2(16, 80), "まだ ともした かがり火が ない", C_TEXT)
-		_key(10.0, "D", "もどる")
+		_key(10.0, "D", "もどる" if host == null else "立ち上がる")
 		return
 	_paint_banner(list[_index])
 	_paint_world()
 	c.draw_rect(Rect2(174, TOP + 2, 1, 194), Color(0.5, 0.42, 0.28, 0.7))
 	_paint_mats()
 	var x := 10.0
+	if host != null and host.on_tabs:
+		x = _key(x, "左右", "タブ")
+		x = _key(x, "下", "中へ")
+		_key(x, "D", "立ち上がる")
+		return
 	x = _key(x, "E", "今ここ" if list[_index]["here"] else "飛ぶ", not list[_index]["here"])
 	x = _key(x, "上下", "えらぶ")
 	if _worlds.size() > 1:
 		x = _key(x, "左右", "ワールド")
-	x = _key(x, "D", "もどる")
+	if host != null:
+		x = _key(x, "上", "タブへ")
+	x = _key(x, "D", "もどる" if host == null else "立ち上がる")
 	if not _need.is_empty() or _seek != "":
 		var s := "目標" if not _need.is_empty() else "さがし中"
 		_txt_right(c, Vector2(472, 248), s, C_GOLD)

@@ -179,6 +179,7 @@ func _build() -> void:
 	# 手に入れた物の知らせ（左下）と、「E：休む」などの案内（下の中央）。文字の長さに合わせて札がのびる
 	_toast_box = _plate(root, Vector2(6, 242), Vector2(300, 22), false)
 	_toast = _toast_box.get_child(0)
+	add_child(Tutor.new())        # 初めての時の操作の説明
 	_log = LootLog.new()
 	root.add_child(_log)
 	_toast.add_theme_color_override("font_color", C_GOLD)
@@ -247,7 +248,7 @@ func _build() -> void:
 	_pause.add_child(help)
 	UiSkin.divider(_pause, Vector2(16, 172), 400, false)
 	_bag_label = KeyLine.on(_label(_pause, Vector2(0, 178), Vector2(432, 20), "", UiSkin.FS, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
-	KeyLine.on(_label(_pause, Vector2(0, 200), Vector2(432, 20), "Esc・P：もどる　I：持ち物　T：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	KeyLine.on(_label(_pause, Vector2(0, 200), Vector2(432, 20), "E：操作方法（動画）　Esc・P：もどる　T：タイトルへ", UiSkin.FS, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 
 	# クリア画面
 	_clear = _panel(root, Vector2(90, 50), Vector2(300, 170))
@@ -385,6 +386,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if LessonView.now != null:      # 操作の説明を見ている間は、キーを受けない
+		return
 	if GetShow.active:      # 手に入れた演出の間は、一時停止や持ち物を開かない
 		return
 	if Game.mover != null and Game.mover.busy:      # ステージを移る演出の間も 同じ
@@ -403,6 +406,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause") and player != null and player.state != Player.State.DEAD:
 		_set_paused(not get_tree().paused)
+	elif _pause.visible and event.is_action_pressed("interact"):
+		LessonView.book(self)
 	elif _pause.visible and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		Game.next_voice()      # 声を 男性 → 女性 → なし と変える
 		_refresh_bag()
@@ -537,6 +542,8 @@ func open_rest_menu() -> void:
 func _close_rest_menu() -> void:
 	_menu_open = false
 	_level.close()
+	for i in 2:      # とじた その押しで、回避や攻撃をしてしまわないように
+		await get_tree().physics_frame
 	if player:
 		player.stop_rest()
 
@@ -545,10 +552,6 @@ func _menu_input(event: InputEvent) -> void:
 	_level.handle(event)
 
 
-## かがり火の画面で えらんだもの（"leave"・"travel"・"world"）
-func _on_rest_pick(what: String) -> void:
+## かがり火の画面で えらんだもの（"leave"）。かがり火への移動とワールドは、その画面のタブの中にある
+func _on_rest_pick(_what: String) -> void:
 	_close_rest_menu()
-	if what == "world":
-		Game.open_world_map()
-	elif what == "travel":
-		Game.open_travel_menu()

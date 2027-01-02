@@ -10,7 +10,6 @@ const ROW_Y := 146.0          # メニューのいちばん上の行の高さ
 const ROW_H := 21.0
 var _setting := false         # 「設定」の中を出しているか
 var _index := 0
-var _help: Panel
 var _foot: Label
 # セーブデータを選ぶ画面
 var _slots: Panel
@@ -78,28 +77,7 @@ func _build() -> void:
 	add_child(_rows)
 	_foot = _text(self, 250, "", UiSkin.FS_S, Color(0.66, 0.63, 0.66))
 
-	_help = Panel.new()
-	_help.position = Vector2(60, 12)
-	_help.size = Vector2(360, 250)
 	var sb := UiSkin.panel_box()
-	_help.add_theme_stylebox_override("panel", sb)
-	_help.visible = false
-	add_child(_help)
-	var l := Label.new()
-	l.position = Vector2(18, 146)
-	l.text = "守った直後の一撃は 強い\n主人公の声の録音：SkyRae\n（CC BY 3.0、OpenGameArt）。加工あり
-ボタンの形：Lorc・Delapouite・DarkZaitzev
-（CC BY 3.0、game-icons.net）。加工あり"
-	l.add_theme_constant_override("line_spacing", -4)
-	_help.add_child(l)
-	var keys := Control.new()          # 操作の一覧（アイコンつきのボタン）
-	keys.position = Vector2(18, 14)
-	keys.draw.connect(func():
-		UiSkin.key_table(keys, Vector2.ZERO, 158.0, 21.0)
-		UiSkin.button(keys, Vector2(0, 105), "I", "持ち物", false, UiSkin.FS_S, "", 158.0)
-		UiSkin.button(keys, Vector2(162, 105), "Esc", "一時停止", false, UiSkin.FS_S, "", 158.0))
-	_help.add_child(keys)
-
 	# セーブデータを選ぶ画面（1つのデータに2行：名前と場所／レベル・時間・倒れた回数）
 	_slots = Panel.new()
 	_slots.position = Vector2(70, 30)
@@ -223,9 +201,7 @@ func _slot_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _help.visible:
-		if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventJoypadButton):
-			_help.visible = false
+	if LessonView.now != null:
 		return
 	if _slots.visible:
 		_slot_input(event)
@@ -252,7 +228,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			"back":
 				_open_setting(false)
 			"help":
-				_help.visible = true
+				LessonView.book(self)
 			"voice":
 				# 声を 男性 → 女性 → なし と変える（変えるたびに、ためしに1つ鳴る）
 				Game.next_voice()
@@ -283,7 +259,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if _cursor == null:
 		_cursor = UiSkin.image(self, "cursor", Vector2.ZERO)
-	_cursor.visible = _slots.visible and not _help.visible
+	_cursor.visible = _slots.visible
 	var sway := roundf(sin(Time.get_ticks_msec() / 160.0) * 1.2)
 	if _slots.visible:
 		var row := Vector2(14, 32 + (_slot - 1) * 46)

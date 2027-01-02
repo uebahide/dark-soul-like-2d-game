@@ -8,7 +8,10 @@ class_name Ledge
 const M := 22.45                ## 絵の 1m が、ゲームの何ドットか
 const CLIMB_T := 0.66           ## 登る長さ（秒）
 const HANG_MIN := 0.14          ## つかまってから登り始めるまでの、いちばん短い間（秒）
-const REACH := 10.0             ## 壁まで これより近いと つかまる（ドット）
+const REACH := 14.0             ## 壁まで これより近いと つかまる（ドット）
+const REACH_BACK := 34.0        ## 落ちながら 崖のほうへ ふり向いた時は、これだけ離れていても 手をのばして つかまる
+const LOW := 12.0               ## 手より これだけ下の端まで つかまる（ドット）
+const LOW_BACK := 30.0          ## ふり向いた時・落ちている時
 const PATH := [[0.0, -0.32, -1.74], [0.10, -0.32, -1.66], [0.28, -0.24, -0.98], [0.42, -0.02, -0.50], [0.56, 0.26, -0.10], [CLIMB_T, 0.36, 0.0]]      ## [時刻, 角から前へ何m, 角から上へ何m]
 
 
@@ -24,28 +27,37 @@ static func at(t: float, dir: int) -> Vector2:
 	return Vector2(PATH[-1][1] * dir, -PATH[-1][2]) * M
 
 
-## つかめる端があれば、その角の場所を返す。無ければ Vector2.INF
-static func find(p: Player, dir: int) -> Vector2:
+## つかめる端があれば、その角の場所を返す。無ければ Vector2.INF。back＝落ちながら ふり向いた（遠く・低い端まで手がとどく）
+static func find(p: Player, dir: int, back := false) -> Vector2:
 	var space := p.get_world_2d().direct_space_state
 	var feet := p.global_position
 	var hand: float = -PATH[0][2] * M         # 手の高さ
-	# 手の少し下に壁があるか（地面のタイルだけ。とびら・動く物は つかまない）
-	var side := _ray(space, feet + Vector2(0, -hand + 7.0), Vector2(dir * (5.0 + REACH), 0))
+	var low := LOW_BACK if back else (LOW + 8.0 if p.velocity.y > 90.0 else LOW)
+	# 手の下に壁があるか（地面のタイルだけ。とびら・動く物は つかまない）
+	var side := {}
+	for h: float in [7.0, 16.0, low + 2.0]:
+		side = _ray(space, feet + Vector2(0, -hand + h), Vector2(dir * (5.0 + (REACH_BACK if back else REACH)), 0))
+		if not side.is_empty():
+			break
 	if side.is_empty() or not side["collider"] is TileMapLayer or absf(side["normal"].y) > 0.3:
 		return Vector2.INF
 	# その壁の上の面
-	var from := Vector2(side["position"].x + dir * 3.0, feet.y - hand - 9.0)
+	var from := Vector2(side["position"].x + dir * 3.0, feet.y - hand - 11.0)
 	var point := PhysicsPointQueryParameters2D.new()
 	point.position = from
 	point.collision_mask = 1
 	if not space.intersect_point(point, 1).is_empty():
 		return Vector2.INF
-	var top := _ray(space, from, Vector2(0, 16.0))
+	var top := _ray(space, from, Vector2(0, 11.0 + low))
 	if top.is_empty() or not top["collider"] is TileMapLayer or top["normal"].y > -0.9:
 		return Vector2.INF
 	var corner := Vector2(side["position"].x, top["position"].y)
 	# すぐ下が地面なら つかまらない（低い段は ふつうに とび乗れる）
 	if not _ray(space, feet, Vector2(0, 9.0)).is_empty():
+		return Vector2.INF
+	# ぶら下がる場所に 体が入るか（足が地面に うまらないか）
+	var hang := corner + at(0.0, dir)
+	if not _ray(space, hang + Vector2(0, -20), Vector2(0, 21.0)).is_empty():
 		return Vector2.INF
 	# 上に立てる広さがあるか
 	var box := RectangleShape2D.new()
