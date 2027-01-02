@@ -454,7 +454,8 @@ func build_unique_enemies() -> void:
 	# 墓守の大狼（boss_grave_wolf）は、あとで別のステージに出すので残してある
 	make_enemy("boss_red_wolf", "red_wolf", "res://scripts/enemies/red_wolf.gd", Vector2(11, -76), Vector2(84, 56),
 		{"display_name": "赤眼の人喰い狼", "boss_id": "red_wolf", "max_hp": 520.0, "souls": 900, "move_speed": 52.0, "poise_max": 9.0, "attack_cooldown": 1.4,
-		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "人喰い狼は息絶えた", "reward_skill": "double_jump", "move_damage": 24.0},
+		 "sight_range": 600.0, "sight_height": 300.0, "leash": 2000.0, "death_text": "人喰い狼は息絶えた", "reward_skill": "double_jump", "move_damage": 24.0,
+		 "summon": load("res://scenes/enemies/wolf.tscn"), "summon_count": 2},
 		[{"anim": "slash", "damage": 20.0, "use_range": 118.0, "total": 1.3, "hit_from": 0.56, "hit_to": 0.68, "hit_offset": Vector2(82, -36), "hit_size": Vector2(68, 50), "lunge": 150.0, "knockback": 200.0, "sfx": "foe_bite"},
 		 {"anim": "leap", "damage": 0.0, "use_range": 420.0, "min_range": 130.0, "total": 3.0, "hit_from": 9.0, "hit_to": 9.0, "sfx": ""},
 		 {"anim": "slam", "damage": 24.0, "use_range": 0.0, "total": 0.5, "hit_from": 0.0, "hit_to": 0.12, "hit_offset": Vector2(34, -22), "hit_size": Vector2(110, 44), "knockback": 220.0, "sfx": "slam"}])

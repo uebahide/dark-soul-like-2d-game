@@ -6,7 +6,7 @@ extends Boss
 ##  突進（rush）：低くかまえて走りぬけ、すべって止まる。後ろへ よけるか、引きつけて かわす
 ##  とびかかり（pounce → leap → slam）：低くかまえて、主人公のいた所へ とぶ。走りぬければ当たらない
 ## 体力が半分になると一度ほえて、そこからは 突進 → とびかかり（または その逆）と 2回続ける。そのぶん 長く息を切らす
-## 手下は呼ばない・後ろへ とびのかない。絵は tools/art/monsters3d/redwolf.py、強さの数字は tools/build_enemies.gd
+## その時の遠ぼえで、ふつうの狼を2体呼ぶ（summon。部屋の両はしから走ってくる。ボスを倒すと いっしょに倒れる）。後ろへ とびのかない。絵は tools/art/monsters3d/redwolf.py、強さの数字は tools/build_enemies.gd
 
 @export_group("人喰い狼")
 @export var rush_speed := 310.0
@@ -22,6 +22,7 @@ var _again := 0             # もう1回 続けるか（第2形態）
 var _step := ""             # ready / run / skid
 var _step_t := 0.0
 var _last := ""
+var _pack: Array[Enemy] = []     # 呼んだ狼
 
 
 # ---------- ふだんの動きと、技えらび ----------
@@ -203,6 +204,24 @@ func _start_phase(new_phase: int) -> void:
 	super._start_phase(new_phase)
 	_again = 0
 	Game.sfx("voice_wolf_howl", -2.0)
+
+
+## 呼んだ狼は、もう仲間を呼ばない（遠ぼえで 立ち止まらず、すぐ走ってくる）
+func _spawn_summons() -> void:
+	var before := get_parent().get_children()
+	super._spawn_summons()
+	for n in get_parent().get_children():
+		if n is HungryWolf and not before.has(n):
+			n._howled = true
+			n._set_facing(1 if global_position.x >= n.global_position.x else -1)
+			_pack.append(n)
+
+
+func _finish_death(dir: float) -> void:
+	super._finish_death(dir)
+	for w in _pack:
+		if is_instance_valid(w) and w.state != State.DEAD:
+			w.take_hit(99999.0, global_position.x, 9.0)
 
 
 # ---------- 合図とダメージ ----------

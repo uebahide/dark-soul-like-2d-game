@@ -10160,7 +10160,9 @@ func red_wolf() -> void:
 	e.take_hit(e.hp - e.max_hp * 0.49, p.global_position.x, 0.0)
 	await wait(0.5)
 	ok["半分で ほえる"] = e.phase == 2 and e.sprite.animation == "roar"
-	ok["手下は呼ばない"] = get_tree().get_nodes_in_group("enemies").size() == 1
+	var pack := get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is HungryWolf)
+	ok["ふつうの狼を2体呼ぶ"] = pack.size() == 2
+	for n in pack: n.global_position.x = x0 + 9000.0      # 技をためす間は、遠くへ
 	await wait(1.5)
 	for m in ["rush", "pounce"]:
 		await calm.call(-150.0)
@@ -10189,6 +10191,7 @@ func red_wolf() -> void:
 	e.take_hit(99999.0, p.global_position.x)
 	await wait(1.0)
 	ok["倒せる"] = e.state == Enemy.State.DEAD
+	ok["ボスを倒すと 狼も倒れる"] = pack.all(func(n: Variant) -> bool: return not is_instance_valid(n) or n.state == Enemy.State.DEAD)
 	_report("red_wolf", ok)
 
 
@@ -10206,6 +10209,8 @@ func boss_duel() -> void:
 		b.get_parent().add_child(n)
 		b.queue_free()
 		b = n
+	for n in get_tree().get_nodes_in_group("enemies"):
+		if n != b: n.queue_free()
 	p.global_position = b.global_position + Vector2(-220, -4)
 	b.arena_left = b.global_position.x - 540.0
 	b.arena_right = b.global_position.x + 180.0
@@ -10234,10 +10239,15 @@ func boss_duel() -> void:
 			if b.phase == 1 and landed >= need * b.phase2_ratio: b._start_phase(2)
 		seen = b.hp
 		used[b._move if b._move != "" else (b._attack.anim if b.state == Enemy.State.ATTACK else "歩き")] = true
+		var mark: Enemy = b            # いちばん近い敵と戦う（呼ばれた狼も）
 		var hot := b._tell() > 0.05
+		for n in get_tree().get_nodes_in_group("enemies"):
+			if n is HungryWolf and n.state != Enemy.State.DEAD and absf(n.global_position.x - p.global_position.x) < 300.0 and n.global_position.y > b.global_position.y - 200.0:
+				hot = hot or n._tell() > 0.05
+				if absf(n.global_position.x - p.global_position.x) < absf(mark.global_position.x - p.global_position.x): mark = n
 		if hot and not told and randf() < 0.65: tap("roll", 0.05)
 		told = hot
-		var gap := b.global_position.x - p.global_position.x
+		var gap := mark.global_position.x - p.global_position.x
 		var free := p.state == Player.State.FREE
 		if free and absf(gap) < 62.0 and not hot and randf() < 0.12:
 			p._set_facing(1 if gap > 0.0 else -1)
@@ -10250,7 +10260,7 @@ func boss_duel() -> void:
 	get_tree().quit()
 
 
-## 人喰い狼の動く絵のもと：red_wolf_film <howl|slash|rush|pounce> <はじめの番号> <おわりの番号>（12コマ/秒）。主人公は転がってよけ、息を切らしたら斬る
+## 人喰い狼の動く絵のもと：red_wolf_film <howl|slash|rush|pounce|pack> <はじめの番号> <おわりの番号>（12コマ/秒）。主人公は転がってよけ、息を切らしたら斬る
 func red_wolf_film() -> void:
 	RenderingServer.render_loop_enabled = false
 	var a := OS.get_cmdline_user_args()
@@ -10278,6 +10288,7 @@ func red_wolf_film() -> void:
 	await wait(0.1)
 	b._play("idle")
 	if a[1] == "howl": b.start_fight()
+	elif a[1] == "pack": b._start_phase(2)      # 遠ぼえで 狼を2体呼ぶ
 	elif a[1] == "slash": b._begin(b._find_attack("slash"))
 	else: b._start_move(a[1])
 	b._cooldown = 99.0
