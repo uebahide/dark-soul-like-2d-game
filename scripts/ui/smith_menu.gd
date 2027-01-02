@@ -32,6 +32,7 @@ var _on_tabs := true              # 上のタブの行にいる（左右でタ�
 var _guide_t := 0.0
 var _guide_c: Control
 var _no := 0.0                    # ちがうキーを押した直後に 光らせる残り時間
+static var no_tour := false      # true の間は 骨の剣の案内を出さない（テスト用）
 static var last_tab := 0          # 前に開いていたタブ（次に開いたときも同じタブから始める）
 
 var _tab := 0
@@ -72,7 +73,9 @@ func _ready() -> void:
 	for t in TABS:
 		_pos.append("")
 	_build()
-	if Game.first_sword_quest():
+	if no_tour:      # テスト
+		pass
+	elif Game.first_sword_quest():
 		_guide = "tour"
 		_pos[0] = "bone_sword"
 		last_tab = 0
