@@ -187,7 +187,7 @@ func loot_rings() -> void:
 	Game.souls = 99999
 	for m in Game.MATERIALS:
 		Game.materials[m] = 99
-	var Menu: GDScript = load("res://scripts/ui/smith_menu.gd")
+	var Menu: GDScript = smith_screen()
 	Menu.last_tab = 5
 	var menu := CanvasLayer.new()
 	menu.set_script(Menu)
@@ -233,7 +233,7 @@ func loot_rings() -> void:
 	await wait(0.6)
 	var fell := 0
 	for d in get_tree().current_scene.find_children("*", "", true, false):
-		if d is LootDrop and d.kind != "gold":
+		if d is LootDrop and d.kind not in ["gold", "souls"]:
 			fell += d.amount
 	print("LOOT 強敵を倒して落ちた数 ", fell)
 	if fell != 6:
@@ -503,7 +503,7 @@ func smith_traits() -> void:
 	Game.go_dev_room()
 	await wait(1.0)
 	var menu := CanvasLayer.new()
-	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set_script(smith_screen())
 	menu.set("last_tab", 0)
 	get_tree().current_scene.add_child(menu)
 	Game.owned = Game.EQUIPMENT.keys()        # 全部の種類で、名前・説明・右の言葉が はみ出さないか
@@ -1503,7 +1503,7 @@ func smith_marks() -> void:
 	for m in {"bone": 30, "fang": 12, "iron": 30, "hide": 12, "silk": 5, "ingot": 3, "leather": 2, "steel": 6, "hardbone": 2}:
 		Game.materials[m] = {"bone": 30, "fang": 12, "iron": 30, "hide": 12, "silk": 5, "ingot": 3, "leather": 2, "steel": 6, "hardbone": 2}[m]
 	var menu := CanvasLayer.new()
-	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set_script(smith_screen())
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
 	var ng := []
@@ -1623,7 +1623,7 @@ func forge_tree() -> void:
 	Game.gold = 9999
 	Game.quality = {}
 	var menu := CanvasLayer.new()
-	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set_script(smith_screen())
 	menu.set("last_tab", 0)
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
@@ -1755,7 +1755,7 @@ func kaji_look() -> void:
 	RenderingServer.render_loop_enabled = true
 	await shot("smith_goal")
 	var menu := CanvasLayer.new()
-	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set_script(smith_screen())
 	menu.set("last_tab", ["weapon", "armor", "shield", "helmet", "shoes", "accessory", "sub", "refine"].find(args[1]) if not args[1].is_valid_int() else int(args[1]))
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
@@ -1820,7 +1820,7 @@ func smith_parts() -> void:
 	Game.equipped = {"shoes": "silk_shoes"}
 	Game.materials = {"magic": 10, "silk": 28, "hide": 12}      # ユーザーの画面と同じ：魔石 10・魔力の結晶 0
 	var menu := CanvasLayer.new()
-	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set_script(smith_screen())
 	menu.set("last_tab", 4)
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
@@ -2190,7 +2190,7 @@ func arrows_test() -> void:
 	if Game.arrows() != 6: ng.append("拾った %d" % Game.arrows())
 	# 作る
 	var menu := CanvasLayer.new()
-	menu.set_script(load("res://scripts/ui/smith_menu.gd"))
+	menu.set_script(smith_screen())
 	menu.set("last_tab", 8)
 	get_tree().current_scene.add_child(menu)
 	await get_tree().process_frame
@@ -2256,3 +2256,10 @@ func arrows_test() -> void:
 	if Game.arrows() != 0: ng.append("弓なしのセーブ %d" % Game.arrows())
 	print("LOOT 矢のテスト NG=", ng)
 	get_tree().quit()
+
+
+## 錬成所の画面のスクリプト。はじめての案内（骨の剣）は出さない
+func smith_screen() -> GDScript:
+	var s: GDScript = load("res://scripts/ui/smith_menu.gd")
+	s.no_tour = true
+	return s
