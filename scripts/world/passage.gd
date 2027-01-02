@@ -8,6 +8,7 @@ extends Interactable
 @export var label := "先へ進む"                  ## 画面に出す言葉（例：「地下牢へ（難しい道）」）
 @export var need_skill := ""                    ## この技を覚えていないと通れない（空なら だれでも通れる）
 @export var glow := Color(0.6, 0.8, 1.0)
+@export var plain := false                       ## true なら とびらの絵を出さない（橋のたもとなど）
 
 ## ボス部屋の出口（boss_exit）へ出る門は、そのステージのボスを倒すまで開かない。
 ## （別の道から先に来て、倒していないボスの後ろに出てしまうのを防ぐ）
@@ -33,6 +34,9 @@ func _ready() -> void:
 	add_to_group("passages")
 	$Glow.modulate = Color(glow, 0.9)      # 奥からもれる光の色
 	$Light.color = glow
+	if plain:
+		for n in [$Sprite, $Glow, $Light]:
+			n.visible = false
 
 
 func get_prompt() -> String:

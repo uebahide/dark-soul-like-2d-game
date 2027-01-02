@@ -15,6 +15,7 @@ if NAT: BACK=9.5;MG=160
 # 森に あとから足した道（足す前の はじめのドット, 足したドット）。「足す前の場所」で計算するので、前に写した絵と ぴったり つながる。
 # 1枚ごとに、地形データを 左へ FR ドットずらして写し、置き場所だけ 右へもどす。nature3.py の数字は 全部 足す前のまま（build_project.gd の FOREST_ADD と そろえる）
 ADDS=[(1024,1024),(1536,1024),(3904,1536),(8192,1536),(10240,1536)];FR=0
+STAGE='stage1_forest';KIND='wood'                                      # KIND：wood＝外の土と草、cave＝岩だけの洞窟（第2ステージ。絵の番号 8〜16）
 def spans():
     """足した道の (いまの はじめ, おわり, 足す前のはじめ, ドット数, それまでに足した合計)"""
     o=[];t=0
@@ -42,6 +43,7 @@ def fbm0(P,f,seed,o=3): return sum(noise3(P,f*2.1**i,seed+i)*.5**i for i in rang
 def branch(px,y):
     """丘へのびる小道（nature3.SIDES）の 道の度合い"""
     import nature3 as NN;o=np.zeros(len(px))
+    if STAGE!='stage1_forest': return o
     for x,d in NN.SIDES: q=x+d*S*(.95*(1-np.cos(np.maximum(0,y-1.2)*.55)));o=np.maximum(o,np.clip((.56*(1-.03*y)-np.abs(px-q)/S)/.16,0,1)*(y>.8))
     return o
 class Ground:
@@ -52,17 +54,21 @@ class Ground:
         for c,r in g: q.rectangle((c*T-s.x0,r*T-top,c*T-s.x0+T-1,r*T-top+T-1),fill=255)
         for sh in d['shapes']:
             if sh[0][0]<s.x0+s.w and max(p[0] for p in sh)>s.x0: q.polygon([(p[0]-s.x0,p[1]-top) for p in sh],fill=255)
-        for u,mir in((424,0),):      # くずれた穴：岩だなの下は 壁ぎわほど厚く、ごつごつ（見た目だけ。当たりは マスのまま）
+        for u,mir in((424,0),) if STAGE=='stage1_forest' else ():      # くずれた穴：岩だなの下は 壁ぎわほど厚く、ごつごつ（見た目だけ。当たりは マスのまま）
             jr=random.Random(u)
             for a0,b0,r0,dn in((5,8,6,3.0),(0,2,9,2.6)):
                 lf=a0<2;w0,e0=(-.2,b0+1) if lf else(9.2,a0);n=6;pl=[(w0,r0),(e0,r0),(e0+(.18 if lf else -.18),r0+.35)]
                 for j in range(1,n+1): t=j/n;pl.append((e0+(w0-e0)*t+jr.uniform(-.14,.14),r0+.75+(dn-.75)*t**1.25+jr.uniform(-.28,.28)))
                 q.polygon([((u+(9-x if mir else x))*T-s.x0,(34+y)*T-top) for x,y in pl],fill=255)
         a=np.asarray(m)>0;last=min(len(a),(rows.max()+1)*T-top);a=a[:last]
-        fl=[int(np.argmax(~a[::-1,x])) for x in range(4*T,s.w-4*T,T)];cut=max(0,last-max([q for q in fl if q<1100] or [last])-300);a=a[cut:];top+=cut;s.top=top;last-=cut             # 空まで とどく かべは、見える高さで切る
+        fl=[int(np.argmax(~a[::-1,x])) for x in range(4*T,s.w-4*T,T)];cut=max(0,last-max([q for q in fl if q<(1100 if STAGE=='stage1_forest' else 1400)] or [last])-300);cut=cut if KIND=='wood' else max(0,int(min(r_ for c_,r_ in d['back'] if s.x0//T<=c_<=(s.x0+s.w)//T)*T-top-140));a=a[cut:];top+=cut;s.top=top;last-=cut             # 空まで とどく かべは、見える高さで切る
         if (s.x0<0): a[:,:-s.x0]=a[:,-s.x0:-s.x0+1]                                     # 左はしの外
         xe=896*T-s.x0
         if xe<s.w: a[:,xe:]=a[:,xe-1:xe]
+        if KIND=='cave':                                                          # 天井と壁の かどを とって、自然な でこぼこに（見た目だけ。床の線は そのまま）
+            fl=np.zeros_like(a);fl[1:]=a[1:]&~a[:-1];near=nd.binary_dilation(fl,np.ones((45,1)),iterations=1)
+            yy_,xx_=np.mgrid[0:a.shape[0],0:a.shape[1]].astype('f4');wob=fbm((yy_/S+s.top/S,np.zeros_like(xx_),xx_/S+s.x0/S),.55,61,3)
+            a=np.where(near,a,nd.gaussian_filter(a.astype('f4'),13)+wob*.16>.5)
         air=np.argwhere(~a);low=air[:,0].max();s.h=min(last,low+112);a=a[:s.h];s.mask=a
         s.back=np.zeros_like(a)
         for c,r in d['back']:
@@ -122,9 +128,10 @@ def ground_mat():
         v=N(nt,'TexVoronoi',feature=f);v.inputs['Scale'].default_value=sc;q=N(nt,'VectorMath',operation='ADD');n=N(nt,'TexNoise',Scale=sc*.9);L(P,n.inputs['Vector']);w=N(nt,'VectorMath',operation='SCALE');w.inputs['Scale'].default_value=.55/sc;L(n.outputs[1],w.inputs[0]);L(P,q.inputs[0]);L(w.outputs[0],q.inputs[1]);L(q.outputs[0],v.inputs['Vector']);return v
     road=ramp(nt,mid,[(.3,(.10,.066,.046)),(.5,(.22,.15,.10)),(.72,(.35,.25,.17))]);peb=vor(5.5);pk=ramp(nt,peb.outputs['Distance'],[(.10,(0,0,0)),(.22,(1,1,1))]);pc=vor(5.5,'F1');sel=ramp(nt,pc.outputs['Color'],[(.60,(0,0,0)),(.62,(1,1,1))]);stone=ma('MULTIPLY',pk,sel);road=mix(nt,stone,road,(.36,.33,.31))
     grass=ramp(nt,mid,[(.3,(.026,.024,.013)),(.5,(.070,.066,.032)),(.7,(.135,.115,.058))]);leaf=ramp(nt,fin,[(.56,(0,0,0)),(.64,(1,1,1))]);grass=mix(nt,ma('MULTIPLY',leaf,ramp(nt,big,[(.42,(0,0,0)),(.58,(1,1,1))])),grass,(.24,.115,.045))
+    grass=mix(nt,ramp(nt,big,[(.40,(0,0,0)),(.60,(1,1,1))]),ramp(nt,mid,[(.28,(.055,.050,.050)),(.5,(.145,.130,.125)),(.74,(.27,.25,.235))]),ramp(nt,fin,[(.3,(.07,.06,.052)),(.7,(.20,.17,.145))])) if KIND=='cave' else grass
     top=mix(nt,ramp(nt,ma('ADD',rgb.outputs[0],ma('MULTIPLY',ma('SUBTRACT',mid,.5),.9)),[(.42,(0,0,0)),(.60,(1,1,1))]),grass,road)
     soil=ramp(nt,mid,[(.28,(.030,.018,.013)),(.5,(.088,.055,.038)),(.74,(.17,.11,.075))]);cr=vor(.9);ck=ramp(nt,cr.outputs['Distance'],[(0,(.30,)*3),(.035,(.80,)*3),(.2,(1,1,1))]);rock=mix(nt,1.,ramp(nt,mid,[(.28,(.060,.052,.050)),(.5,(.165,.145,.135)),(.74,(.31,.28,.255))]),ck,'MULTIPLY')
-    rk=ramp(nt,ma('ADD',ma('ADD',rgb.outputs[1],ma('MULTIPLY',ma('SUBTRACT',big,.5),1.5)),ma('MULTIPLY',rgb.outputs[2],.6)),[(.52,(0,0,0)),(.66,(1,1,1))]);sd=mix(nt,rk,soil,rock)
+    rk=ramp(nt,ma('ADD',ma('ADD',rgb.outputs[1],ma('MULTIPLY',ma('SUBTRACT',big,.5),1.5)),ma('MULTIPLY',rgb.outputs[2],.6)),[(.52,(0,0,0)),(.66,(1,1,1))]);sd=mix(nt,1. if KIND=='cave' else rk,soil,rock)
     up=ramp(nt,ma('ADD',z.outputs[2],ma('MULTIPLY',ma('SUBTRACT',fin,.5),.5)),[(.52,(0,0,0)),(.66,(1,1,1))]);c=mix(nt,up,sd,top);c=haze(nt,z,g,c) if NAT else c;L(mix(nt,.35,c,ramp(nt,fin,[(.3,(.3,)*3),(.7,(1,)*3)]),'MULTIPLY'),b.inputs['Base Color'])
     h=ma('ADD',ma('ADD',mid,ma('MULTIPLY',fin,.4)),ma('ADD',ma('MULTIPLY',ma('MULTIPLY',stone,up),.35),ma('MULTIPLY',ma('MULTIPLY',ck,rk),.8)));bp=N(nt,'Bump',Strength=1.,Distance=.07);L(h,bp.inputs['Height']);L(bp.outputs[0],b.inputs['Normal']);return m
 def spots(G,per,salt):                      # 世界の32ドットごとに乱数を決めて、場所を出す。per＝1mあたりの数
@@ -147,7 +154,8 @@ import time
 T0=time.time()
 def tick(n): print('  %.1f %s'%(time.time()-T0,n),flush=True)
 def run(f,i,dry=False,spp=40):
-    global FR
+    global FR,STAGE,KIND
+    STAGE=f;KIND='wood' if f=='stage1_forest' or i<8 else 'cave'
     d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;off=0
     if f!='stage1_forest': ADDS.clear()
     off=FR=sum(n for _,e,_,n,_ in spans() if x0>=e);x0-=off;q=off//T;d['ground']=[[c-q,r] for c,r in d['ground']];d['back']=[[c-q,r] for c,r in d['back']]
@@ -168,28 +176,28 @@ def run(f,i,dry=False,spp=40):
         if G.deep(px,zz)>r*.8: back.append(o)
         else: bpy.data.objects.remove(o)
     Tt=P3.Tube()
-    for R,px in spots(G,.8,3):
+    for R,px in spots(G,.8 if KIND=='wood' else 0,3):
         z=G.at(px,-1.3)
         if z is None: continue
         p=V((px-G.x0)/S,FRONT+.1,z-.12);dd=V(R.uniform(-.6,.6),-.25,-.7);pts=[p];L=R.uniform(.5,1.7)
         for q in range(9): dd=norm(dd+V(R.gauss(0,.35),0,R.gauss(-.05,.25)));p=p+dd*L/9;p[1]=FRONT-.06-.03*math.sin(q);pts.append(p)
         r=R.uniform(.014,.042);Tt.limb(pts,[r*(1-.8*q/9) for q in range(10)],6)
-    back.append(Tt.obj('bark'))
+    if KIND=='wood': back.append(Tt.obj('bark'))
     tick('rocks')
-    for n,a,b,h,m in((9,1.02,1.7,.20,'blade'),(26,1.5,7,.17,'blade'),(9,1.3,7,.24,'blade2'),(5,-1.5,-1.02,.13,'blade')):
-        o=blades(G,int(h*1000)+n,n,a,b,h,m,lambda px,y:not(NAT and __import__('nature3').onpath(px,y)))
+    for n,a,b,h,m in () if KIND=='cave' else ((9,1.02,1.7,.20,'blade'),(26,1.5,7,.17,'blade'),(9,1.3,7,.24,'blade2'),(5,-1.5,-1.02,.13,'blade')):
+        o=blades(G,int(h*1000)+n,n,a,b,h,m,lambda px,y:not(NAT and f=='stage1_forest' and __import__('nature3').onpath(px,y)))
         if o: back.append(o)
     lf=[];ff=[]                                                                     # 落ち葉
-    for R,px in spots(G,26,4):
+    for R,px in spots(G,26 if KIND=='wood' else 0,4):
         x=(px-G.x0)/S;y=R.uniform(-1.4,4);z=G.at(x*S+G.x0,y)
         if z is None: continue
         a=R.uniform(0,6.28);c=V(math.cos(a),math.sin(a),R.uniform(-.3,.3))*.045;e=V(-c[1],c[0],R.uniform(-.02,.02))*.6;p=V(x,y,z+.02);n=len(lf);lf+=[p-c,p+e,p+c,p-e];ff.append((n,n+1,n+2,n+3))
-    back.append(K.obj('lf',lf,ff,'leaf',False))
-    o=blades(G,77,5,-1.45,-1.12,.24,'blade',lambda px,y:noise1(px)>.1)
+    if lf: back.append(K.obj('lf',lf,ff,'leaf',False))
+    o=KIND=='wood' and blades(G,77,5,-1.45,-1.12,.24,'blade',lambda px,y:noise1(px)>.1)
     if o: front.append(o)
     tick('grass')
     mid=[]
-    if NAT: import nature3 as NN;mid=NN.dress(G,d,back,front,i-off//CW)
+    if NAT: NN=__import__('nature3' if f=='stage1_forest' else 'wild3');mid=NN.dress(G,d,back,front,i-off//CW)
     # 飾り：絵には写さず、影と灯ろうの光だけを地面に落とす
     sh=[];cache={}
     for p in d['props']:
@@ -205,29 +213,30 @@ def run(f,i,dry=False,spp=40):
         if t in('torch','candle'): light_pt(loc+V(0,-.3,1.),45,(1,.48,.15),.2)
         if (not NAT or z>G.at(p['x'],0)-1) and 'b_'+t in P3.__dict__ and t not in('candle','road_log'):
             o=link(P3.__dict__['b_'+t](random.Random(sum(map(ord,t)))));put(o,loc+V(0,DY.get(t,1.3),.14),None,p['sx']);sh.append(o)
-    tick('parts');setup(spp,11.,.95,.62,.16,(.62,1.,.42)) if NAT else setup(spp)
+    tick('parts');NN.light(KIND,spp) if f!='stage1_forest' else setup(spp,11.,.95,.62,.16,(.62,1.,.42)) if NAT else setup(spp)
     H=G.h*2;res=[];cx,cy=-MG*2+0,0
     for o in sh: o.visible_camera=False
     for o in front: o.hide_render=True
-    U=300 if NAT else 40;
+    U=300 if NAT and KIND=="wood" else 40;
     for o in mid: o.hide_render=True
     Hh=H+U*2;b=shoot(f'gb{i}',CW*2,Hh,-MG*2,U*2)                                         # 上に40ドットの よゆう
     tick('render');
     for o in back: o.visible_camera=False
     for o in front: o.hide_render=False
-    if NAT:
+    cv=KIND=='cave'                                                             # 洞窟は 奥の1枚だけ（もや・手前の草・遠くの木は無い）
+    if NAT and not cv:
         dz=depth(f'gd{i}',CW*2,Hh,-MG*2,U*2,1.5,9.5)[...,None]
         for o in back: o.visible_camera=True;o.is_holdout=True
-    fr=shoot(f'gf{i}',CW*2,Hh,-MG*2,U*2);b=grade(b,1.15,.03,outline=False)
-    if NAT: q=np.asarray(b).astype(float);h=dz*.46;q[...,:3]=q[...,:3]*(1-h)+np.array([176,112,104])*h;b=Image.fromarray(q.astype('uint8'),'RGBA')
+    fr=Image.new('RGBA',(CW*2,Hh)) if cv else shoot(f'gf{i}',CW*2,Hh,-MG*2,U*2);b=grade(b,1.15,.03,outline=False)
+    if NAT and not cv: q=np.asarray(b).astype(float);h=dz*(.46 if KIND=='wood' else 0);q[...,:3]=q[...,:3]*(1-h)+np.array([176,112,104] if f=='stage1_forest' else [74,84,120])*h;b=Image.fromarray(q.astype('uint8'),'RGBA')
     fr=grade(fr,1.15,.0,outline=False)
-    if NAT:
+    if NAT and not cv:
         for o in front: o.hide_render=True
         for o in back+front: o.is_holdout=False;o.visible_camera=False
         for o in mid: o.hide_render=False
         for o in back: o.hide_render=True
-        wx=np.array([was(off+x0+q/2) for q in range(CW*2)]);yd=(np.clip((wx-6000)/420,0,1)*np.clip((8760-wx)/300,0,1))[None,:,None]                  # 集団墓地の 遠い木は くらい
-        md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);v=np.clip((np.arange(Hh)/Hh)/max(.05,(U*2+120)/Hh),0,1)[:,None,None];q[...,:3]=q[...,:3]*.30+((np.array([98,88,122])*(1-v)+np.array([146,112,118])*v)*(1-yd)+(np.array([46,46,70])*(1-v)+np.array([72,64,86])*v)*yd)*.70;md=Image.fromarray(q.astype('uint8'),'RGBA')
+        wx=np.array([was(off+x0+q/2) for q in range(CW*2)]);yd=(0 if f!='stage1_forest' else 1)*(np.clip((wx-6000)/420,0,1)*np.clip((8760-wx)/300,0,1))[None,:,None]                  # 集団墓地の 遠い木は くらい
+        md=grade(shoot(f'gm{i}',CW*2,Hh,-MG*2,U*2),1.15,.03,outline=False);q=np.asarray(md).astype(float);FC=([98,88,122],[146,112,118]) if f=='stage1_forest' else ([44,52,86],[70,80,112]);v=np.clip((np.arange(Hh)/Hh)/max(.05,(U*2+120)/Hh),0,1)[:,None,None];q[...,:3]=q[...,:3]*.30+((np.array(FC[0])*(1-v)+np.array(FC[1])*v)*(1-yd)+(np.array([46,46,70])*(1-v)+np.array([72,64,86])*v)*yd)*.70;md=Image.fromarray(q.astype('uint8'),'RGBA')
         md.alpha_composite(b);b=md
     a=np.asarray(b).astype(float);yy=np.clip(np.arange(Hh)//2-U,0,G.h-1);col=slice(MG,MG+CW);dep=nd.gaussian_filter(np.maximum(G.sdf,0),5)[yy][:,col].repeat(2,1);k=np.interp(dep,[0,.9,2.2,3.6,4.6],[1,.9,.5,.14,0])[...,None]
     a[...,:3]=a[...,:3]*k+np.array([9,7,10])*(1-k)

@@ -2918,7 +2918,7 @@ func travel() -> void:
 	if Game.travel_to("castle_gate"):
 		ng.append("ともしていない所へ飛べた")
 	# 3) いくつか ともしたことにして、かがり火のメニューから開く
-	for id in ["forest_3", "forest_boss", "castle_gate", "castle_stairs", "dungeon_2", "tomb_1", "w2_beach_0", "w2_town_1"]:
+	for id in ["forest_3", "forest_boss", "castle_1", "castle_2", "dungeon_2", "tomb_1", "w2_beach_0", "w2_town_1"]:
 		Game.lit_bonfires.append(id)
 	Game.materials = {"bone": 12, "fang": 3, "iron": 7}
 	var p := player()
@@ -2974,16 +2974,16 @@ func travel() -> void:
 		await tap("menu_down")
 		await wait(0.08)
 	await shot("travel_castle")
-	if menu._list()[menu._index]["id"] != "castle_stairs":
+	if menu._list()[menu._index]["id"] != "castle_2":
 		ng.append("えらんだ所 %s" % menu._list()[menu._index]["id"])
 	await tap("interact")
 	await wait(2.0)
 	p = player()
 	var fire: Node2D = null
 	for b in get_tree().get_nodes_in_group("bonfires"):
-		if b.bonfire_id == "castle_stairs":
+		if b.bonfire_id == "castle_2":
 			fire = b
-	if Game.level_path != "res://scenes/levels/stage2_castle.tscn" or Game.checkpoint_id != "castle_stairs" or fire == null \
+	if Game.level_path != "res://scenes/levels/stage2_castle.tscn" or Game.checkpoint_id != "castle_2" or fire == null \
 			or p == null or p.global_position.distance_to(fire.global_position) > 40.0:
 		ng.append("お城へ飛べない %s cp=%s fire=%s p=%s" % [Game.level_path, Game.checkpoint_id, fire, p.global_position if p else null])
 	if Game.flasks != Game.flasks_max or get_tree().get_nodes_in_group("enemies").is_empty() or get_tree().paused:
@@ -2992,7 +2992,7 @@ func travel() -> void:
 	await shot("travel_arrived")
 	# 5) セーブに残る：読み直すと お城の2つ目から
 	Game.load_game()
-	if Game.level_path != "res://scenes/levels/stage2_castle.tscn" or Game.checkpoint_id != "castle_stairs":
+	if Game.level_path != "res://scenes/levels/stage2_castle.tscn" or Game.checkpoint_id != "castle_2":
 		ng.append("セーブ")
 	Game.delete_save(Game.save_slot)
 	print("travel NG=", ng)

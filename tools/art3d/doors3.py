@@ -91,12 +91,25 @@ def torch():
     import props_real as PR
     R=random.Random(4);fresh();os=[log(V(0,-.12,0),V(0,-.16,.52),.045,.06,'wood',R),put(K.lathe('cup',[(.07,0),(.10,.04),(.15,.17),(.17,.19),(.14,.20),(.001,.17)],'iron',n=14),(0,-.16,.48)),box((.14,.05,.52),'iron',(-.2,.05,.12),.012),log(V(-.2,.02,.0),V(0,-.12,.06),.022,.022,'iron'),log(V(-.2,.02,.26),V(0,-.14,.30),.022,.022,'iron'),put(K.lathe('bd',[(.065,-.03),(.075,0),(.065,.03)],'iron',n=12),(0,-.14,.30))]
     setup(64);light_pt((0,-.2,1.0),9,(1,.45,.13),.15);b=grade(shoot('tc',48,80,24,76));return [PR.flame(b,24/PR.Z,44/PR.Z,32/PR.Z,8.8/PR.Z,f,8) for f in range(8)],'torch'
+def wall_lamp():
+    """壁の照明：壁から出た 鉄のうでと、油の火皿（9こま。0＝消えている）。fire_stand.gd の look = "wall" """
+    import props_real as PR
+    R=random.Random(6);fresh();rich('ruststone',(.05,.045,.045),(.15,.14,.14),(.30,.28,.28),6,bump=1)
+    os=[put(K.bevel_box('pl',(.34,.10,.62),'iron',.03),(0,.34,-.10)),log(V(0,.34,-.30),V(0,-.12,.10),.045,.04,'iron'),log(V(0,.34,.10),V(0,-.05,.16),.035,.03,'iron')]
+    os+=[put(K.lathe('cup',[(.001,-.16),(.10,-.13),(.22,.02),(.27,.14),(.29,.17),(.25,.17),(.19,.06),(.001,.02)],'iron',n=20),(0,-.16,.20))]+[log(V(math.cos(a)*.27,-.16+math.sin(a)*.27,.35),V(math.cos(a)*.31,-.16+math.sin(a)*.31,.55),.018,.012,'iron') for a in np.linspace(.4,6.68,7)[:-1]]
+    os+=[put(rock(R,.07,'char'),(R.uniform(-.14,.14),-.16+R.uniform(-.1,.1),.27)) for _ in range(9)]
+    setup(64,1.6,1.2,.8,.5);W,H,GY=64,104,76;cold=grade(shoot('wl0',W,H,32,GY));light_pt((0,-.3,.75),11,(1,.45,.13),.15);hot=grade(shoot('wl1',W,H,32,GY));fs=[cold]
+    for f in range(8):
+        im=hot
+        for x,h,w,sd in((-4,13,4.,2),(4,15,4.,5),(0,25,6.4,1)): im=PR.flame(im,(32+x)/PR.Z,(GY-13)/PR.Z,h*1.35/PR.Z,w*1.35/PR.Z,f,8,sd)
+        fs.append(im.convert('RGBA'))
+    return fs,'wall_lamp'
 def strip(fs,name,dry):
     import hd
     w,h=fs[0].size;s=Image.new('RGBA',(w*len(fs),h));[s.paste(f,(i*w,0)) for i,f in enumerate(fs)];s.save(f'{OUT}/{name}_g.png')
     if not dry: hd.save(s,'props/'+name)
 P3.__dict__.update({k:v for k,v in globals().items() if k.startswith('b_')})
 if __name__=='__main__':
-    for n in('bonfire','torch'):
+    for n in('bonfire','torch','wall_lamp'):
         if n in sys.argv: sys.argv.remove(n);strip(*globals()[n](),'dry' in sys.argv)
     if len(set(sys.argv[1:])-{'dry'}): P3.main()

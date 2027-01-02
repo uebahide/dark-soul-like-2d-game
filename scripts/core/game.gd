@@ -810,7 +810,7 @@ func add_accessory_slot(show := false) -> bool:
 ## いま遊べるステージ（ファイル名）。ユーザー（2027-01-01）「作り直す予定だから、第一ステージ以外は一旦データに含めないで」
 ## ほかのステージのファイルは残してある。作り直せたら ここに名前を足して、export_presets.cfg の exclude_filter からも外す。空なら全部あそべる。
 ## テスト（tools/test.tscn）では全部あそべる。しぼった動きのテストは test_stages.gd の only_first
-const OPEN_STAGES := ["stage1_forest"]
+const OPEN_STAGES := ["stage1_forest", "stage2_castle"]
 @onready var open_stages: Array = [] if Array(OS.get_cmdline_args()).any(func(a): return str(a).contains("res://tools/test")) else OPEN_STAGES
 
 

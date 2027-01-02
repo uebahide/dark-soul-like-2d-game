@@ -6,6 +6,9 @@ extends StaticBody2D
 @export var stand_id := ""           ## ゲーム全体で重ならない名前
 @export var start_lit := false       ## はじめから燃えているか
 
+@export var look := ""               ## "wall"＝壁の照明（洞窟の岩や城の壁に かかった ランプ）
+
+const WALL := preload("res://assets/props/wall_lamp.tres")
 const TEX := preload("res://assets/props/fire_stand.tres")
 const REACH := 26.0
 
@@ -21,14 +24,16 @@ func _ready() -> void:
 	collision_layer = 16             # 主人公や敵は通りぬける。飛び道具だけが当たる（的と同じ）
 	collision_mask = 0
 	z_index = -3
-	_sprite.texture = TEX
+	_sprite.texture = WALL if look == "wall" else TEX
 	_sprite.hframes = 9
-	_sprite.offset = Vector2(0, -24)
+	_sprite.offset = Vector2(0, -52 if look == "wall" else -24)
 	add_child(_sprite)
 	_light.texture = SpellFx.LIGHT_TEX
 	_light.color = Color(1.0, 0.68, 0.38)
 	_light.texture_scale = 1.9
-	_light.position = Vector2(0, -32)
+	_light.position = Vector2(0, -54 if look == "wall" else -32)
+	if look == "wall":
+		z_index = -9
 	add_child(_light)
 	lit = start_lit or Game.collected.has(stand_id)
 	power = 1.0 if lit else 0.0

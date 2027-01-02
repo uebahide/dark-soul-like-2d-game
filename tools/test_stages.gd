@@ -48,7 +48,7 @@ func open_castle() -> Player:
 	Game.new_game()
 	Game.skills = ["double_jump"]
 	Game.seen_intro.append("castle")
-	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle_old.tscn")
 	await wait(0.6)
 	var p := player()
 	p._invincible = 9999.0
@@ -86,7 +86,7 @@ func castle_play() -> void:
 		if e.state == Enemy.State.DEAD:
 			dead += 1
 	print("CHANDELIER ", "OK" if get_tree().get_nodes_in_group("enemies").size() < n0 or dead > 0 else "NG", " before=", n0, " dead=", dead, " ", p.global_position / 16.0)
-	await _gate_play("res://scenes/levels/stage2_castle.tscn", "castle", [], ["back", "", "boss_exit"])
+	await _gate_play("res://scenes/levels/stage2_castle_old.tscn", "castle", [], ["back", "", "boss_exit"])
 
 
 ## お城の仕かけ：siege [volley|tower|ballista|barrel]
@@ -202,7 +202,7 @@ func castle_doors() -> void:
 	for d in ["boss_exit", "back", ""]:
 		Game.new_game()
 		Game.arrive_door = d
-		get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+		get_tree().change_scene_to_file("res://scenes/levels/stage2_castle_old.tscn")
 		await wait(1.2)
 		var p := get_tree().get_first_node_in_group("player") as Player
 		print("DOOR '%s' -> %s floor=%s %s" % [d, p.global_position / 16.0, p.is_on_floor(), "OK" if p.is_on_floor() else "NG"])
@@ -223,7 +223,7 @@ func castle_from_dev() -> void:
 	get_tree().change_scene_to_file("res://scenes/levels/dev_room.tscn")
 	await wait(1.0)
 	print("-- castle")
-	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle_old.tscn")
 	await wait(2.0)
 	get_tree().quit()
 
@@ -996,13 +996,13 @@ func hd_look() -> void:
 	get_tree().quit()
 
 
-## いまは第1ステージだけ（Game.OPEN_STAGES）：移動の一覧・ワールドの画面・大狼の後の門・別のステージで終わったセーブ
+## いまは第1・第2ステージだけ（Game.OPEN_STAGES）：移動の一覧・ワールドの画面・大狼の後の門・別のステージで終わったセーブ
 func only_first() -> void:
 	RenderingServer.render_loop_enabled = false
 	Game.open_stages = Game.OPEN_STAGES
 	Game._travel_levels = []
 	var say := func(n: String, ok: bool, more = "") -> void: print("FIRST ", n, " ", "OK" if ok else "NG", " ", more)
-	say.call("一覧は森だけ", Game.travel_levels().map(func(lv): return lv["path"].get_file()) == ["stage1_forest.tscn"])
+	say.call("一覧は森と城だけ", Game.travel_levels().map(func(lv): return lv["path"].get_file()) == ["stage1_forest.tscn", "stage2_castle.tscn"])
 	Game.defeated_bosses = Game.WORLDS[0]["bosses"] + Game.WORLDS[1]["bosses"]
 	Game.dev_all_worlds = true
 	say.call("ほかのワールドは しまっている", not Game.world_unlocked(1) and not Game.world_unlocked(2))
@@ -1020,19 +1020,17 @@ func only_first() -> void:
 	Game.load_game(3)
 	say.call("別のステージのセーブは森から", Game.level_path == Game.FIRST_LEVEL and Game.checkpoint_id == "" and Game.smith_return_level == Game.FIRST_LEVEL, Game.level_path)
 	say.call("落とした経験値は返る", Game.souls == 75 and not Game.has_drop, Game.souls)
-	say.call("移動できるのは森だけ", Game.travel_spots()[0].size() == 2 and not Game.travel_to("castle_1"))
+	say.call("移動できるのは森と城だけ", Game.travel_spots()[0].size() == 3 and not Game.travel_to("dungeon_1"), Game.travel_spots()[0].size())
 	Game.travel_world(1)
 	await wait(1.0)
 	say.call("無いワールドへは行かない", get_tree().current_scene.scene_file_path == Game.FIRST_LEVEL)
 	Game.defeated_bosses = ["grave_wolf"]
 	var p := await open_stage(Game.FIRST_LEVEL, "forest")
-	var heard := []
-	Game.banner.connect(func(a, _b, _c): heard.append(a))
 	var d := get_tree().current_scene.get_node("Checkpoints/ExitDoor")
 	await tele(d.global_position.x / 16.0, d.global_position.y / 16.0 - 0.1)
 	d.interact(p)
-	await wait(1.0)
-	say.call("大狼の後の門は知らせだけ", not heard.is_empty() and get_tree().current_scene.scene_file_path == Game.FIRST_LEVEL and not get_tree().paused, heard)
+	await wait(5.0)
+	say.call("ボスの後の橋から 第2ステージへ", get_tree().current_scene.scene_file_path.ends_with("stage2_castle.tscn") and not get_tree().paused, player().global_position / 16.0)
 	await _one_shot("first_door")
 	Game.open_world_map()
 	await wait(0.3)
@@ -1891,3 +1889,117 @@ func dump3d() -> void:
 	FileAccess.open("/tmp/shots/d3_%s.json" % f, FileAccess.WRITE).store_string(JSON.stringify(out))
 	level.free()
 	get_tree().quit()
+
+
+## 新しい第2ステージを、橋から 城門の巻き上げ機まで 通しで歩く（敵は消す）。gate_play [どこから 0〜4]
+func gate_play() -> void:
+	RenderingServer.render_loop_enabled = false
+	var p := await open_stage("res://scenes/levels/stage2_castle.tscn", "castle")
+	Game.skills = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var from := int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 0
+	var say := func(what: String, ok: bool) -> void: print("GATE2 ", what, " ", "OK" if ok else "NG", " ", (p.global_position / 16.0).snappedf(0.1), " カメラ=", p.camera.limit_left / 16, "〜", p.camera.limit_right / 16)
+	var near := func(x: float, y: float) -> bool: return absf(p.global_position.x / 16.0 - x) < 1.6 and absf(p.global_position.y / 16.0 - y) < 1.6
+	if from == 0:
+		say.call("橋のかがり火から始まる", near.call(8, 30))
+		await _walk_to(p, 84)
+		tap("interact", 0.1)
+		await wait(1.0)
+		say.call("門は開かない", near.call(84, 30) and not Game.collected.has("castle_gate_open"))
+		await _walk_to(p, 117.5)
+		tap("interact", 0.1)
+		await wait(2.2)
+		say.call("横の小道へ", near.call(132.5, 30))
+		await _walk_to(p, 247.5)
+		say.call("草むらを ぬける", near.call(247.5, 30))
+		tap("interact", 0.1)
+		await wait(2.2)
+		say.call("洞窟へ", near.call(261.5, 30))
+		await _walk_to(p, 270.5)
+		tap("interact", 0.1)
+		await wait(1.5)
+		get_tree().paused = false
+		say.call("松明の宝箱", Game.sub_level("torch") > 0)
+	elif from == 1:
+		await tele(262, 29.9)
+		for x in [330, 400, 430, 450]:
+			await _walk_to(p, x)
+		say.call("2つめの かがり火まで", near.call(450, 62))
+		await _walk_to(p, 508)
+		await wait(1.0)
+		say.call("1つめの たて穴", near.call(508, 78))
+		await _walk_to(p, 449)
+		await wait(1.0)
+		await _walk_to(p, 444)
+		await wait(1.0)
+		say.call("2つめの たて穴", absf(p.global_position.y / 16.0 - 92.0) < 1.0)
+		await _walk_to(p, 432)
+		say.call("西のはしの宝", near.call(432, 92))
+		await _walk_to(p, 560)
+		say.call("秘密の地下道", near.call(560, 100))
+	elif from == 2:
+		await tele(560, 99.9)
+		for q in [[645, 91], [700, 82], [790, 70], [821, 70]]:
+			await _walk_to(p, q[0])
+			say.call("城の中 %d" % q[0], near.call(q[0], q[1]))
+	elif from == 3:
+		await tele(821.5, 69.9)
+		for i in 9:
+			var to := 825.5 if i % 2 == 0 else 817.5
+			for k in 5:
+				if absf(p.global_position.y / 16.0 - (67 - i * 3)) < 0.4:
+					break
+				await _walk_to(p, 820.5 if i == 0 else 820.7 if i % 2 == 0 else 823.3)
+				hold("move_right" if to > 821 else "move_left", true)
+				await tap("jump", 0.35)
+				for w in 16:                     # ふちに つかまったら そのまま よじ登る
+					await wait(0.1)
+					if p.is_on_floor() and absf(p.global_position.y / 16.0 - (67 - i * 3)) < 0.4:
+						break
+				hold("move_right", false)
+				hold("move_left", false)
+				await wait(0.3)
+		say.call("塔を のぼる", absf(p.global_position.y / 16.0 - 43.0) < 1.0)
+		await _walk_to(p, 874)
+		say.call("巻き上げ機", near.call(874, 30))
+		tap("interact", 0.1)
+		await wait(5.5)
+		say.call("門が上がる", Game.collected.has("castle_gate_open"))
+		await _walk_to(p, 885)
+		tap("interact", 0.1)
+		await wait(2.2)
+		say.call("門から 橋へ", near.call(84, 30))
+		tap("interact", 0.1)
+		await wait(2.2)
+		say.call("橋から 城へ", near.call(885, 30))
+	elif from == 4:        # 松明で 壁の照明に 火を移す
+		await tele(290, 33.9)
+		await wait(0.6)
+		var z: DarkZone = get_tree().get_first_node_in_group("dark_zones")
+		var lamp: FireStand = null
+		for l: FireStand in get_tree().get_nodes_in_group("fire_stands"):
+			if int(l.position.x / 16.0) == 303:
+				lamp = l
+		var spot := lamp.global_position + Vector2(20, -30)
+		say.call("まっ暗 %.2f" % z.dark_at(spot), z.dark_at(spot) > 0.9 and not lamp.lit)
+		await _walk_to(p, 303.5)
+		say.call("松明なしでは つかない", not lamp.lit)
+		await _walk_to(p, 297)
+		Game.subs = {"torch": 1}
+		Game.sub_equipped = "torch"
+		Game.mp = Game.max_mp()
+		await tap("sub")
+		await wait(0.6)
+		say.call("松明が灯る", p.tools.torch_lit)
+		await _walk_to(p, 303.5)
+		await wait(1.5)
+		await _one_shot("cave_lamp")
+		say.call("火が移る %.2f" % z.dark_at(spot), lamp.lit and z.dark_at(spot) < 0.3)
+		await _walk_to(p, 325)
+		await _one_shot("cave_torch")
+		await _walk_to(p, 312)
+		await wait(0.3)
+		say.call("照明は 燃えつづける", lamp.lit and z.dark_at(spot) < 0.3)
+	get_tree().quit()
+

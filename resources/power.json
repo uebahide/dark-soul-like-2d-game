@@ -15,8 +15,8 @@
    "pickup": 0.5
   },
   "stage2_castle": {
-   "hp": 1.76,
-   "atk": 0.98,
+   "hp": 1.6,
+   "atk": 1.35,
    "souls": 1.1,
    "goal": {
     "level": 14,
@@ -242,12 +242,6 @@
    "atk": 1.42,
    "souls": 0.55,
    "stage": "stage1_forest"
-  },
-  "ash_king": {
-   "hp": 3150,
-   "atk": 2.23,
-   "souls": 1.22,
-   "stage": "stage2_castle"
   },
   "drowned_warden": {
    "hp": 5270,

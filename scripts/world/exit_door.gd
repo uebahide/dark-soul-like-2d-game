@@ -4,6 +4,7 @@ extends Interactable
 
 @export_file("*.tscn") var next_level := ""
 @export var boss_id := "ash_king"
+@export var look := ""              ## "bridge"＝門の絵は出さず、橋のたもと（森の終わり）。倒すまで 霧でかすむ
 ## 次のステージの入口の「戻る門」から来たとき、この名前を目印に ここへ出る
 var door_id := "boss_exit"
 
@@ -14,7 +15,7 @@ var _open := false
 
 func _ready() -> void:
 	super._ready()
-	prompt = "先へ進む"
+	prompt = "橋をわたる" if look == "bridge" else "先へ進む"
 	add_to_group("passages")
 	_open = can_interact()
 	_show()
@@ -33,6 +34,11 @@ func _process(_delta: float) -> void:
 
 
 func _show() -> void:
+	if look == "bridge":
+		$Sprite.visible = false
+		$Glow.visible = false
+		$Light.visible = false
+		return
 	$Sprite.texture = OPEN if _open else SHUT
 	$Glow.visible = _open
 	$Light.visible = _open

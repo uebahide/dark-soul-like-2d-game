@@ -1125,7 +1125,7 @@ func natural_slopes(file: String) -> void:
 	body.collision_mask = 0
 	level_root.add_child(body)
 	level_root.move_child(body, ground_layer.get_index() + 1)
-	var stone := not level_theme in NATURE
+	var all_stone := not level_theme in NATURE
 	var flat := {}                     # 平らにしておくマス
 	for c in plat_cells.keys() + stand_extra.keys():
 		for k in 3:
@@ -1143,7 +1143,7 @@ func natural_slopes(file: String) -> void:
 				for x in range(gx - 3, gx + 53):
 					for y in range(-4, 5):
 						flat[Vector2i(x, int(n.position.y / T) + y)] = true
-	add_cliffs(body, 5 if stone else 4)
+	add_cliffs(body, 5 if all_stone else 4)
 	var keys := solid.keys()
 	keys.sort_custom(func(a, b): return a.y < b.y or a.y == b.y and a.x < b.x)
 	var runs := []                     # [左の列, 右の列, 行]
@@ -1167,6 +1167,7 @@ func natural_slopes(file: String) -> void:
 		var y: int = r[2]
 		if x1 - x0 < 2:
 			continue
+		var stone: bool = all_stone or file == "stage2_castle" and (x0 < KEEP_IN or x0 >= KEEP_OUT)
 		var free := func(x: int, up: int) -> bool: return room_above(x, y, up + 3) and not flat.has(Vector2i(x, y)) and not flat.has(Vector2i(x, y - 1))
 		var ramp := [0, 0]             # 左と右の坂の長さ（マス）
 		var rise := [0, 0]
@@ -1214,7 +1215,7 @@ func natural_slopes(file: String) -> void:
 				if back > 0.0 or seed_x == w[3]:
 					break
 		else:
-			seed_x = rng.randf() * 100.0
+			seed_x = x0 * 7.3 if file == "stage2_castle" else rng.randf() * 100.0
 		for i in (x1 + 1 - x0) * 2 + 1:
 			var x := x0 + i / 2.0
 			var h := 0.0
@@ -1228,7 +1229,9 @@ func natural_slopes(file: String) -> void:
 					near = minf(near, absf(x - q))
 				var wave: float = 0.5 + 0.3 * sin(x * 0.47 + seed_x) + 0.2 * sin(x * 1.13 + seed_x * 2.0)
 				h = ((STONE_BUMP if stone else BUMP) * wave + 1.4 * sin(x * 2.9 + seed_x)) * smoothstep(0.0, 4.5, near)
-				if level_theme == "forest":          # 人が歩いて ならした道：細かい でこぼこは無く、ゆるく長く うねるだけ
+				if stone and not all_stone:
+					h = 0.0                    # 城の床は 平ら
+				elif level_theme == "forest":          # 人が歩いて ならした道：細かい でこぼこは無く、ゆるく長く うねるだけ
 					h = 5.0 * (0.5 + 0.5 * sin((x - back) * 0.17 + seed_x)) * smoothstep(0.0, 11.0, near)
 			line.append(Vector2(x * T, y * T - maxf(0.0, h)))
 		if level_theme == "forest":          # うすすぎる盛り上がりは まっ平らに（当たりのつぎ目に 足が引っかかるため）
@@ -2507,7 +2510,7 @@ func build_level_forest() -> void:
 	keep.material = (level_root.get_node("Background/Far/Sprite") as Sprite2D).material
 	keep.set_script(load("res://scripts/world/castle_view.gd"))
 	keep.set("stops", [[0, 0.24, 330, 146, 1.0], [510, 0.38, 318, 158, 1.0], [584, 0.48, 300, 166, 1.0], [616, 0.52, 296, 170, 0.0], [848, 0.66, 290, 186, 0.0],
-		[872, 0.74, 286, 192, 1.0], [B1, 0.90, 290, 206, 1.0], [1116, 1.15, 300, 232, 1.0], [GX, 1.35, 330, 258, 1.0], [GX + 44, 1.55, 420, 280, 1.0], [Z0 - 4, 0.34, 150, 150, 1.0], [Z1, 0.36, 130, 150, 1.0]])
+		[872, 0.74, 286, 192, 1.0], [B1, 0.90, 290, 206, 1.0], [1116, 0.94, 300, 212, 1.0], [GX, 0.98, 320, 222, 1.0], [GX + 44, 1.05, 340, 240, 1.0], [Z0 - 4, 0.34, 150, 150, 1.0], [Z1, 0.36, 130, 150, 1.0]])
 	view.add_child(keep)
 	var bg := level_root.get_node("Background")
 	bg.add_child(view)
@@ -2699,9 +2702,10 @@ func build_level_forest() -> void:
 	stand("castle_gatehouse", 1161.8, -7, 4, C)
 	hidden_wall(1156, -20, 1167, C - 5)
 	hidden_wall(GX + 50, -20, GX + 51, C - 1)
-	sprite(props_group, "castle_front", Vector2((GX + 47) * T - 170 + 200, C * T - 356 + 180), -8, "CastleFront")
-	light(props_group, Vector2((GX + 47) * T, C * T - 60), Color(1.0, 0.72, 0.42), 1.6, 0.7)
-	road_lanterns([GX + 14, GX + 28, GX + 41.6])
+	# ボスのあと：城門ではなく、城の入り口へ続く 最後の橋の たもと（ユーザー 2027-01-02）。橋の上からが 第2ステージ
+	stand("bridge_head", GX + 47.2, -6, 20)
+	put(props_group, "props/torch", GX + 47.1, C - 1.9)
+	road_lanterns([GX + 14, GX + 28, GX + 39.5])
 	deco("rubble", [GX + 9, GX + 33])
 	stand("ruin_wall", GX + 21, -9, 4)
 
@@ -2717,6 +2721,7 @@ func build_level_forest() -> void:
 	bonfire(854, "forest_5")      # 石の橋の前（森を長くしたときに足した）
 	bonfire(1124, "forest_4")
 	boss_room(GX, C, "boss_red_wolf", "red_wolf", "forest", next_path("forest"), false)
+	points_group.get_node("ExitDoor").set("look", "bridge")
 	# 宝物の名前（pickup_id）は、作り直す前のまま（古いセーブで 2回取れないように）
 	var old := func(id: String) -> void: points_group.get_child(-1).set("pickup_id", "forest_souls_" + id)
 	treasure("souls", 94, 65, 100)          # 農家
@@ -2863,8 +2868,165 @@ func build_level_forest() -> void:
 	end_level("stage1_forest", 8)
 
 
-# ================================================================ 第2ステージ：暗いお城
+# ================================================================ 第2ステージ：城の入り口へ続く最後の橋 → 閉ざされた門 → 森の草むら → 洞窟 → 秘密の地下道 → 城の中
+## ユーザーが決めた流れ（2027-01-02）。場所は4つに分かれていて、調べると移る（level.gd の areas）：
+##  橋と城門 0〜127列 ／ 森の草むら 128〜255 ／ 岩の洞窟 256〜543、つづけて 石づくりの地下道と城の中 544〜895
+## 絵：草むらと洞窟は tools/art3d/ground3.py、橋と城の中は tools/art3d/castle3.py（どちらも 32列で1枚）
+const KEEP_IN := 128       # ここより左と、KEEP_OUT より右は 石づくり（床は平ら、段差は石の階段）
+const KEEP_OUT := 544
 func build_level_castle() -> void:
+	begin_level("Stage2Castle", "castle", "forest", stage_title("castle"), "閉ざされた城", "music_castle", Color(0.56, 0.58, 0.78))
+	level_bottom = 112
+	var G := 30
+	# ---- 1 橋と、城壁の前
+	fill(0, G, 127, G + 4)
+	for x in range(0, 128):
+		floor_y[x] = G
+	# ---- 2 森の草むら
+	for q in [[128, 136, 30], [136, 152, 31], [152, 168, 30], [168, 180, 29], [180, 192, 28], [192, 206, 29], [206, 220, 30], [220, 236, 31], [236, 256, 30]]:
+		fill(q[0], q[2], q[1] - 1, level_bottom)
+		for x in range(q[0], q[1]):
+			floor_y[x] = q[2]
+	# ---- 3 岩の洞窟。[左の列, 右の列, 床の行, 天井までの高さ]
+	fill(256, 12, 895, level_bottom)
+	for q in [[259, 275, 30, 9], [276, 287, 32, 10], [288, 299, 34, 9], [300, 311, 36, 8], [312, 325, 38, 8], [326, 337, 41, 10], [338, 356, 43, 8],
+			[357, 368, 46, 12], [369, 381, 49, 15], [382, 404, 52, 16], [405, 424, 58, 17], [425, 440, 60, 12], [441, 458, 62, 10],      # 大きな ほら
+			[459, 474, 62, 8], [475, 488, 64, 8], [489, 500, 64, 9], [501, 510, 78, 22],                                                 # 折り返しの たて穴
+			[484, 500, 78, 4], [469, 483, 78, 6], [452, 468, 80, 6], [442, 451, 92, 18],
+			[452, 456, 92, 4], [457, 468, 92, 6], [469, 484, 94, 8], [485, 520, 96, 11], [521, 532, 98, 9], [533, 543, 100, 8]]:
+		for x in range(q[0], q[1] + 1):        # 天井は でこぼこ
+			var up: int = q[3] + (roundi(1.5 * sin(x * 0.31) + 1.1 * sin(x * 0.83 + 1.0)) if q[3] >= 8 and q[3] < 20 else 0)
+			room(x, q[2] - up, x, q[2] - 1)
+	for q in [[506, 510, 67, 68], [501, 505, 72, 73], [442, 446, 82, 83], [447, 451, 87, 87]]:      # たて穴の岩だな（壁から出ている）
+		fill(q[0], q[2], q[1], q[3])
+	room(385, 54, 404, 57)             # 大きな ほらの下の、ひくい横穴（宝）
+	room(429, 87, 441, 91)             # たて穴の底の 西のはし（宝）
+	# ---- 4 城の秘密の地下道 → 酒蔵 → 詰所 → 大広間 → 塔 → 城門の巻き上げ部屋
+	for q in [[544, 607, 100, 8], [608, 614, 97, 10], [615, 621, 94, 10], [622, 671, 91, 9], [672, 678, 88, 11], [679, 685, 85, 11], [686, 735, 82, 9],
+			[736, 742, 79, 11], [743, 749, 76, 11], [750, 756, 73, 11], [757, 815, 70, 17], [816, 827, 70, 37],
+			[828, 842, 42, 9], [843, 849, 39, 9], [850, 856, 36, 9], [857, 863, 33, 10], [864, 893, 30, 12]]:
+		room(q[0], q[2] - q[3], q[1], q[2] - 1)
+	for i in 9:                         # 塔：くずれた らせん階段の のこり（3マスずつ 左右に）
+		var y := 67 - i * 3
+		if i % 2 == 0:
+			fill(823, y, 827, y)
+		else:
+			fill(816, y, 820, y)
+	road = [[129, 255]]
+	finish_terrain()
+	var areas: Array[Rect2] = [Rect2(0, 8 * T, 128 * T, 31 * T), Rect2(128 * T, 6 * T, 128 * T, 33 * T), Rect2(256 * T, 0, 640 * T, 112 * T)]
+	level_root.set("areas", areas)
+	hidden_wall(-2, 0, -1, G - 1)
+	hidden_wall(126, 0, 127, G - 1)
+	hidden_wall(128, 0, 129, G)
+	hidden_wall(254, 0, 255, G)
+
+	# ---- 空と光：月の夜
+	var view := Parallax2D.new()
+	view.name = "Castle"
+	view.scroll_scale = Vector2.ZERO
+	view.follow_viewport = true
+	var keep := Sprite2D.new()
+	keep.name = "Sprite"
+	keep.texture = Art.tex("props/castle_far")
+	keep.material = (level_root.get_node("Background/Far/Sprite") as Sprite2D).material
+	keep.set_script(load("res://scripts/world/castle_view.gd"))
+	keep.set("stops", [[0, 1.05, 330, 250, 1.0], [70, 1.3, 350, 275, 1.0], [126, 1.5, 380, 300, 1.0], [128, 0.7, 120, 150, 0.9], [255, 0.8, 60, 160, 0.9]])
+	keep.set("low_from", -2.0)
+	keep.set("low_to", -1.0)
+	view.add_child(keep)
+	var bg := level_root.get_node("Background")
+	bg.add_child(view)
+	bg.move_child(view, 1)
+	var mood := Node.new()
+	mood.name = "Mood"
+	mood.set_script(load("res://scripts/world/forest_mood.gd"))
+	var night := Color(0.46, 0.45, 0.70)
+	mood.set("stops", [[0, Color(0.66, 0.66, 0.86), night, 0.45, 0.05], [127, Color(0.66, 0.66, 0.86), night, 0.45, 0.05],
+		[129, Color(0.54, 0.60, 0.76), Color(0.40, 0.44, 0.64), 0.55, 0.05], [255, Color(0.50, 0.55, 0.72), Color(0.36, 0.40, 0.60), 0.55, 0.03],
+		[257, Color(0.70, 0.68, 0.80), night, 0.0, 0.0], [543, Color(0.70, 0.68, 0.80), night, 0.0, 0.0], [552, Color(0.80, 0.76, 0.84), night, 0.0, 0.0], [896, Color(0.84, 0.80, 0.88), night, 0.0, 0.0]])
+	level_root.add_child(mood)
+
+	# ---- かがり火
+	bonfire(8, "castle_1", true)
+	bonfire(450, "castle_2")
+	bonfire(700, "castle_3")
+
+	passage(1.5, G - 1, "back", "forest", "boss_exit", "森へもどる", Color(0.6, 0.6, 0.9))      # 橋の はじまり。絵は無い
+	points_group.get_child(-1).set("plain", true)
+
+	# ---- 城門と、横の小道
+	gadget("great_gate", 84, G, {"way_id": "gate_out", "target": "gate_in", "outside": true})
+	side_way(117.5, G, "wood_a", "wood_b", "横の小道へ入る")
+	side_way(132.5, 30, "wood_b", "wood_a", "門の前へもどる")
+	side_way(247.5, 30, "cave_a", "cave_b", "洞窟に入る", 14.0)
+	side_way(261.5, 30, "cave_b", "cave_a", "外へ出る", 8.0)
+	gadget("great_gate", 885, G, {"way_id": "gate_in", "target": "gate_out", "outside": false})
+	gadget("gate_winch", 874, G)
+
+	# ---- 壁の照明（松明の火を移すと、ずっと燃える）。はじめから ついているのは ところどころ
+	dark_zone(263, 14, 541, 104, Vector4(70, 60, 90, 90), [])
+	for q in [[264, 29, true], [284, 31, false], [303, 35, false], [321, 37, false], [341, 42, true], [365, 45, false], [388, 51, false], [411, 57, false], [399, 56, false], [433, 59, true],
+			[470, 61, false], [492, 63, false], [503, 77, false], [476, 77, false], [456, 79, true], [446, 91, false], [466, 91, false], [488, 95, false], [509, 95, false], [527, 97, true]]:
+		wall_lamp(q[0], q[1], q[2])
+
+	# 城の中と橋の たいまつ（柱の かべかけ）
+	for q in [[546, 100], [566, 100], [586, 100], [606, 100], [618, 94], [635.5, 91], [658.5, 91], [681, 85], [699.5, 82], [722.5, 82], [745, 76], [760, 70], [814, 70],
+			[826.5, 62], [816.5, 52], [838, 42], [853, 36], [868, G], [878.6, G], [891.4, G], [78.8, G - 1], [89.2, G - 1]]:
+		put(props_group, "props/torch", q[0] - 0.5, q[1] - 3.2)
+	for x in [24, 40, 56]:          # 橋の らんかんの 火
+		put(props_group, "props/torch", x - 0.5, G - 2.0)
+
+	# ---- 宝
+	chest(270, 29, "sub:torch")        # 洞窟の入口。この先は 松明が いる
+	chest(387, 56, "loot:210:iron:3:magic:1")
+	chest(431, 90, "loot:260:hardbone:2:iron:2")
+	chest(654, 90, "loot:310:leather:3:iron:2")
+	chest(713, 81, "loot:360:magic:2:bone:4")
+	treasure("souls", 176, 28, 200)
+	treasure("souls", 391, 56, 300)
+	treasure("souls", 435, 90, 300)
+	treasure("souls", 812, 69, 500)
+
+	# ---- 敵：一体ずつ、間をあけて
+	foes_at("wolf", [[168, 28]])
+	foes_at("spider", [[212, 29]])
+	foes_at("bat", [[316, 33], [396, 46], [474, 88]])
+	foes_at("centipede", [[348, 42], [470, 61], [494, 94]])
+	foes_at("rock_beetle", [[431, 59], [527, 97]])
+	foes_at("skeleton", [[376, 48], [418, 57], [489, 77], [512, 95]])
+	foes_at("skeleton", [[574, 99], [650, 90], [718, 81], [783, 69]])
+	foes_at("crawler", [[634, 90]])
+	foes_at("archer", [[806, 69]])
+	foes_at("bat", [[822, 56]])
+	foes_at("orc", [[852, 35]])
+
+	hint(77.0, 20, "城門は 閉ざされている\n内側からしか 上げられない")
+	hint(112.0, 20, "門の横に 小道がある\n草むらの奥へ 続いている")
+	hint(279.5, 28, "この先は まっ暗だ\n松明を 灯して進もう\n壁の照明に近づくと 火が移る")
+	print("castle:")
+	check_route(Vector2i(8, 29), {"side path": Vector2i(117, 29)})
+	check_route(Vector2i(133, 29), {"cave mouth": Vector2i(247, 29)})
+	check_route(Vector2i(262, 29), {"bonfire2": Vector2i(450, 61), "chest west": Vector2i(431, 91), "chest low": Vector2i(387, 57), "passage": Vector2i(560, 99), "bonfire3": Vector2i(700, 81), "hall": Vector2i(790, 69), "winch": Vector2i(874, 29)})
+	end_level("stage2_castle", 4)
+
+
+## 壁の照明（fire_stand.gd の look = "wall"）。x の列の、床の行 y の上
+func wall_lamp(x: int, y: int, lit: bool) -> void:
+	var b := StaticBody2D.new()
+	b.name = "WallLamp"
+	b.set_script(load("res://scripts/world/fire_stand.gd"))
+	b.set("stand_id", "%s_lamp_%d_%d" % [level_stage, x, y])
+	b.set("start_lit", lit)
+	b.set("look", "wall")
+	col(b, rect_shape(Vector2(22, 34)), Vector2(0, -44))
+	b.position = Vector2(x * T + 8.0, floor_at(x, y) * T)
+	props_group.add_child(b, true)
+
+
+# ================================================================ 第2ステージ：暗いお城
+## 前の第2ステージ（ゲームには出ない。作り直す前の形を のこしてある）
+func build_level_castle_old() -> void:
 	# 作りの考え方：城攻め。城壁の外から、てっぺんの玉座まで ひたすら攻めのぼる。右・左・右と折り返して登る。
 	#  1 城の外の戦場（矢の雨・攻城やぐら）→ 2 城壁の上（大弓）→ 3 火の樽がころがる大階段 → かがり火
 	#  → 4 シャンデリアの大広間（寄り道：酒蔵）→ 5 本だなの書庫を登る → かがり火 → 6 夕日の屋根（左へ）→ 7 歯車の塔 → 8 王の間の前 → ボス
@@ -3079,7 +3241,7 @@ func build_level_castle() -> void:
 	check_route(Vector2i(161, 63), {"pit2 out": Vector2i(152, 54)}, 6, 7)
 	check_route(Vector2i(146, 58), {"pit3 out": Vector2i(142, 47)}, 6, 7)
 	key_door(-1)
-	end_level("stage2_castle", 6, 155)
+	end_level("stage2_castle_old", 6, 155)
 
 
 # ================================================================ 第3ステージ：地下牢と水路

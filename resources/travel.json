@@ -153,79 +153,79 @@
   },
   {
    "path": "res://scenes/levels/stage2_castle.tscn",
-   "name": "暗いお城",
+   "name": "閉ざされた城",
    "bonfires": [
     {
-     "id": "castle_gate",
+     "id": "castle_1",
      "boss": false,
      "start": true
     },
     {
-     "id": "castle_wall",
+     "id": "castle_2",
      "boss": false,
      "start": false
     },
     {
-     "id": "castle_stairs",
+     "id": "castle_3",
      "boss": false,
-     "start": false
-    },
-    {
-     "id": "castle_top",
-     "boss": false,
-     "start": false
-    },
-    {
-     "id": "castle_throne",
-     "boss": true,
      "start": false
     }
    ],
    "foes": [
-    "soldier",
-    "archer",
+    "wolf",
+    "spider",
     "bat",
-    "heavy_knight",
-    "assassin",
+    "centipede",
+    "rock_beetle",
+    "skeleton",
     "crawler",
-    "mage",
-    "headless",
-    "reaper"
+    "archer",
+    "orc"
    ],
-   "boss": "ash_king",
+   "boss": "",
    "finds": [
     {
-     "id": "castle_chest_knife",
+     "id": "castle_chest_torch",
      "kind": "sub",
-     "what": "knife"
+     "what": "torch"
     },
     {
-     "id": "castle_chest_700",
+     "id": "castle_chest_210",
      "kind": "chest",
      "what": "loot"
     },
     {
-     "id": "castle_chest_500",
+     "id": "castle_chest_260",
      "kind": "chest",
      "what": "loot"
     },
     {
-     "id": "castle_flask_148_66",
-     "kind": "flask",
-     "what": "flask"
+     "id": "castle_chest_310",
+     "kind": "chest",
+     "what": "loot"
     },
     {
-     "id": "castle_souls_163_135",
+     "id": "castle_chest_360",
+     "kind": "chest",
+     "what": "loot"
+    },
+    {
+     "id": "castle_souls_176_28",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "castle_souls_167_58",
+     "id": "castle_souls_391_56",
      "kind": "souls",
      "what": "souls"
     },
     {
-     "id": "castle_souls_30_155",
+     "id": "castle_souls_435_90",
+     "kind": "souls",
+     "what": "souls"
+    },
+    {
+     "id": "castle_souls_812_69",
      "kind": "souls",
      "what": "souls"
     }

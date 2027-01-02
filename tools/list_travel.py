@@ -11,7 +11,7 @@ import json, os, re, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LEVELS = os.path.join(ROOT, "scenes", "levels")
-SKIP = {"dev_room.tscn", "smith_room.tscn"}
+SKIP = {"dev_room.tscn", "stage2_castle_old.tscn", "smith_room.tscn"}
 NODE = re.compile(r'^\[node name="([^"]+)"(.*)\]$')
 EXT = re.compile(r'^\[ext_resource .*\]$')
 

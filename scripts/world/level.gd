@@ -14,6 +14,8 @@ extends Node2D
 @export var slippery := false
 ## ふつうの道の右のはし（列）。0 なら全部。これより右は、小道の入口（side_way.gd）から入る 別の場所
 @export var main_right := 0
+## いくつかの場所に分かれているステージ：場所ごとのカメラの範囲（side_way.gd で行き来する）。主人公のいる所の範囲を使う
+@export var areas: Array[Rect2] = []
 
 ## ボスごとの戦いの曲（ボスのID → assets/audio の曲の名前）。ここに無いボスは、上の boss_music を使う。
 ## 曲を作るのは音楽担当（tools/art/music4.py）。
@@ -35,6 +37,7 @@ var boss_fight := false
 @onready var canvas_modulate: CanvasModulate = $Darkness
 
 var _bounds := Rect2()
+var _area := Rect2()
 var _boss: Boss = null
 
 
@@ -61,6 +64,9 @@ func _ready() -> void:
 	Game.slain_setup(self)      # 倒した敵は、門を出入りしても倒れたまま。休む・やられる・移動で復活（game.gd の slain）
 
 	_place_player()
+	if not areas.is_empty():
+		player.camera.set_limits(main_bounds())
+		player.camera.reset_smoothing()
 	_spawn_dropped_souls()
 	Game.play_music(music)
 
@@ -75,12 +81,20 @@ func _ready() -> void:
 
 
 func main_bounds() -> Rect2:
+	for a in areas:
+		if a.has_point(player.global_position + Vector2(0, -8)):
+			return a
 	if main_right <= 0:
 		return _bounds
 	return Rect2(_bounds.position, Vector2(main_right * 16.0 - _bounds.position.x, _bounds.size.y))
 
 
 func _process(_delta: float) -> void:
+	if not areas.is_empty() and not boss_fight:          # 場所が変わったら、カメラの範囲も変える
+		var at := main_bounds()
+		if at != _area:
+			_area = at
+			player.camera.set_limits(at)
 	# 穴に落ちたら、やられる
 	if player.state != Player.State.DEAD and player.global_position.y > _bounds.end.y + 40.0:
 		player.kill()

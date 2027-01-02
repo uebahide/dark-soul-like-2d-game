@@ -302,5 +302,52 @@ def b_canopy(R,k=0):                                                           #
     b+=[(V(R.uniform(-W,W),0,R.uniform(1.35,1.9)),(R.uniform(.15,.5),.3,R.uniform(.08,.28))) for _ in range(46)];return [T.obj(),leaves(R,b,13000,.075)]
 b_canopy2=lambda R:b_canopy(random.Random(99),1)
 reg('canopy',560,130,48);reg('canopy2',560,130,48)
+# ---------- 第2ステージ：巨大な城門の格子・通路・巻き上げ機・壁の照明
+GR,GZ=3.25,4.5                                                                 # 門の口の 半分の幅と、アーチの始まる高さ（m）。castle3.py の門の穴と同じ
+def b_great_portcullis(R):
+    os=[];top=lambda x: GZ+math.sqrt(max(0,(GR+.2)**2-x*x));n=11
+    for i in range(n):
+        x=(i-(n-1)/2)*(2*GR/(n-1));h=top(x);os.append(put(K.bevel_box('pb',(.17,.15,h-.25),'iron',.02),(x,0,.25+(h-.25)/2)));os.append(put(K.lathe('sp',[(.001,-.34),(.05,-.16),(.12,.02),(.09,.10)],'iron',n=4,a0=45,a1=405),(x,0,.28)))
+    for z in np.arange(.75,GZ+GR,.82):
+        w=min(GR+.1,math.sqrt(max(0,(GR+.2)**2-max(0,z-GZ)**2)));os.append(box((2*w,.13,.15),'iron',(0,-.10,z),.015))
+        for i in range(n):
+            x=(i-(n-1)/2)*(2*GR/(n-1))
+            if abs(x)<w: os.append(put(K.lathe('st',[(.001,.05),(.045,.03),(.055,0)],'rust' if R.random()<.5 else 'iron',n=8),(x,-.17,z),K.Rx(90)))
+    return os
+reg('great_portcullis',320,400,20)
+def b_gate_passage(R):
+    """門のおくの 丸天井の通路。つきあたりは 内がわの扉"""
+    os=[box((8.4,.3,8.6),'void',(0,8.2,4.2),0)]+[box((7.4,8,.2),'stone2',(0,4.2,-.12),.02)]
+    for y in(1.2,3.6,6.0): os+=arch(R,0,GZ-.2,GR-.25-.05*y,y,.8,.45,19)
+    for s in(-1,1): os+=wall(R,s*GR-.35,s*GR+.35,-.1,GZ,lambda x,z:True,1.,6.5,.42)
+    for k in range(7): os.append(box((.62,.16,5.4),'woodx',((k-3)*.66,7.9,2.7),.02))
+    for z in(1.1,3.,4.7): os.append(box((4.7,.12,.24),'iron',(0,7.75,z),.02))
+    light_pt((-1.8,5.2,3.0),50,(1,.45,.14),.2);return os
+reg('gate_passage',390,460,20)
+def b_gate_winch(R):
+    os=[box((2.5,1.3,.18),'woodx',(0,.3,.07),.03)]
+    for s in(-1,1): os+=[put(K.bevel_box('wp',(.24,.34,2.0),'wood',.03),(s*1.02,.45,1.1)),log(V(s*1.0,.45,1.3),V(s*1.0,-.35,.1),.09,.08,'wood',R)]
+    os+=[put(K.lathe('dr',[(.30,-.9),(.34,-.86),(.34,.86),(.30,.9)],'wood',n=20),(0,.45,1.5),K.Ry(90))]+[put(K.lathe('cn',[(.345,-.05),(.40,0),(.345,.05)],'rust',n=18),(x,.45,1.5),K.Ry(90)) for x in np.arange(-.7,.71,.14)]
+    return os+[put(rock(R,.1,'stone2'),(x,-.2,.02)) for x in(-1.3,1.25)]
+reg('gate_winch',150,130,8)
+def b_winch_wheel(R):
+    os=[put(K.lathe('hb',[(.001,-.12),(.16,-.1),(.16,.1),(.001,.12)],'iron',n=14),(0,0,0),K.Rx(90))]
+    for k in range(6): a=k*math.pi/3;os.append(log(V(0,0,0),V(math.cos(a)*.95,0,math.sin(a)*.95),.05,.04,'wood',R));os.append(put(K.lathe('kn',[(.001,-.07),(.07,0),(.001,.07)],'wood',n=10),(math.cos(a)*.95,0,math.sin(a)*.95)))
+    T=Tube();T.limb([V(math.cos(a)*.66,0,math.sin(a)*.66) for a in np.linspace(0,6.2832,33)],[.05]*33,9);return os+[T.obj('iron')]
+reg('winch_wheel',100,100,50)
+def b_bridge_head(R):
+    """森の終わり：城へ続く 最後の橋の たもと。騎士の像が2つと、右へのびる石の欄干、かかげた火"""
+    a,b=-4.3,4.9;os=[]
+    for x in np.arange(a+1.6,b,.62):
+        for y0,y1 in((-1.5,-.7),(-.7,.1),(.1,.9),(.9,1.7)): os.append(put(box((.60,y1-y0-.02,.2),'stone',(0,0,0),.025),(x+.31+R.uniform(-.02,.02),(y0+y1)/2,-.085+R.uniform(-.012,.008)),K.Rx(R.uniform(-.6,.6))))
+    os+=wall(R,a+2.2,b,-.05,1.02,lambda x,z:True,1.65,.42,.33)
+    for x in np.arange(a+2.3,b,1.25): os.append(box((1.22,.62,.13),'stone',(x+.6,1.86,1.08),.03))
+    for x,k in((a+1.25,1.28),(b-1.5,1.28)):
+        os+=place([box((1.5,1.2,1.35),'brick',(0,0,.67),.04),box((1.75,1.4,.2),'stone',(0,0,1.42),.03),box((1.7,1.35,.16),'stone',(0,0,.06),.03)]+statue(R,0,0,1.52,False),(x,1.85,0),None,k)
+    x=.35;os+=[log(V(x,1.8,1.1),V(x,1.8,1.65),.05,.05,'iron'),put(K.lathe('cp',[(.05,0),(.15,.12),(.17,.2),(.12,.2)],'iron',n=12),(x,1.8,1.6))];light_pt((x,1.2,2.1),60,(1,.47,.15),.15)
+    for _ in range(16): r=R.uniform(.06,.22);os.append(put(rock(R,r,'mossd' if 'mossd' in K.MAT else 'stone2'),(R.uniform(a,a+2.),R.uniform(.9,2.2),r*.3),K.Rz(R.uniform(0,360))))
+    for _ in range(46): os.append(put(tuft(R,R.randint(7,14),.09,.06,R.uniform(.18,.42),0,'blade'),(a+abs(R.gauss(0,1.3)),R.uniform(.9,2.3),0)))
+    return os
+reg('bridge_head',450,300,40)
 P3.__dict__.update({k:v for k,v in globals().items() if k.startswith('b_')})
 NAMES=[k[2:] for k in list(globals()) if k.startswith('b_') and not hasattr(M3,k)]

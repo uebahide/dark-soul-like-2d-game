@@ -9842,7 +9842,9 @@ func path_run() -> void:
 	RenderingServer.render_loop_enabled = false      # 写真の時だけ描く（--fixed-fps が要る）
 	var a := OS.get_cmdline_user_args()
 	seed(int(a[3]))
-	await load_stage(0, 6)
+	var castle := a.size() > 4 and a[4].begins_with("castle:")      # 第2ステージ：castle:<はじめの行>。列を 大→小 にすると 左へ歩く
+	await load_stage(1 if castle else 0, 6)
+	var way := 1.0 if float(a[2]) > float(a[1]) else -1.0
 	var p := player()
 	var space := get_viewport().get_world_2d().direct_space_state
 	for b in get_tree().get_nodes_in_group("drop_bridges"): b._set_down(true)
@@ -9851,12 +9853,15 @@ func path_run() -> void:
 	if a.size() > 4 and a[4] == "norock":
 		for r in rocks: r.queue_free()
 		rocks = []
-	elif a.size() > 4:
+	elif a.size() > 4 and not castle:
 		for r in rocks: r.every = float(a[4])
 	var near0 := get_tree().get_nodes_in_group("enemies").filter(func(n: Node) -> bool: return n is Enemy and absf(n.global_position.x - float(a[1]) * 16.0) < 400.0)
 	var gy: float = near0[0].global_position.y if not near0.is_empty() else p.global_position.y
 	var top := space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(float(a[1]) * 16.0, gy - 130), Vector2(float(a[1]) * 16.0, gy + 400), 1))
 	p.global_position = top.position + Vector2(0, -20)
+	if castle:
+		p.global_position = Vector2(float(a[1]), float(a[4].get_slice(":", 1))) * 16.0
+		for z in get_tree().get_nodes_in_group("dark_zones"): z.queue_free()
 	p._invincible = 0.0
 	var old := p.hp
 	var full := p.hp
@@ -9868,7 +9873,7 @@ func path_run() -> void:
 	var jumped := 0
 	var k := 0
 	var tired := {}
-	while p.global_position.x < float(a[2]) * 16.0 and k < 60 * 150:
+	while (float(a[2]) * 16.0 - p.global_position.x) * way > 0.0 and k < 60 * 150:
 		k += 1
 		await get_tree().physics_frame
 		var best: Enemy = null
@@ -9913,13 +9918,13 @@ func path_run() -> void:
 			tap("attack", 0.05)
 		if best != null and best.global_position.y < p.global_position.y - 34.0 and absf(gap) < 50.0 and k % 45 == 0:
 			tap("jump", 0.25)
-		var go := (signf(gap) if absf(gap) > 36.0 else 0.0) if best != null else 1.0
+		var go := (signf(gap) if absf(gap) > 36.0 else 0.0) if best != null else way
 		if not free: go = 0.0
 		for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:
 			if d[1]: Input.action_press(d[0])
 			else: Input.action_release(d[0])
 	print("FIEND 列", a[1], "〜", a[2], " 種", a[3], " 岩", a[4] if a.size() > 4 else "あり", " 秒=", k / 60, " 着いた所=", Vector2i(p.global_position / 16.0), " 失った体力=", roundi(lost), "/", roundi(full), " 当たった=", by, " 倒した=", kills, " 岩をとんだ=", jumped)
-	_report("path_run", {"通れる": p.global_position.x >= float(a[2]) * 16.0})
+	_report("path_run", {"通れる": (float(a[2]) * 16.0 - p.global_position.x) * way <= 0.0})
 
 
 ## 攻撃のすきを測る：foe_gap <敵のシーン名> <種>。50秒の間に「剣が届いて、しかも敵が攻撃していない」時間がどれだけあるか。主人公は歩いて近づくだけ。倒れないように敵の体力は多くする

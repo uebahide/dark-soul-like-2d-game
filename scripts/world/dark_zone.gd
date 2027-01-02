@@ -9,6 +9,7 @@ extends Node2D
 
 const SHADER := preload("res://assets/shaders/darkness.gdshader")
 const FAR := 640.0           ## 中にいるときに、まわりも暗くする広さ
+const NEAR := 700.0          ## これより遠い火は 数えない（広い洞窟で、一度に出せる16個を こえないように）
 const BARE := Vector2(30.0, 0.55)      ## 松明が無いとき、自分のまわりが ぼんやり見える半径と強さ
 
 var inside := 0.0
@@ -69,7 +70,7 @@ func _collect(p: Player, body: Vector2) -> void:
 		lights.append(Vector4(body.x, body.y - 6.0, r * _flicker(0.0), 1.0))
 	lights.append(Vector4(body.x, body.y, BARE.x, BARE.y))
 	for s: FireStand in get_tree().get_nodes_in_group("fire_stands"):
-		if s.lit:
+		if s.lit and s.global_position.distance_squared_to(body) < NEAR * NEAR:
 			_add(s.global_position + Vector2(0, -30), 92.0 * s.power * _flicker(s.position.x), 1.0)
 	for b: Node2D in get_tree().get_nodes_in_group("bonfires"):
 		if b.lit and b.visible:
@@ -112,9 +113,10 @@ func _head(e: Enemy) -> float:
 
 func _draw_eyes() -> void:
 	for e: Node in get_tree().get_nodes_in_group("enemies"):
-		if not e is Enemy or e.state == Enemy.State.DEAD or not e.visible:
+		if not e is Enemy or e.state == Enemy.State.DEAD or not e.visible or e.get("eyes_shut") == true:
 			continue
-		var at: Vector2 = e.global_position + Vector2(e.facing * 3.0, _head(e) + 6.0)
+		var own = e.get("eye_at")              # 敵が自分で決めた 目の場所（enemy.gd）
+		var at: Vector2 = e.global_position + (own if own is Vector2 and own != Vector2.ZERO else Vector2(e.facing * 3.0, _head(e) + 6.0))
 		var d := clampf((dark_at(at) - 0.55) * 3.0, 0.0, 1.0)
 		if d <= 0.0 or fmod(_t + e.position.x * 0.37, 3.7) < 0.12:       # ときどき まばたきする
 			continue
