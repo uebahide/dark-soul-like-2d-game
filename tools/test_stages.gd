@@ -875,6 +875,7 @@ func dark_play() -> void:
 	hold(go, true)
 	var last := p.global_position.x
 	for k in 60:
+		if OS.has_environment("DBG"): print("CL ", k, " ", p.global_position / 16.0, " ", p.state, " ", p.is_on_floor())
 		await wait(0.12)
 		if absf(p.global_position.x - goal.global_position.x) < 44.0:
 			break
@@ -1665,6 +1666,32 @@ func _walk_to(p: Player, x: float) -> void:
 	Input.action_release("move_left")
 	await wait(0.2)
 
+## _walk_to と同じ。壁に当たったら とんで、崖の端につかまって よじ登る
+func _climb_to(p: Player, x: float) -> void:
+	var way := "move_right" if x > p.global_position.x / 16.0 else "move_left"
+	var at := p.global_position.x
+	for k in 60:
+		if OS.has_environment("DBG"): print("CL ", k, " ", p.global_position / 16.0, " ", p.state, " ", p.is_on_floor())
+		if absf(x - p.global_position.x / 16.0) < 0.5 or (x > p.global_position.x / 16.0) != (way == "move_right"):
+			break
+		hold(way, true)
+		for w in 30:
+			await get_tree().physics_frame
+			if absf(x - p.global_position.x / 16.0) < 0.3: break
+		if absf(p.global_position.x - at) < 6.0 and p.is_on_floor():      # 進めない：少しさがって とぶ
+			hold(way, false)
+			tap("move_left" if way == "move_right" else "move_right", 0.15)
+			await wait(0.3)
+			hold(way, true)
+			await tap("jump", 0.35)
+			await wait(0.3)
+			if p.state == Player.State.LEDGE:
+				await tap("jump", 0.1)
+			await wait(1.0)
+		at = p.global_position.x
+	hold(way, false)
+	await _walk_to(p, x)
+
 ## 丘へのびる小道：入口から入り、丘の向こうの谷を歩いて、先の出口から出る。もどりも
 func hill_play() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -1926,8 +1953,14 @@ func gate_play() -> void:
 		get_tree().paused = false
 		say.call("松明の宝箱", Game.sub_level("torch") > 0)
 	elif from == 1:
+		for z: LampDoor in get_tree().get_nodes_in_group("lamp_doors"):        # 扉は gate_play 7 で確かめる
+			z._open()
 		await tele(262, 29.9)
-		for x in [330, 400, 430, 450]:
+		for x in [330]:
+			await _walk_to(p, x)
+		await _climb_to(p, 378)
+		say.call("大きな ほらの岩山", near.call(378, 44))
+		for x in [400, 430, 450]:
 			await _walk_to(p, x)
 		say.call("2つめの かがり火まで", near.call(450, 62))
 		await _walk_to(p, 508)
@@ -1940,8 +1973,81 @@ func gate_play() -> void:
 		say.call("2つめの たて穴", absf(p.global_position.y / 16.0 - 92.0) < 1.0)
 		await _walk_to(p, 432)
 		say.call("西のはしの宝", near.call(432, 92))
+		await _climb_to(p, 516)
+		say.call("扉の手前の岩山", near.call(516, 91))
 		await _walk_to(p, 560)
 		say.call("秘密の地下道", near.call(560, 100))
+		await _climb_to(p, 455)
+		say.call("もどれる（扉の向こうから たて穴の下まで）", p.global_position.x / 16.0 < 456.0)
+		await tele(390, 51.9)
+		await _climb_to(p, 360)
+		say.call("岩山を もどれる", p.global_position.x / 16.0 < 361.0)
+	elif from == 7:        # 洞窟の仕かけ：追ってくる大岩・つらら石・三つの照明の扉
+		p._invincible = 0.0
+		await tele(466, 61.9)
+		Game.subs = {"torch": 1}
+		Game.sub_equipped = "torch"
+		Game.mp = Game.max_mp()
+		await tap("sub")
+		await wait(0.6)
+		var snapped_ := false
+		var rock: ChaseBoulder = null
+		for n in get_tree().current_scene.get_node("Hazards").get_children():
+			if n is ChaseBoulder: rock = n
+		var hp := p.hp
+		hold("move_right", true)
+		while p.global_position.x < 501.5 * 16.0 and rock.state < 3:
+			await get_tree().physics_frame
+			if not snapped_ and p.global_position.x > 491.0 * 16.0:
+				snapped_ = true
+				await _one_shot("cave_boulder")
+		hold("move_right", false)
+		say.call("走れば 大岩から逃げきれる（岩まで %d）" % int(p.global_position.x - rock._pic.global_position.x), p.hp == hp and rock.state == 2)
+		for k in 300:
+			await get_tree().physics_frame
+			if rock.state == 3: break
+		say.call("大岩は たて穴で くだける %.0f,%.0f" % [rock._pic.global_position.x / 16.0, rock._pic.global_position.y / 16.0], rock.state == 3 and rock._pic.global_position.y > 74.0 * 16.0)
+		p.hp = Game.max_hp()
+		Game.reload_level()
+		await wait(1.5)
+		p = player()
+		p._invincible = 0.0
+		for n in get_tree().get_nodes_in_group("enemies"): n.queue_free()
+		for n in get_tree().current_scene.get_node("Hazards").get_children():
+			if n is ChaseBoulder: rock = n
+		p.global_position = Vector2(470, 61.9) * 16.0
+		await wait(0.5)
+		await _walk_to(p, 474.5)
+		await wait(3.0)
+		print("GATE2 止まっていると 大岩に当たる ", "OK" if p.hp < Game.max_hp() else "NG", " ", p.hp)
+		p.hp = Game.max_hp()
+		p.global_position = Vector2(385.5, 51.9) * 16.0
+		await wait(1.0)
+		await _walk_to(p, 388.3)
+		await wait(2.0)
+		print("GATE2 つらら石が落ちる ", "OK" if p.hp < Game.max_hp() else "NG", " ", p.hp)
+		p.hp = Game.max_hp()
+		p._invincible = 9999.0
+		Game.mp = Game.max_mp()
+		if not p.tools.torch_lit: await tap("sub")
+		p.global_position = Vector2(374.3, 48.9) * 16.0
+		p.camera.reset_smoothing()
+		await wait(0.6)
+		await _one_shot("cave_rock")
+		p.global_position = Vector2(526, 97.9) * 16.0
+		p.camera.reset_smoothing()
+		await wait(0.4)
+		tap("move_right", 1.0)
+		await wait(1.2)
+		print("GATE2 扉は しまっている ", "OK" if p.global_position.x / 16.0 < 530.5 else "NG", " ", p.global_position / 16.0)
+		for l: FireStand in get_tree().get_nodes_in_group("fire_stands"):
+			if l.stand_id in ["castle_lamp_502_95", "castle_lamp_516_90", "castle_lamp_526_97"]:
+				l.light_up()
+				await wait(0.3)
+		await _one_shot("cave_door")
+		await wait(3.0)
+		await _walk_to(p, 536)
+		print("GATE2 三つ灯すと 扉が開く ", "OK" if absf(p.global_position.x / 16.0 - 536.0) < 1.0 and Game.collected.has("castle_lamp_door") else "NG")
 	elif from == 2:
 		await tele(560, 99.9)
 		for q in [[645, 91], [700, 82], [790, 70], [821, 70]]:

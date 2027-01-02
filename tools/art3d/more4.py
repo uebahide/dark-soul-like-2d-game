@@ -349,5 +349,17 @@ def b_bridge_head(R):
     for _ in range(46): os.append(put(tuft(R,R.randint(7,14),.09,.06,R.uniform(.18,.42),0,'blade'),(a+abs(R.gauss(0,1.3)),R.uniform(.9,2.3),0)))
     return os
 reg('bridge_head',450,300,40)
+def b_lamp_door(R):
+    """三つの照明の扉：厚い一枚岩に、火のくぼみが三つと、すりへった ほのおの彫り"""
+    S=22.45;w,h=2.3,80/S+.1;os=[]
+    zs=[0,h*.34,h*.66,h]
+    for i in range(3): os.append(put(box((w-R.uniform(0,.12),.55,zs[i+1]-zs[i]-.03),'stone',(0,0,0),.07),(R.uniform(-.03,.03),R.uniform(-.03,.03),(zs[i]+zs[i+1])/2)))
+    for x in(-w/2+.13,w/2-.13): os.append(box((.22,.16,h-.1),'stone2',(x,-.31,h/2),.05))
+    os.append(box((w-.1,.18,.22),'stone2',(0,-.31,h*.52),.05));os.append(box((w-.1,.18,.2),'stone2',(0,-.31,.16),.05))
+    for k in(-1,0,1): x=k*13/S;os+=[put(K.lathe('hl',[(.13,0),(.21,.02),(.23,.10),(.16,.13)],'stone2',n=16),(x,-.30,58/S-.22)),box((.30,.05,.42),'dark',(x,-.285,58/S+.1),.04)]
+    for k in range(5): a=-60+k*30;r=.62 if k%2==0 else .42;os.append(put(box((.07,.07,r),'stone2',(0,0,r/2),.03),(0,-.30,.55),K.Ry(a)))
+    os.append(put(rock(R,.16,'stone2'),(0,-.32,.55)))
+    return os
+reg('lamp_door',110,186,8)
 P3.__dict__.update({k:v for k,v in globals().items() if k.startswith('b_')})
 NAMES=[k[2:] for k in list(globals()) if k.startswith('b_') and not hasattr(M3,k)]

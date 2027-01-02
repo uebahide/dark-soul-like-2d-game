@@ -9862,6 +9862,7 @@ func path_run() -> void:
 	if castle:
 		p.global_position = Vector2(float(a[1]), float(a[4].get_slice(":", 1))) * 16.0
 		for z in get_tree().get_nodes_in_group("dark_zones"): z.queue_free()
+		for z in get_tree().get_nodes_in_group("lamp_doors"): z._open()
 	p._invincible = 0.0
 	var old := p.hp
 	var full := p.hp
@@ -9918,6 +9919,10 @@ func path_run() -> void:
 			tap("attack", 0.05)
 		if best != null and best.global_position.y < p.global_position.y - 34.0 and absf(gap) < 50.0 and k % 45 == 0:
 			tap("jump", 0.25)
+		if castle and best == null and p.is_on_floor() and k % 40 == 0 and absf(p.velocity.x) < 5.0:      # 岩山：とんで よじ登る
+			tap("jump", 0.35)
+		if castle and p.state == Player.State.LEDGE and k % 30 == 0:
+			tap("jump", 0.1)
 		var go := (signf(gap) if absf(gap) > 36.0 else 0.0) if best != null else way
 		if not free: go = 0.0
 		for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:

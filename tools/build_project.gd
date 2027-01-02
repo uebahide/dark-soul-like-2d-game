@@ -1132,7 +1132,7 @@ func natural_slopes(file: String) -> void:
 			flat[c + Vector2i(0, k)] = true
 	for g in [hazards_group, points_group, props_group]:
 		for n in g.get_children():
-			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign") or String(n.name) == "ThornWall"):      # いばらは 坂の上に そのまま生える
+			if n is Node2D and (g != props_group or n is CollisionObject2D) and not (String(n.name).begins_with("Pickup") or String(n.name).begins_with("Sign") or String(n.name).begins_with("LedgeTip") or String(n.name) == "ThornWall"):      # いばらは 坂の上に そのまま生える
 				var at := Vector2i(floori(n.position.x / T), floori((n.position.y - 2.0) / T))
 				var wide: int = 1 if String(n.name).begins_with("Cleat") or String(n.name).begins_with("SideWay") else 2
 				for x in range(-wide, wide + 1):
@@ -2893,13 +2893,17 @@ func build_level_castle() -> void:
 			[357, 368, 46, 12], [369, 381, 49, 15], [382, 404, 52, 16], [405, 424, 58, 17], [425, 440, 60, 12], [441, 458, 62, 10],      # 大きな ほら
 			[459, 474, 62, 8], [475, 488, 64, 8], [489, 500, 66, 11], [501, 510, 78, 22],                                                 # 折り返しの たて穴
 			[484, 500, 78, 4], [469, 483, 78, 6], [452, 468, 80, 6], [442, 451, 92, 18],
-			[452, 456, 92, 4], [457, 468, 92, 6], [469, 484, 94, 8], [485, 520, 96, 11], [521, 532, 98, 9], [533, 543, 100, 8]]:
+			[452, 456, 92, 4], [457, 468, 92, 6], [469, 484, 94, 8], [485, 520, 96, 11], [521, 528, 98, 9], [529, 532, 98, 5], [533, 543, 100, 8]]:
 		for x in range(q[0], q[1] + 1):        # 天井は でこぼこ
 			var up: int = q[3] + (roundi(1.5 * sin(x * 0.31) + 1.1 * sin(x * 0.83 + 1.0)) if q[3] >= 8 and q[3] < 20 else 0)
 			room(x, q[2] - up, x, q[2] - 1)
 	# たて穴の岩だなは 1つずつ。上り口の真下に 6マスずつで、崖の端につかまって登る（ユーザー 2027-01-02「崖掴まり前提の高さでいいから、この横の段差は必要ない」）
 	for q in [[501, 505, 72, 73], [447, 451, 86, 87]]:
 		fill(q[0], q[2], q[1], q[3])
+	# よじ登って越える岩山（崖つかまりで 5マス）。大きな ほら と、地下道の手前
+	fill(376, 44, 380, 48)
+	fill(381, 48, 384, 51)
+	fill(514, 91, 518, 95)
 	room(385, 54, 404, 57)             # 大きな ほらの下の、ひくい横穴（宝）
 	room(429, 87, 441, 91)             # たて穴の底の 西のはし（宝）
 	# ---- 4 城の秘密の地下道 → 酒蔵 → 詰所 → 大広間 → 塔 → 城門の巻き上げ部屋
@@ -2967,8 +2971,8 @@ func build_level_castle() -> void:
 
 	# ---- 壁の照明（松明の火を移すと、ずっと燃える）。はじめから ついているのは ところどころ
 	dark_zone(263, 14, 541, 104, Vector4(70, 60, 90, 90), [])
-	for q in [[264, 29, true], [284, 31, false], [303, 35, false], [321, 37, false], [341, 42, true], [365, 45, false], [388, 51, false], [411, 57, false], [399, 56, false], [433, 59, true],
-			[450.5, 61, true], [470, 61, false], [492, 65, false], [503, 77, false], [476, 77, false], [456, 79, true], [446, 91, false], [466, 91, false], [488, 95, false], [509, 95, false], [527, 97, true]]:
+	for q in [[264, 29, true], [284, 31, false], [303, 35, false], [321, 37, false], [341, 42, true], [362, 45, false], [378, 43, false], [388, 51, false], [411, 57, false], [399, 56, false], [433, 59, true],
+			[450.5, 61, true], [470, 61, false], [492, 65, false], [503, 77, false], [476, 77, false], [456, 79, true], [446, 91, false], [466, 91, false], [488, 95, false], [502, 95, false], [516, 90, false], [526, 97, false]]:
 		wall_lamp(q[0], q[1], q[2])
 
 	# 城の中と橋の たいまつ（柱の かべかけ）
@@ -2992,20 +2996,33 @@ func build_level_castle() -> void:
 	# ---- 敵：一体ずつ、間をあけて
 	foes_at("wolf", [[168, 28]])
 	foes_at("spider", [[212, 29]])
-	foes_at("bat", [[316, 33], [396, 46], [474, 88]])
-	foes_at("centipede", [[348, 42], [470, 61], [494, 94]])
-	foes_at("rock_beetle", [[431, 59], [527, 97]])
-	foes_at("skeleton", [[376, 48], [418, 57], [489, 77], [512, 95]])
-	foes_at("skeleton", [[574, 99], [650, 90], [718, 81], [783, 69]])
-	foes_at("crawler", [[634, 90]])
-	foes_at("archer", [[806, 69]])
+	foes_at("bat", [[396, 46], [364, 40], [474, 88], [506, 88]])
+	foes_at("centipede", [[348, 42], [478, 77]])
+	foes_at("rock_beetle", [[431, 59], [523, 97]])
+	foes_at("skeleton", [[379, 43], [402, 51], [418, 57], [510, 95]])
+	# 洞窟の仕かけ（ユーザー 2027-01-02「洞窟が少しつまらない。敵の数ももう少し増やしていいかも」）
+	ambush(302, 28, 305, 35, [["bat", 308, 32], ["bat", 312, 31], ["bat", 316, 33]], "コウモリの群れだ！")
+	ambush(492, 74, 496, 77, [["skeleton", 488, 77], ["skeleton", 501, 77]], "骨が 動きだした！")
+	gadget("chase_boulder", 463.5, 62, {"trigger_x": 473.0 * T, "stop_x": 502.0 * T, "high": 100.0})
+	for q in [[333, 40], [353, 42], [366, 45], [388, 51], [397, 51], [409, 57], [422, 57], [461, 79], [489, 95], [521, 97]]:      # 天井のつらら石
+		var top: int = q[1]
+		while not solid.has(Vector2i(q[0], top)):
+			top -= 1
+		gadget("stone_spike", q[0] + 0.5, top + 1, {"drop": float(q[1] - top) * T})
+	var three: Array[String] = ["castle_lamp_502_95", "castle_lamp_516_90", "castle_lamp_526_97"]
+	var door := gadget("lamp_door", 531, 98, {"door_id": "castle_lamp_door", "lamps": three})
+	col(door, rect_shape(Vector2(36, 84)), Vector2(0, -42))
+	foes_at("skeleton", [[574, 99], [600, 99], [650, 90], [726, 81], [783, 69]])
+	foes_at("crawler", [[634, 90], [766, 69]])
+	foes_at("archer", [[741, 78], [806, 69]])
 	foes_at("bat", [[822, 56]])
 	foes_at("orc", [[852, 35]])
 
 	hint(77.0, 20, "城門は 閉ざされている\n内側からしか 上げられない")
 	hint(112.0, 20, "門の横に 小道がある\n草むらの奥へ 続いている")
-	hint(279.5, 28, "この先は まっ暗だ\n松明を 灯して進もう\n壁の照明に近づくと 火が移る")
-	for q in [[503.5, 72], [508.0, 78]]:          # 崖つかまりの説明（tutor.gd）：はじめて登り返せる崖の所
+	hint(279.5, 28, "この先は まっ暗だ\n松明を 灯して進もう\n壁の照明にも 火を灯せる")
+	hint(498.5, 95, "三つの火が そろう時\n岩の扉は 開く")
+	for q in [[372.5, 49], [503.5, 72], [508.0, 78]]:          # 崖つかまりの説明（tutor.gd）：はじめて登り返せる崖の所
 		var tip := Marker2D.new()
 		tip.position = Vector2(q[0] * T, q[1] * T)
 		tip.add_to_group("ledge_tips", true)
@@ -3014,7 +3031,7 @@ func build_level_castle() -> void:
 	print("castle:")
 	check_route(Vector2i(8, 29), {"side path": Vector2i(117, 29)})
 	check_route(Vector2i(133, 29), {"cave mouth": Vector2i(247, 29)})
-	check_route(Vector2i(262, 29), {"bonfire2": Vector2i(450, 61), "chest west": Vector2i(431, 91), "chest low": Vector2i(387, 57), "passage": Vector2i(560, 99), "bonfire3": Vector2i(700, 81), "hall": Vector2i(790, 69), "winch": Vector2i(874, 29)})
+	check_route(Vector2i(262, 29), {"bonfire2": Vector2i(450, 61), "chest west": Vector2i(431, 91), "chest low": Vector2i(387, 57), "passage": Vector2i(560, 99), "bonfire3": Vector2i(700, 81), "hall": Vector2i(790, 69), "winch": Vector2i(874, 29)}, 6)
 	end_level("stage2_castle", 4)
 
 

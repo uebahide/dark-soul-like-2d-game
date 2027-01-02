@@ -75,6 +75,10 @@ func _collect(p: Player, body: Vector2) -> void:
 	for b: Node2D in get_tree().get_nodes_in_group("bonfires"):
 		if b.lit and b.visible:
 			_add(b.global_position + Vector2(0, -20), 110.0 * _flicker(b.position.x), 1.0)
+	for g: Node in get_tree().get_nodes_in_group("dark_glow"):      # せまってくる大岩・岩の扉の火（glow() が 場所・半径・強さ）
+		var q: Vector4 = g.glow()
+		if q.w > 0.0:
+			_add(Vector2(q.x, q.y), q.z, q.w)
 	for c in p.get_parent().get_children():       # 光る魔法・ばくはつなど
 		if c is SpellFx and c._light != null and c._light.energy > 0.05:
 			_add(c.global_position, 70.0, minf(1.0, c._light.energy))
