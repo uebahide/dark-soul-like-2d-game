@@ -78,6 +78,8 @@ func _next(p: Player) -> String:
 		return "bag"
 	if Game.subs.has("bow") and not seen("bow"):
 		return "bow"
+	if Game.subs.has("torch") and not seen("torch"):
+		return "torch"
 	# 遠くのスイッチ（弓で射ると 木の橋が下りる）が見えた時。弓を持ってから
 	if Game.subs.has("bow") and not seen("switch"):
 		for s: Node2D in get_tree().get_nodes_in_group("bow_switches"):

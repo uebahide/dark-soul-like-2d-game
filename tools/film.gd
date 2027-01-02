@@ -480,6 +480,31 @@ func f_bow() -> void:
 	await wait(1.5)
 
 
+func f_torch() -> void:
+	get_tree().change_scene_to_file("res://scenes/levels/stage2_castle.tscn")
+	await wait(2.5)
+	clear_foes()
+	hud(false)
+	_crop = Rect2i(180, 105, 660, 371)
+	NAMES.sub = "火をつける"
+	Game.subs = {"torch": 1}
+	Game.sub_equipped = "torch"
+	var lamp: FireStand = null      # まだ火のついていない 壁の照明のうち、いちばん左
+	for s: FireStand in get_tree().get_nodes_in_group("fire_stands"):
+		if not s.lit and s.look == "wall" and (lamp == null or s.global_position.x < lamp.global_position.x):
+			lamp = s
+	await tele(lamp.global_position.x / 16.0 - 6.0, lamp.global_position.y / 16.0 - 0.6)
+	Game.mp = Game.max_mp()
+	player()._set_facing(1)
+	await wait(1.2)
+	rec()
+	await wait(0.6)
+	await tap("sub", 0.12)
+	await wait(1.0)
+	await push("move_right", 1.35)
+	await wait(1.8)
+
+
 func f_switch() -> void:
 	clear_foes()
 	_crop = Rect2i(300, 105, 660, 371)
