@@ -12,10 +12,19 @@ DY=dict(big_tree=2.6,big_tree2=2.6,bonfire=0,rubble=1.1,skulls=1.0)     # 飾り
 BACK,FRONT=7.5,-1.55
 NAT=os.environ.get('NAT','1')!='0'      # 1＝見本のような自然な置き方：飾りも この場面の中に立てて、いっしょに写す
 if NAT: BACK=9.5;MG=160
+# 森の 96列めに あとから 64列の道を足した（ADD＝はじめのドット, 足したドット）。その先は「足す前の場所」で計算するので、前に写した絵と ぴったり つながる。
+# 足した先の絵（森の5枚め〜）は、地形データを 左へずらして 前の番号の場所で写し、置き場所だけ 右へもどす。nature3.py の数字は 足す前のまま（build_project.gd の列 − 64）
+ADD=(1536,1024);NEW=False                       # NEW＝いま写しているのが 足した所より手前（ずらしていない場所）か
+def old(x):
+    """ずらしていない場所 x を、乱数と でこぼこの もとになる場所へ（2300ドットまでは そのまま、2304からは 足す前の場所）"""
+    return x-ADD[1] if NEW and x>=2304 else x
 def noise3(P,f,seed):                        # なめらかな3Dのでこぼこ（−1〜1）
     from mathutils import noise as mn
     R=np.random.RandomState(seed);g=R.uniform(-1,1,(32,32,32)).astype('f4');q=[(c*f)%32 for c in P];return nd.map_coordinates(g,q,order=1,mode='grid-wrap',prefilter=False)
-def fbm(P,f,seed,o=3): return sum(noise3(P,f*2.1**i,seed+i)*.5**i for i in range(o))
+def fbm(P,f,seed,o=3):
+    if NEW and P[2].max()*S>2304: k=np.clip((P[2]*S-2200)/200,0,1);return fbm0(P,f,seed,o)*(1-k)+fbm0((P[0],P[1],P[2]-ADD[1]/S),f,seed,o)*k
+    return fbm0(P,f,seed,o)
+def fbm0(P,f,seed,o=3): return sum(noise3(P,f*2.1**i,seed+i)*.5**i for i in range(o))
 def branch(px,y):
     """丘へのびる小道（nature3.SIDES）の 道の度合い"""
     import nature3 as NN;o=np.zeros(len(px))
@@ -106,7 +115,7 @@ def ground_mat():
     h=ma('ADD',ma('ADD',mid,ma('MULTIPLY',fin,.4)),ma('ADD',ma('MULTIPLY',ma('MULTIPLY',stone,up),.35),ma('MULTIPLY',ma('MULTIPLY',ck,rk),.8)));bp=N(nt,'Bump',Strength=1.,Distance=.07);L(h,bp.inputs['Height']);L(bp.outputs[0],b.inputs['Normal']);return m
 def spots(G,per,salt):                      # 世界の32ドットごとに乱数を決めて、場所を出す。per＝1mあたりの数
     for b in range(G.x0//32-1,(G.x0+G.w)//32+1):
-        R=random.Random(b*977+salt);n=per*32/S;n=int(n)+(R.random()<n%1)
+        R=random.Random(old(b*32)//32*977+salt);n=per*32/S;n=int(n)+(R.random()<n%1)
         for _ in range(n):
             q=random.Random(R.random());px=b*32+q.uniform(0,32)
             if G.x0+4<px<G.x0+G.w-4: yield q,px
@@ -124,7 +133,15 @@ import time
 T0=time.time()
 def tick(n): print('  %.1f %s'%(time.time()-T0,n),flush=True)
 def run(f,i,dry=False,spp=40):
-    d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;P3.fresh();R=random.Random(i*7+1);G=Ground(d,x0);g=G.mesh();tick('mesh');W=G.w/S;back=[g];front=[]
+    global NEW
+    d=json.load(open(f'/tmp/shots/d3_{f}.json'));x0=i*CW;off=0
+    if f=='stage1_forest':
+        NEW=x0<ADD[0]+ADD[1]
+        if not NEW:
+            off=ADD[1];x0-=off;q=off//T;d['ground']=[[c-q,r] for c,r in d['ground']];d['back']=[[c-q,r] for c,r in d['back']]
+            for k in('shapes','roads'): d[k]=[[[p[0]-off,p[1]] for p in s] for s in d[k]]
+            for p in d['props']: p['x']-=off
+    P3.fresh();R=random.Random((i-off//CW)*7+1);G=Ground(d,x0);g=G.mesh();tick('mesh');W=G.w/S;back=[g];front=[]
     out=lambda px: 0<=px<=896*T
     def add(o,px,y,dz=0,Rm=None):
         z=G.at(px,y)
@@ -160,7 +177,7 @@ def run(f,i,dry=False,spp=40):
     if o: front.append(o)
     tick('grass')
     mid=[]
-    if NAT: import nature3 as NN;mid=NN.dress(G,d,back,front,i)
+    if NAT: import nature3 as NN;mid=NN.dress(G,d,back,front,i-off//CW)
     # 飾り：絵には写さず、影と灯ろうの光だけを地面に落とす
     sh=[];cache={}
     for p in d['props']:
@@ -208,7 +225,7 @@ def run(f,i,dry=False,spp=40):
     for n,q in(('b',a),('g',g),('f',np.asarray(fr).astype(float))):                         # b＝線より上（奥の草地・がけの でこぼこ）、g＝線より下（土）、f＝手前の草
         m=q[...,3]>20
         if not m.any(): continue
-        r=np.where(m.any(1))[0];c=np.where(m.any(0))[0];y0,y1,X0,X1=r[0]//2*2,min(Hh,r[-1]//2*2+2),c[0]//2*2,c[-1]//2*2+2;im=Image.fromarray(q[y0:y1,X0:X1].astype('uint8'),'RGBA');im.save(f'{OUT}/g3{"n" if NAT else ""}{n}{i}.png');res[n]=[int(x0+X0//2),int(G.top-U+y0//2)];nm=f'ground3d/{f}_{n}{i}'
+        r=np.where(m.any(1))[0];c=np.where(m.any(0))[0];y0,y1,X0,X1=r[0]//2*2,min(Hh,r[-1]//2*2+2),c[0]//2*2,c[-1]//2*2+2;im=Image.fromarray(q[y0:y1,X0:X1].astype('uint8'),'RGBA');im.save(f'{OUT}/g3{"n" if NAT else ""}{n}{i}.png');res[n]=[int(off+x0+X0//2),int(G.top-U+y0//2)];nm=f'ground3d/{f}_{n}{i}'
         if not dry: os.makedirs(os.path.join(hd.R,'assets',os.path.dirname(nm)),exist_ok=True);hd.save(im,nm,quality=88)
     res['end']=int(G.top+G.h);print(i,res,flush=True)
     if not dry: json.dump(res,open(os.path.join(hd.R,f'assets/ground3d/{f}_{i}.json'),'w'))

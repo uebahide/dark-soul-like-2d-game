@@ -1565,7 +1565,7 @@ func boulder_play() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
 	var s: Snowball = get_tree().get_first_node_in_group("snowballs")
-	for q in [[300, 50, true], [335, 40, true], [344, 38, true], [350, 34.5, false], [357, 33, false], [370, 33, false]]:
+	for q in [[364, 50, true], [399, 40, true], [408, 38, true], [414, 34.5, false], [421, 33, false], [434, 33, false]]:
 		for b in s._balls:          # 前の場所の岩に 押されて 立つ所がずれないように
 			b.queue_free()
 		await tele(q[0], q[1])
@@ -1590,7 +1590,7 @@ func cave_play() -> void:
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	for q in [["入り口", 424, false, 428.0]]:
+	for q in [["入り口", 488, false, 492.0]]:
 		var at := func(x: float) -> float: return q[1] + (9.0 - x if q[2] else x)
 		await tele(at.call(3.0), 48.9)
 		await wait(0.5)
@@ -1635,7 +1635,7 @@ func cave_play() -> void:
 		print("CAVE ", q[0], " ", "OK" if n == 3 and side == 2 else "NG", " のぼった段=", n, " 出入り=", side, " とんだ回数=", tries, " ", p.global_position / 16.0)
 	var caves := get_tree().get_nodes_in_group("side_ways").filter(func(w): return String(w.way_id).begins_with("cave"))
 	print("CAVE 入口は1つ ", "OK" if caves.size() == 2 else "NG", " ", caves.size())
-	for q in [["西のはし", 379.5, 376.0], ["東のはし", 532.5, 536.0]]:      # 両はしの宝箱。その先は 行き止まり
+	for q in [["西のはし", 443.5, 440.0], ["東のはし", 596.5, 600.0]]:      # 両はしの宝箱。その先は 行き止まり
 		await tele(q[1], 48.9)
 		await wait(0.5)
 		var had := Game.collected.size()
@@ -1670,8 +1670,8 @@ func hill_play() -> void:
 	p._invincible = 9999.0
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	await tele(194, 55.9)
-	for q in [["入る", 194.5, 817.0], ["もどる", 817.0, 194.5]]:
+	await tele(258, 55.9)
+	for q in [["入る", 258.5, 881.0], ["もどる", 881.0, 258.5]]:
 		await _walk_to(p, q[1])
 		p._invincible = 0.0
 		tap("interact", 0.1)
@@ -1681,16 +1681,16 @@ func hill_play() -> void:
 		if q[0] == "入る":                       # いちばん奥の宝箱
 			p._invincible = 9999.0
 			var had := Game.collected.size()
-			await _walk_to(p, 886.5)
+			await _walk_to(p, 950.5)
 			tap("interact", 0.1)
 			await wait(1.5)
 			print("HILL 奥の宝箱 ", "OK" if Game.collected.size() > had else "NG", " ", Game.collected.slice(had))
 			get_tree().paused = false
 			await wait(3.0)
-			await _walk_to(p, 890.0)
+			await _walk_to(p, 954.0)
 			print("HILL 奥は行き止まり ", "OK" if p.interact_target == null or not p.interact_target is SideWay else "NG")
 	var out := get_tree().get_nodes_in_group("side_ways").filter(func(w): return w.view.has_area() or w.target.begins_with("hill"))
-	print("HILL 橋は飛ばせない ", "OK" if out.size() == 2 and out.all(func(w): return w.global_position.x < 214 * 16 or w.global_position.x > 812 * 16) else "NG")
+	print("HILL 橋は飛ばせない ", "OK" if out.size() == 2 and out.all(func(w): return w.global_position.x < 278 * 16 or w.global_position.x > 876 * 16) else "NG")
 	get_tree().quit()
 
 func bridge_play() -> void:
@@ -1699,22 +1699,22 @@ func bridge_play() -> void:
 	p._invincible = 9999.0
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e is FaceCrow and absf(e.global_position.x / 16.0 - 277.0) < 2.0:
+		if e is FaceCrow and absf(e.global_position.x / 16.0 - 341.0) < 2.0:
 			print("BRIDGE カラスは枝の上 ", "OK" if absf(e.global_position.y + 27.0 - 50.0 * 16.0) > 60.0 else "NG", " ", e.global_position / 16.0)
-	await tele(254, 49.9)
+	await tele(318, 49.9)
 	Input.action_press("move_right")
 	var jumped := 0
 	for i in 400:
 		await get_tree().physics_frame
 		var x := p.global_position.x / 16.0
-		if p.is_on_floor() and (jumped == 0 and x > 258.2 or jumped == 1 and x > 268.2):
+		if p.is_on_floor() and (jumped == 0 and x > 322.2 or jumped == 1 and x > 332.2):
 			jumped += 1
 			tap("jump", 0.12)
-		if x > 275.0 or p.global_position.y / 16.0 > 53.0:
+		if x > 339.0 or p.global_position.y / 16.0 > 53.0:
 			break
 	Input.action_release("move_right")
-	print("BRIDGE 走って渡る ", "OK" if p.global_position.x / 16.0 > 274.0 and p.global_position.y / 16.0 < 51.0 else "NG", " ", p.global_position / 16.0)
-	await tele(258, 49.9)
+	print("BRIDGE 走って渡る ", "OK" if p.global_position.x / 16.0 > 338.0 and p.global_position.y / 16.0 < 51.0 else "NG", " ", p.global_position / 16.0)
+	await tele(322, 49.9)
 	await wait(2.0)
 	print("BRIDGE 止まると落ちる ", "OK" if p.global_position.y / 16.0 > 58.0 else "NG", " ", p.global_position / 16.0)
 	get_tree().quit()
@@ -1741,17 +1741,17 @@ func road_walk() -> void:
 			still = 0
 		else:
 			still += 1
-		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 258.4) < 0.4 or absf(x - 268.4) < 0.4):
+		if p.is_on_floor() and (still > 12 and still % 40 == 13 or absf(x - 322.4) < 0.4 or absf(x - 332.4) < 0.4):
 			if still > 12:
 				jumps.append(snappedf(x, 0.1))
 			tap("jump", 0.3)
-		if still > 400 or x > 747.0:
+		if still > 400 or x > 811.0:
 			break
-	print("ROAD 鍵の扉まで ", "OK" if absf(best - 741.5) < 1.6 else "NG", " ", p.global_position / 16.0, " つまってジャンプした所=", jumps)
-	await tele(738, 14)
+	print("ROAD 鍵の扉まで ", "OK" if absf(best - 805.5) < 1.6 else "NG", " ", p.global_position / 16.0, " つまってジャンプした所=", jumps)
+	await tele(802, 14)
 	for i in 200:
 		await get_tree().physics_frame
-	print("ROAD 外門の上は こえられない ", "OK" if p.global_position.x / 16.0 < 743.0 else "NG", " ", p.global_position / 16.0)
+	print("ROAD 外門の上は こえられない ", "OK" if p.global_position.x / 16.0 < 807.0 else "NG", " ", p.global_position / 16.0)
 	Input.action_release("move_right")
 	get_tree().quit()
 
@@ -1764,7 +1764,7 @@ func bough_play() -> void:
 	Game.skills = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
-	for b in [[102.6, 59.9, 108, 113, 58], [110.6, 57.9, 116, 121, 56], [118.6, 55.9, 124, 129, 54], [126.6, 53.9, 132, 137, 53], [134.6, 52.9, 140, 145, 51], [142.6, 50.9, 148, 153, 52], [150.6, 51.9, 156, 161, 51], [158.6, 50.9, 163, 169, 50]]:
+	for b in [[166.6, 59.9, 172, 177, 58], [174.6, 57.9, 180, 185, 56], [182.6, 55.9, 188, 193, 54], [190.6, 53.9, 196, 201, 53], [198.6, 52.9, 204, 209, 51], [206.6, 50.9, 212, 217, 52], [214.6, 51.9, 220, 225, 51], [222.6, 50.9, 227, 233, 50]]:
 		await tele(b[0], b[1])
 		var on := p.is_on_floor()
 		Input.action_press("move_right")
@@ -1779,7 +1779,7 @@ func bough_play() -> void:
 		Input.action_release("move_right")
 		await wait(0.2)
 		print("BOUGH ", b, " ", "OK" if on and absf(p.global_position.y / 16.0 - b[4]) < 0.6 else "NG", " ", p.global_position / 16.0)
-	await tele(154, 51.9)
+	await tele(218, 51.9)
 	Input.action_press("ui_down")
 	await wait(1.4)
 	Input.action_release("ui_down")
