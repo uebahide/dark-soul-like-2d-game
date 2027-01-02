@@ -285,6 +285,11 @@ func _bar_height() -> float:
 
 func _tell() -> float:
 	if state == State.SPECIAL:
-		var left := warn_time + 0.18 - _t
-		return 0.35 + 0.4 * (1.0 - left / 0.4) if _mode == "warn" and left < 0.4 else 0.0
+		# 光るのは、いつも当たる直前（0.28秒前から）。転がるのが早すぎて 当たらないように
+		var left := 9.0
+		if _mode in ["warn", "strike"] and _gap <= (REACH + 26.0) * _size:
+			left = 0.18 - _t + (warn_time if _mode == "warn" else 0.0)
+		elif _mode == "fall" and not _heavy and not _hit_done and _player_alive():
+			left = (player.global_position.y - global_position.y - 34.0) / maxf(velocity.y, 120.0)
+		return 0.35 + 0.4 * (1.0 - left / 0.28) if left > 0.0 and left < 0.28 else 0.0
 	return super._tell()

@@ -475,8 +475,8 @@ func build_unique_enemies() -> void:
 		[{"anim": "attack", "damage": 15.0, "use_range": 58.0, "total": 1.9, "hit_from": 0.62, "hit_to": 0.74, "hit_offset": Vector2(38, -14), "hit_size": Vector2(44, 28), "lunge": 50.0, "knockback": 130.0, "sfx": "foe_bite"}])
 	# 岩かつぎの甲虫：岩に化ける・角で突進・かべに ぶつかると ひっくり返る
 	make_enemy("rock_beetle", "rock_beetle", "res://scripts/enemies/rock_beetle.gd", Vector2(2, -25), Vector2(36, 22),
-		{"display_name": "岩かつぎの甲虫", "max_hp": 78.0, "souls": 70, "move_speed": 34.0, "poise_max": 3.0, "hurt_time": 0.3, "sight_range": 180.0, "leash": 340.0, "attack_cooldown": 1.3, "bar_height": 44.0},
-		[{"anim": "attack", "damage": 16.0, "use_range": 50.0, "total": 1.5, "hit_from": 0.54, "hit_to": 0.68, "hit_offset": Vector2(30, -18), "hit_size": Vector2(38, 36), "lunge": 70.0, "knockback": 190.0, "sfx": "foe_thrust"}])
+		{"display_name": "岩かつぎの甲虫", "max_hp": 58.0, "souls": 70, "move_speed": 34.0, "poise_max": 3.0, "hurt_time": 0.3, "sight_range": 180.0, "leash": 340.0, "attack_cooldown": 2.4, "bar_height": 44.0},
+		[{"anim": "attack", "damage": 12.0, "use_range": 46.0, "total": 1.5, "hit_from": 0.54, "hit_to": 0.68, "hit_offset": Vector2(30, -18), "hit_size": Vector2(38, 36), "lunge": 70.0, "knockback": 190.0, "sfx": "foe_thrust"}])
 	# 鉄の処女の騎士（黒鉄の重騎士）：ふりおろし・なぎはらい・胸の扉を開いて主人公を とじこめる・閉じている間は よろいが かたい
 	make_enemy("heavy_knight", "maiden_knight", "res://scripts/enemies/heavy.gd", Vector2(14, -67), Vector2(22, 56),
 		{"display_name": "鉄の処女の騎士", "bar_height": 88.0, "max_hp": 170.0, "souls": 180, "move_speed": 32.0, "poise_max": 5.0, "hurt_time": 0.45, "attack_cooldown": 1.1, "sight_range": 180.0},

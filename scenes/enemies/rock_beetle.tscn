@@ -7,8 +7,8 @@
 
 [sub_resource type="Resource" id="Resource_gqqio"]
 script = ExtResource("2_74mkh")
-damage = 16.0
-use_range = 50.0
+damage = 12.0
+use_range = 46.0
 total = 1.5
 hit_from = 0.54
 hit_to = 0.68
@@ -31,32 +31,32 @@ shader_parameter/flash_color = null
 resource_local_to_scene = true
 size = Vector2(34, 30)
 
-[node name="RockBeetle" type="CharacterBody2D" unique_id=1290556632]
+[node name="RockBeetle" type="CharacterBody2D" unique_id=1367963765]
 collision_layer = 4
 collision_mask = 9
 floor_snap_length = 4.0
 script = ExtResource("1_7phfi")
 display_name = "岩かつぎの甲虫"
-max_hp = 101.4
+max_hp = 75.4
 souls = 70
 move_speed = 34.0
 poise_max = 3.0
 hurt_time = 0.3
 sight_range = 180.0
 leash = 340.0
-attack_cooldown = 1.04
+attack_cooldown = 1.92
 attacks = Array[ExtResource("2_74mkh")]([SubResource("Resource_gqqio")])
 combo_chance = 0.3
 bar_height = 44.0
 dens = 2.0
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=535103918]
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=645766105]
 position = Vector2(0, -11)
 shape = SubResource("RectangleShape2D_gs60u")
 
-[node name="Visuals" type="Node2D" parent="." unique_id=1326403503]
+[node name="Visuals" type="Node2D" parent="." unique_id=485178201]
 
-[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1367735077]
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1747481336]
 material = SubResource("ShaderMaterial_g0suq")
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("4_laudu")
@@ -64,19 +64,19 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(4, -50)
 
-[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=401813000]
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=1727923595]
 collision_layer = 0
 collision_mask = 2
 
-[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1609311477]
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1261870363]
 position = Vector2(22, -16)
 shape = SubResource("RectangleShape2D_w6bqm")
 
-[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1236394774]
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=470644179]
 position = Vector2(26, -4)
 target_position = Vector2(0, 16)
 collision_mask = 9
 
-[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1093466834]
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=919946841]
 position = Vector2(0, -10)
 target_position = Vector2(26, 0)

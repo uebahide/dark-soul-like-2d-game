@@ -13,11 +13,11 @@ extends Enemy
 @export var turn_time := 0.4            ## 向きを変えるのにかかる秒数
 @export var ready_time := 0.75          ## 突進の合図
 @export var charge_speed := 215.0
-@export var charge_damage := 18.0
+@export var charge_damage := 16.0
 @export var tired_time := 1.1           ## 突進が からぶりした後の すき
 @export var flip_time := 2.3
 @export var flip_bonus := 1.7
-@export var front_armor := 0.75         ## 正面からの弱い攻撃を防ぐ割合
+@export var front_armor := 0.5         ## 正面からの弱い攻撃を防ぐ割合
 
 var _mode := ""              # rock / wake / hide / guard / ready / charge / tired / tip / flip / rise
 var _set_up := false
@@ -224,8 +224,13 @@ func _finish_death(dir: float) -> void:
 
 func _tell() -> float:
 	if state == State.SPECIAL:
-		var left := ready_time - _t
-		return 0.35 + 0.4 * (1.0 - left / 0.35) if _mode == "ready" and left < 0.35 else 0.0
+		# 光るのは、いつも当たる直前（0.28秒前から）。地面をかくのが「来るぞ」の合図
+		var left := 9.0
+		if _mode in ["ready", "charge"] and not _hit_done and _player_alive():
+			var dx := (player.global_position.x - global_position.x) * facing
+			if dx > 0.0 and absf(player.global_position.y - global_position.y) < 40.0:
+				left = maxf(dx - 42.0 * _size, 1.0) / charge_speed + (ready_time + 0.06 - _t if _mode == "ready" else 0.0)
+		return 0.35 + 0.4 * (1.0 - left / 0.28) if left < 0.28 else 0.0
 	return super._tell()
 
 

@@ -10445,7 +10445,7 @@ func cave_foes() -> void:
 	h0 = e.hp
 	e.take_hit(10.0, e.global_position.x - e.facing * 30.0)
 	print("FIEND 甲虫 正面 %.1f うしろ %.1f" % [front, h0 - e.hp])
-	ok["甲虫 正面はかたい"] = front < (h0 - e.hp) * 0.5
+	ok["甲虫 正面はかたい"] = front <= (h0 - e.hp) * 0.55
 	e.queue_free()
 	# かべに ぶつかる
 	e = _foe_at("rock_beetle", foot + Vector2(60, -4))
@@ -10562,4 +10562,21 @@ func cave_film() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/shots/cv_%s_%03d.png" % [a[1], i])
 		RenderingServer.render_loop_enabled = false
+	get_tree().quit()
+
+
+## 本物の洞窟（第2ステージ）で、松明を持って敵を見る：cave_look <主人公の列> <行> <秒> <名前> → /tmp/shots/cv_look_<名前>.png
+func cave_look() -> void:
+	var a := OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled = false
+	await load_stage(1, 6)
+	var p := player()
+	p._invincible = 9999.0
+	p.global_position = Vector2(float(a[1]), float(a[2])) * 16.0
+	await wait(0.3)
+	p.tools.torch_lit = a.size() <= 5
+	await wait(float(a[3]))
+	RenderingServer.render_loop_enabled = true
+	for i in 3: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/shots/cv_look_%s.png" % a[4])
 	get_tree().quit()
