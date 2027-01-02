@@ -10520,11 +10520,16 @@ func cave_film() -> void:
 		room.add_child(z)
 	var cam := Camera2D.new()
 	cam.zoom = Vector2(1.6, 1.6)
-	cam.position = foot + Vector2(20, -56)
+	cam.position = foot + Vector2(75 if a[1] == "beetle" else 20, -56)
 	room.add_child(cam)
 	cam.make_current()
 	var e: Enemy = es[0]
 	var rolled := false
+	if a[1] == "beetle":      # 起きる → 突進 → かべで ひっくり返る
+		p.global_position = foot + Vector2(150, 0)
+		await wait(0.5)
+		e._wake()
+		e.attacks = [] as Array[AttackData]
 	for i in int(a[3]):
 		for j in 5:
 			await get_tree().physics_frame
