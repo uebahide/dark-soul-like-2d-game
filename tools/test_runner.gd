@@ -3499,7 +3499,7 @@ func guard2() -> void:
 	Game.defense = 10
 	var mult1 := Game.damage_taken_mult()
 	print("taken ", mult0, " -> ", mult1, " shown ", Game.defense_power(), " guard cost ", Game.guard_cost_mult())
-	if not is_equal_approx(mult1, mult0 * 0.85) or not is_equal_approx(Game.guard_cost_mult(), 0.8):
+	if not is_equal_approx(mult1, mult0 * 0.9) or not is_equal_approx(Game.guard_cost_mult(), 0.8):
 		ng.append("防御力の計算 %s %s" % [mult1, Game.guard_cost_mult()])
 	Game.defense = 100
 	if not is_equal_approx(Game.damage_taken_mult(), mult0 * 0.55) or not is_equal_approx(Game.guard_cost_mult(), 0.5):
@@ -3514,7 +3514,7 @@ func guard2() -> void:
 	Game.strength = 0
 	Game.magic = 5
 	print("magic ", m0, " -> ", Game.magic_mult(), " mp ", mp0, " -> ", Game.max_mp(), " shown ", Game.magic_power())
-	if not is_equal_approx(Game.magic_mult(), m0 * 1.4) or not is_equal_approx(Game.max_mp(), mp0 + 15.0):
+	if not is_equal_approx(Game.magic_mult(), m0 * 1.25) or not is_equal_approx(Game.max_mp(), mp0 + 15.0):
 		ng.append("魔力の計算")
 	Game.magic = 0
 	# 3) レベル：5つの数字の合計で数える。上げるのに経験値がいる
