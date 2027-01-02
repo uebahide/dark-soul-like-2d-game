@@ -361,7 +361,11 @@ func _process(delta: float) -> void:
 	_goal_box.position = Vector2(196, 26) if keys else Vector2(196 if wide else 280, 32 if wide else 4)
 	_boss_box.position = Vector2(2, 20) if keys else Vector2.ZERO
 	_toast_box.get_parent().position = Vector2(114 if keys else 6, 172 if fight else 242)
-	_log.position = Vector2(118 if keys else 6, (172 if fight else 244) - (24 if _toast_time > 0.0 else 0))      # 字の知らせが出ている間は その上
+	# 拾った物：お金と残り火の すぐ下（作る物の札が出ていれば その下）。お金が画面の下にある時は その上へ のびる
+	_log.up = not keys and not wide
+	_log.position = Vector2(476, 226.0 if _log.up else _purse.position.y + 273.0)
+	if not _log.up and _goal_tag.visible:
+		_log.position.y = _goal_tag.position.y + _goal_tag.tall()
 	_log.tick(real)
 
 	# 調べる案内

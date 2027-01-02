@@ -266,6 +266,31 @@ static func button(c: CanvasItem, pos: Vector2, key: String, label: String, hot 
 	return pos.x + total + 5.0
 
 
+## 上のページの切り替え：アイコンつきの札をならべ、左右に切り替えのキー。いまのページは金色に光り、下の線とつながる。
+## items＝[[名前, アイコン], …]、x0〜x1 の間の まん中にならべる。k＝えらんだ直後の光（1→0）
+static func tabs(c: CanvasItem, x0: float, x1: float, y: float, items: Array, now: int, prev: String, next: String, k := 0.0, size := FS_S) -> void:
+	var total := -5.0
+	for it in items:
+		total += button_width("", it[0], size) + 5.0
+	var h := button_height(size)
+	var x := roundf((x0 + x1 - total) * 0.5)
+	key_dot(c, Vector2(x - 13.0, y + h * 0.5), prev)
+	key_dot(c, Vector2(x + total + 13.0, y + h * 0.5), next)
+	var line := y + h + 3.5
+	for i in items.size():
+		var w := button_width("", items[i][0], size)
+		if i == now:
+			var mid := x + w * 0.5
+			for g in 3:        # うしろの ほのかな光
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = Color(1.0, 0.76, 0.36, 0.07 + 0.16 * k)
+				sb.set_corner_radius_all(14)
+				c.draw_style_box(sb, Rect2(x, y, w, h).grow(1.0 + g * 1.6))
+			rule_center(c, Vector2(mid, line), w + 60.0, 1.0, false, C_GOLD)
+			c.draw_colored_polygon(PackedVector2Array([Vector2(mid - 4, line - 3.5), Vector2(mid + 4, line - 3.5), Vector2(mid, line + 1.5)]), C_KEY)
+		x = button(c, Vector2(x, y), "", items[i][0], i == now, size, items[i][1], 0.0, 1.0 if i == now else 0.62)
+
+
 ## キーだけの小さな丸いボタン（タブの左右の Q・W など）。mid は まん中
 static func key_dot(c: CanvasItem, mid: Vector2, key: String) -> void:
 	c.draw_circle(mid, 8.0, Color(0.10, 0.09, 0.12), true, -1.0, true)

@@ -2637,6 +2637,12 @@ func build_level_forest() -> void:
 
 	bonfire(11, "forest_1", true)
 	bonfire(246, "forest_2")
+	# 骨の剣を作るまで先へ進めない いばらの壁（thorn_wall.gd）
+	var thorn := StaticBody2D.new()
+	thorn.name = "ThornWall"
+	thorn.set_script(load("res://scripts/world/thorn_wall.gd"))
+	thorn.position = Vector2(267 * T + 8.0, fy(267) * T)
+	points_group.add_child(thorn)
 	bonfire(436, "forest_3")
 	bonfire(598, "forest_5")      # 石の橋の前（森を長くしたときに足した）
 	bonfire(772, "forest_4")

@@ -106,13 +106,6 @@ func _film() -> void:
 		# ふちの線
 		draw_line(outer[i], outer[i + 1], Color(col, 0.35 * a * f0), 3.4, true)
 		draw_line(outer[i], outer[i + 1], Color(col.lightened(0.55), 0.95 * a * f0), 1.1, true)
-	# 膜の上を流れる光
-	for j in 3:
-		var u := fposmod(_t * 0.55 + j / 3.0, 1.0)
-		var ang := lerpf(-SPAN, SPAN, u)
-		var at := MID + Vector2(cos(ang), sin(ang)) * size * Vector2(0.9, 1.0)
-		draw_circle(at, 2.2, Color(col.lightened(0.5), 0.5 * a * _fade(u)))
-		draw_circle(at, 1.0, Color(1, 1, 1, 0.8 * a * _fade(u)))
 	# 受けた所から 波が広がる
 	if _hit > 0.0:
 		var at := MID + Vector2(cos(_hit_y), sin(_hit_y)) * size

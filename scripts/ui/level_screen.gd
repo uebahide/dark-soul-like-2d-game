@@ -17,9 +17,9 @@ const STATS := [
 	{"id": "magic", "name": "魔力", "color": Color(0.70, 0.46, 0.93), "tip": Vector2(410, 124), "label": Vector2(384, 94)},
 ]
 const TABS := [
-	{"id": "grow", "label": "強くなる", "help": ""},
-	{"id": "travel", "label": "かがり火へ移動", "help": "一度ともした かがり火へ、すぐに行ける"},
-	{"id": "world", "label": "ワールド", "help": "地図をひらいて、ほかのワールドへ行く"},
+	{"id": "grow", "label": "強くなる", "icon": "up", "help": ""},
+	{"id": "travel", "label": "かがり火へ移動", "icon": "fire", "help": "一度ともした かがり火へ、すぐに行ける"},
+	{"id": "world", "label": "ワールド", "icon": "all", "help": "地図をひらいて、ほかのワールドへ行く"},
 ]
 const RING := 10                       # 1本のすじに ともる星の数
 const FIRE := Vector2(240, 194)        # かがり火の足もと
@@ -32,6 +32,7 @@ const C_GREEN := Color(0.55, 0.92, 0.51)
 const C_RED := Color(0.98, 0.42, 0.36)
 const INK := Color(0.03, 0.02, 0.05)
 
+var _tab_k := 0.0            # ページを変えた直後の光
 var tab := 0                 # 上のページ（TABS の番号）
 var index := 0               # えらんでいる数字（STATS の番号）
 var _t := 0.0
@@ -120,6 +121,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_flare = maxf(0.0, _flare - delta)
+	_tab_k = maxf(0.0, _tab_k - delta * 3.0)
 	_deny = maxf(0.0, _deny - delta)
 	_level_t = maxf(0.0, _level_t - delta)
 	if not _rest_regions.is_empty():
@@ -143,12 +145,11 @@ func handle(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	var key := (event as InputEventKey).physical_keycode if event is InputEventKey else KEY_NONE
-	if key == KEY_W or key == KEY_TAB or event.is_action_pressed("guard"):
-		tab = (tab + 1) % TABS.size()
-		Game.sfx("ui", -10.0)
-	elif key == KEY_Q or event.is_action_pressed("heal"):
-		tab = (tab - 1 + TABS.size()) % TABS.size()
-		Game.sfx("ui", -10.0)
+	# ページの切り替え：Q・W。星座の画面でない時は、左右の矢印でも
+	if key == KEY_W or key == KEY_TAB or event.is_action_pressed("guard") or (tab > 0 and event.is_action_pressed("ui_right", true)):
+		_turn(1)
+	elif key == KEY_Q or event.is_action_pressed("heal") or (tab > 0 and event.is_action_pressed("ui_left", true)):
+		_turn(-1)
 	elif event.is_action_pressed("roll") or event.is_action_pressed("pause"):
 		picked.emit("leave")
 	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
@@ -165,6 +166,12 @@ func handle(event: InputEvent) -> void:
 
 
 ## えらんでいる数字を1つ上げる。残り火が飛んで、星がともる
+func _turn(step: int) -> void:
+	tab = (tab + step + TABS.size()) % TABS.size()
+	_tab_k = 1.0
+	Game.sfx("ui", -10.0)
+
+
 func _raise() -> void:
 	var id: String = STATS[index]["id"]
 	var level := Game.player_level()
@@ -352,13 +359,7 @@ func _paint_emblem(a: float) -> void:
 
 func _paint_top() -> void:
 	var c := _canvas
-	_txt(Vector2(12, 7), "かがり火", C_GOLD)
-	var x := 112.0
-	for i in TABS.size():
-		var w := _txt(Vector2(x, 7), TABS[i]["label"], C_GOLD if i == tab else C_DIM)
-		if i == tab:
-			c.draw_rect(Rect2(x - 2, 27, w + 4, 2), C_GOLD)
-		x += w + 16.0
+	UiSkin.tabs(c, 10.0, 412.0, 5.0, TABS.map(func(t): return [t["label"], t["icon"]]), tab, "Q", "W", _tab_k, 12)
 	var souls := "%d" % Game.souls
 	var sx := 468.0 - _width(souls)
 	_txt(Vector2(sx, 7), souls, C_TEXT)
@@ -396,8 +397,8 @@ func _paint_keys() -> void:
 		x = _key(x, "E", "上げる")
 		x = _key(x, "左右", "えらぶ")
 	else:
-		x = _key(x, "E", "ひらく")
-	x = _key(x, "Q W", "ページ")
+		x = UiSkin.button(_canvas, Vector2(x, 249), "E", "ひらく", true)
+	x = _key(x, "Q W" if tab == 0 else "左右", "ページ")
 	_key(x, "D", "立ち上がる")
 
 
