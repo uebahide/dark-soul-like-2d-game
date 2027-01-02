@@ -6274,7 +6274,7 @@ func smith_tabs() -> void:
 	get_tree().current_scene.add_child(menu)
 	await wait(0.6)
 	if menu._guide != "tour": ng.append("前から遊ぶ人に 見方が 出ない")
-	for i in 8:
+	for i in menu._tour().size():
 		await tap("interact")
 		await wait(0.5)
 	if menu._guide != "" or not Tutor.seen("smith_tour"): ng.append("見方が 終わらない %s" % menu._guide)
