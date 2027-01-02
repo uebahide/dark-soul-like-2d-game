@@ -13,6 +13,7 @@ const BOW_HAND := Vector2(14, -32)     ## 放す時の矢の場所（弓をに�
 ## 弓のため：G を押したままにすると、引ききった姿のまま止まる。BOW_FULL 秒で いっぱい。はなすと飛ぶ
 const BOW_HOLD := 0.345        ## ここで止まる（引ききった絵）
 const BOW_FULL := 1.0
+const BOW_OVER := 1.1          ## いっぱいから さらに これだけ引き続けると 失敗（手がふるえ、矢が すべり落ちる。ユーザー 2027-01-02）
 const BOW_SPEED := [290.0, 500.0]      ## 矢の速さ（ドット/秒）［ためない, いっぱい］。速いほど 遠くまで飛ぶ（平らな所で 約200 → 約370）
 const BOW_RISE := [5.0, 4.0]   ## 少し上へ向けて放つ角度（度）
 const BOW_FALL := 210.0        ## 矢にかかる重さ。放した時から ずっと かかるので、ゆるい弓なりに飛ぶ
@@ -63,6 +64,7 @@ static func begin(p: Player, cast_kind: String) -> String:
 	if _using == "bow" and p.sprite.sprite_frames.has_animation("bow"):      # 弓は主人公の絵に入っている
 		sound("bow", "draw", -6.0)
 		_charge = 0.0
+		_slipped = false
 		var ar := SubFx.put(p, Vector2.ZERO, "hold_arrow", {"life": 30.0, "dir": p.facing, "arrow": Game.current_arrow(), "fire": lv >= 3})      # 種類ごとの矢を、主人公の絵の矢に かさねる
 		ar.name = "SubHold"
 		ar.material = null
@@ -98,6 +100,10 @@ static func _hold_arrow(fx: SpellFx, _delta: float, p: Player) -> void:
 		fx.ang = deg_to_rad(a[2])
 		fx.show_len = a[3]
 		fx.power = bow_charge()
+		var s := bow_strain()      # 引きすぎ：だんだん強く ふるえて 赤くなる
+		fx.modulate = Color(1, 1, 1).lerp(Color(1.0, 0.35, 0.25), s)
+		fx.position += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * s * 1.8
+		fx.ang += randf_range(-0.07, 0.07) * s
 
 
 static var _charge := 0.0       # 弓をためている秒数
@@ -107,11 +113,18 @@ static func bow_charge() -> float:
 	return clampf(_charge / BOW_FULL, 0.0, 1.0) if _using == "bow" else 0.0
 
 
+static var _slipped := false    # 引きすぎて 失敗した
+
+## いっぱいを すぎてからの 手のふるえ 0〜1。1で失敗
+static func bow_strain() -> float:
+	return clampf((_charge - BOW_FULL - 0.25) / (BOW_OVER - 0.25), 0.0, 1.0) if _using == "bow" else 0.0
+
+
 ## 弓を引いたまま G を押している間 true（動きを ここで止める。player.gd の _state_attack から 毎コマ）
 static func bow_hold(p: Player, delta: float) -> bool:
 	if _using != "bow" or p._cast_done or p._t < BOW_HOLD or p.sprite.animation != "bow":
 		return false
-	if not Input.is_action_pressed("sub") or not p.controllable:
+	if _slipped or not Input.is_action_pressed("sub") or not p.controllable:
 		if p.sprite.speed_scale == 0.0:
 			p.sprite.speed_scale = 1.0
 		return false
@@ -123,6 +136,15 @@ static func bow_hold(p: Player, delta: float) -> bool:
 	if old < BOW_FULL and _charge >= BOW_FULL:        # いっぱいに なった合図
 		sound("bow", "draw", -8.0)
 		Game.sfx("ui", -4.0, 0.0)
+	for at in [0.35, 0.7]:      # 弦が きしむ
+		if old < BOW_FULL + BOW_OVER * at and _charge >= BOW_FULL + BOW_OVER * at:
+			sound("bow", "draw", -4.0)
+			p.shake(1.0 + at)
+	if _charge >= BOW_FULL + BOW_OVER:
+		_slipped = true
+		p.sprite.speed_scale = 1.0
+		p.pop_text("引きすぎた！", Color(1.0, 0.55, 0.4))
+		return false
 	return true
 
 
@@ -152,9 +174,24 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 	var at := p.global_position
 	var hand := at + Vector2(f * SHOT.x, SHOT.y)
 	var d: float = unit * float(Game.SUBWEAPONS[id]["power"])
-	if id not in ["hammer", "hookshot"]:
+	if id not in ["hammer", "hookshot"] and not (id == "bow" and _slipped):
 		sound(id, "use")
 	match id:
+		"bow" when _slipped:
+			# 引きすぎ：矢が 弦から すべって、足もとに ぽとりと落ちる。体力も よけいに使う
+			p._use_stamina(14.0)
+			p.shake(2.0)
+			Game.sfx("loot_wood", -2.0)
+			var limp := SubFx.put(par, at + Vector2(f * BOW_HAND.x, BOW_HAND.y), "arrow", {"dir": f, "vel": Vector2(f * 46.0, -50.0), "life": 1.1, "arrow": Game.arrow_shot, "power": 0.0, "ang": -0.3})
+			limp.each = func(fx: SpellFx, delta: float) -> void:
+				if fx.global_position.y < at.y - 2.0:
+					fx.vel.y += 420.0 * delta
+					fx.ang += 5.0 * delta
+				elif fx.vel != Vector2.ZERO:
+					fx.vel = Vector2.ZERO
+					fx.ang = 0.06
+					Game.sfx("loot_wood", -8.0)
+				fx.modulate.a = 1.0
 		"bow":
 			# 放した時から ゆるい弓なりに飛び、地面や かべに刺さる。遠くまで飛ぶほど強い（10マスで1.6倍）。長くためるほど 速く・遠く・強い。Lv2：2本、Lv3：火の矢
 			var shot: String = Game.arrow_shot

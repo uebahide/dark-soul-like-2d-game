@@ -26,6 +26,11 @@ static func make(parent: Node, pos: Vector2, vel: Vector2, damage_: float, kind_
 	return b
 
 
+## 剣で壊せるか（shot_cut.gd）。床を走る斬撃は 壊せない
+func cut_kind() -> String:
+	return {"feather": "feather", "arrow": "arrow", "needle": "metal"}.get(kind, "") if _t >= wait and not _hit else ""
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	queue_redraw()

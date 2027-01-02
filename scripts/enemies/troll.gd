@@ -241,6 +241,7 @@ func _throw_grave(dx := 0.0) -> void:
 	p.spin = 7.0 * facing
 	p.rotate_to_aim = false
 	p.knockback = 190.0
+	p.set("cut_as", "stone")      # 剣で壊せる（shot_cut.gd）
 	get_parent().add_child(p)
 	p.global_position = from
 	var s := p.get_node_or_null("Sprite") as Sprite2D

@@ -249,6 +249,7 @@ func _feathers() -> void:
 	for i in 3:
 		var p := projectile.instantiate()
 		p.speed = 215.0
+		p.set("cut_as", "feather")      # 剣で壊せる（shot_cut.gd）
 		get_parent().add_child(p)
 		p.global_position = from
 		var s := p.get_node_or_null("Sprite") as Sprite2D

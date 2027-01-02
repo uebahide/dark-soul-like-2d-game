@@ -9,6 +9,7 @@ extends Area2D
 @export var unblockable := false
 @export var fall := 0.0             ## 下向きに引っぱる力（火の玉のように落ちる弾）
 @export var homing := 0.0           ## プレイヤーのほうへ曲がる強さ（魔法の弾）
+@export var cut_as := ""               ## 剣で壊せる物の種類（shot_cut.gd の KINDS）。"" は壊せない（魔法・衝撃波）
 @export var spin := 0.0             ## 絵を回す速さ
 
 var _dir := Vector2.RIGHT
@@ -33,6 +34,11 @@ func reflect(power := 1.5) -> void:
 	collision_mask = 5
 	if rotate_to_aim:
 		rotation = _dir.angle()
+
+
+## 剣で壊せるか（地面に刺さった物・はね返した物は 壊せない）
+func cut_kind() -> String:
+	return "" if _stuck or _spent or reflected else cut_as
 
 
 func launch(dir: Vector2, damage: float) -> void:
