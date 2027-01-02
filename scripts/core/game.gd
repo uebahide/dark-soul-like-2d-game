@@ -569,24 +569,29 @@ func arrow_drop(file: String) -> Array:
 
 ## 敵を倒したとき：お金と素材を、その場の地面に落とす（拾うのは scripts/world/loot_drop.gd）。
 ## 穴の上など 地面が無い場所で倒したときは、そのまま手に入る。
-func drop_loot(pos: Vector2, drop: String, count: int, money: int) -> void:
+func drop_loot(pos: Vector2, drop: String, count: int, money: int, souls_ := 0) -> void:
 	var scene := get_tree().current_scene
 	var direct := {}
 	var direct_money := 0
 	if money > 0 and not LootDrop.spawn(scene, pos, "gold", money):
 		direct_money = money
+	if souls_ > 0 and not LootDrop.spawn(scene, pos, "souls", souls_):      # 残り火（ユーザー 2027-01-02「他のアイテムと同じようにドロップ」）
+		direct["souls"] = souls_
 	if drop != "" and count > 0 and MATERIALS.has(drop) and not LootDrop.spawn(scene, pos, drop, count):
 		direct[drop] = count
 	give_loot(direct, direct_money)
 
 
-## お金と素材を手に入れる。mats は {素材の名前: 個数}
+## お金と素材を手に入れる。mats は {素材の名前: 個数}。"souls"＝残り火も入れてよい
 func give_loot(mats: Dictionary, money: int) -> void:
 	var parts := []
 	if money > 0:
 		money = int(round(money * (1.0 + equip("gold_up"))))
 		gold += money
 		parts.append({"id": "gold", "name": "お金", "n": money})
+	if int(mats.get("souls", 0)) > 0:
+		add_souls(int(mats["souls"]))
+		parts.append({"id": "souls", "name": "残り火", "n": int(mats["souls"])})
 	for m in mats:
 		if Items.ARROWS.has(m):      # 矢は持てる数が決まっている
 			var n := mini(int(mats[m]), Items.ARROW_MAX - material_count(m))

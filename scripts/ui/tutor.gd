@@ -2,7 +2,7 @@ class_name Tutor
 extends Node
 ## 初めての時に、時間を止めて 操作の説明の窓を出す（lesson_view.gd）。hud.gd が置く。
 ## 　初めての敵 → 通常攻撃／初めての落とし物 → 調べる／初めて素材を拾った → 持ち物／初めて傷ついた → 防御
-## 　2体めの敵 → 回避／体力を使い切った → 体力ゲージ／弓を手に入れた → 弓矢
+## 　2体めの敵 → 回避／体力を使い切った → 体力ゲージ／弓を手に入れた → 弓矢／弓を持って 遠くのスイッチの前に来た → 遠くのスイッチ
 ## 一度出したものは Game.collected に "tip_…" で残る（セーブされる）
 
 static var quiet := false      ## true の間は出さない（テスト。tools/test_boot.gd）
@@ -74,4 +74,9 @@ func _next(p: Player) -> String:
 		return "bag"
 	if Game.subs.has("bow") and not seen("bow"):
 		return "bow"
+	# 遠くのスイッチ（弓で射ると 木の橋が下りる）が見えた時。弓を持ってから
+	if Game.subs.has("bow") and not seen("switch"):
+		for s: Node2D in get_tree().get_nodes_in_group("bow_switches"):
+			if not s.is_on() and absf(s.global_position.x - p.global_position.x) < 230.0 and absf(s.global_position.y - p.global_position.y) < 90.0:
+				return "switch"
 	return ""

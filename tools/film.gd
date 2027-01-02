@@ -377,6 +377,7 @@ func f_smith() -> void:
 	clear_foes()
 	hud(true)
 	whole()
+	Game.owned = ["bone_sword"]
 	Game.collected.append_array([Game.FORGE_OPEN, ThornWall.ID])
 	var fire: Node2D = null
 	for b in get_tree().get_nodes_in_group("bonfires"):
@@ -526,7 +527,6 @@ func f_forge() -> void:
 		await get_tree().physics_frame
 		if h._n < ForgeHammer.HITS and h._t > 0.0 and absf(h.radius() - ForgeHammer.RING) < 1.2:
 			h.strike()
-			tap("attack", 0.1)
 		if h._n >= ForgeHammer.HITS:
 			break
 	await wait(1.3)

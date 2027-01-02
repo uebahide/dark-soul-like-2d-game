@@ -22,17 +22,18 @@ const STUFF := {
 	"gold": "coin", "doubloon": "coin", "iron": "metal", "steel": "metal", "abyssiron": "metal", "bone": "bone", "fang": "bone", "venom": "bone", "shell": "bone", "coral": "bone", "crabshell": "bone", "beetle": "bone",
 	"magic": "gem", "amber": "gem", "pearl": "gem", "seaking": "gem", "scale": "gem", "mermaid": "gem", "ember": "gem", "glowstone": "gem",
 	"hide": "soft", "silk": "soft", "petal": "soft", "leaf": "soft", "spore": "soft", "toadskin": "wet", "seaweed": "wet", "jelly": "wet", "deeplight": "wet",
-	"arrow_bone": "wood", "arrow_iron": "wood", "arrow_silk": "wood", "thorn": "wood", "heartwood": "wood", "spirit": "air", "mist": "air",
+	"arrow_bone": "wood", "arrow_iron": "wood", "arrow_silk": "wood", "thorn": "wood", "heartwood": "wood", "spirit": "air", "mist": "air", "souls": "air",
 }
 ## 自分で光る物
 const GLOW := {
 	"spirit": Color(0.45, 1.0, 0.88), "mist": Color(0.75, 0.75, 1.0), "ember": Color(1.0, 0.45, 0.12), "deeplight": Color(1.0, 0.85, 0.4),
 	"magic": Color(0.7, 0.4, 1.0), "heartwood": Color(1.0, 0.35, 0.2), "seaking": Color(0.35, 0.65, 1.0), "leaf": Color(0.7, 1.0, 0.4), "glowstone": Color(0.35, 1.0, 0.75),
+	"souls": Color(1.0, 0.45, 0.14),
 }
 
 static var _last_sound := 0     # 音が重なりすぎないようにする
 
-var kind := "gold"     ## "gold" か、素材の名前（Game.MATERIALS のキー）
+var kind := "gold"     ## "gold"（お金）か "souls"（残り火。ゆれる小さな火）か、素材の名前（Game.MATERIALS のキー）
 var amount := 1
 var from_chest := false
 var _t := 0.0
@@ -120,7 +121,7 @@ func _scatter(power: float) -> void:
 	var first := _pieces.is_empty()
 	var air := _is_air()
 	if first:
-		var n := clampi(2 + int(sqrt(amount) * 0.5), 3, 14) if kind == "gold" else clampi(amount, 1, 8)
+		var n := clampi(2 + int(sqrt(amount) * 0.5), 3, 14) if kind == "gold" else (clampi(2 + int(sqrt(amount) * 0.35), 3, 12) if kind == "souls" else clampi(amount, 1, 8))
 		for i in n:
 			_pieces.append({"row": _coin() if kind == "gold" else kind, "at": Vector2(randf_range(-5, 5), -4.0) if from_chest else Vector2(randf_range(-6, 6), randf_range(-20, -4)), "f": randf() * 8.0, "shine": randf_range(0.3, 2.5)})
 	var high := maxf(_floor_y - global_position.y, 0.0)
@@ -163,6 +164,8 @@ func _is_air() -> bool:
 func label() -> String:
 	if kind == "gold":
 		return "お金 %d" % amount
+	if kind == "souls":
+		return "残り火 %d" % amount
 	return "%s×%d" % [Game.MATERIALS.get(kind, kind), amount]
 
 
@@ -170,18 +173,18 @@ func get_prompt() -> String:
 	return "拾う"
 
 
-## 調べる案内に並べる物 [[アイコンの名前, 名前, 数]]。お金が先頭、同じ物は まとめる
+## 調べる案内に並べる物 [[アイコンの名前, 名前, 数]]。お金・残り火が先頭、同じ物は まとめる
 func prompt_goods() -> Array:
 	var sum := {}
 	for d in _pile():
 		sum[d.kind] = int(sum.get(d.kind, 0)) + d.amount
 	var out := []
+	for k in ["gold", "souls"]:
+		if sum.has(k):
+			out.append([k, "お金" if k == "gold" else "残り火", sum[k]])
+			sum.erase(k)
 	for k in sum:
-		var one := [k, "お金" if k == "gold" else Game.MATERIALS[k], sum[k]]
-		if k == "gold":
-			out.push_front(one)
-		else:
-			out.append(one)
+		out.append([k, Game.MATERIALS[k], sum[k]])
 	return out
 
 
@@ -210,7 +213,9 @@ func interact(player: Player) -> void:
 	Game.give_loot(mats, money)
 	if money > 0:
 		Game.sfx("loot_get_coin", -5.0, 0.05)
-	if not mats.is_empty():
+	if mats.has("souls"):
+		Game.sfx("soul", -3.0)
+	if mats.size() > int(mats.has("souls")):
 		Game.sfx("loot_get", -4.0, 0.05)
 	Game.save_game()
 
@@ -420,7 +425,12 @@ func _draw() -> void:
 			var big := 1.0 + 0.12 * sin(_t * 3.0 + p.shine * 4.0)
 			draw_circle(at, 11.0 * big, Color(glow, 0.07))
 			draw_circle(at, 7.5 * big, Color(glow, 0.12))
+		if kind == "souls":
+			_draw_ember(at, p)
+			continue
 		draw_texture_rect_region(_sheet, Rect2(at - Vector2(10, 10), Vector2(20, 20)), Rect2(_frame(p) * 40, LootTable.ROWS.find(p.row) * 40, 40, 40))      # 絵は2倍の細かさ
+	if kind == "souls":
+		return
 	# ときどき、どれかが きらっと光る（暗い場所でも見つけられるように）
 	for p in _pieces:
 		var s := fmod(_t + p.shine, 2.6)
@@ -429,3 +439,18 @@ func _draw() -> void:
 			var r := roundf(sin(s / 0.32 * PI) * 2.0)
 			draw_rect(Rect2(at.x - r, at.y, r * 2 + 1, 1), Color(1, 1, 0.92, 0.85))
 			draw_rect(Rect2(at.x, at.y - r, 1, r * 2 + 1), Color(1, 1, 0.92, 0.85))
+
+
+## 残り火：ゆれながら燃える 小さな火（外から 赤・だいだい・黄・白）。上へ 火の粉が のぼる
+func _draw_ember(at: Vector2, p: Dictionary) -> void:
+	var t: float = _t * 7.0 + p.shine * 9.0
+	var big: float = 0.85 + 0.15 * sin(t * 1.3)
+	for l: Array in [[5.0, 10.0, Color(0.85, 0.16, 0.05, 0.9)], [3.7, 7.4, Color(1.0, 0.45, 0.10)], [2.4, 4.8, Color(1.0, 0.78, 0.30)], [1.3, 2.4, Color(1.0, 0.97, 0.82)]]:
+		var w: float = l[0] * big
+		var h: float = l[1] * big
+		var tip := Vector2(sin(t) * 1.6 * h / 10.0, -h)
+		draw_colored_polygon(PackedVector2Array([at + tip, at + Vector2(w * 0.55, -h * 0.35), at + Vector2(w * 0.8, h * 0.12), at + Vector2(w * 0.45, h * 0.4), at + Vector2(0, h * 0.5),
+			at + Vector2(-w * 0.45, h * 0.4), at + Vector2(-w * 0.8, h * 0.12), at + Vector2(-w * 0.55, -h * 0.35)]), l[2])
+	for i in 2:
+		var k := fmod(_t * 0.9 + p.shine + i * 0.5, 1.0)
+		draw_rect(Rect2(at + Vector2(sin(t * 0.4 + i * 3.0) * 4.0, -7.0 - k * 13.0), Vector2(1, 1)), Color(1.0, 0.62, 0.25, 1.0 - k))

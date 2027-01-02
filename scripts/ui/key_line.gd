@@ -59,7 +59,7 @@ func _goods_width(named: bool) -> float:
 
 
 func _count(g: Array) -> String:
-	return str(g[2]) if g[0] == "gold" else "×%d" % g[2]
+	return str(g[2]) if g[0] in ["gold", "souls"] else "×%d" % g[2]
 
 
 ## 「E 拾う ┃ 金貨 お金 29　牙 獣の牙 ×2」を、ひとつの枠に入れて出す

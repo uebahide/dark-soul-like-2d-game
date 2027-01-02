@@ -542,6 +542,8 @@ func open_rest_menu() -> void:
 func _close_rest_menu() -> void:
 	_menu_open = false
 	_level.close()
+	for i in 2:      # とじた その押しで、回避や攻撃をしてしまわないように
+		await get_tree().physics_frame
 	if player:
 		player.stop_rest()
 
@@ -550,10 +552,6 @@ func _menu_input(event: InputEvent) -> void:
 	_level.handle(event)
 
 
-## かがり火の画面で えらんだもの（"leave"・"travel"・"world"）
-func _on_rest_pick(what: String) -> void:
+## かがり火の画面で えらんだもの（"leave"）。かがり火への移動とワールドは、その画面のタブの中にある
+func _on_rest_pick(_what: String) -> void:
 	_close_rest_menu()
-	if what == "world":
-		Game.open_world_map()
-	elif what == "travel":
-		Game.open_travel_menu()

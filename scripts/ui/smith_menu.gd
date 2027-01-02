@@ -771,7 +771,7 @@ func _move(dir: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouse or not event.is_pressed():
+	if event is InputEventMouse or not event.is_pressed() or LessonView.now != null or (_guide != "" and GetShow.active):      # 操作の説明が出ている間は そちらが受ける
 		return
 	get_viewport().set_input_as_handled()
 	if _hammer != null:
@@ -917,7 +917,7 @@ func _hammer_done(grade: int) -> void:
 
 # ---------------------------------------------------------------- はじめの骨の剣の案内
 func _guide_press(event: InputEvent) -> void:
-	if event.is_echo() or _guide_t < 0.35 or LessonView.now != null:
+	if event.is_echo() or _guide_t < 0.7 or LessonView.now != null:
 		return
 	if not (event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept")):
 		if _guide == "done" and (event.is_action_pressed("roll") or event.is_action_pressed("pause")):
@@ -932,7 +932,6 @@ func _guide_press(event: InputEvent) -> void:
 				Game.collected.append("tip_forge")
 				await LessonView.pop(self, "forge").closed
 			_start_hammer("bone_sword")
-			move_child(_guide_c, 0)
 		"wear":
 			Game.toggle_equip("bone_sword")
 			Game.sfx("clang", -6.0, 0.0)
@@ -990,7 +989,7 @@ func _draw_guide() -> void:
 	c.draw_rect(Rect2(box.position + Vector2(8, -6), Vector2(w + 10, 12)), Color(0.035, 0.03, 0.055, a))
 	UiSkin.text(c, box.position + Vector2(13, -9), "鍛冶屋", Color(UiSkin.C_GOLD, a), UiSkin.FS_S, 0)
 	for i in words.size():
-		UiSkin.text(c, box.position + Vector2(12, 7 + i * 19), words[i], Color(0.94, 0.91, 0.85, a), UiSkin.FS, 0)
+		UiSkin.text(c, box.position + Vector2(12, 8 + i * 18), words[i], Color(0.94, 0.91, 0.85, a), UiSkin.FS_S, 0)
 	if _guide == "make":
 		c.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 1, box.position.y + 14), Vector2(box.position.x + 1, box.position.y + 26), Vector2(cell.end.x + 4, cell.get_center().y)]), Color(0.72, 0.58, 0.34, a))
 	elif _guide == "done":

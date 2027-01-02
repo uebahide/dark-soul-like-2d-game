@@ -6,7 +6,7 @@ extends Control
 ## 出し入れと、えらんだ結果（立ち上がる・かがり火へ移動・ワールド）は hud.gd が受け取る。
 ## 上げたときの中身（必要な残り火・増える数）は game.gd の try_level_up・max_hp などで、ここは見た目だけ。
 
-signal picked(what: String)      # "leave"（立ち上がる）・"travel"（かがり火へ移動）・"world"（ワールドを選ぶ）
+signal picked(what: String)      # "leave"（立ち上がる）
 
 ## 5つの数字。id は game.gd の STATS と同じ。tip は光のすじの先、label は名前を書く所
 const STATS := [
@@ -17,10 +17,11 @@ const STATS := [
 	{"id": "magic", "name": "魔力", "color": Color(0.70, 0.46, 0.93), "tip": Vector2(410, 124), "label": Vector2(384, 94)},
 ]
 const TABS := [
-	{"id": "grow", "label": "強くなる", "icon": "up", "help": ""},
-	{"id": "travel", "label": "かがり火へ移動", "icon": "fire", "help": "一度ともした かがり火へ、すぐに行ける"},
-	{"id": "world", "label": "ワールド", "icon": "all", "help": "地図をひらいて、ほかのワールドへ行く"},
+	{"id": "grow", "label": "強くなる", "icon": "up", "page": ""},
+	{"id": "travel", "label": "かがり火へ移動", "icon": "fire", "page": "res://scripts/ui/travel_menu.gd"},
+	{"id": "world", "label": "ワールド", "icon": "all", "page": "res://scripts/ui/world_map.gd"},
 ]
+const PAGE_SCALE := 0.9                 # タブの下（27ドットから下）に ちょうど入る
 const RING := 10                       # 1本のすじに ともる星の数
 const FIRE := Vector2(240, 194)        # かがり火の足もと
 const ORIGIN := Vector2(240, 152)      # 光のすじが出る所（三脚から下がる「残り火のかご」）
@@ -34,6 +35,9 @@ const INK := Color(0.03, 0.02, 0.05)
 
 var _tab_k := 0.0            # ページを変えた直後の光
 var tab := 0                 # 上のページ（TABS の番号）
+var on_tabs := false         # いま タブの上にいるか（上で入る・下で中身へ）
+var _page: CanvasLayer       # 「かがり火へ移動」「ワールド」の中身
+var _own: Array = []         # 「強くなる」だけの物
 var index := 0               # えらんでいる数字（STATS の番号）
 var _t := 0.0
 var _fx: Array = []          # 動いている演出（{"kind", "t", "dur", ...}）
@@ -84,7 +88,7 @@ func _ready() -> void:
 	_glow.draw.connect(_paint_glow)
 	add_child(_glow)
 	move_child(_glow, _hero.get_index())      # 明かりは主人公のうしろ
-	UiSkin.panel(self, Vector2(6, 198), Vector2(468, 46))
+	_own = [_hero, _glow, UiSkin.panel(self, Vector2(6, 198), Vector2(468, 46))]
 	_canvas = Control.new()
 	_canvas.size = Vector2(480, 270)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -96,6 +100,8 @@ func _ready() -> void:
 func open(p: Player) -> void:
 	visible = true
 	tab = 0
+	on_tabs = false
+	_show_page()
 	_fx.clear()
 	_pending = [0, 0, 0, 0, 0]
 	_flare = 0.0
@@ -114,6 +120,9 @@ func open(p: Player) -> void:
 
 func close() -> void:
 	visible = false
+	if _page != null:
+		_page.queue_free()
+		_page = null
 
 
 func _process(delta: float) -> void:
@@ -139,39 +148,76 @@ func _process(delta: float) -> void:
 	_glow.queue_redraw()
 
 
-## hud.gd から呼ばれる。キーを1つ受けとる
+## hud.gd から呼ばれる。キーを1つ受けとる。
+## 左右＝ステータス。上＝タブへ。タブの上では 左右で となりのタブへ動き、中身がすぐ出る。下（か E）＝中身へ（ユーザー 2027-01-02）
 func handle(event: InputEvent) -> void:
 	if not event.is_pressed() or event is InputEventMouse:
 		return
 	get_viewport().set_input_as_handled()
 	var key := (event as InputEventKey).physical_keycode if event is InputEventKey else KEY_NONE
-	# ページの切り替え：Q・W。星座の画面でない時は、左右の矢印でも
-	if key == KEY_W or key == KEY_TAB or event.is_action_pressed("guard") or (tab > 0 and event.is_action_pressed("ui_right", true)):
-		_turn(1)
-	elif key == KEY_Q or event.is_action_pressed("heal") or (tab > 0 and event.is_action_pressed("ui_left", true)):
-		_turn(-1)
-	elif event.is_action_pressed("roll") or event.is_action_pressed("pause"):
+	var ok := event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept")
+	var right := event.is_action_pressed("ui_right", true) or event.is_action_pressed("move_right", true)
+	var left := event.is_action_pressed("ui_left", true) or event.is_action_pressed("move_left", true)
+	var up := event.is_action_pressed("ui_up", true) or event.is_action_pressed("menu_up", true)
+	var down := event.is_action_pressed("ui_down", true) or event.is_action_pressed("menu_down", true)
+	if event.is_action_pressed("roll") or event.is_action_pressed("pause"):
 		picked.emit("leave")
-	elif event.is_action_pressed("interact") or event.is_action_pressed("attack") or event.is_action_pressed("ui_accept"):
-		if tab == 0:
-			_raise()
-		else:
-			picked.emit(TABS[tab]["id"])
-	elif tab == 0 and (event.is_action_pressed("ui_right", true) or event.is_action_pressed("ui_down", true) or event.is_action_pressed("menu_down", true)):
-		index = (index + 1) % STATS.size()
+	elif key == KEY_W or key == KEY_TAB or event.is_action_pressed("guard"):      # Q・W は どこにいても となりのタブへ
+		_turn(1)
+	elif key == KEY_Q or event.is_action_pressed("heal"):
+		_turn(-1)
+	elif on_tabs:
+		if right or left:
+			_turn(1 if right else -1)
+		elif (down or ok) and not event.is_echo():
+			on_tabs = false
+			Game.sfx("ui", -8.0)
+	elif up and (_page == null or _page.at_top()):
+		if not event.is_echo():
+			on_tabs = true
+			Game.sfx("ui", -8.0)
+	elif _page != null:
+		_page._input(event)
+	elif ok:
+		_raise()
+	elif right or left:
+		index = posmod(index + (1 if right else -1), STATS.size())
 		Game.sfx("ui", -10.0)
-	elif tab == 0 and (event.is_action_pressed("ui_left", true) or event.is_action_pressed("ui_up", true) or event.is_action_pressed("menu_up", true)):
-		index = (index - 1 + STATS.size()) % STATS.size()
-		Game.sfx("ui", -10.0)
+
+
+func _turn(step: int) -> void:
+	tab = posmod(tab + step, TABS.size())
+	_tab_k = 1.0
+	Game.sfx("ui", -10.0)
+	_show_page()
+
+
+## えらんだタブの中身を出す。「強くなる」は この画面、ほかは travel_menu.gd と world_map.gd を タブの下に ちぢめて置く
+func _show_page() -> void:
+	if _page != null:
+		_page.queue_free()
+		_page = null
+	var script: String = TABS[tab]["page"]
+	for n in _own:
+		n.visible = script == ""
+	if script == "":
+		return
+	_page = CanvasLayer.new()
+	_page.set_script(load(script))
+	_page.host = self
+	_page.scale = Vector2(PAGE_SCALE, PAGE_SCALE)
+	_page.offset = Vector2(240.0 * (1.0 - PAGE_SCALE), 270.0 * (1.0 - PAGE_SCALE))
+	add_child(_page)
+	_page.set_process_input(false)      # キーは handle から わたす
+
+
+## 中身の画面から ほかの かがり火・ワールドへ飛ぶ時に呼ばれる。この画面を とじる（中身は 自分で消える）
+func let_go() -> void:
+	_page = null
+	picked.emit("leave")
 
 
 ## えらんでいる数字を1つ上げる。残り火が飛んで、星がともる
-func _turn(step: int) -> void:
-	tab = (tab + step + TABS.size()) % TABS.size()
-	_tab_k = 1.0
-	Game.sfx("ui", -10.0)
-
-
 func _raise() -> void:
 	var id: String = STATS[index]["id"]
 	var level := Game.player_level()
@@ -236,7 +282,10 @@ func _bonus(id: String) -> int:
 
 # ------------------------------------------------------------------ 絵
 func _paint() -> void:
-	var a := 1.0 if tab == 0 else 0.3          # ほかのページでは、星座をうすくする
+	if tab > 0:
+		_paint_top()
+		return
+	var a := 1.0
 	_paint_fire()
 	for i in STATS.size():
 		_paint_ray(i, a)
@@ -244,11 +293,7 @@ func _paint() -> void:
 	for i in STATS.size():
 		_paint_label(i, a)
 	_paint_top()
-	if tab == 0:
-		_paint_preview()
-	else:
-		_txt(Vector2(18, 201), TABS[tab]["label"], C_GOLD)
-		_txt(Vector2(18, 220), TABS[tab]["help"], C_TEXT)
+	_paint_preview()
 	_paint_keys()
 	_paint_fx()
 
@@ -285,7 +330,7 @@ func _paint_ray(i: int, a: float) -> void:
 	var c := _canvas
 	var st: Dictionary = STATS[i]
 	var col: Color = st["color"]
-	var sel := i == index and tab == 0
+	var sel := i == index and not on_tabs
 	var shown: int = Game.get(st["id"]) - _pending[i]
 	var lit := shown % RING
 	var big := shown / RING
@@ -316,7 +361,7 @@ func _paint_ray(i: int, a: float) -> void:
 func _paint_label(i: int, a: float) -> void:
 	var c := _canvas
 	var st: Dictionary = STATS[i]
-	var sel := i == index and tab == 0
+	var sel := i == index and not on_tabs
 	var value: int = Game.get(st["id"])
 	var shown: int = value - _pending[i]
 	var big := shown / RING
@@ -359,7 +404,7 @@ func _paint_emblem(a: float) -> void:
 
 func _paint_top() -> void:
 	var c := _canvas
-	UiSkin.tabs(c, 10.0, 412.0, 5.0, TABS.map(func(t): return [t["label"], t["icon"]]), tab, "Q", "W", _tab_k, 12)
+	UiSkin.tabs(c, 10.0, 412.0, 5.0, TABS.map(func(t): return [t["label"], t["icon"]]), tab, "Q", "W", maxf(_tab_k, 0.75 + 0.25 * sin(_t * 5.0) if on_tabs else 0.0), 12)
 	var souls := "%d" % Game.souls
 	var sx := 468.0 - _width(souls)
 	_txt(Vector2(sx, 7), souls, C_TEXT)
@@ -393,12 +438,13 @@ func _paint_preview() -> void:
 
 func _paint_keys() -> void:
 	var x := 10.0
-	if tab == 0:
+	if on_tabs:
+		x = _key(x, "左右", "タブ")
+		x = _key(x, "下", "中へ")
+	else:
 		x = _key(x, "E", "上げる")
 		x = _key(x, "左右", "えらぶ")
-	else:
-		x = UiSkin.button(_canvas, Vector2(x, 249), "E", "ひらく", true)
-	x = _key(x, "Q W" if tab == 0 else "左右", "ページ")
+		x = _key(x, "上", "タブへ")
 	_key(x, "D", "立ち上がる")
 
 

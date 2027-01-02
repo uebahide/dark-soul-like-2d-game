@@ -21,7 +21,7 @@ const SMALL := preload("res://assets/fonts/small.fnt")     # 敵の名前の小�
 
 @export_group("感知")
 const SNEAK_BACK := 0.18                 ## しのび足の主人公に 気づく距離の倍率：背中を向けている時
-const SNEAK_FRONT := 0.75                ## こちらを向いている時
+const SNEAK_FRONT := 0.38                ## こちらを向いている時（150ドット → 57ドット。ユーザー 2027-01-02「正面からもある程度近づかないと察知されない」）
 @export var sight_range := 150.0        ## プレイヤーに気づく距離（横）
 @export var sight_height := 56.0        ## プレイヤーに気づく距離（縦）
 @export var leash := 280.0              ## 持ち場からこれ以上は追いかけない
@@ -848,7 +848,6 @@ func _finish_death(dir: float) -> void:
 	Game.sfx("enemy_death", -12.0 if EnemyVoice.play(self, "death") else -4.0)
 	if death_cloud.a > 0.0:
 		BossHazard.make(get_parent(), global_position + Vector2(0, -12), "cloud", 7.0 * power, death_cloud, {"radius": 26.0, "warn": 0.5, "life": 3.5})
-	Game.add_souls(int(round(souls * (1.0 + Game.equip("souls_up")))))
 	if souls > 0:
 		# 素材とお金。強敵は2つ、ボスは3つ、必ず落とす
 		var sure: bool = elite or self is Boss
@@ -860,7 +859,7 @@ func _finish_death(dir: float) -> void:
 			var chance: float = drop_chance * Game.RARITY_DROP[int(Game.RARITY.get(what, 1))] * Game.DROP_MORE.get(what, 1.0) * Items.STAGE_MORE.get(Game.level_path.get_file().get_basename(), 1.0)
 			count = int(chance) + int(randf() < fmod(chance, 1.0))
 		count = Game.loot_count(count, self is Boss)      # 素材が増える指輪（game.gd）
-		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)))
+		Game.drop_loot(global_position, what, count, int(ceil(souls * 0.4)), int(round(souls * (1.0 + Game.equip("souls_up")))))
 		var arrow := Game.arrow_drop(scene_file_path.get_file().get_basename())
 		Game.drop_loot(global_position, arrow[0], arrow[1], 0)      # 弓兵と骸骨は矢も落とす
 		if not self is Boss:
