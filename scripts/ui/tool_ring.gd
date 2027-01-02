@@ -42,7 +42,7 @@ func _ready() -> void:
 	_name = _label(18, C_GOLD)
 	_desc = _label(12, Color(0.9, 0.9, 0.96))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_help = _label(12, Color(0.72, 0.72, 0.8))
+	_help = KeyLine.on(_label(12, Color(0.72, 0.72, 0.8)))
 	_pop_icon = _icon()
 	_pop_label = _label(16, Color(1.0, 0.94, 0.65))
 	_pop_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -245,7 +245,7 @@ func _layout() -> void:
 		_help.visible = true
 		_help.text = "左右キー：選ぶ　キーをはなす：決定" if not _on_bow() else "左右キー：選ぶ　上下キー：矢の種類　キーをはなす：決定"
 		_help.size = Vector2(_vs.x, 16)
-		_help.position = Vector2(0, _vs.y - 18)
+		_help.position = Vector2(0, _vs.y - 20)
 	elif _pop_t > 0.0:
 		var c := player.get_global_transform_with_canvas().origin + Vector2(0, -52)
 		var text := "まだ 持っていない"

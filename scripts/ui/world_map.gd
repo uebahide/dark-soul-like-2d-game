@@ -94,7 +94,7 @@ func _ready() -> void:
 	_finds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_finds.draw.connect(_draw_finds)
 	add_child(_finds)
-	_label(Vector2(0, 252), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.62, 0.61, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, UiSkin.FS_S)
+	KeyLine.on(_label(Vector2(0, 252), Vector2(470, 21), "左右キー：選ぶ　E：行く　D：もどる", Color(0.62, 0.61, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, UiSkin.FS_S))
 	_index = Game.world_of(Game.level_path)
 	_refresh()
 	get_tree().paused = true

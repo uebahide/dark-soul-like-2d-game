@@ -5316,3 +5316,83 @@ func guide_bg() -> void:
 	await wait(0.1)
 	await shot("guide_bg")
 	get_tree().quit()
+
+
+## ボタンの見た目（UiSkin.button・KeyLine）の写真：ゲームの中の画面（buttons_a）と、タイトルなど（buttons_b）
+func buttons_a() -> void:
+	RenderingServer.render_loop_enabled = false
+	await start_level()
+	await wait(2.5)
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
+	Game.souls = 4975
+	Game.gold = 16530
+	Game.give_sub("bow")
+	Game.learn_spell("fire_ball")
+	await wait(4.0)
+	await tap("pause")
+	await wait(0.3)
+	await shot("bt_pause")
+	await tap("pause")
+	await wait(0.2)
+	await tap("inventory")
+	await wait(0.4)
+	await shot("bt_inv")
+	await tap("ui_right")
+	await tap("ui_down")
+	await wait(0.2)
+	await shot("bt_inv2")
+	await tap("roll")
+	await wait(0.3)
+	hold("ring_spell", true)
+	await wait(0.6)
+	await shot("bt_ring")
+	hold("ring_spell", false)
+	await wait(0.3)
+	Game.open_world_map()
+	await wait(0.4)
+	await shot("bt_map")
+	get_tree().get_first_node_in_group("world_map").queue_free()
+	get_tree().paused = false
+	print("BUTTONS_A NG=[]")
+	get_tree().quit()
+
+
+func buttons_b() -> void:
+	RenderingServer.render_loop_enabled = false
+	await start_level()
+	await wait(2.0)
+	Game.materials = {"bone": 14, "fang": 6, "iron": 3, "hide": 1, "steel": 2}
+	Game.souls = 4975
+	Game.gold = 16530
+	Game.learn_spell("fire_ball")
+	await wait(3.5)
+	for kind in ["smith", "mage", "travel"]:
+		var m := CanvasLayer.new()
+		m.set_script(load("res://scripts/ui/%s_menu.gd" % kind))
+		get_tree().current_scene.add_child(m)
+		await wait(0.4)
+		await shot("bt_" + kind)
+		if kind == "smith":
+			await tap("interact")
+			await wait(0.5)
+			await shot("bt_forge")
+		m.queue_free()
+		get_tree().paused = false
+		await wait(0.1)
+	Game.save_game()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	await wait(0.6)
+	var t := get_tree().current_scene
+	await shot("bt_title")
+	t._help.visible = true
+	await wait(0.1)
+	await shot("bt_help")
+	t._help.visible = false
+	t._show_slots(true)
+	await wait(0.1)
+	await shot("bt_slots")
+	await tap("heavy")
+	await wait(0.1)
+	await shot("bt_ask")
+	print("BUTTONS_B NG=[]")
+	get_tree().quit()

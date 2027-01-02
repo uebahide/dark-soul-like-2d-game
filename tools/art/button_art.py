@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """画面のボタン（PCのキーの案内 key_guide.gd と、スマホの さわるボタン touch_controls.html）の絵を作る。
-使い方： python3 tools/art/button_art.py [A|B|C]   （numpy・Pillow・scipy がいる）
+使い方： python3 tools/art/button_art.py [A|B|C] [作る絵の名前…]   （numpy・Pillow・scipy がいる）
 A＝鍛えた道具（鋼・金・革の色の浮き彫り）、B＝古い金のメダル、C＝光る紋章。できる物：assets/ui/buttons/◯◯.png
 形のもと：button_shapes.png（512×512 が 4列×3段。game-icons.net、CC BY 3.0。作者は assets/ui/buttons/CREDITS.txt）。色と立体は ここで つける。"""
 import os,sys,numpy as np
@@ -8,6 +8,9 @@ from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 HERE=os.path.dirname(os.path.abspath(__file__));NM=['attack','heavy','guard','roll','jump','heal','interact','dash','sub','skill','ring','bag'];M=np.asarray(Image.open(HERE+'/button_shapes.png').convert('L'))/255.
 mask={n:M[i//4*512:i//4*512+512,i%4*512:i%4*512+512] for i,n in enumerate(NM)}
+# メニューのボタンの形（button_shapes2.png、5列×4段）。できる絵は 96ドット
+NM2=['ok','back','forge','up','aim','trash','level','voice','keys','title','fire','gear','light','save','help','tool','start','walk'];M2=np.asarray(Image.open(HERE+'/button_shapes2.png').convert('L'))/255.
+mask.update({n:M2[i//5*512:i//5*512+512,i%5*512:i%5*512+512] for i,n in enumerate(NM2)})
 S=512
 yy,xx=np.mgrid[0:S,0:S].astype(float)
 def nrm(h,k):
@@ -42,6 +45,17 @@ def paint(n):
     elif n=='skill': c[:]=FIRE
     elif n=='ring': c[:]=GOLD
     elif n=='bag': c[:]=LEATHER;c[(abs(xx-S/2)<78)&(yy>90)]=GOLD
+    elif n=='ok': c[:]=GOLD
+    elif n in('back','walk'): c[:]=LEATHER if n=='walk' else STEEL
+    elif n=='forge': c[:]=STEEL;c[(yy<215)&(xx<250)]=LEATHER;c[(yy<230)&(xx>300)]=FIRE
+    elif n=='up': c[:]=GREEN
+    elif n=='aim': c[:]=STEEL;c[(xx>265)&(yy>250)]=RED
+    elif n in('trash','tool','title','gear'): c[:]=STEEL
+    elif n=='level': c[:]=STEEL;c[yy>330]=GOLD
+    elif n in('voice','light','keys'): c[:]=GOLD if n!='keys' else STEEL
+    elif n=='fire': c[:]=FIRE;c[yy>330]=LEATHER
+    elif n in('save','help'): c[:]=rgb(.78,.68,.48)
+    elif n=='start': c[:]=STEEL;c[yy<150]=GOLD
     for a in range(3): c[...,a]=nd.gaussian_filter(c[...,a],1.5)
     return c
 EDGE={'attack':RED,'heavy':RED,'guard':STEEL,'roll':BLUE,'dash':BLUE,'jump':rgb(.72,.60,.36),'interact':rgb(.72,.60,.36),'heal':GREEN,'sub':GOLD,'skill':VIOLET,'ring':GOLD,'bag':rgb(.72,.60,.36)}
@@ -98,9 +112,22 @@ def arrows(d,k):
 def bars(d,k):
     for x in(150,292): d.rounded_rectangle([x*k,110*k,(x+70)*k,400*k],14*k,fill=255)
 mask['pad']=own(arrows);mask['pause']=own(bars)
-for n,c in(('pad',GOLD),('pause',STEEL)): EDGE[n]=EDGE['bag'];PLAIN[n]=c
+# メニューの矢印：左右・上下・四方・左・右
+def tris(dirs,r1,r0,w):
+    def f(d,k):
+        for a in dirs:
+            p=[(0,-r1),(w,-r0),(-w,-r0)]
+            for _ in range(a): p=[(-y,x) for x,y in p]
+            d.polygon([((256+x)*k,(256+y)*k) for x,y in p],fill=255)
+    return f
+for n,q in(('lr',(1,3)),('ud',(0,2))): mask[n]=own(tris(q,250,40,165))
+mask['all']=own(tris((0,1,2,3),252,110,112))
+for n,q in(('left',(3,)),('right',(1,))): mask[n]=own(tris(q,215,-150,210))
+for n,c in(('pad',GOLD),('pause',STEEL),('lr',GOLD),('ud',GOLD),('all',GOLD),('left',GOLD),('right',GOLD)): EDGE[n]=EDGE['bag'];PLAIN[n]=c
+for n in NM2: EDGE[n]=EDGE['bag']
+EDGE.update(ok=GOLD,back=BLUE,forge=RED,up=GREEN,aim=RED,trash=RED,level=RED,voice=VIOLET,keys=STEEL,title=BLUE,fire=RED,gear=STEEL,light=GOLD,tool=STEEL,start=GOLD)
 if __name__=='__main__':
     f={'A':A,'B':B,'C':C}[sys.argv[1] if len(sys.argv)>1 else 'A'];out=os.path.join(HERE,'../../assets/ui/buttons');os.makedirs(out,exist_ok=True)
-    for n in mask:
-        o,a=f(n);z=320 if n=='pad' else 160
+    for n in sys.argv[2:] or mask:
+        o,a=f(n);z=320 if n=='pad' else 160 if n in NM or n=='pause' else 96
         q=img(o,a).crop((14,14,498,498)).resize((z,z),Image.LANCZOS);q.save(f'{out}/{n}.png')          # 丸が 絵の はしまで いっぱい

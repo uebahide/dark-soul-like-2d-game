@@ -202,13 +202,18 @@ func _draw() -> void:
 		draw_arc(AT, maxf(r, 2.0), 0, TAU, 64, Color(1.0, 0.94, 0.75), 2.0)
 	_text(24, title, C_GOLD)
 	if _end < 0.0:
-		_text(214, "輪が重なったら E！", Color(0.9, 0.88, 0.8))
+		var say := "輪が重なったら"
+		var wide := UiSkin.width(say) + 6.0 + UiSkin.button_width("E", "打つ", UiSkin.FS)
+		UiSkin.text(self, Vector2(240.0 - wide * 0.5, 200), say, Color(0.9, 0.88, 0.8))
+		UiSkin.button(self, Vector2(240.0 + wide * 0.5 - UiSkin.button_width("E", "打つ", UiSkin.FS), 200), "E", "打つ", true, UiSkin.FS)
+		if _n == 0:
+			UiSkin.button(self, Vector2(474.0 - UiSkin.button_width("D", "やめる"), 4), "D", "やめる")
 		if _n > 0:
 			_text(262, "3打とも ぴったりで 会心の出来", Color(0.7, 0.67, 0.62))
 		elif before > -9:
-			_text(262, "会心でなければ 下がる　全部外すと 壊れる　D：やめる", Color(1.0, 0.6, 0.53))
+			_text(262, "会心でなければ 下がる　全部外すと 壊れる", Color(1.0, 0.6, 0.53))
 		else:
-			_text(262, "外しても 必ず作れる　D：やめる", Color(0.7, 0.67, 0.62))
+			_text(262, "外しても 必ず作れる", Color(0.7, 0.67, 0.62))
 	else:
 		var g := final_grade()
 		var word := "" if before == -9 else ("上がった！　" if g > before else ("下がった…　" if g < before else "そのまま　"))

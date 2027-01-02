@@ -224,7 +224,7 @@ func _paint_top() -> void:
 	paint_plate(c, top, str(info.get("kind", "")), str(info.get("name", "")), str(info.get("how", "")), info.get("color", C_GOLD), k)
 	if t >= HOLD_MIN and _closing < 0.0:
 		var blink := 0.55 + 0.45 * sin(t * 5.0)
-		UiSkin.keycap(c, Vector2(408, top + 62.0), "E", "つづける", Color(UiSkin.C_TEXT, blink))
+		UiSkin.button(c, Vector2(396, top + 60.0), "E", "つづける", false, UiSkin.FS_S, "ok", 0.0, blink)
 
 
 ## 金の線にはさまれた札を描く。top＝上の線の高さ、small＝小さな見出し、big＝大きな名前、below＝下の説明、

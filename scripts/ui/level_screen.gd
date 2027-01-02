@@ -455,15 +455,8 @@ func _txt(pos: Vector2, s: String, col: Color, size := UiSkin.FS) -> float:
 	return _width(s, size)
 
 
-## キーのしるし（白い四角に黒い字）と、その説明。次に書く x を返す
 func _key(x: float, k: String, label: String) -> float:
-	var y := 246.0             # 字は、この高さから3ドットほど下に出る
-	var w := _width(k) + 8.0
-	_canvas.draw_rect(Rect2(x, y + 3, w, 17), Color(0.89, 0.87, 0.82))
-	_canvas.draw_rect(Rect2(x, y + 20, w, 1), Color(0.59, 0.57, 0.53))
-	_canvas.draw_string(_font, Vector2(x + 4, y + _font.get_ascent(UiSkin.FS)), k, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, INK)
-	x += w + 5.0
-	return x + _txt(Vector2(x, y), label, C_TEXT) + 12.0
+	return UiSkin.button(_canvas, Vector2(x, 249), k, label)
 
 
 func _diamond(at: Vector2, r: float, col: Color) -> void:

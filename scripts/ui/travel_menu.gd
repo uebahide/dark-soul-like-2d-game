@@ -288,14 +288,8 @@ func _diamond(c: Control, at: Vector2, r: float, col: Color) -> void:
 
 
 ## キーのしるし（白い四角に黒い字）と、その説明。次に書く x を返す
-func _key(x: float, k: String, label: String, col := C_TEXT) -> float:
-	var y := 248.0
-	var w := _width(k) + 8.0
-	_canvas.draw_rect(Rect2(x, y + 3, w, 17), Color(0.89, 0.87, 0.82))
-	_canvas.draw_rect(Rect2(x, y + 20, w, 1), Color(0.59, 0.57, 0.53))
-	_canvas.draw_string(_font, Vector2(x + 4, y + _font.get_ascent(UiSkin.FS)), k, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FS, INK)
-	x += w + 5.0
-	return x + _txt(_canvas, Vector2(x, y), label, col) + 10.0
+func _key(x: float, k: String, label: String, hot := false) -> float:
+	return UiSkin.button(_canvas, Vector2(x, 250), k, label, hot)
 
 
 func _paint() -> void:
@@ -316,7 +310,7 @@ func _paint() -> void:
 	c.draw_rect(Rect2(174, TOP + 2, 1, 194), Color(0.5, 0.42, 0.28, 0.7))
 	_paint_mats()
 	var x := 10.0
-	x = _key(x, "E", "今ここ" if list[_index]["here"] else "飛ぶ", C_DIM if list[_index]["here"] else C_TEXT)
+	x = _key(x, "E", "今ここ" if list[_index]["here"] else "飛ぶ", not list[_index]["here"])
 	x = _key(x, "上下", "えらぶ")
 	if _worlds.size() > 1:
 		x = _key(x, "左右", "ワールド")

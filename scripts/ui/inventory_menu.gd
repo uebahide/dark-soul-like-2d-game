@@ -120,6 +120,7 @@ func _ready() -> void:
 		_stats.append(_label(Vector2(px + 8, 120 + i * 16), Vector2(288, 18)))
 	_action = _label(Vector2(px, 201), Vector2(296, 18), C_GOLD)
 	_action.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	KeyLine.on(_action)
 	_trait = _label(Vector2(12, 228), Vector2(456, 18))      # 武器の個性（中身は scripts/core/weapon_traits.gd）
 	_trait.add_theme_font_size_override("font_size", UiSkin.FS_S)
 	_more = _label(Vector2(10, 144), Vector2(146, 18), C_DIM)
@@ -181,13 +182,13 @@ func _pic(tex: Texture2D, pos: Vector2, mod := Color.WHITE) -> void:
 func _paint() -> void:
 	var c := _canvas
 	# ---- タブの行 ----
-	var pad := 14.0
+	var pad := 12.0
 	var total := 0.0
 	for t in TABS:
 		total += UiSkin.width(t["name"]) + pad
 	var x := roundf((480.0 - total) * 0.5 + pad * 0.5)
-	UiSkin.keycap(c, Vector2(8, 5), "Q", "")
-	UiSkin.keycap(c, Vector2(457, 5), "W", "")
+	UiSkin.key_dot(c, Vector2(13, 13), "Q")
+	UiSkin.key_dot(c, Vector2(467, 13), "W")
 	for i in TABS.size():
 		var name: String = TABS[i]["name"]
 		var w := UiSkin.width(name)
@@ -208,13 +209,13 @@ func _paint() -> void:
 	UiSkin.rule_center(c, Vector2(240, 247), 464.0, 1.0, false, Color(UiSkin.C_LINE, 0.6))
 	var kx := 10.0
 	if _on_tabs:
-		kx = UiSkin.keycap(c, Vector2(kx, 250), "左右", "タブ")
+		kx = UiSkin.button(c, Vector2(kx, 250), "左右", "タブ")
 		if not _is_status_tab() and not _ids.is_empty():
-			kx = UiSkin.keycap(c, Vector2(kx, 250), "下", "中へ")
+			kx = UiSkin.button(c, Vector2(kx, 250), "下", "中へ")
 	else:
-		kx = UiSkin.keycap(c, Vector2(kx, 250), "矢印", "えらぶ")
-		kx = UiSkin.keycap(c, Vector2(kx, 250), "上", "タブへ")
-	kx = UiSkin.keycap(c, Vector2(kx, 250), "D", "とじる")
+		kx = UiSkin.button(c, Vector2(kx, 250), "矢印", "えらぶ")
+		kx = UiSkin.button(c, Vector2(kx, 250), "上", "タブへ")
+	kx = UiSkin.button(c, Vector2(kx, 250), "D", "とじる")
 	var souls := str(Game.souls)
 	var gold := str(Game.gold)
 	var rx := 470.0 - UiSkin.width(souls)

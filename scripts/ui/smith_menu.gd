@@ -418,11 +418,10 @@ func _head(c: Control, r: Rect2, s: String) -> void:
 
 ## キーの形。となりの文まで描いて、右はしの x を返す
 func _key(c: Control, at: Vector2, key: String, s: String, hot := false) -> float:
-	var edge := C_CAN if hot else Color(0.78, 0.7, 0.55)
-	c.draw_rect(Rect2(at + Vector2(0, -1), Vector2(16, 17)), Color(edge, 0.9))
-	c.draw_rect(Rect2(at + Vector2(1, 0), Vector2(14, 15)), Color(0.06, 0.055, 0.09))
-	_text(c, at + Vector2(8.0 - _wide(key) * 0.5, 13), key, edge)
-	return at.x + 19.0 + _text(c, at + Vector2(19, 13), s, C_CAN if hot else C_DIM)
+	if s == "":
+		UiSkin.key_dot(c, at + Vector2(8, 7), key)
+		return at.x + 16.0
+	return UiSkin.button(c, at + Vector2(0, -2), key, s, hot) - 5.0
 
 
 ## 背景：下から炉の明かり、のぼる火の粉
@@ -697,16 +696,14 @@ func _draw_keys(gear: bool, mine: bool, id: String) -> void:
 	for part in _state.text.split("　", false):
 		if part.contains("："):
 			var hot: bool = part == MAKE_PARTS or part.begins_with("E") and (id != "" and (_can[_index] or (mine and not Game.is_equipped(id))))
-			if hot:                      # いちばん押してほしいボタンは、光る札にのせる
-				_info.draw_rect(Rect2(x - 3, 253, 27 + _wide(part.substr(2)), 17), Color(0.25, 0.6, 0.25, 0.24 + 0.08 * sin(_t * 4.0)))
-			x = _key(_info, Vector2(x, 254), part[0], part.substr(2), hot) + 12.0
+			x = _key(_info, Vector2(x, 254), part[0], part.substr(2), hot) + 6.0
 		else:
 			x += _text(_info, Vector2(x, 267), part, C_BAD if gear else C_DIM) + 12.0
-	x = 474.0 - 19.0 - _wide("とじる")
+	x = 474.0 - UiSkin.button_width("D", "とじる")
 	_key(_info, Vector2(x, 254), "D", "とじる")
 	if gear and not mine and id != "" and not Game.craft_secret(id) and not Game._grown(id):
 		var s := "目標をやめる" if Game.goal_item == id else "目標にする"
-		_key(_info, Vector2(x - 31.0 - _wide(s), 254), "R", s)
+		_key(_info, Vector2(x - 5.0 - UiSkin.button_width("R", s), 254), "R", s)
 
 
 func _wide(t: String) -> float:

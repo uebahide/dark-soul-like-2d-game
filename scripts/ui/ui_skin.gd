@@ -190,15 +190,94 @@ static func text_center(c: CanvasItem, mid: Vector2, s: String, col: Color, size
 	text(c, mid - Vector2(width(s, size) * 0.5, 0), s, col, size, outline)
 
 
-## キーのしるし（白い札に キーの名前）と、その右の説明。次に書ける x を返す
-static func keycap(c: CanvasItem, pos: Vector2, key: String, label: String, col := C_DIM) -> float:
+# ---------- ボタン（どの画面も この形。コントローラーの形の案内 key_guide.gd と同じ絵） ----------
+## 言葉 → 絵（assets/ui/buttons/◯◯.png、tools/art/button_art.py が作る）。上から順に見て、はじめに見つかった物を使う
+const ICONS := [
+	["目標", "aim"], ["はずす", "back"], ["矢", "sub"], ["これにする", "skill"], ["装備", "gear"],
+	["錬成", "forge"], ["作る", "forge"], ["改造", "forge"], ["打", "forge"], ["鍛冶", "forge"], ["育てる", "up"], ["上げる", "up"],
+	["探し", "walk"], ["行く", "walk"], ["ワールド", "lr"], ["飛ぶ", "fire"], ["休む", "fire"], ["残り火", "fire"], ["今ここ", "fire"],
+	["けす", "trash"], ["とじる", "back"], ["もどる", "back"], ["やめる", "back"], ["立ち上がる", "back"], ["停止", "pause"],
+	["タイトル", "title"], ["難しさ", "level"], ["声", "voice"], ["キーの案内", "keys"], ["光の演出", "light"], ["持ち物", "bag"],
+	["つづきから", "start"], ["はじめから", "start"], ["セーブ", "save"], ["操作方法", "help"], ["読む", "help"], ["ページ", "ring"],
+	["決定", "ok"], ["つづける", "ok"], ["ひらく", "ok"],
+	["強攻撃", "heavy"], ["攻撃", "attack"], ["回避", "roll"], ["防御", "guard"], ["回復", "heal"], ["走る", "dash"], ["ジャンプ", "jump"],
+]
+const KEY_ICONS := {"左右": "lr", "←→": "lr", "上下": "ud", "↑↓": "ud", "上": "ud", "下": "ud", "↓": "ud", "矢印": "all"}
+const C_KEY := Color(1.0, 0.89, 0.60)
+const EDGES := {
+	"ok": Color(0.86, 0.62, 0.28), "back": Color(0.34, 0.56, 0.88), "title": Color(0.34, 0.56, 0.88), "dash": Color(0.34, 0.56, 0.88), "roll": Color(0.34, 0.56, 0.88),
+	"forge": Color(0.80, 0.26, 0.20), "aim": Color(0.80, 0.26, 0.20), "trash": Color(0.80, 0.26, 0.20), "level": Color(0.80, 0.26, 0.20), "fire": Color(0.80, 0.26, 0.20),
+	"attack": Color(0.80, 0.26, 0.20), "heavy": Color(0.80, 0.26, 0.20), "up": Color(0.28, 0.66, 0.38), "heal": Color(0.28, 0.66, 0.38),
+	"voice": Color(0.60, 0.42, 0.92), "skill": Color(0.60, 0.42, 0.92), "keys": Color(0.62, 0.66, 0.74), "gear": Color(0.62, 0.66, 0.74), "guard": Color(0.62, 0.66, 0.74),
+}
+
+
+static func icon_for(key: String, label: String) -> String:
+	if KEY_ICONS.has(key):
+		return KEY_ICONS[key]
+	for i in ICONS:
+		if label.contains(i[0]):
+			return i[1]
+	return "interact"
+
+
+## ボタンの丸い絵。小さくしても きれいなように、なめらかに縮める
+static func button_art(name: String) -> Texture2D:
+	var k := "#btn_" + name
+	if not _kept.has(k):
+		var t := CanvasTexture.new()
+		t.diffuse_texture = load("res://assets/ui/buttons/%s.png" % name)
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_kept[k] = t
+	return _kept[k]
+
+
+static func button_height(size := FS_S) -> float:
+	return roundf(size * 1.55)
+
+
+static func button_width(key: String, label: String, size := FS_S) -> float:
+	var gap := 3.0 if key != "" and label != "" else 0.0
+	return button_height(size) + 2.5 + width(key, size) + gap + width(label, size) + 6.0
+
+
+## アイコンつきのボタン：丸い絵＋札（金の字のキーと、動きの名前）。pos は左上。次のボタンを書く x を返す。
+## hot＝いちばん押してほしいボタン（光る）。w を入れると 札が その長さになる。icon を入れないと 言葉から選ぶ
+static func button(c: CanvasItem, pos: Vector2, key: String, label: String, hot := false, size := FS_S, icon := "", w := 0.0, a := 1.0) -> float:
+	if icon == "":
+		icon = icon_for(key, label)
+	var d := button_height(size)
+	var total := maxf(w, button_width(key, label, size))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.30, 0.22, 0.10, 0.96 * a) if hot else Color(0.055, 0.045, 0.07, 0.92 * a)
+	sb.border_color = Color(C_KEY, a) if hot else Color(EDGES.get(icon, Color(0.72, 0.60, 0.36)), a)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(int(d * 0.5))
+	sb.anti_aliasing_size = 0.4
+	c.draw_style_box(sb, Rect2(pos.x + d * 0.4, pos.y + 1.5, total - d * 0.4, d - 3.0))
+	c.draw_texture_rect(button_art(icon), Rect2(pos, Vector2(d, d)), false, Color(1.35, 1.28, 1.12, a) if hot else Color(1, 1, 1, a))
 	var f := _f()
-	var w := width(key, FS_S) + 8.0
-	c.draw_rect(Rect2(pos.x, pos.y + 2, w, 13), Color(0.86, 0.84, 0.78))
-	c.draw_rect(Rect2(pos.x, pos.y + 15, w, 1), Color(0.5, 0.48, 0.44))
-	c.draw_string(f, Vector2(pos.x + 4, pos.y + 1 + f.get_ascent(FS_S)), key, HORIZONTAL_ALIGNMENT_LEFT, -1, FS_S, INK)
-	var x := pos.x + w + 4.0
-	return x + text(c, Vector2(x, pos.y), label, col, FS_S) + 10.0
+	var base := pos.y + (d - f.get_height(size)) * 0.5 + f.get_ascent(size)
+	var x := pos.x + d + 2.5
+	if key != "":
+		c.draw_string(f, Vector2(x, base), key, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_KEY, a))
+		x += width(key, size) + 3.0
+	c.draw_string(f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1.0, 0.97, 0.88, a) if hot else Color(0.90, 0.87, 0.81, a))
+	return pos.x + total + 5.0
+
+
+## キーだけの小さな丸いボタン（タブの左右の Q・W など）。mid は まん中
+static func key_dot(c: CanvasItem, mid: Vector2, key: String) -> void:
+	c.draw_circle(mid, 8.0, Color(0.10, 0.09, 0.12), true, -1.0, true)
+	c.draw_arc(mid, 7.5, 0.0, TAU, 32, Color(0.80, 0.64, 0.34), 1.2, true)
+	text(c, mid - Vector2(width(key, FS_S) * 0.5, _f().get_height(FS_S) * 0.5), key, C_KEY, FS_S, 0)
+
+
+## 操作の一覧（タイトルの「操作方法」と 一時停止）。2列のボタン
+const MOVES := [["←→", "移動"], ["↑", "ジャンプ"], ["↓", "降りる"], ["Shift", "走る"], ["A", "攻撃"], ["S", "強攻撃"], ["D", "回避"], ["W", "防御"], ["Q", "回復"], ["E", "調べる"]]
+static func key_table(c: CanvasItem, pos: Vector2, col_w: float, row_h: float) -> void:
+	for i in MOVES.size():
+		button(c, pos + Vector2((i % 2) * (col_w + 4.0), (i / 2) * row_h), MOVES[i][0], MOVES[i][1], false, FS_S, "", col_w)
 
 
 ## 横の線（左から右へ うすく消える）
