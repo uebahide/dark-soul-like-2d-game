@@ -8,6 +8,9 @@ extends Node2D
 
 const WARP_X := 62.0            ## 転移の石の場所
 const FADE := 1.2               ## 火をともしてから 現れるまでの秒
+const WALL_PAN := 1.6           ## いばらの壁まで カメラが動く秒
+const WALL_STAY := 1.6          ## 言葉を閉じたあと、いばらを映したまま じっとする秒（早く閉じても、着いてから これだけは見せる）
+const WALL_BACK := 2.4          ## 主人公まで ゆっくり もどる秒
 const GLOW := Color(0.45, 0.72, 1.0)       ## 光の色
 
 var _bonfire: Node
@@ -100,6 +103,7 @@ func _waiting() -> bool:
 
 
 var _calling := false
+var _pan: Tween              # いばらの壁へ カメラを動かしている間
 var _dust: Array = []
 var _rise := 1.0            # 石が 地面から出ている割合
 
@@ -120,9 +124,8 @@ func _call(p: Player) -> void:
 	if hud != null:
 		hud.visible = false
 	p._set_facing(1 if global_position.x > p.global_position.x else -1)
-	var home := p.camera.offset
 	var t := create_tween()
-	t.tween_property(p.camera, "offset:x", home.x + 46.0, 1.0).set_trans(Tween.TRANS_SINE)
+	t.tween_property(p.camera, "look:x", 46.0, 1.0).set_trans(Tween.TRANS_SINE)
 	# ゆれて、土の中から 石が せり上がる
 	var s: Sprite2D = $Stone
 	var full := s.texture.get_size()
@@ -171,12 +174,14 @@ func _call(p: Player) -> void:
 		"その石は、わしの鍛冶場へ つながっておる。\n足もとの骨を 拾って、持ってこい。",
 		"この先の いばらは、ただの剣では 切れん。\nまずは 骨の剣を 打ってやろう。"],
 		func(i: int) -> void:
-			var x := home.x + 46.0
 			if i == 2 and wall != null:
-				x = home.x + wall.global_position.x - p.global_position.x - 30.0
-			create_tween().tween_property(p.camera, "offset:x", x, 0.9).set_trans(Tween.TRANS_SINE))
+				_pan = create_tween()
+				_pan.tween_property(p.camera, "look", Vector2(wall.global_position.x - p.global_position.x - 30.0, -48.0), WALL_PAN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT))
+	if _pan != null and _pan.is_running():
+		await _pan.finished
+	await get_tree().create_timer(WALL_STAY).timeout
 	t = create_tween()
-	t.tween_property(p.camera, "offset", home, 0.7).set_trans(Tween.TRANS_SINE)
+	t.tween_property(p.camera, "look", Vector2.ZERO, WALL_BACK).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await t.finished
 	Game.collected.append(Game.FORGE_OPEN)
 	Game.goal_item = "bone_sword"

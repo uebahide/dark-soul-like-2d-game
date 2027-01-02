@@ -5778,11 +5778,26 @@ func forge_event() -> void:
 		await wait(0.3)
 		await tap("interact")
 		await wait(1.6)
+	await wait(1.2)
 	await shot("forge_4_wall")
+	var far: float = p.camera.offset.x
+	await wait(1.0)
+	if far < 100.0 or absf(p.camera.offset.x - far) > 1.0:
+		ng.append("いばらを映したまま 止まっていない %s → %s" % [far, p.camera.offset.x])
 	await tap("interact")
 	await wait(0.2)
 	await tap("interact")
-	await wait(1.8)
+	await wait(1.2)
+	if absf(p.camera.offset.x - far) > 1.0:
+		ng.append("言葉を閉じたら すぐ もどった")
+	await shot("forge_4b_stay")
+	await wait(1.7)
+	await shot("forge_4c_back")
+	if p.controllable or p.camera.offset.x < 10.0 or p.camera.offset.x > far - 10.0:
+		ng.append("ゆっくり もどっていない %s" % p.camera.offset.x)
+	await wait(2.2)
+	if absf(p.camera.offset.x) > 1.0:
+		ng.append("カメラが 主人公に もどらない")
 	if not p.controllable or not Game.collected.has(Game.FORGE_OPEN) or not fire.get_node("Warp").visible:
 		ng.append("演出が 終わらない %s" % [[p.controllable, Game.collected]])
 	# 落ちた骨を拾う
