@@ -5458,3 +5458,59 @@ func barrier() -> void:
 	hold("guard", false)
 	print("BARRIER NG=", ng)
 	get_tree().quit()
+
+
+## つかまれた時の「A 連打！」のしるし：這いずる屍と つかむ手。しるしが出る・連打で ふりほどける・はなれると消える
+func mash_look() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 230.0
+	p.camera.reset_smoothing()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	for n in ["crawler", "hand"]:
+		var e: Node2D = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+		get_tree().current_scene.get_node("Enemies").add_child(e)
+		e.global_position = p.global_position + Vector2(62, -2)
+		var held := false
+		for i in 900:
+			p.hp = Game.max_hp()
+			await get_tree().physics_frame
+			if n == "hand" and i % 200 == 120:      # つかみの技だけを出させる
+				p._invincible = 0.0
+				p.global_position = e.global_position + Vector2(-40, 0)
+				e._set_facing(-1)
+				e._mode = ""
+				e._start_attack(e.attacks.filter(func(a): return a.anim == "grab")[0])
+			if Enemy.holder == e:
+				held = true
+				break
+		if not held:
+			ng.append("%s がつかまない" % n)
+			e.queue_free()
+			continue
+		await wait(0.3)
+		if not is_instance_valid(MashMark._now):
+			ng.append("%s しるしが出ない" % n)
+		await shot("mash_%s_1" % n)
+		for i in 3:
+			await tap("attack", 0.03)
+			await wait(0.03)
+		await shot("mash_%s_2" % n)
+		for i in 8:
+			if Enemy.holder != e:
+				break
+			await tap("attack", 0.03)
+			await wait(0.03)
+		if Enemy.holder == e or p.hp < Game.max_hp() * 0.8 and n == "hand":
+			ng.append("%s ふりほどけない" % n)
+		await wait(0.5)
+		if is_instance_valid(MashMark._now):
+			ng.append("%s しるしが残る" % n)
+		e.queue_free()
+		await wait(1.0)
+	print("MASH NG=", ng)
+	get_tree().quit()

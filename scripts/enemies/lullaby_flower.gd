@@ -149,7 +149,6 @@ func _swallow() -> void:
 	Game.sfx("slam", -4.0)
 	player.shake(3.0)
 	player.visible = false
-	call_out("花に のみこまれた", "攻撃ボタン（A）を連打して ぬけ出す", Color(1.0, 0.7, 0.7), true)
 
 
 func _hold() -> void:
@@ -165,6 +164,7 @@ func _hold() -> void:
 		if InputMap.has_action(b) and Input.is_action_just_pressed(b):
 			_mash += 1
 			visuals.position.x = 2.0 if _mash % 2 else -2.0
+	MashMark.tell(player, float(_mash) / mash_need)
 	if _mash >= mash_need:
 		_spit_out()
 		_set_mode("choke")
