@@ -73,7 +73,7 @@ func _exit_tree() -> void:
 
 ## 動画の場所
 func _screen() -> Rect2:
-	return Rect2(184, 40, 264, 148.5) if _list else Rect2(116, 34, 248, 139.5)
+	return Rect2(196, 37, 240, 135) if _list else Rect2(116, 34, 248, 139.5)
 
 
 func _turn() -> void:
@@ -140,7 +140,7 @@ func _paint() -> void:
 		_rows()
 		_c.draw_rect(Rect2(170, 40, 1, 200), Color(UiSkin.C_LINE, 0.5))
 	else:
-		_c.draw_style_box(UiSkin.panel_box(), Rect2(58, 4, 364, 250))
+		_c.draw_style_box(UiSkin.panel_box(), Rect2(58, 4, 364, 260))
 		UiSkin.text_center(_c, Vector2(240, 9), it[1], UiSkin.C_GOLD, UiSkin.FS_L)
 	if it[0] == "credit":
 		var cy := s.position.y + 10.0
@@ -160,7 +160,7 @@ func _paint() -> void:
 		for b in it[3]:
 			x = UiSkin.button(_c, Vector2(x, y), b[0], b[1], true, UiSkin.FS_S, it[2] if it[3].size() == 1 else "")
 		y += 21.0 if not it[3].is_empty() else 2.0
-		for line in _wrap(it[4], s.size.x + (26.0 if _list else 100.0)):
+		for line in _wrap(it[4], 302.0 if _list else 352.0):
 			UiSkin.text_center(_c, Vector2(s.get_center().x, y + (5.0 if _list else 3.0)), line, Color(0.94, 0.91, 0.85), UiSkin.FS_S)
 			y += 15.0
 	if _list:
@@ -168,7 +168,7 @@ func _paint() -> void:
 		UiSkin.button(_c, Vector2(x, 250), "D", "もどる")
 	else:
 		var w := UiSkin.button_width("E", "とじる")
-		UiSkin.button(_c, Vector2(240 - w * 0.5, 246), "E", "とじる", _t > 0.7)
+		UiSkin.button(_c, Vector2(240 - w * 0.5, 253), "E", "とじる", _t > 0.7)
 
 
 ## 左の一覧

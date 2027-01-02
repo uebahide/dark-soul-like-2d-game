@@ -6322,6 +6322,30 @@ func bridge_tip() -> void:
 	get_tree().quit()
 
 
+## 説明の文が 札や画面から はみ出さないか（長さの確かめ）と、全部の窓の写真。 text_look [写真をとる はじめの番号]
+func text_look() -> void:
+	var ng := []
+	for l in Lessons.LIST:
+		var rows: PackedStringArray = l[4].split("\n")
+		if rows.size() > 3: ng.append("%s %d行" % [l[0], rows.size()])
+		for r in rows:
+			if UiSkin.width(r, UiSkin.FS_S) > 302.0: ng.append("%s 長い %.0f %s" % [l[0], UiSkin.width(r, UiSkin.FS_S), r])
+	print("TEXT NG=", ng)
+	if DisplayServer.get_name() != "headless":
+		await start_level()
+		await wait(1.0)
+		for id in ["attack", "guard", "heavy", "bow", "grab"]:
+			var w := LessonView.pop(get_tree().current_scene, id)
+			await wait(1.0)
+			await shot("text_" + id)
+			w._close()
+			await wait(0.5)
+		var b := LessonView.book(get_tree().current_scene, "fire")
+		await wait(1.0)
+		await shot("text_book")
+	get_tree().quit()
+
+
 ## はじめて かがり火の画面を開いた時の説明：順に進む・前へもどれる・ほかのキーは受けない・2回めは出ない
 func fire_tour() -> void:
 	var ng := []
