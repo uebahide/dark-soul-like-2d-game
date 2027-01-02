@@ -198,7 +198,7 @@ const ICONS := [
 	["探し", "walk"], ["行く", "walk"], ["ワールド", "lr"], ["飛ぶ", "fire"], ["休む", "fire"], ["残り火", "fire"], ["今ここ", "fire"],
 	["けす", "trash"], ["とじる", "back"], ["もどる", "back"], ["やめる", "back"], ["立ち上がる", "back"], ["停止", "pause"],
 	["タイトル", "title"], ["難しさ", "level"], ["声", "voice"], ["キーの案内", "keys"], ["光の演出", "light"], ["持ち物", "bag"],
-	["つづきから", "start"], ["はじめから", "start"], ["セーブ", "save"], ["操作方法", "help"], ["読む", "help"], ["ページ", "ring"],
+	["つづきから", "start"], ["はじめから", "start"], ["セーブ", "save"], ["操作方法", "help"], ["読む", "help"], ["操作方法", "help"], ["連打", "attack"], ["奥へ", "walk"], ["えらぶ", "ring"], ["ページ", "ring"],
 	["決定", "ok"], ["つづける", "ok"], ["ひらく", "ok"],
 	["強攻撃", "heavy"], ["攻撃", "attack"], ["回避", "roll"], ["防御", "guard"], ["回復", "heal"], ["走る", "dash"], ["ジャンプ", "jump"],
 ]
@@ -299,7 +299,7 @@ static func key_dot(c: CanvasItem, mid: Vector2, key: String) -> void:
 
 
 ## 操作の一覧（タイトルの「操作方法」と 一時停止）。2列のボタン
-const MOVES := [["←→", "移動"], ["↑", "ジャンプ"], ["↓", "降りる"], ["Shift", "走る"], ["A", "攻撃"], ["S", "強攻撃"], ["D", "回避"], ["W", "防御"], ["Q", "回復"], ["E", "調べる"]]
+const MOVES := [["←→", "移動"], ["↑", "ジャンプ"], ["↓", "かがむ"], ["Shift", "走る"], ["A", "攻撃"], ["S", "強攻撃"], ["D", "回避"], ["W", "防御"], ["Q", "回復"], ["E", "調べる"]]
 static func key_table(c: CanvasItem, pos: Vector2, col_w: float, row_h: float) -> void:
 	for i in MOVES.size():
 		button(c, pos + Vector2((i % 2) * (col_w + 4.0), (i / 2) * row_h), MOVES[i][0], MOVES[i][1], false, FS_S, "", col_w)

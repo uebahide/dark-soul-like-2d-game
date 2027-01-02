@@ -653,6 +653,11 @@ func has_first_sword() -> bool:
 	return _grown("bone_sword") or owned.any(func(id): return EQUIPMENT.has(id) and EQUIPMENT[id]["slot"] == "weapon")
 
 
+## はじめの骨の剣を 作っている途中か（鍛冶場の入口がひらいてから、剣ができるまで）。この間は 鍛冶場から出られず、骨の剣だけを作れる
+func first_sword_quest() -> bool:
+	return forge_open() and not has_first_sword()
+
+
 ## 骨の剣に足りない素材とお金 {"bone": 3, "gold": 40}。作ったあとや、足りていれば {}
 func first_sword_short() -> Dictionary:
 	var out := {}

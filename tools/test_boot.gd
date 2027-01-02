@@ -15,7 +15,10 @@ func _ready() -> void:
 		for m in (load(f) as Script).get_script_method_list():
 			if m["name"] == scenario:
 				file = f
+	if scenario == "film":         # 操作の説明の動画を写す（tools/film.sh）
+		file = "res://tools/film.gd"
 	Enemy.wits_on = false          # 敵の気まぐれな かけひきを切って、いつも同じ結果にする（enemy.gd）
+	Tutor.quiet = true             # 初めての時の説明の窓は、テストでは出さない（tutor_look で ためす）
 	var runner := Node.new()
 	runner.name = "TestRunner"
 	runner.set_script(load(file))

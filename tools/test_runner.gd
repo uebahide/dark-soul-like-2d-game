@@ -5078,6 +5078,9 @@ func ledge_look() -> void:
 			p._enter(Player.State.FREE)
 			p._ledge_wait = 0.0
 			p.velocity = Vector2.ZERO
+			p._set_facing(dir)
+			p._off_dir = dir
+			p._off_y = at.y + 22.0
 			p.global_position = at + Vector2(-dir * 9.0, 22.0)
 			p.camera.reset_smoothing()
 			var key := "move_right" if dir > 0 else "move_left"
@@ -5797,4 +5800,161 @@ func forge_event() -> void:
 	if is_instance_valid(wall) or not Game.collected.has(ThornWall.ID):
 		ng.append("壁が 切れない")
 	print("FORGE NG=", ng)
+	get_tree().quit()
+
+
+## 段差から落ちながら ふり向くと、端につかまるか。走って／歩いて 落ち、ふり向くまでの間（コマ）を変えて ためす
+func ledge_turn() -> void:
+	var ng := []
+	await start_level()
+	await wait(1.0)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var ground: TileMapLayer = get_tree().current_scene.find_child("Ground", true, false)
+	var solid := func(c: Vector2i) -> bool:
+		var td := ground.get_cell_tile_data(c)
+		return td != null and td.get_collision_polygons_count(0) > 0
+	var spots := []
+	for c: Vector2i in ground.get_used_cells():
+		for dir in [1, -1]:      # dir＝落ちていく向き
+			var ok: bool = solid.call(c)
+			for y in range(0, 6):
+				ok = ok and solid.call(c + Vector2i(0, y)) and not solid.call(c + Vector2i(dir, y)) and not solid.call(c + Vector2i(2 * dir, y)) and not solid.call(c + Vector2i(3 * dir, y))
+				ok = ok and ground.get_cell_source_id(c + Vector2i(dir, y)) < 0 and ground.get_cell_source_id(c + Vector2i(3 * dir, y)) < 0
+			for x in range(-3, 4):
+				for y in range(1, 5):
+					ok = ok and not solid.call(c + Vector2i(x * dir, -y))
+			for x in 3:
+				ok = ok and solid.call(c + Vector2i(-x * dir, 0))
+			if ok and not (c.x > 310 and c.x < 346):      # こわれた橋の所は 板に乗れるので のぞく
+				spots.append([c, dir])
+	spots.shuffle()
+	spots = spots.slice(0, 5)
+	var table := {}
+	for s in spots:
+		var dir: int = s[1]
+		var at := ground.to_global(ground.map_to_local(s[0])) + Vector2(dir * 8.0, -8.0)
+		for dash in [false, true]:
+			for late in [2, 6, 10, 14, 18]:
+				p._enter(Player.State.FREE)
+				p._ledge_wait = 0.0
+				p.velocity = Vector2.ZERO
+				p.stamina = 100.0
+				p.hp = 999.0
+				p._set_facing(dir)
+				p.global_position = at + Vector2(-dir * 34.0, -1.0)
+				p.camera.reset_smoothing()
+				await wait(0.1)
+				var go := "move_right" if dir > 0 else "move_left"
+				var back := "move_left" if dir > 0 else "move_right"
+				if dash:
+					Input.action_press("dash")
+				Input.action_press(go)
+				for i in 90:
+					await get_tree().physics_frame
+					if not p.is_on_floor():
+						break
+				for i in late:
+					await get_tree().physics_frame
+				Input.action_release(go)
+				Input.action_press(back)
+				var got := false
+				for i in 40:
+					await get_tree().physics_frame
+					if p.state == Player.State.LEDGE:
+						got = true
+						break
+				if got and not table.has("shot"):
+					table["shot"] = 1
+					await wait(0.3)
+					if p._ledge_climb:
+						ng.append("すぐ登ってしまう")
+					await shot("ledge_turn")
+				Input.action_release(back)
+				Input.action_release("dash")
+				var k := "%s%d" % ["走" if dash else "歩", late]
+				table[k] = table.get(k, 0) + (1 if got else 0)
+				if not got:
+					print("だめ ", s, k, " ", p.global_position - at, " ", Ledge.find(p, -dir, true), " ", p._off_dir, p.facing, p._ledge_wait)
+				await wait(0.05)
+	print("ledge_turn ", spots.size(), "か所 ", table)
+	for k in ["歩2", "歩6", "歩10", "走6", "走10"]:
+		if table.get(k, 0) < spots.size():
+			ng.append("%s %d" % [k, table.get(k, 0)])
+	print("ledge_turn NG=", ng)
+	get_tree().quit()
+
+
+## しのび足：かがむ絵・速さ・枝のすり抜け・敵の気づき方
+func sneak_look() -> void:
+	var ng := []
+	await start_level()
+	await wait(2.0)
+	var p := player()
+	p.global_position.x += 90.0
+	await wait(0.4)
+	Input.action_press("ui_down")
+	await wait(0.3)
+	await shot("sneak_0")
+	if not p.sneaking or p.get_node("Shape").shape.size.y > 20.0:
+		ng.append("かがまない")
+	Input.action_press("move_right")
+	var x := p.global_position.x
+	await wait(0.5)
+	await shot("sneak_1")
+	await wait(0.5)
+	print("速さ ", p.global_position.x - x)
+	if absf(p.global_position.x - x - 46.0) > 8.0:
+		ng.append("速さ")
+	Input.action_release("move_right")
+	Input.action_release("ui_down")
+	await wait(0.2)
+	if p.sneaking or p.get_node("Shape").shape.size.y < 25.0:
+		ng.append("立たない")
+	# 気づき方
+	var foe: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and not e.flying and (foe == null or e.global_position.x < foe.global_position.x) and e.global_position.x > p.global_position.x:
+			foe = e
+	foe.set_physics_process(false)
+	var want := [[1, false, 60.0, true], [1, true, 60.0, false], [-1, true, 60.0, true], [1, true, 20.0, true]]
+	for c in want:
+		foe.facing = c[0]
+		p.global_position = foe.global_position + Vector2(-c[2], -1)
+		if c[1]:
+			Input.action_press("ui_down")
+		await wait(0.2)
+		if foe._sees_player() != c[3]:
+			ng.append("気づき方 %s" % [c])
+		Input.action_release("ui_down")
+		await wait(0.1)
+	p._invincible = 99.0
+	# 枝：かがみ続けると すり抜ける。歩いている間は 降りない
+	var bough := get_tree().current_scene.find_children("ThinFloor*", "StaticBody2D", true, false)
+	p.global_position = bough[0].global_position + Vector2(-8, -2)
+	p.camera.reset_smoothing()
+	p.velocity = Vector2.ZERO
+	await wait(0.5)
+	var y := p.global_position.y
+	Input.action_press("ui_down")
+	for k in 3:
+		Input.action_press("move_right")
+		await wait(0.3)
+		Input.action_release("move_right")
+		Input.action_press("move_left")
+		await wait(0.3)
+		Input.action_release("move_left")
+	if absf(p.global_position.y - y) > 4.0:
+		ng.append("しのび足の間に 落ちた")
+	await wait(0.2)
+	await shot("sneak_2")
+	if p.global_position.y > y + 4.0:
+		ng.append("すぐ落ちた")
+	await wait(0.5)
+	print("枝 ", p.global_position.y - y, " ", p._down_t, " ", p._drop_t, " ", p.sneaking, p.is_on_floor(), " ", p.global_position)
+	if p.global_position.y < y + 10.0:
+		ng.append("すり抜けない")
+	Input.action_release("ui_down")
+	print("sneak_look NG=", ng)
 	get_tree().quit()

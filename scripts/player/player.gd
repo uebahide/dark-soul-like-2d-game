@@ -144,7 +144,11 @@ var _guard_lock := 0.0        # バリアが割れて、出せない残り時間
 var _guard_rang := false
 var _guard_held := false      # 割れたあと、ボタンを押しっぱなしか（はなすまで出ない）
 var short_t := 0.0            # 「体力が足りない」合図の残り時間（HUD のゲージが赤くゆれる）
-const DROP_HOLD := 0.18      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
+const SNEAK_SPEED := 46.0    # しのび足の速さ
+const SNEAK_STRIDE := 32.0   # しのび足の絵（sneak）を ふつうの速さで回した時に進む速さ（足が すべって見えないように合わせる）
+const BODY_H := [26.0, 17.0] # 体の当たりの高さ：立っている時・かがんでいる時
+var sneaking := false        # かがんでいる（↓）。enemy.gd の _sees_player が見る
+const DROP_HOLD := 0.38      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
 var _down_t := 0.0           # ↓ を押しつづけている時間
 var _drop_t := 0.0           # 降りている最中（この間は うすい足場をすり抜ける）
 var _drop_body: PhysicsBody2D = null   # すり抜けている「動く足場」
@@ -214,6 +218,8 @@ func _physics_process(delta: float) -> void:
 		_coyote = maxf(0.0, _coyote - delta)
 	else:
 		_jumped = false
+		_off_dir = facing
+		_off_y = global_position.y
 		_coyote = 0.1
 		_air_jump = true
 		_air_dash = true
@@ -239,6 +245,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 
+	_update_sneak()
 	_update_drop(delta)
 	match state:
 		State.FREE: _state_free(delta)
@@ -279,6 +286,20 @@ func _physics_process(delta: float) -> void:
 		stamina_changed.emit()
 
 
+## かがむ：地面の上で ↓ を押している間。体の当たりも低くなる（頭の上が せまい所では 立てない）
+func _update_sneak() -> void:
+	var was := sneaking
+	sneaking = controllable and not Game.ring_open and state == State.FREE and is_on_floor() and not is_swimming() \
+		and not tools.charging and Input.is_action_pressed("ui_down")
+	if was == sneaking:
+		return
+	var shape: RectangleShape2D = $Shape.shape
+	shape.size.y = BODY_H[1] if sneaking else BODY_H[0]
+	$Shape.position.y = -shape.size.y * 0.5
+	if sneaking:
+		_armor_sound("armor_move", 3, -9.0)
+
+
 ## うすい足場（下からすり抜けられる足場・動く足場）の上で ↓ を少し長く押すと、下へ降りる。
 ## 石の床の上では何も起きない。押す長さは DROP_HOLD。
 func _update_drop(delta: float) -> void:
@@ -291,7 +312,7 @@ func _update_drop(delta: float) -> void:
 				remove_collision_exception_with(_drop_body)
 			_drop_body = null
 		return
-	var want := controllable and not Game.ring_open and state == State.FREE and is_on_floor() and not is_swimming() and Input.is_action_pressed("ui_down")
+	var want := sneaking and is_on_floor() and _move_input() == 0.0      # 枝の上を しのび足で歩いている間は 降りない
 	_down_t = _down_t + delta if want else 0.0
 	if _down_t < DROP_HOLD:
 		return
@@ -380,7 +401,9 @@ func _state_free(delta: float) -> void:
 		top_speed *= charge_walk
 	# ダッシュ：シフト か C を押しながら移動。地面の上だけ。スタミナを使いつづけ、無くなると止まる
 	var was_dashing := dashing
-	dashing = controllable and dir != 0.0 and is_on_floor() and not is_swimming() and not tools.charging \
+	if sneaking:
+		top_speed = minf(top_speed, SNEAK_SPEED * speed_mult * (1.0 + Game.equip("speed")))
+	dashing = controllable and not sneaking and dir != 0.0 and is_on_floor() and not is_swimming() and not tools.charging \
 		and Input.is_action_pressed("dash") and (stamina >= dash_start if not was_dashing else stamina > 0.0)
 	if dashing:
 		_use_stamina(dash_cost * delta)
@@ -398,7 +421,15 @@ func _state_free(delta: float) -> void:
 		_jump2_t = 0.0
 		_land_t = maxf(0.0, _land_t - delta)
 		sprite.speed_scale = 1.0
-		if _turn_t > 0.0:
+		if sneaking:
+			_turn_t = 0.0
+			_land_t = 0.0
+			if absf(velocity.x) > 6.0:
+				_play_or("sneak", "run")         # しのび足
+				sprite.speed_scale = clampf(absf(velocity.x) / SNEAK_STRIDE, 0.5, 2.0)
+			else:
+				_play("rest")                    # かがんで じっとする
+		elif _turn_t > 0.0:
 			_turn_t -= delta                     # ふり向き：体を回す絵（右向きと左向きの絵の間をつなぐ）
 			_play_or("turn", "idle")
 		elif tools.charging:
@@ -416,7 +447,7 @@ func _state_free(delta: float) -> void:
 			_play("idle")
 		if sprite.animation != _recover:
 			_recover = ""
-		if absf(velocity.x) > 12.0:
+		if absf(velocity.x) > 12.0 and not sneaking:
 			_land_t = 0.0
 			_footstep(dashing)
 		else:
@@ -1216,26 +1247,35 @@ func _draw_breath() -> void:
 ## 体のすぐ横に かべがあるか。右なら 1、左なら -1、無ければ 0
 # ---------- 崖の端につかまる・よじ登る（ledge.gd） ----------
 var _ledge := Vector2.ZERO      # つかまっている崖の角
+var _ledge_from := Vector2.ZERO # つかまった瞬間の場所（ここから なめらかに寄せる）
+var _ledge_hold := false        # ふり向いて つかまった：キーを一度はなすまで 登らない
+var _off_dir := 1               # 最後に地面にいた時の 向き
+var _off_y := 0.0               # その高さ
 var _ledge_climb := false       # 登っている最中か
 var _ledge_wait := 0.0          # はなしてから、次につかまれるまでの秒
 
 
 func _try_ledge(dir: float) -> bool:
-	if dir == 0.0 or is_on_floor() or is_swimming() or _ledge_wait > 0.0 or velocity.y < -40.0 or tools.charging \
+	if is_on_floor() or is_swimming() or _ledge_wait > 0.0 or velocity.y < -40.0 or tools.charging \
 			or not sprite.sprite_frames.has_animation("climb"):
 		return false
-	# 歩いて降りただけなら つかまらない（ジャンプした時か、↑ を押している時だけ）
-	if not _jumped and not Input.is_action_pressed("jump"):
+	# 地面を離れてから ふり向いた（落ちながら 崖のほうを向いた）：手をのばして つかまる。押しているのが一瞬でも よい
+	var back := facing != _off_dir and velocity.y > -10.0
+	if dir == 0.0 and not back:
 		return false
-	var corner := Ledge.find(self, int(signf(dir)))
+	# 歩いて降りただけなら つかまらない（ジャンプした時・↑ を押している時・ふり向いた時・大きく落ちている時だけ）
+	if not back and not _jumped and not Input.is_action_pressed("jump") and global_position.y - _off_y < 60.0:
+		return false
+	var corner := Ledge.find(self, facing, back)
 	if corner == Vector2.INF:
 		return false
+	_ledge_from = global_position
+	_ledge_hold = back          # ふり向いて つかまった時は、まず ぶら下がる（向きのキーを押し直すか ↑ で登る）
 	_ledge = corner
 	_ledge_climb = false
 	_enter(State.LEDGE)
 	_take_queued()
 	velocity = Vector2.ZERO
-	global_position = corner + Ledge.at(0.0, facing)
 	_play("hang")
 	_armor_sound("armor_move", 3, -2.0)
 	return true
@@ -1256,12 +1296,15 @@ func _state_ledge(_delta: float) -> void:
 			_enter(State.FREE)
 			_play("idle")
 		return
+	global_position = _ledge_from.lerp(_ledge + Ledge.at(0.0, facing), 1.0 - pow(1.0 - minf(_t / 0.10, 1.0), 2.0))
 	var dir := _move_input()
+	if dir == 0.0:
+		_ledge_hold = false
 	if controllable and (Input.is_action_pressed("ui_down") or dir * facing < 0.0):
 		_ledge_wait = 0.35
 		_enter(State.FREE)
 		return
-	if _t >= Ledge.HANG_MIN and controllable and (dir * facing > 0.0 or _queued == "jump" or Input.is_action_pressed("ui_up")):
+	if _t >= Ledge.HANG_MIN and controllable and ((dir * facing > 0.0 and not _ledge_hold) or _queued == "jump" or Input.is_action_pressed("ui_up")):
 		_take_queued()
 		_ledge_climb = true
 		_t = 0.0

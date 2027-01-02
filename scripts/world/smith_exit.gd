@@ -8,6 +8,10 @@ func _ready() -> void:
 
 
 func interact(_player: Player) -> void:
+	if Game.first_sword_quest():      # 骨の剣ができるまで、外へは出られない（smith_guide.gd）
+		Game.sfx("ui", -4.0, 0.0)
+		await TalkBox.say(get_tree().current_scene, "鍛冶屋", ["待て。その剣で いばらに いどむ気か。\n骨の剣を 打ってからに しろ。"])
+		return
 	var back := Game.smith_return_level
 	if back == "" or not ResourceLoader.exists(back):
 		back = Game.FIRST_LEVEL

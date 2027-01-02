@@ -20,6 +20,8 @@ const SMALL := preload("res://assets/fonts/small.fnt")     # 敵の名前の小�
 @export var steady_time := 1.2          ## ひるんだあと、この秒数は弱い攻撃では ひるまない（連打で止め続けられないように）。強攻撃なら ひるむ
 
 @export_group("感知")
+const SNEAK_BACK := 0.18                 ## しのび足の主人公に 気づく距離の倍率：背中を向けている時
+const SNEAK_FRONT := 0.75                ## こちらを向いている時
 @export var sight_range := 150.0        ## プレイヤーに気づく距離（横）
 @export var sight_height := 56.0        ## プレイヤーに気づく距離（縦）
 @export var leash := 280.0              ## 持ち場からこれ以上は追いかけない
@@ -823,7 +825,10 @@ func _sees_player() -> bool:
 	if not _player_alive():
 		return false
 	var to := player.global_position - global_position
-	if absf(to.x) >= sight_range:
+	var far := sight_range
+	if player.sneaking:      # しのび足：背中を向けている敵には、すぐ後ろまで気づかれない（ユーザー 2027-01-02）
+		far *= SNEAK_BACK if to.x * facing < 0.0 else SNEAK_FRONT
+	if absf(to.x) >= far:
 		return false
 	if absf(to.y) < sight_height:
 		return true
