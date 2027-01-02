@@ -24,7 +24,7 @@ const KINDS := {
 	"fish": ["fishman", "w2_fishman", "w2_shark", "w2_eel", "w2_deepfish", "w2_serpent", "w3_snake", "w3_toad", "boss_w2_lantern", "boss_w3_toad", "boss_w2_octopus"],
 	"witch": ["priest", "w2_mermaid", "w3_witch", "nurse", "w2_nurse", "w3_nurse", "boss_bishop", "boss_w2_witch", "boss_w3_witch"],
 	"ghost": ["ghost", "reaper", "w2_wisp", "w3_mist", "gazer", "w3_hunter", "mage", "w2_mage", "w3_mage", "summoner", "w2_summoner", "w3_summoner"],
-	"insect": ["w3_beetle", "w3_moth", "w3_wasp", "w2_crab", "boss_w3_queen", "boss_w3_worm"],
+	"insect": ["centipede", "rock_beetle", "w3_beetle", "w3_moth", "w3_wasp", "w2_crab", "boss_w3_queen", "boss_w3_worm"],
 	"plant": ["w3_shroom", "w3_flower", "w3_thorn", "w3_treant", "boss_w3_heart"],
 	"dragon": ["dragon", "ice_dragon"],
 	"giant": ["boss_giant", "w2_golem", "boss_w2_idol"],

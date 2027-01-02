@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/centipede.gd" id="1_70ahd"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_pj4si"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_mheo5"]
+[ext_resource type="SpriteFrames" path="res://resources/hundred_finger_frames.tres" id="4_pywhn"]
+
+[sub_resource type="Resource" id="Resource_kbaxv"]
+script = ExtResource("2_pj4si")
+use_range = 58.0
+total = 1.9
+hit_from = 0.62
+hit_to = 0.74
+hit_offset = Vector2(38, -14)
+hit_size = Vector2(44, 28)
+lunge = 50.0
+knockback = 130.0
+sfx = "foe_bite"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l2yih"]
+size = Vector2(34, 13)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3dvf7"]
+resource_local_to_scene = true
+shader = ExtResource("3_mheo5")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ck2wv"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="Centipede" type="CharacterBody2D" unique_id=2037636384]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_70ahd")
+display_name = "百本指の大ムカデ"
+max_hp = 80.60000000000001
+souls = 60
+move_speed = 62.0
+poise_max = 2.0
+hurt_time = 0.34
+sight_range = 170.0
+leash = 380.0
+attack_cooldown = 1.04
+attacks = Array[ExtResource("2_pj4si")]([SubResource("Resource_kbaxv")])
+combo_chance = 0.3
+dens = 2.0
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=291634146]
+position = Vector2(0, -6.5)
+shape = SubResource("RectangleShape2D_l2yih")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=884977412]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=487302153]
+material = SubResource("ShaderMaterial_3dvf7")
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("4_pywhn")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0, -110)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=2053275381]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1517665592]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_ck2wv")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=511250864]
+position = Vector2(25, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=394847996]
+position = Vector2(0, -10)
+target_position = Vector2(25, 0)

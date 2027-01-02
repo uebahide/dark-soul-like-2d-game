@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/rock_beetle.gd" id="1_7phfi"]
+[ext_resource type="Script" path="res://scripts/core/attack_data.gd" id="2_74mkh"]
+[ext_resource type="Shader" path="res://assets/shaders/flash.gdshader" id="3_nld27"]
+[ext_resource type="SpriteFrames" path="res://resources/rock_beetle_frames.tres" id="4_laudu"]
+
+[sub_resource type="Resource" id="Resource_gqqio"]
+script = ExtResource("2_74mkh")
+damage = 16.0
+use_range = 50.0
+total = 1.5
+hit_from = 0.54
+hit_to = 0.68
+hit_offset = Vector2(30, -18)
+hit_size = Vector2(38, 36)
+lunge = 70.0
+knockback = 190.0
+sfx = "foe_thrust"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gs60u"]
+size = Vector2(36, 22)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_g0suq"]
+resource_local_to_scene = true
+shader = ExtResource("3_nld27")
+shader_parameter/flash = null
+shader_parameter/flash_color = null
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_w6bqm"]
+resource_local_to_scene = true
+size = Vector2(34, 30)
+
+[node name="RockBeetle" type="CharacterBody2D" unique_id=1290556632]
+collision_layer = 4
+collision_mask = 9
+floor_snap_length = 4.0
+script = ExtResource("1_7phfi")
+display_name = "岩かつぎの甲虫"
+max_hp = 101.4
+souls = 70
+move_speed = 34.0
+poise_max = 3.0
+hurt_time = 0.3
+sight_range = 180.0
+leash = 340.0
+attack_cooldown = 1.04
+attacks = Array[ExtResource("2_74mkh")]([SubResource("Resource_gqqio")])
+combo_chance = 0.3
+bar_height = 44.0
+dens = 2.0
+
+[node name="Shape" type="CollisionShape2D" parent="." unique_id=535103918]
+position = Vector2(0, -11)
+shape = SubResource("RectangleShape2D_gs60u")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1326403503]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visuals" unique_id=1367735077]
+material = SubResource("ShaderMaterial_g0suq")
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("4_laudu")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(4, -50)
+
+[node name="Hitbox" type="Area2D" parent="Visuals" unique_id=401813000]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Visuals/Hitbox" unique_id=1609311477]
+position = Vector2(22, -16)
+shape = SubResource("RectangleShape2D_w6bqm")
+
+[node name="FloorCheck" type="RayCast2D" parent="Visuals" unique_id=1236394774]
+position = Vector2(26, -4)
+target_position = Vector2(0, 16)
+collision_mask = 9
+
+[node name="WallCheck" type="RayCast2D" parent="Visuals" unique_id=1093466834]
+position = Vector2(0, -10)
+target_position = Vector2(26, 0)

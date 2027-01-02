@@ -1,10 +1,10 @@
 class_name SkinBat
 extends Enemy
-## 皮ばりコウモリ（城のコウモリ）：目がなく、音で相手をさがす。つばさは、ぬい合わせた人の皮。
+## 皮ばりコウモリ（城のコウモリ）：目がほとんど見えず、音で相手をさがす。つばさは、ぬい合わせた人の皮。
 ## ・天じょうに まゆのように ぶら下がっている（hang）。下を通ると落ちて飛び立つ。強く斬ると、寝ているまま落とせる
 ## ・音の輪を出して さがす（echo）。輪が光った瞬間に、動いていると見つかって とびこんでくる（dive）。止まっていれば見つからない
 ## ・当たると すいついて、少しずつ血をすう（latch）。すった分だけ自分が回復する。転がるか剣をふると ふりはらえて、しばらく気絶する（daze）
-## 絵は tools/art/monsters/skin_bat.py、強さの数字は tools/build_enemies.gd の build_unique_enemies()
+## 絵は tools/art/monsters3d/bat.py（前の絵は tools/art/monsters/skin_bat.py）、強さの数字は tools/build_enemies.gd の build_unique_enemies()
 
 @export_group("皮ばりコウモリ")
 @export var bite_damage := 7.0          ## とびこみのダメージ
@@ -47,6 +47,7 @@ func _try_hang() -> void:
 
 func _set_mode(m: String, anim: String) -> void:
 	_mode = m
+	eye_at = Vector2(-4, 12) if m == "hang" else Vector2.ZERO      # さかさまの頭
 	_enter(State.SPECIAL)
 	sprite.play(anim)
 	if m != "dive":

@@ -10337,3 +10337,219 @@ func red_wolf_save() -> void:
 	for d in get_tree().current_scene.find_children("ExitDoor*", "", true, false): ok["出口が開いている"] = Game.defeated_bosses.has(d.boss_id)
 	Game.delete_save(3)
 	_report("red_wolf_save", ok)
+
+
+## 洞窟の敵3種（ムカデ・甲虫・コウモリ）：天井のある狭い道で、合図・当たり・すき・ひっくり返りを確かめる。cave_foes [天井の高さ 112]
+func _cave_room(high: float) -> Vector2:
+	Game.new_game()
+	Game.seen_intro = []
+	Game.go_dev_room()
+	await wait(1.2)
+	var foot := player().global_position
+	for r: Rect2 in [Rect2(-420, -high - 40.0, 840, 40), Rect2(200, -high, 30, high)]:
+		var b := StaticBody2D.new()
+		b.collision_layer = 1
+		b.collision_mask = 0
+		var c := CollisionShape2D.new()
+		c.shape = RectangleShape2D.new()
+		c.shape.size = r.size
+		b.add_child(c)
+		b.position = foot + r.position + r.size * 0.5
+		get_tree().current_scene.add_child(b)
+	return foot
+
+
+func _foe_at(n: String, at: Vector2) -> Enemy:
+	var e: Enemy = load("res://scenes/enemies/%s.tscn" % n).instantiate()
+	e.position = at
+	get_tree().current_scene.add_child(e)
+	return e
+
+
+func _until(f: Callable, limit: float) -> float:
+	var t := 0.0
+	while t < limit and not f.call():
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+	return t
+
+
+func cave_foes() -> void:
+	var args := OS.get_cmdline_user_args()
+	var high := float(args[args.size() - 1]) if args[args.size() - 1].is_valid_float() else 112.0
+	var foot := await _cave_room(high)
+	var p := player()
+	var ok := {}
+	p.hp = 9999.0
+	# ---- ムカデ：はりつく → 真上へ → かみつく → ぶら下がる → もどる
+	var e: Enemy = _foe_at("centipede", foot + Vector2(-120, -4))
+	await wait(0.2)
+	ok["ムカデ 天井にはりつく"] = e._mode == "cling" and absf(e.global_position.y - (foot.y - high + 13.0)) < 2.0
+	var t := await _until(func() -> bool: return e._mode == "warn", 6.0)
+	ok["ムカデ 真上まで来る"] = t < 6.0 and absf(e.global_position.x - p.global_position.x) < 20.0
+	var h0 := p.hp
+	t = await _until(func() -> bool: return p.hp < h0, 2.5)
+	print("FIEND ムカデ 合図から当たりまで %.2f秒 ダメージ%.1f mode=%s gap=%.0f" % [t, h0 - p.hp, e._mode, e._gap])
+	ok["ムカデ 当たる・合図0.5秒以上"] = p.hp < h0 and t > 0.5
+	if high <= 130.0:
+		t = await _until(func() -> bool: return e._mode == "pull", 4.0)
+		print("FIEND ムカデ 当たってから もどるまで %.2f秒" % t)
+		ok["ムカデ すき1秒以上"] = t >= 1.0 and t < 4.0
+		await _until(func() -> bool: return e._mode == "dangle", 8.0)
+		e.take_hit(1.0, p.global_position.x, 3.0)
+	t = await _until(func() -> bool: return e._mode == "flip", 3.0)
+	ok["ムカデ 落ちて ひっくり返る"] = t < 3.0 and e.is_on_floor() and e.visuals.position == Vector2.ZERO
+	t = await _until(func() -> bool: return e._mode == "", 5.0)
+	print("FIEND ムカデ ひっくり返っている %.2f秒" % t)
+	h0 = p.hp
+	p._invincible = 0.0
+	t = await _until(func() -> bool: return e.state == Enemy.State.ATTACK, 6.0)
+	t = await _until(func() -> bool: return p.hp < h0, 2.0)
+	ok["ムカデ 床の かみつき"] = p.hp < h0 and t > 0.45
+	t = await _until(func() -> bool: return e.state == Enemy.State.ATTACK and e._t < 0.1, 6.0)
+	print("FIEND ムカデ 床：当たってから次の攻撃まで %.2f秒" % t)
+	ok["ムカデ 床のすき"] = t > 1.5
+	e.take_hit(99999.0, p.global_position.x)
+	ok["ムカデ 倒れる"] = e.state == Enemy.State.DEAD
+	e.queue_free()
+	# ---- 甲虫：岩 → 起きる → 突進 → 当たる／かべで ひっくり返る
+	p.global_position = foot + Vector2(-150, 0)
+	e = _foe_at("rock_beetle", foot + Vector2(0, -4))
+	await wait(1.5)
+	ok["甲虫 離れていれば岩のまま・目も光らない"] = e._mode == "rock" and e.eyes_shut
+	h0 = e.hp
+	e.take_hit(10.0, p.global_position.x)
+	ok["甲虫 岩を斬ると起きる"] = e._mode == "wake" and h0 - e.hp < 5.0 and not e.eyes_shut
+	t = await _until(func() -> bool: return e._mode == "ready", 6.0)
+	h0 = p.hp
+	p._invincible = 0.0
+	t = await _until(func() -> bool: return p.hp < h0, 3.0)
+	print("FIEND 甲虫 合図から当たりまで %.2f秒 ダメージ%.1f" % [t, h0 - p.hp])
+	ok["甲虫 突進が当たる"] = p.hp < h0 and t > 0.7
+	t = await _until(func() -> bool: return e._mode == "", 3.0)
+	print("FIEND 甲虫 突進のあとの すき %.2f秒" % t)
+	ok["甲虫 突進のすき"] = t >= 1.0
+	# 正面は かたい・うしろは通る
+	e._charge_wait = 99.0
+	e._cooldown = 9.0
+	await wait(0.3)
+	h0 = e.hp
+	e.take_hit(10.0, e.global_position.x + e.facing * 30.0)
+	var front := h0 - e.hp
+	await wait(0.5)
+	h0 = e.hp
+	e.take_hit(10.0, e.global_position.x - e.facing * 30.0)
+	print("FIEND 甲虫 正面 %.1f うしろ %.1f" % [front, h0 - e.hp])
+	ok["甲虫 正面はかたい"] = front < (h0 - e.hp) * 0.5
+	e.queue_free()
+	# かべに ぶつかる
+	e = _foe_at("rock_beetle", foot + Vector2(60, -4))
+	await wait(0.3)
+	p.global_position = foot + Vector2(160, 0)
+	p._invincible = 9999.0
+	e._wake()
+	t = await _until(func() -> bool: return e._mode == "ready", 6.0)
+	p.global_position = foot + Vector2(-200, 0)
+	t = await _until(func() -> bool: return e._mode == "tip", 3.0)
+	ok["甲虫 かべで ひっくり返る"] = t < 3.0
+	t = await _until(func() -> bool: return e._mode == "", 5.0)
+	print("FIEND 甲虫 ひっくり返っている %.2f秒" % t)
+	ok["甲虫 ひっくり返り2秒以上"] = t >= 2.0
+	e.take_hit(1.0, p.global_position.x, 9.0)
+	ok["甲虫 強攻撃で ひっくり返る"] = e._mode == "tip"
+	e.queue_free()
+	# ---- コウモリ：ぶら下がる → 下を通ると落ちて飛ぶ
+	p._invincible = 0.0
+	p.global_position = foot + Vector2(-200, 0)
+	e = _foe_at("bat", foot + Vector2(0, -60))
+	await wait(0.5)
+	ok["コウモリ ぶら下がる"] = e._mode == "hang" and absf(e.global_position.y - (foot.y - high + 15.0)) < 1.0
+	p.global_position = foot
+	p.velocity.x = 60.0
+	e.wake()
+	h0 = p.hp
+	t = await _until(func() -> bool:
+		p.velocity.x = 60.0
+		return p.hp < h0, 12.0)
+	print("FIEND コウモリ 起きてから かみつくまで %.2f秒 mode=%s" % [t, e._mode])
+	ok["コウモリ かみつく"] = p.hp < h0
+	_report("cave_foes", ok)
+
+
+## 洞窟の敵の動く絵：cave_film <centi・beetle・bat・dark> <はじめのコマ> <終わりのコマ>（1秒12コマ、/tmp/shots/cv_◯_000.png）
+func cave_film() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	seed(5)
+	var foot := await _cave_room(112.0)
+	var p := player()
+	var room := p.get_parent()
+	for h in get_tree().root.find_children("*", "CanvasLayer", true, false): h.hide()
+	for n in room.find_children("*", "", true, false):      # 開発の部屋の かがり火と宝箱は どける
+		if n.is_in_group("bonfires") or n is Chest:
+			n.queue_free()
+	var lamp := PointLight2D.new()      # 洞窟のランプ1つくらいの明るさ
+	lamp.texture = GradientTexture2D.new()
+	lamp.texture.gradient = Gradient.new()
+	lamp.texture.gradient.colors = PackedColorArray([Color.WHITE, Color.BLACK])
+	lamp.texture.fill = GradientTexture2D.FILL_RADIAL
+	lamp.texture.fill_from = Vector2(0.5, 0.5)
+	lamp.texture.fill_to = Vector2(1.0, 0.5)
+	lamp.texture.width = 420
+	lamp.texture.height = 420
+	lamp.color = Color(1.0, 0.72, 0.42)
+	lamp.energy = 0.55
+	lamp.position = foot + Vector2(20, -60)
+	room.add_child(lamp)
+	for r: Array in [[Rect2(-420, -112, 840, 116), Color(0.10, 0.095, 0.11), -4], [Rect2(-420, -200, 840, 88), Color(0.035, 0.032, 0.04), 1], [Rect2(200, -112, 220, 116), Color(0.035, 0.032, 0.04), 1]]:
+		var c := ColorRect.new()
+		c.position = foot + r[0].position
+		c.size = r[0].size
+		c.color = r[1]
+		c.z_index = r[2]
+		room.add_child(c)
+	var es: Array = []
+	if a[1] in ["centi", "dark"]: es.append(_foe_at("centipede", foot + Vector2(-70, -4)))
+	if a[1] in ["beetle", "dark"]: es.append(_foe_at("rock_beetle", foot + Vector2(40, -4)))
+	if a[1] in ["bat", "dark"]: es.append(_foe_at("bat", foot + Vector2(90 if a[1] == "dark" else 0, -60)))
+	p.global_position = foot + Vector2({"centi": 60, "beetle": 96, "bat": -110, "dark": -120}[a[1]], 0)
+	if a[1] == "dark":
+		var z := DarkZone.new()
+		z.position = foot + Vector2(-420, -200)
+		z.size = Vector2(840, 260)
+		room.add_child(z)
+	var cam := Camera2D.new()
+	cam.zoom = Vector2(1.6, 1.6)
+	cam.position = foot + Vector2(20, -56)
+	room.add_child(cam)
+	cam.make_current()
+	var e: Enemy = es[0]
+	var rolled := false
+	for i in int(a[3]):
+		for j in 5:
+			await get_tree().physics_frame
+			p.hp = 100.0
+			p.stamina = 100.0
+			var gap := e.global_position.x - p.global_position.x
+			var go := 0.0
+			var open: bool = e.get("_mode") in ["dangle", "flip", "tired", "daze"]
+			if a[1] == "bat" and e.get("_mode") != "latch": go = 1.0 if p.global_position.x < foot.x + 60.0 else 0.0
+			if not rolled and (e.get("_mode") == "warn" and e._t > 0.3 or e.get("_mode") == "charge" and absf(gap) < 75.0 or e.get("_mode") == "latch" and e._t > 0.9):
+				rolled = true
+				p._set_facing(-1)
+				tap("roll", 0.05)
+			elif open:
+				if absf(gap) > 34.0: go = signf(gap)
+				elif p.state == Player.State.FREE and j == 0:
+					p._set_facing(1 if gap > 0.0 else -1)
+					tap("attack", 0.05)
+			for d in [["move_right", go > 0.0], ["move_left", go < 0.0]]:
+				if d[1]: Input.action_press(d[0])
+				else: Input.action_release(d[0])
+		if i < int(a[2]):
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/shots/cv_%s_%03d.png" % [a[1], i])
+		RenderingServer.render_loop_enabled = false
+	get_tree().quit()

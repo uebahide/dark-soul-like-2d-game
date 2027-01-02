@@ -45,6 +45,8 @@ const FOES := {
 	"wolf": {"weak": ["fire"]},
 	"spider": {"weak": ["fire"], "resist": ["poison"]},
 	"crow": {"weak": ["wind"]},
+	"centipede": {"weak": ["fire"], "resist": ["poison"]},
+	"rock_beetle": {"weak": ["ice"], "resist": ["fire"]},
 	"orc": {"weak": ["poison"]},
 	"troll": {"weak": ["fire", "poison"]},
 	"boss_red_wolf": {"weak": ["fire"]},
