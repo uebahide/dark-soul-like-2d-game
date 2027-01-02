@@ -15,7 +15,7 @@ extends Enemy
 @export var warn_time := 0.55           ## きしんでから かみつくまで（合図）
 @export var dangle_time := 1.4          ## ぶら下がったままの秒数
 @export var flip_time := 1.7
-@export var flip_bonus := 1.6           ## あおむけの間に受けるダメージの倍率
+@export var flip_bonus := 1.4           ## あおむけの間に受けるダメージの倍率
 @export var creep_speed := 78.0         ## 天井をはう速さ
 
 const UP := 13.0             # 天井から node までの距離
@@ -240,10 +240,10 @@ func take_hit(damage: float, from_x: float, poise_damage := 1.0, knockback := 90
 	var high := hung or _mode in ["cling", "creep", "warn"]
 	_heavy = poise_damage >= 2.5
 	var ok := super.take_hit(damage, from_x, poise_damage, knockback)
-	# 天井にいる間：はりついている時は どの攻撃でも、ぶら下がっている時は 強い攻撃か 続けて3回で落ちる
+	# 天井にいる間：はりついている時は どの攻撃でも、ぶら下がっている時は 強い攻撃か 続けて4回で落ちる
 	if ok and high and state != State.DEAD:
 		_poise += poise_damage
-		if not hung or _heavy or _poise >= 3.0:
+		if not hung or _heavy or _poise >= 4.0:
 			_poise = 0.0
 			_heavy = true
 			_drop()

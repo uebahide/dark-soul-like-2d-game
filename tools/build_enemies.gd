@@ -471,7 +471,7 @@ func build_unique_enemies() -> void:
 	# ---- 第2ステージの洞窟 ----
 	# 百本指の大ムカデ：天井にはりつく・真上から ぶら下がって かみつく・落ちてくる・斬られると ひっくり返る
 	make_enemy("centipede", "hundred_finger", "res://scripts/enemies/centipede.gd", Vector2(0, -55), Vector2(34, 13),
-		{"display_name": "百本指の大ムカデ", "max_hp": 62.0, "souls": 60, "move_speed": 62.0, "poise_max": 2.0, "hurt_time": 0.34, "sight_range": 170.0, "leash": 380.0, "attack_cooldown": 1.3},
+		{"display_name": "百本指の大ムカデ", "max_hp": 104.0, "souls": 60, "move_speed": 62.0, "poise_max": 3.0, "hurt_time": 0.34, "sight_range": 170.0, "leash": 380.0, "attack_cooldown": 1.9},
 		[{"anim": "attack", "damage": 15.0, "use_range": 58.0, "total": 1.9, "hit_from": 0.62, "hit_to": 0.74, "hit_offset": Vector2(38, -14), "hit_size": Vector2(44, 28), "lunge": 50.0, "knockback": 130.0, "sfx": "foe_bite"}])
 	# 岩かつぎの甲虫：岩に化ける・角で突進・かべに ぶつかると ひっくり返る
 	make_enemy("rock_beetle", "rock_beetle", "res://scripts/enemies/rock_beetle.gd", Vector2(2, -25), Vector2(36, 22),
