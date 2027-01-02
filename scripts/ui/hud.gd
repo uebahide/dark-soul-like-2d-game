@@ -305,6 +305,11 @@ func _process(delta: float) -> void:
 	_hp_lag.size.x = hp_w * _lag_hp
 	_st_bar.size.x = st_w * player.stamina / max_st
 	_st_bar.modulate = Color.WHITE if player.stamina > 0.0 else Color(0.5, 0.5, 0.5)
+	# 体力（スタミナ）が足りない合図：ゲージの枠が 赤く光って、左右にゆれる
+	var lack := player.short_t > 0.0
+	_st_back.modulate = Color(3.2, 0.7, 0.5) if lack and fmod(player.short_t, 0.2) > 0.1 else Color.WHITE
+	_st_back.position.x = BAR_X - 3 + (roundf(sin(player.short_t * 60.0) * 2.0) if lack else 0.0)
+	_st_bar.position.x = _st_back.position.x + 3.0
 	_hp_tip.position.x = BAR_X + maxf(0.0, hp_w * hp_ratio - 1.0)
 	_hp_tip.visible = hp_ratio > 0.02
 	# HPが3割より少ないと、HPのバーが赤くまたたく（あぶない合図）

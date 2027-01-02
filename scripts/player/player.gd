@@ -125,7 +125,9 @@ const GUARD_COUNTER_POWER := 1.4
 const JUST_GUARD := 0.11
 const JUST_COUNTER_POWER := 1.7
 const PARRY_SKILL_TIME := 0.11
-const GUARD_REGEN := 0.55      # 構えている間のスタミナの回復（ふだんの何倍か）
+const GUARD_DRAIN := 13.0      # 構えている間、1秒に減る体力（スタミナ）。難しさで軽くなる
+const GUARD_START := 12.0      # これだけ体力が無いと、バリアを出せない
+const GUARD_BROKEN := 0.9      # 体力が切れてバリアが割れたあと、また出せるまでの秒
 const GUARD_COST := 0.8        # 守るスタミナ＝受けるはずのダメージ × これ（盾と防御力で さらに軽くなる）
 const DODGE_REFUND := 24.0   # 見切りでもどるスタミナ
 ## 当たった瞬間に止まる長さ（秒）。攻撃ごと。ここに無い攻撃は 0.06
@@ -136,6 +138,11 @@ var _empowered := false      # いまふっている攻撃が、見切りの反�
 var _counter_power := COUNTER_POWER     # 反撃の倍率（見切り・盾返し・ぴったり防御で ちがう）
 var _counter_text := "反撃！"
 static var _guard_tip := false
+var guard_fx: GuardFx         # 前に出るバリア（guard_fx.gd）
+var _jumped := false          # いま空中にいるのは、ジャンプしたからか（歩いて降りたなら false）
+var _guard_lock := 0.0        # バリアが割れて、出せない残り時間
+var _guard_held := false      # 割れたあと、ボタンを押しっぱなしか（はなすまで出ない）
+var short_t := 0.0            # 「体力が足りない」合図の残り時間（HUD のゲージが赤くゆれる）
 const DROP_HOLD := 0.18      # ↓ をこの秒数 押しつづけると、うすい足場から下へ降りる
 var _down_t := 0.0           # ↓ を押しつづけている時間
 var _drop_t := 0.0           # 降りている最中（この間は うすい足場をすり抜ける）
@@ -150,6 +157,8 @@ var _drop_body: PhysicsBody2D = null   # すり抜けている「動く足場」
 func _ready() -> void:
 	add_to_group("player")
 	floor_snap_length = 6.0         # 坂を下るとき、地面からはなれない
+	guard_fx = GuardFx.new()
+	visuals.add_child(guard_fx)
 	tools = PlayerTools.new()
 	tools.name = "Tools"
 	add_child(tools)
@@ -203,6 +212,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = minf(velocity.y + gravity * delta, 520.0)
 		_coyote = maxf(0.0, _coyote - delta)
 	else:
+		_jumped = false
 		_coyote = 0.1
 		_air_jump = true
 		_air_dash = true
@@ -218,6 +228,7 @@ func _physics_process(delta: float) -> void:
 		var to := _hook_to - (global_position + Vector2(0, -16))
 		if to.length() < 14.0 or _hook_t <= 0.0 or (_hook_t < 0.52 and (is_on_wall() or is_on_ceiling())):
 			_hook_t = 0.0
+			_jumped = true
 			velocity = Vector2(facing * 50.0, -160.0)   # 着いたら、ふちに乗れるよう少しはねる
 			_air_jump = true
 			_air_dash = true
@@ -255,10 +266,11 @@ func _physics_process(delta: float) -> void:
 			last_safe_pos = global_position
 	_was_on_floor = is_on_floor()
 
-	# スタミナの自然回復（防御中は遅い）
+	_update_guard_fx(delta)
+	# スタミナの自然回復（防御中は回復しない。減っていく）
 	_regen_wait = maxf(0.0, _regen_wait - delta)
-	if _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK:
-		var rate := stamina_regen * (GUARD_REGEN if state == State.GUARD else 1.0) * (1.0 + Game.equip("regen"))
+	if _regen_wait == 0.0 and stamina < Game.max_stamina() and state != State.ROLL and state != State.ATTACK and state != State.GUARD:
+		var rate := stamina_regen * (1.0 + Game.equip("regen"))
 		stamina = minf(Game.max_stamina(), stamina + rate * delta)
 		stamina_changed.emit()
 
@@ -426,9 +438,12 @@ func _state_free(delta: float) -> void:
 			return
 
 	# 防御（押している間）
-	if Input.is_action_pressed("guard") and is_on_floor():
-		_enter(State.GUARD)
-		return
+	if Input.is_action_pressed("guard") and is_on_floor() and not _guard_held:
+		if _guard_lock <= 0.0 and stamina >= GUARD_START:
+			_enter(State.GUARD)
+			return
+		_guard_held = true
+		no_stamina()
 
 	# 魔法をためている（F を押したまま）。はなすと、たまった段階の魔法が出る
 	if tools.charging:
@@ -447,6 +462,7 @@ func _state_free(delta: float) -> void:
 			if is_swimming():
 				# 泳ぐ：水の中では ひとかき。水面では 水から飛び出す
 				_take_queued()
+				_jumped = true
 				velocity.y = -jump_speed * (0.5 if is_underwater() else 0.95)
 				Game.sfx("step", -8.0, 0.2)
 			elif _coyote <= 0.0 and Game.has_skill("wall_kick") and _wall_side() != 0:
@@ -462,6 +478,7 @@ func _state_free(delta: float) -> void:
 				_flash_color(Color(0.8, 1.0, 0.7), 0.4)
 			elif _coyote > 0.0:
 				_take_queued()
+				_jumped = true
 				velocity.y = -jump_speed * (0.85 if speed_mult < 1.0 else 1.0)
 				_coyote = 0.0
 				Game.sfx("jump", -10.0)
@@ -470,6 +487,7 @@ func _state_free(delta: float) -> void:
 				# 技：二段ジャンプ
 				_take_queued()
 				_air_jump = false
+				_jumped = true
 				velocity.y = -jump_speed * 0.92
 				Game.sfx("air_jump", -5.0)
 				Game.voice("jump", true)
@@ -793,12 +811,44 @@ func _state_guard(delta: float) -> void:
 	if not Input.is_action_pressed("guard") or not is_on_floor():
 		_enter(State.FREE)
 		return
+	_use_stamina(GUARD_DRAIN * Game.difficulty_mult("tire") * delta)
+	if stamina <= 0.0:
+		_guard_break()
+		return
 	if _queued == "roll" and stamina > 0.0:
 		_take_queued()
 		_start_roll()
 	elif _queued == "attack" and stamina > 0.0:
 		_take_queued()
 		_start_attack("attack1")
+
+
+## 体力が切れて、バリアが割れる。少しの間は出せない
+func _guard_break() -> void:
+	guard_fx.shatter()
+	_guard_lock = GUARD_BROKEN
+	_guard_held = true
+	Game.sfx("clang", -1.0, 0.0)
+	Game.sfx("loot_gem", 0.0)
+	shake(4.0)
+	no_stamina()
+	_enter(State.FREE)
+
+
+## 体力（スタミナ）が足りない合図：頭の上の言葉と、左上のゲージの赤いまたたき
+func no_stamina() -> void:
+	if short_t <= 0.3:
+		pop_text("体力が足りない！", Color(1.0, 0.45, 0.32))
+	short_t = 0.9
+
+
+func _update_guard_fx(delta: float) -> void:
+	_guard_lock = maxf(0.0, _guard_lock - delta)
+	short_t = maxf(0.0, short_t - delta)
+	if not Input.is_action_pressed("guard"):
+		_guard_held = false
+	guard_fx.ratio = stamina / Game.max_stamina()
+	guard_fx.show_up(state == State.GUARD)
 
 
 func _state_heal(delta: float) -> void:
@@ -850,6 +900,7 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 			_flash_color(Color(1.0, 1.0, 0.7), 0.8)
 			_invincible = 0.35
 			pop_text("ぴったり！", Color(1.0, 1.0, 0.7))
+			guard_fx.hit()
 			_guard_reward(damage, JUST_COUNTER_POWER)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				if e is Enemy and absf(e.global_position.x - global_position.x) < 80.0 and absf(e.global_position.y - global_position.y) < 60.0 and (e.global_position.x - global_position.x) * facing > 0.0:
@@ -858,12 +909,14 @@ func take_hit(damage: float, from_x: float, knockback := 140.0, unblockable := f
 		var cost := damage * GUARD_COST * Game.guard_cost_mult()
 		if stamina >= cost:
 			_use_stamina(cost)
+			guard_fx.hit()
 			velocity.x = push_dir * knockback * 0.5
 			Game.sfx("clang", -3.0)
 			shake(2.0)
 			_guard_reward(damage, GUARD_COUNTER_POWER)
 			return true
 		_use_stamina(stamina)
+		_guard_break()
 		damage *= 0.5
 		Game.sfx("clang", -3.0)
 
@@ -1151,6 +1204,9 @@ var _ledge_wait := 0.0          # はなしてから、次につかまれるま�
 func _try_ledge(dir: float) -> bool:
 	if dir == 0.0 or is_on_floor() or is_swimming() or _ledge_wait > 0.0 or velocity.y < -40.0 or tools.charging \
 			or not sprite.sprite_frames.has_animation("climb"):
+		return false
+	# 歩いて降りただけなら つかまらない（ジャンプした時か、↑ を押している時だけ）
+	if not _jumped and not Input.is_action_pressed("jump"):
 		return false
 	var corner := Ledge.find(self, int(signf(dir)))
 	if corner == Vector2.INF:

@@ -5072,6 +5072,18 @@ func ledge_look() -> void:
 			p.camera.reset_smoothing()
 			var key := "move_right" if dir > 0 else "move_left"
 			Input.action_press(key)
+			if tried[dir] == 1:                # 歩いて降りた時は つかまらない
+				p._jumped = false
+				for i in 40:
+					await get_tree().physics_frame
+					if p.state == Player.State.LEDGE:
+						ng.append("歩いて降りたのに つかまった")
+						break
+				p._enter(Player.State.FREE)
+				p._ledge_wait = 0.0
+				p.velocity = Vector2.ZERO
+				p.global_position = at + Vector2(-dir * 9.0, 22.0)
+			p._jumped = true
 			var held := false
 			for i in 40:
 				await get_tree().physics_frame
@@ -5395,4 +5407,54 @@ func buttons_b() -> void:
 	await wait(0.1)
 	await shot("bt_ask")
 	print("BUTTONS_B NG=[]")
+	get_tree().quit()
+
+
+## 防御のバリア：前に出る・構えている間 体力が減る・切れると割れて しばらく出せない・はなすと また出せる
+func barrier() -> void:
+	RenderingServer.render_loop_enabled = false
+	var ng := []
+	await start_level()
+	await wait(3.0)
+	var p := player()
+	p.global_position.x += 230.0
+	p.camera.reset_smoothing()
+	await wait(0.4)
+	hold("guard", true)
+	await wait(0.4)
+	await shot("barrier_full")
+	if not p.guard_fx.visible or p.stamina >= Game.max_stamina():
+		ng.append("バリアが出ない・体力が減らない %.1f" % p.stamina)
+	p._use_stamina(20.0)
+	p.take_hit(6.0, p.global_position.x + 20.0 * p.facing)
+	await wait(0.03)
+	await shot("barrier_hit")
+	p.stamina = 50.0
+	await wait(0.1)
+	await shot("barrier_half")
+	p.stamina = 18.0
+	await wait(0.1)
+	await shot("barrier_low")
+	p.stamina = 0.5
+	await wait(0.12)
+	await shot("barrier_break")
+	if p.state == Player.State.GUARD:
+		ng.append("体力が切れても構えたまま")
+	await wait(1.6)
+	if p.state == Player.State.GUARD:
+		ng.append("押しっぱなしで また出た")
+	hold("guard", false)
+	await wait(0.2)
+	hold("guard", true)
+	await wait(0.2)
+	if p.state != Player.State.GUARD:
+		ng.append("はなして押しても出ない")
+	# 後ろからの攻撃は 守れない
+	var hp0: float = p.hp
+	p._invincible = 0.0
+	p.take_hit(6.0, p.global_position.x - 20.0 * p.facing)
+	if p.hp >= hp0:
+		ng.append("後ろからも守れた")
+	hold("guard", false)
+	print("BARRIER NG=", ng)
 	get_tree().quit()
