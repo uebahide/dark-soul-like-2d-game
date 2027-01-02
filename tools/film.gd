@@ -51,9 +51,10 @@ func _tick() -> void:
 	_n += 1
 	if _n % STEP == 1 and _n > 1:
 		var img := get_viewport().get_texture().get_image()
-		var part := img.get_region(_crop)
-		if _crop.size.x != 480:
-			part.resize(480, 270, Image.INTERPOLATE_LANCZOS)
+		var k := img.get_width() / 960       # 画面は 1920×1080 で写す（字も絵も くっきり。ユーザー 2027-01-02「画質が良くない」）
+		var part := img.get_region(Rect2i(_crop.position * k, _crop.size * k))
+		if part.get_width() != 960:
+			part.resize(960, 540, Image.INTERPOLATE_LANCZOS)
 		part.save_png("%s/%03d.png" % [_dir, _shot])
 		_shot += 1
 	RenderingServer.render_loop_enabled = _n % STEP == 0
@@ -431,15 +432,19 @@ func f_sub() -> void:
 
 func f_bow() -> void:
 	clear_foes()
-	whole()
+	_crop = Rect2i(300, 105, 660, 371)
 	Game.subs = {"bow": 1}
 	Game.sub_equipped = "bow"
 	await at(44)
 	rec()
 	await wait(0.2)
-	await tap("sub", 0.1)
-	await wait(1.3)
-	await push("sub", 1.45)
+	Input.action_press("sub")
+	await wait(1.1)
+	await push("ui_up", 0.42)
+	await wait(0.35)
+	await push("ui_down", 0.62)
+	await wait(0.5)
+	Input.action_release("sub")
 	await wait(1.5)
 
 

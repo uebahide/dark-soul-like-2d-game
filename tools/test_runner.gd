@@ -6282,8 +6282,8 @@ func shot_cut() -> void:
 	get_tree().quit()
 
 
-## 弓：いっぱいで はなせば強い矢、引き続けると 失敗して 足もとに落ちる
-func bow_over() -> void:
+## 弓のねらい：上・下・左向きで、点線の先と 本当に着いた所が合うか
+func bow_aim() -> void:
 	var ng := []
 	await start_level()
 	await wait(2.0)
@@ -6292,26 +6292,46 @@ func bow_over() -> void:
 	p.camera.reset_smoothing()
 	Game.give_sub("bow")
 	await wait(3.5)
-	for c in [[1.6, true], [3.2, false]]:
+	var n := 0
+	for c in [["ui_up", 0.28, 1], ["ui_up", 0.9, 1], ["ui_down", 0.25, 1], ["ui_down", 0.9, 1], ["ui_up", 0.45, -1], ["", 0.3, 1]]:
+		n += 1
 		p.stamina = 100.0
-		var x0 := p.global_position.x
+		Input.action_press("move_right" if c[2] > 0 else "move_left")
+		await wait(0.05)
+		Input.action_release("move_right")
+		Input.action_release("move_left")
+		await wait(0.3)
 		hold("sub", true)
-		var far := 0.0
-		var n: int = int(c[0] * 60.0) + 90
-		for i in n:
+		await wait(0.45)
+		if c[0] != "":
+			hold(c[0], true)
+		await wait(c[1])
+		if c[0] != "":
+			hold(c[0], false)
+		await wait(1.5 - c[1] + (2.5 if n == 1 else 0.0))
+		await still("aim_%d" % n)
+		var path: SubFx = null
+		for s in p.get_children():
+			if s is SubFx and s.kind == "bow_path":
+				path = s
+		var goal := Vector2.ZERO if path == null else path.points[path.points.size() - 1]
+		var mark := 0 if path == null else path.hit
+		if path == null:
+			ng.append("点線がない %d" % n)
+		hold("sub", false)
+		var last := Vector2.ZERO
+		for i in 200:
 			await get_tree().physics_frame
-			if i == int(c[0] * 60.0):
-				hold("sub", false)
-			if not c[1] and i in [70, 135, 158, 175]:
-				await still("over_%d" % i)
+			if p.state == Player.State.FREE and not p.is_on_floor():
+				ng.append("とんだ %d" % n)
+				break
+			if i == 14:
+				await still("aim_%d_go" % n)
 			for s in p.get_parent().get_children():
-				if s is SubFx and s.kind == "arrow":
-					far = maxf(far, s.global_position.x - x0)
-		print(c, " 飛んだ ", roundf(far), " 矢 ", Game.arrows(), " ", p.state)
-		if (far > 200.0) != c[1]:
-			ng.append(c)
-		await wait(0.5)
-	if p.state != Player.State.FREE:
-		ng.append("動けない")
-	print("bow_over NG=", ng)
+				if s is SubFx and s.kind in ["arrow", "arrow_stuck"] and s._t < 0.05 + 9.0 * float(s.kind == "arrow"):
+					last = s.global_position
+		print(c, " 角度 ", snappedf(Subs._aim, 1.0), " 点線 ", (goal - p.global_position).round(), " しるし ", mark, " 本当 ", (last - p.global_position).round())
+		if mark > 0 and goal.distance_to(last) > 14.0:
+			ng.append("ずれ %d %d" % [n, goal.distance_to(last)])
+	print("bow_aim NG=", ng)
 	get_tree().quit()

@@ -17,6 +17,8 @@ var fire := false           ## 火の矢か
 var arrow := "arrow_iron"   ## 矢の種類（色を変える。items.gd の ARROWS の名前）
 var ang := 0.0              ## 矢の向き（ラジアン。下が＋）
 var power := 0.0            ## 弓の ためぐあい 0〜1
+var points := PackedVector2Array()      ## 弓の道すじ（ステージの中の場所）
+var hit := 0                ## 道すじの先：0＝空、1＝かべや地面、2＝敵や的
 var show_len := 0.0         ## つがえた矢の、手より前に見えている長さ
 var hit_k := 0.41           ## 道具を出す瞬間（life の何割のところか）
 
@@ -45,10 +47,17 @@ const ARROW_TIP := 9.6       ## 矢の まん中から先まで（ドット）
 
 ## at＝矢の まん中。angle＝向き（ラジアン、下が＋）。cut＝先から この長さだけ描く（0 なら全部）
 func _arrow(at: Vector2, angle: float, stuck := false, cut := 0.0) -> void:
+	var rest := minf(0.0, angle + deg_to_rad(15.0))      # 絵は 15度より上向きが無いので、残りは 回して描く
+	if rest < 0.0:
+		angle -= rest
+		draw_set_transform(at, rest)
+		at = Vector2.ZERO
 	var col := clampi(roundi((rad_to_deg(angle) + 15.0) / 5.0), 0, 21)
 	var row := maxi(0, ARROW_KINDS.find(arrow)) + (3 if stuck else 0)
 	var skip := clampf(16.0 + ARROW_TIP * cos(angle) - cut * cos(angle), 0.0, 31.0) if cut > 0.0 else 0.0
 	draw_texture_rect_region(ARROW_SHEET, Rect2(at + Vector2(-16.0 + skip, -16), Vector2(32.0 - skip, 32)), Rect2(col * 64 + skip * 2.0, row * 64, 64.0 - skip * 2.0, 64), Color(1, 1, 1, _a))
+	if rest < 0.0:
+		draw_set_transform(Vector2.ZERO)
 
 
 ## 回した座標で多角形を描く
@@ -228,9 +237,33 @@ func _draw() -> void:
 				draw_arc(Vector2.ZERO, 7.0, -PI * 0.5, -PI * 0.5 + TAU * power, 28, _c(Color8(255, 236, 180), 0.9), 1.0, true)
 				if full:
 					_star(0, 0, 7.0 + sin(_t * 18.0) * 2.0, Color8(255, 246, 214))
+		"bow_path":            # ねらいの 点線。先へ流れて、遠いほど うすい
+			_a = 1.0
+			var all := 0.0
+			for i in range(1, points.size()):
+				all += points[i].distance_to(points[i - 1])
+			var gap := 9.0
+			var next := 22.0 + fposmod(_t * 26.0, gap)
+			var done := 0.0
+			var tone := Color8(255, 214, 120) if hit == 2 else Color8(240, 244, 255)
+			for i in range(1, points.size()):
+				var len := points[i].distance_to(points[i - 1])
+				while next <= done + len and next < all - 3.0:
+					var q := points[i - 1].lerp(points[i], (next - done) / maxf(0.01, len))
+					var fade := clampf(1.0 - next / 620.0, 0.25, 1.0) * clampf((next - 20.0) / 12.0, 0.0, 1.0)
+					draw_circle(q, 2.3, Color(0.05, 0.05, 0.1, 0.45 * fade), true, -1.0, true)
+					draw_circle(q, 1.45, Color(tone, 0.95 * fade), true, -1.0, true)
+					next += gap
+				done += len
+			if hit > 0 and not points.is_empty():      # 着く所の しるし
+				var e := points[points.size() - 1]
+				var r := (6.5 if hit == 2 else 4.5) + sin(_t * 8.0) * 0.7
+				draw_arc(e, r, 0.0, TAU, 24, Color(0.05, 0.05, 0.1, 0.5), 2.4, true)
+				draw_arc(e, r, 0.0, TAU, 24, Color(tone, 0.95), 1.2, true)
+				draw_circle(e, 1.3, Color(tone, 0.95), true, -1.0, true)
 		"bow_burst":           # いっぱいに ためて放した時の 風の輪
 			for i in 2:
-				draw_set_transform(Vector2(s * (10 + 12 * i), 0), 0.0, Vector2(0.38, 1.0))
+				draw_set_transform(Vector2.from_angle(ang) * s * (10 + 12 * i), ang, Vector2(0.38, 1.0))
 				draw_arc(Vector2.ZERO, 6.0 + s * (16.0 - 5.0 * i), 0.0, TAU, 30, _c(Color8(255, 236, 190), (1.0 - k) * 0.9), 1.5, true)
 			draw_set_transform(Vector2.ZERO)
 		"arrow_hit":

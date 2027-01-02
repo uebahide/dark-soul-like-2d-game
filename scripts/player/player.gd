@@ -1183,6 +1183,7 @@ func _update_flash(delta: float) -> void:
 	var m := sprite.material as ShaderMaterial
 	if m == null:
 		return
+	m.set_shader_parameter("bend", Subs.bow_bend(self))      # 弓のねらい：上半身を かたむける
 	_flash = maxf(0.0, _flash - delta * 4.0)
 	m.set_shader_parameter("flash", _flash)
 	# 無敵時間中は点滅させる

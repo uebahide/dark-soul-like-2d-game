@@ -57,7 +57,7 @@ const DROP_MORE := Items.DROP_MORE
 ## up＝Lv2・Lv3 の説明、cost＝Lv2・Lv3 への改造の値段。動きの中身は scripts/player/subs.gd
 ## desc は14文字まで（えらぶ輪で1行）。more＝持ち物メニューと錬成所に出す、くわしい説明（34文字まで）
 const SUBWEAPONS := {
-	"bow": {"name": "弓", "desc": "長押しで 遠く強く飛ぶ", "more": "長押しで引きしぼると 遠く・速く・強く飛ぶ。的も撃てる", "cool": 0.25, "stamina": 10.0, "power": 1.0,
+	"bow": {"name": "弓", "desc": "長押しで 遠く強く飛ぶ", "more": "長押しで 遠く強く飛ぶ。引く間は ↑↓でねらえる", "cool": 0.25, "stamina": 10.0, "power": 1.0,
 		"up": ["矢が2本になる", "火の矢。当たると燃えつづける"], "cost": [{"gold": 300, "mats": {"fang": 6, "hide": 4}}, {"gold": 900, "mats": {"ember": 5, "steel": 4}}]},
 	"boomerang": {"name": "ブーメラン", "desc": "行きと帰りで2回切る", "more": "行きと帰りで切る。落とし物も持ち帰る", "cool": 0.9, "stamina": 12.0, "power": 0.65,
 		"up": ["先で回って、何度も切る", "2枚いっぺんに投げる"], "cost": [{"gold": 700, "mats": {"doubloon": 5, "seaweed": 6}}, {"gold": 2000, "mats": {"steel": 5, "abyssiron": 3}}]},

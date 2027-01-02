@@ -13,7 +13,13 @@ const BOW_HAND := Vector2(14, -32)     ## 放す時の矢の場所（弓をに�
 ## 弓のため：G を押したままにすると、引ききった姿のまま止まる。BOW_FULL 秒で いっぱい。はなすと飛ぶ
 const BOW_HOLD := 0.345        ## ここで止まる（引ききった絵）
 const BOW_FULL := 1.0
-const BOW_OVER := 1.1          ## いっぱいから さらに これだけ引き続けると 失敗（手がふるえ、矢が すべり落ちる。ユーザー 2027-01-02）
+## ねらい：引いている間 ↑↓ で 矢の向きを変える（度。上が＋。ユーザー 2027-01-02）
+const BOW_AIM := [-35.0, 45.0]      ## 下と上の はし
+const BOW_AIM_SPEED := 70.0         ## 1秒に 何度うごくか
+const BOW_WAIST := Vector2(-1, -19) ## 上半身を かたむける中心（腰。足もとから）
+const BOW_ARM := Vector2(0, -33)    ## 腕と弓を 上げ下げする中心（肩。足もとから）
+const BOW_LEAN := 0.35              ## ねらいの角度のうち、腰で かたむく分（残りは 肩から先。シェーダーの lean と同じ）
+const BOW_LIFT := 1.6               ## 上へ向けた矢ほど 重さを ふやす（遠くへ 飛びすぎないように）
 const BOW_SPEED := [290.0, 500.0]      ## 矢の速さ（ドット/秒）［ためない, いっぱい］。速いほど 遠くまで飛ぶ（平らな所で 約200 → 約370）
 const BOW_RISE := [5.0, 4.0]   ## 少し上へ向けて放つ角度（度）
 const BOW_FALL := 210.0        ## 矢にかかる重さ。放した時から ずっと かかるので、ゆるい弓なりに飛ぶ
@@ -64,11 +70,17 @@ static func begin(p: Player, cast_kind: String) -> String:
 	if _using == "bow" and p.sprite.sprite_frames.has_animation("bow"):      # 弓は主人公の絵に入っている
 		sound("bow", "draw", -6.0)
 		_charge = 0.0
-		_slipped = false
+		_aim = 0.0
 		var ar := SubFx.put(p, Vector2.ZERO, "hold_arrow", {"life": 30.0, "dir": p.facing, "arrow": Game.current_arrow(), "fire": lv >= 3})      # 種類ごとの矢を、主人公の絵の矢に かさねる
 		ar.name = "SubHold"
 		ar.material = null
 		ar.each = _hold_arrow.bind(p)
+		var path := SubFx.put(p, Vector2.ZERO, "bow_path", {"life": 30.0})      # 飛ぶ道すじの 点線
+		path.top_level = true
+		path.position = Vector2.ZERO
+		path.scale = Vector2.ONE
+		path.visible = false
+		path.each = _show_path.bind(p)
 		return "bow"
 	var time := 0.34 / speed()
 	if _using == "mirror":
@@ -98,12 +110,11 @@ static func _hold_arrow(fx: SpellFx, _delta: float, p: Player) -> void:
 		fx.scale.x = p.facing
 		fx.position = mid + Vector2(p.facing * (a[0] - 1.0), a[1] - 3.0)
 		fx.ang = deg_to_rad(a[2])
+		var bend := deg_to_rad(_aim)
+		fx.position = _bow_turn(p, fx.position)
+		fx.ang -= bend
 		fx.show_len = a[3]
 		fx.power = bow_charge()
-		var s := bow_strain()      # 引きすぎ：だんだん強く ふるえて 赤くなる
-		fx.modulate = Color(1, 1, 1).lerp(Color(1.0, 0.35, 0.25), s)
-		fx.position += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * s * 1.8
-		fx.ang += randf_range(-0.07, 0.07) * s
 
 
 static var _charge := 0.0       # 弓をためている秒数
@@ -113,38 +124,95 @@ static func bow_charge() -> float:
 	return clampf(_charge / BOW_FULL, 0.0, 1.0) if _using == "bow" else 0.0
 
 
-static var _slipped := false    # 引きすぎて 失敗した
+static var _aim := 0.0          # ねらいの向き（度。上が＋）
 
-## いっぱいを すぎてからの 手のふるえ 0〜1。1で失敗
-static func bow_strain() -> float:
-	return clampf((_charge - BOW_FULL - 0.25) / (BOW_OVER - 0.25), 0.0, 1.0) if _using == "bow" else 0.0
+## 肩と腰で ねらいの向きへ回した場所（足もとから）
+static func _bow_turn(p: Player, at: Vector2) -> Vector2:
+	var waist := Vector2(p.facing * BOW_WAIST.x, BOW_WAIST.y)
+	var arm := Vector2(p.facing * BOW_ARM.x, BOW_ARM.y)
+	var turn := -deg_to_rad(_aim) * p.facing
+	at = arm + (at - arm).rotated(turn * (1.0 - BOW_LEAN))
+	return waist + (at - waist).rotated(turn * BOW_LEAN)
+
+
+## 主人公の上半身を かたむける角度（ラジアン。左向きの絵も 中では右向きなので 同じ符号。player.gd が 毎コマ シェーダーの bend に入れる）
+static func bow_bend(p: Player) -> float:
+	if p.sprite.animation != "bow" or p.state != Player.State.ATTACK:
+		return 0.0
+	return -deg_to_rad(_aim) * (1.0 - smoothstep(BOW_SHOT + 0.1, BOW_TIME, p._t))
+
+
+## 放つ時の はじめの場所（足もとから）・速さ・重さ・当たりの ずれ。飛ぶ矢と 点線の 両方が使う
+static func _bow_start(p: Player, k: float) -> Dictionary:
+	var way := deg_to_rad(lerpf(BOW_RISE[0], BOW_RISE[1], k) + _aim)
+	return {"hand": _bow_turn(p, Vector2(p.facing * BOW_HAND.x, BOW_HAND.y)), "ang": -way,
+		"vel": Vector2(p.facing * cos(way), -sin(way)) * lerpf(BOW_SPEED[0], BOW_SPEED[1], k),
+		"fall": BOW_FALL * (1.0 + BOW_LIFT * maxf(0.0, sin(deg_to_rad(_aim)))),
+		"box": (BOX + Vector2(0, SHOT.y - BOW_HAND.y)) * maxf(0.0, 1.0 - absf(_aim) / 20.0)}       # まっすぐの時だけ 当たりを下げる（小さい敵にも当たる）
+
+
+## 当たりの ずれは、矢が落ちるにつれて なくなる（矢そのものの場所で当たる）
+static func _bow_box(box: Vector2, drop: float) -> Vector2:
+	return box * (1.0 - clampf(drop / 16.0, 0.0, 1.0))
+
+
+## 引いている間の 点線。飛ぶ矢と同じ計算で 先を たどる
+static func _show_path(fx: SpellFx, _delta: float, p: Player) -> void:
+	if p.sprite.animation != "bow" or p._cast_done or p.state != Player.State.ATTACK:
+		fx.queue_free()
+		return
+	fx.visible = _charge > 0.04
+	if not fx.visible:
+		return
+	var s := _bow_start(p, bow_charge())
+	var at: Vector2 = p.global_position + s["hand"]
+	var top := at.y
+	var vel: Vector2 = s["vel"]
+	var pts := PackedVector2Array([at])
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(18, 18)
+	var hit := 0                  # 1＝かべや地面、2＝敵や的
+	var step := 1.0 / 60.0
+	for i in 60:
+		var old := at + _bow_box(s["box"], at.y - top)
+		for n in 3:
+			at += vel * step
+			vel.y += s["fall"] * step
+		var now := at + _bow_box(s["box"], at.y - top)
+		for h in fx._query(shape, now, 20):
+			if h["collider"].has_method("take_hit") or h["collider"].has_method("arrow_hit"):
+				hit = 2
+		var ray := p.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(old, now, 1))
+		if hit == 0 and not ray.is_empty() and not ray["collider"] is CharacterBody2D:
+			hit = 2 if ray["collider"].has_method("arrow_hit") else 1
+			at += ray["position"] - now
+		pts.append(at)
+		if hit > 0:
+			break
+	fx.points = pts
+	fx.hit = hit
+	fx.power = bow_charge()
 
 
 ## 弓を引いたまま G を押している間 true（動きを ここで止める。player.gd の _state_attack から 毎コマ）
 static func bow_hold(p: Player, delta: float) -> bool:
 	if _using != "bow" or p._cast_done or p._t < BOW_HOLD or p.sprite.animation != "bow":
 		return false
-	if _slipped or not Input.is_action_pressed("sub") or not p.controllable:
+	if not Input.is_action_pressed("sub") or not p.controllable:
 		if p.sprite.speed_scale == 0.0:
 			p.sprite.speed_scale = 1.0
 		return false
 	var old := _charge
 	_charge += delta
 	p._t = BOW_HOLD
+	_aim = clampf(_aim + Input.get_axis("ui_down", "ui_up") * BOW_AIM_SPEED * delta, BOW_AIM[0], BOW_AIM[1])
+	if p._queued == "jump":       # ↑は ジャンプのキーでもあるので、引いている間は とばない
+		p._take_queued()
 	p.sprite.frame = 5
 	p.sprite.speed_scale = 0.0
 	if old < BOW_FULL and _charge >= BOW_FULL:        # いっぱいに なった合図
 		sound("bow", "draw", -8.0)
 		Game.sfx("ui", -4.0, 0.0)
-	for at in [0.35, 0.7]:      # 弦が きしむ
-		if old < BOW_FULL + BOW_OVER * at and _charge >= BOW_FULL + BOW_OVER * at:
-			sound("bow", "draw", -4.0)
-			p.shake(1.0 + at)
-	if _charge >= BOW_FULL + BOW_OVER:
-		_slipped = true
-		p.sprite.speed_scale = 1.0
-		p.pop_text("引きすぎた！", Color(1.0, 0.55, 0.4))
-		return false
 	return true
 
 
@@ -174,35 +242,22 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 	var at := p.global_position
 	var hand := at + Vector2(f * SHOT.x, SHOT.y)
 	var d: float = unit * float(Game.SUBWEAPONS[id]["power"])
-	if id not in ["hammer", "hookshot"] and not (id == "bow" and _slipped):
+	if id not in ["hammer", "hookshot"]:
 		sound(id, "use")
 	match id:
-		"bow" when _slipped:
-			# 引きすぎ：矢が 弦から すべって、足もとに ぽとりと落ちる。体力も よけいに使う
-			p._use_stamina(14.0)
-			p.shake(2.0)
-			Game.sfx("loot_wood", -2.0)
-			var limp := SubFx.put(par, at + Vector2(f * BOW_HAND.x, BOW_HAND.y), "arrow", {"dir": f, "vel": Vector2(f * 46.0, -50.0), "life": 1.1, "arrow": Game.arrow_shot, "power": 0.0, "ang": -0.3})
-			limp.each = func(fx: SpellFx, delta: float) -> void:
-				if fx.global_position.y < at.y - 2.0:
-					fx.vel.y += 420.0 * delta
-					fx.ang += 5.0 * delta
-				elif fx.vel != Vector2.ZERO:
-					fx.vel = Vector2.ZERO
-					fx.ang = 0.06
-					Game.sfx("loot_wood", -8.0)
-				fx.modulate.a = 1.0
 		"bow":
 			# 放した時から ゆるい弓なりに飛び、地面や かべに刺さる。遠くまで飛ぶほど強い（10マスで1.6倍）。長くためるほど 速く・遠く・強い。Lv2：2本、Lv3：火の矢
 			var shot: String = Game.arrow_shot
 			var k := bow_charge()
-			var rise := deg_to_rad(lerpf(BOW_RISE[0], BOW_RISE[1], k))
-			var v0 := Vector2(f * cos(rise), -sin(rise)) * lerpf(BOW_SPEED[0], BOW_SPEED[1], k)
-			var box := BOX + Vector2(0, SHOT.y - BOW_HAND.y)          # 当たりの高さは ほかの弾と同じ（小さい敵にも当たる）
-			hand = at + Vector2(f * BOW_HAND.x, BOW_HAND.y)
+			var s := _bow_start(p, k)
+			var rise: float = -s["ang"]
+			var v0: Vector2 = s["vel"]
+			var box: Vector2 = s["box"]
+			var fall: float = s["fall"]
+			hand = at + s["hand"]
 			if k >= 1.0:
 				p.shake(2.0)
-				SubFx.put(par, hand + Vector2(f * 12, 0), "bow_burst", {"dir": f, "life": 0.28})
+				SubFx.put(par, hand + v0.normalized() * 12.0, "bow_burst", {"dir": f, "life": 0.28, "ang": -rise})
 			for i in (2 if lv >= 2 else 1):
 				var dmg := d * (0.75 if lv >= 2 else 1.0) * (1.0 + BOW_POWER * k)
 				var fly := {"dist": 0.0, "ang": -rise, "top": hand.y - 7 * i}
@@ -210,10 +265,10 @@ static func use(p: Player, id: String, lv: int, unit: float) -> void:
 					"tags": ["arrow", "fire"] if lv >= 3 else ["arrow"], "poise": 1.0 + k, "knock": 70.0 + 70.0 * k, "on_hit": _bow_hit.bind(unit, lv),
 					"each": func(fx: SpellFx, delta: float) -> void:
 						fly["dist"] += absf(fx.vel.x) * delta
-						fx.vel.y += BOW_FALL * delta
+						fx.vel.y += fall * delta
 						fly["ang"] = atan2(fx.vel.y, absf(fx.vel.x))
 						fx.ang = fly["ang"]
-						fx.center = box * (1.0 - clampf((fx.global_position.y - fly["top"]) / 16.0, 0.0, 1.0))      # 落ちるにつれて、矢そのものの場所で当たる
+						fx.center = _bow_box(box, fx.global_position.y - fly["top"])
 						fx.damage = dmg * (1.0 + 0.6 * minf(fly["dist"] / 160.0, 1.0)),
 					"on_end": func(pos: Vector2) -> void:
 						var way := Vector2(f * cos(fly["ang"]), sin(fly["ang"]))
