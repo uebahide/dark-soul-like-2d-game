@@ -15,7 +15,7 @@ if NAT: BACK=9.5;MG=160
 # 森に あとから足した道（足す前の はじめのドット, 足したドット）。「足す前の場所」で計算するので、前に写した絵と ぴったり つながる。
 # 1枚ごとに、地形データを 左へ FR ドットずらして写し、置き場所だけ 右へもどす。nature3.py の数字は 全部 足す前のまま（build_project.gd の FOREST_ADD と そろえる）
 ADDS=[(1024,1024),(1536,1024),(3904,1536),(8192,1536),(10240,1536)];FR=0
-STAGE='stage1_forest';KIND='wood'                                      # KIND：wood＝外の土と草、cave＝岩だけの洞窟（第2ステージ。絵の番号 8〜16）
+XE=896;STAGE='stage1_forest';KIND='wood'                                      # KIND：wood＝外の土と草、cave＝岩だけの洞窟（第2ステージ。絵の番号 8〜16）
 def spans():
     """足した道の (いまの はじめ, おわり, 足す前のはじめ, ドット数, それまでに足した合計)"""
     o=[];t=0
@@ -63,7 +63,7 @@ class Ground:
         a=np.asarray(m)>0;last=min(len(a),(rows.max()+1)*T-top);a=a[:last]
         fl=[int(np.argmax(~a[::-1,x])) for x in range(4*T,s.w-4*T,T)];cut=max(0,last-max([q for q in fl if q<(1100 if STAGE=='stage1_forest' else 1400)] or [last])-300);cut=cut if KIND=='wood' else max(0,int(min(r_ for c_,r_ in d['back'] if s.x0//T<=c_<=(s.x0+s.w)//T)*T-top-140));a=a[cut:];top+=cut;s.top=top;last-=cut             # 空まで とどく かべは、見える高さで切る
         if (s.x0<0): a[:,:-s.x0]=a[:,-s.x0:-s.x0+1]                                     # 左はしの外
-        xe=896*T-s.x0
+        xe=XE*T-s.x0
         if xe<s.w: a[:,xe:]=a[:,xe-1:xe]
         if KIND=='cave':                                                          # 天井と壁の かどを とって、自然な でこぼこに（見た目だけ。床の線は そのまま）
             fl=np.zeros_like(a);fl[1:]=a[1:]&~a[:-1];near=nd.binary_dilation(fl,np.ones((45,1)),iterations=1)

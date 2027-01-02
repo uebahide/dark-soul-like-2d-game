@@ -70,3 +70,7 @@ cp hero/lay/layers.json ../../assets/sprites/hero3d/layers.json
 - 重ねる所：scripts/core/game.gd の `hero_texture`（体 → ちがう所 → 後ろの絵 → 前の絵。約0.1〜0.2秒、4つまで おぼえる）
 - 形の無い装備（まだ作っていない物）は、何も着けていない時の見た目で出ます。足すときは `FORMS` に形を書いて、上の手順で写す
 - 確かめ：`godot --headless … res://tools/test.tscn -- hero_layers`（組み合わせをならべた絵が /tmp/shots/hero_layers_r.png・_l.png に出る）
+
+## 開発室（dev3.py）
+開発室（dev_room）も、第2ステージの城と同じ石づくり（castle3.py の石・床・光）で写しています。1枚＝32列、0〜13 の14枚。
+部屋を足した・動かした時は、FLAT=1 で開発室を作る → `test dump3d dev_room` → dev3.py の表（窓・柱・旗など）を直す → `python dev3.py <番号>` → --import → 開発室を作る。
