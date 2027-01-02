@@ -6280,3 +6280,38 @@ func shot_cut() -> void:
 		ng.append("頭が もどらない")
 	print("shot_cut NG=", ng)
 	get_tree().quit()
+
+
+## 弓：いっぱいで はなせば強い矢、引き続けると 失敗して 足もとに落ちる
+func bow_over() -> void:
+	var ng := []
+	await start_level()
+	await wait(2.0)
+	var p := player()
+	p.global_position.x += 90.0
+	p.camera.reset_smoothing()
+	Game.give_sub("bow")
+	await wait(3.5)
+	for c in [[1.6, true], [3.2, false]]:
+		p.stamina = 100.0
+		var x0 := p.global_position.x
+		hold("sub", true)
+		var far := 0.0
+		var n: int = int(c[0] * 60.0) + 90
+		for i in n:
+			await get_tree().physics_frame
+			if i == int(c[0] * 60.0):
+				hold("sub", false)
+			if not c[1] and i in [70, 135, 158, 175]:
+				await still("over_%d" % i)
+			for s in p.get_parent().get_children():
+				if s is SubFx and s.kind == "arrow":
+					far = maxf(far, s.global_position.x - x0)
+		print(c, " 飛んだ ", roundf(far), " 矢 ", Game.arrows(), " ", p.state)
+		if (far > 200.0) != c[1]:
+			ng.append(c)
+		await wait(0.5)
+	if p.state != Player.State.FREE:
+		ng.append("動けない")
+	print("bow_over NG=", ng)
+	get_tree().quit()
