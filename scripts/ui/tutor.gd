@@ -2,7 +2,7 @@ class_name Tutor
 extends Node
 ## 初めての時に、時間を止めて 操作の説明の窓を出す（lesson_view.gd）。hud.gd が置く。
 ## 　初めての敵 → 通常攻撃／初めての落とし物 → 調べる／初めて素材を拾った → 持ち物／初めて傷ついた → 防御
-## 　2体めの敵 → 回避／体力を使い切った → 体力ゲージ／弓を手に入れた → 弓矢／弓を持って 遠くのスイッチの前に来た → 遠くのスイッチ／はじめての木の橋 → 橋から降りる
+## 　2体めの敵 → 回避／体力を使い切った → 体力ゲージ／弓を手に入れた → 弓矢／弓を持って 遠くのスイッチの前に来た → 遠くのスイッチ／はじめての木の橋 → 橋から降りる／崖のしるし（ledge_tips）のそば → 崖を登る
 ## 一度出したものは Game.collected に "tip_…" で残る（セーブされる）
 
 static var quiet := false      ## true の間は出さない（テスト。tools/test_boot.gd）
@@ -74,6 +74,10 @@ func _next(p: Player) -> String:
 		return "look"
 	if not seen("drop") and p.is_on_floor() and _at_bridge(p):
 		return "drop"
+	if not seen("ledge") and p.is_on_floor():      # 崖を登る：ステージに置いた しるし（グループ ledge_tips の Node2D）の そばに来た時
+		for s: Node2D in get_tree().get_nodes_in_group("ledge_tips"):
+			if absf(s.global_position.x - p.global_position.x) < 40.0 and absf(s.global_position.y - p.global_position.y) < 40.0:
+				return "ledge"
 	if _got and not seen("bag"):
 		return "bag"
 	if Game.subs.has("bow") and not seen("bow"):
