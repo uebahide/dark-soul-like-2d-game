@@ -1251,6 +1251,8 @@ func _draw_breath() -> void:
 # ---------- 崖の端につかまる・よじ登る（ledge.gd） ----------
 var _ledge := Vector2.ZERO      # つかまっている崖の角
 var _ledge_from := Vector2.ZERO # つかまった瞬間の場所（ここから なめらかに寄せる）
+var _ledge_board: Node2D = null # つかまっている板（動く床など）。崖なら null
+var _ledge_at := Vector2.ZERO   # その板から見た 角の場所
 var _ledge_hold := false        # ふり向いて つかまった：キーを一度はなすまで 登らない
 var _off_dir := 1               # 最後に地面にいた時の 向き
 var _off_y := 0.0               # その高さ
@@ -1270,8 +1272,14 @@ func _try_ledge(dir: float) -> bool:
 	if not back and not _jumped and not Input.is_action_pressed("jump") and global_position.y - _off_y < 60.0:
 		return false
 	var corner := Ledge.find(self, facing, back)
-	if corner == Vector2.INF:
-		return false
+	_ledge_board = null
+	if corner == Vector2.INF:      # 崖が無ければ、板の端
+		var b := Ledge.find_board(self, facing, back)
+		if b.is_empty() or Input.is_action_pressed("ui_down"):
+			return false
+		corner = b["corner"]
+		_ledge_board = b["body"]
+		_ledge_at = _ledge_board.to_local(corner)
 	_ledge_from = global_position
 	_ledge_hold = back          # ふり向いて つかまった時は、まず ぶら下がる（向きのキーを押し直すか ↑ で登る）
 	_ledge = corner
@@ -1288,6 +1296,15 @@ func _state_ledge(_delta: float) -> void:
 	velocity = Vector2.ZERO
 	_air_jump = true
 	_air_dash = true
+	if _ledge_board != null:                 # 動く床なら いっしょに動く。こわれたら 落ちる
+		if is_instance_valid(_ledge_board):
+			var now_at := _ledge_board.to_global(_ledge_at)
+			_ledge_from += now_at - _ledge
+			_ledge = now_at
+		if not is_instance_valid(_ledge_board) or not Ledge.still_there(self, _ledge, facing):
+			_ledge_wait = 0.35
+			_enter(State.FREE)
+			return
 	if _ledge_climb:
 		global_position = _ledge + Ledge.at(_t, facing)
 		sprite.frame = mini(int(_t / Ledge.CLIMB_T * 12.0), 11)

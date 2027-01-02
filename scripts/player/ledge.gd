@@ -2,6 +2,8 @@ class_name Ledge
 ## 崖の端につかまって、よじ登る。空中で、壁のほうへ進みながら 端が手の高さに来ると つかまる。
 ## つかまっている間：壁のほうへ進む・↑・ジャンプ＝登る、↓・反対へ進む＝はなす
 ##
+## 板・木の枝・動く床など、うすい足場の端にも つかまれる（find_board。ユーザー 2027-01-02「こういう板とか全ての端っこにしがみついて登れるように」）
+##
 ## 絵は tools/art3d/anims.py の hang（2コマ）と climb（12コマ）。PATH は その絵と同じ表（変えるときは 両方）
 ## つかまれないようにしたい所：グループ「no_ledge」に入れた Area2D（層は 何でもよい）を かぶせる
 
@@ -52,13 +54,67 @@ static func find(p: Player, dir: int, back := false) -> Vector2:
 	if top.is_empty() or not top["collider"] is TileMapLayer or top["normal"].y > -0.9:
 		return Vector2.INF
 	var corner := Vector2(side["position"].x, top["position"].y)
+	return corner if _free(space, feet, corner, dir) else Vector2.INF
+
+
+const THICK := 26.0             ## これより うすい物を「板」とみなす（とびらや壁は つかまない）
+const INSIDE := 9.0             ## 板の下に これだけ入っていても、端に手がとどく
+
+## うすい足場の端。{"corner": 角, "body": その足場}。無ければ 空
+static func find_board(p: Player, dir: int, back := false) -> Dictionary:
+	var space := p.get_world_2d().direct_space_state
+	var feet := p.global_position
+	var high: float = feet.y + PATH[0][2] * M - 11.0
+	var deep := 11.0 + (LOW_BACK if back else (LOW + 8.0 if p.velocity.y > 90.0 else LOW))
+	# 前のほうへ、上の面をさがす
+	var hit := {}
+	var x := 0.0
+	var far := 5.0 + (REACH_BACK if back else REACH)
+	while x <= far:
+		hit = _ray(space, Vector2(feet.x + dir * x, high), Vector2(0, deep), 9)
+		if not hit.is_empty():
+			break
+		x += 2.0
+	if hit.is_empty() or hit["normal"].y > -0.9:
+		return {}
+	# 手前へ もどって、端をさがす
+	var y: float = hit["position"].y
+	var body: Object = hit["collider"]
+	var edge := x
+	while true:
+		var h := _ray(space, Vector2(feet.x + dir * (edge - 1.0), high), Vector2(0, deep), 9)
+		if h.is_empty() or absf(h["position"].y - y) > 3.0:
+			break
+		edge -= 1.0
+		if edge < -INSIDE:
+			return {}           # 板の まん中の下
+	var corner := Vector2(feet.x + dir * edge, y)
+	# うすいか（厚い物は 崖か とびら）
+	var point := PhysicsPointQueryParameters2D.new()
+	point.position = corner + Vector2(dir * 3.0, THICK)
+	point.collision_mask = 1
+	if not space.intersect_point(point, 1).is_empty():
+		return {}
+	point.position = Vector2(corner.x + dir * 3.0, high)
+	if not space.intersect_point(point, 1).is_empty():
+		return {}
+	return {"corner": corner, "body": body} if _free(space, feet, corner, dir) else {}
+
+
+## つかまっている板が まだそこにあるか（こわれる板・動く床）
+static func still_there(p: Player, corner: Vector2, dir: int) -> bool:
+	return not _ray(p.get_world_2d().direct_space_state, corner + Vector2(dir * 3.0, -5.0), Vector2(0, 11.0), 9).is_empty()
+
+
+## そこに ぶら下がって、上に立てるか
+static func _free(space: PhysicsDirectSpaceState2D, feet: Vector2, corner: Vector2, dir: int) -> bool:
 	# すぐ下が地面なら つかまらない（低い段は ふつうに とび乗れる）
-	if not _ray(space, feet, Vector2(0, 9.0)).is_empty():
-		return Vector2.INF
+	if not _ray(space, feet, Vector2(0, 9.0), 9).is_empty():
+		return false
 	# ぶら下がる場所に 体が入るか（足が地面に うまらないか）
 	var hang := corner + at(0.0, dir)
 	if not _ray(space, hang + Vector2(0, -20), Vector2(0, 21.0)).is_empty():
-		return Vector2.INF
+		return false
 	# 上に立てる広さがあるか
 	var box := RectangleShape2D.new()
 	box.size = Vector2(9, 25)
@@ -67,16 +123,17 @@ static func find(p: Player, dir: int, back := false) -> Vector2:
 	room.collision_mask = 1
 	room.transform = Transform2D(0.0, corner + at(CLIMB_T, dir) + Vector2(0, -14))
 	if not space.intersect_shape(room, 1).is_empty():
-		return Vector2.INF
+		return false
+	var point := PhysicsPointQueryParameters2D.new()
 	point.position = corner
 	point.collision_mask = 0xFFFFFFFF
 	point.collide_with_areas = true
 	point.collide_with_bodies = false
 	for hit in space.intersect_point(point, 16):
 		if hit["collider"].is_in_group("no_ledge"):
-			return Vector2.INF
-	return corner
+			return false
+	return true
 
 
-static func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, way: Vector2) -> Dictionary:
-	return space.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + way, 1))
+static func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, way: Vector2, mask := 1) -> Dictionary:
+	return space.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + way, mask))

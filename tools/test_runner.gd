@@ -5837,6 +5837,94 @@ func forge_event() -> void:
 
 
 ## 段差から落ちながら ふり向くと、端につかまるか。走って／歩いて 落ち、ふり向くまでの間（コマ）を変えて ためす
+## 板・枝・動く床の端に つかまって登れるか。全部の板の端を ためして、表も出す
+## board_look [ステージの道]（無ければ 森）
+func board_look() -> void:
+	var ng := []
+	var args := OS.get_cmdline_user_args()
+	await start_level()
+	if args.size() > 1:
+		Game.level_path = args[1]
+		get_tree().change_scene_to_file(args[1])
+	await wait(1.5)
+	var p := player()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await wait(0.1)
+	var space := p.get_world_2d().direct_space_state
+	var ends := []       # [角, つかむ向き, 名前]
+	for s in get_tree().current_scene.find_children("*", "CollisionShape2D", true, false):
+		if s.one_way_collision and s.shape is RectangleShape2D and s.get_parent() is PhysicsBody2D:
+			for dir in [1, -1]:
+				ends.append([s.global_position + Vector2(-dir * s.shape.size.x / 2.0, -s.shape.size.y / 2.0), dir, str(s.get_parent().name), s.get_parent()])
+				ends[-1].append(s.get_parent().to_local(ends[-1][0]))
+	var ground: TileMapLayer = get_tree().current_scene.find_child("Ground", true, false)
+	var thin := func(c: Vector2i) -> bool:
+		var td := ground.get_cell_tile_data(c)
+		return td != null and ground.tile_set.get_physics_layers_count() > 1 and td.get_collision_polygons_count(1) > 0
+	for c: Vector2i in ground.get_used_cells():
+		if thin.call(c):
+			for dir in [1, -1]:
+				if not thin.call(c - Vector2i(dir, 0)):
+					ends.append([ground.to_global(ground.map_to_local(c)) + Vector2(-dir * 8.0, -8.0), dir, "tile", ground])
+					ends[-1].append(ground.to_local(ends[-1][0]))
+	var count := 0
+	var climbed := 0
+	for e in ends:
+		var at: Vector2 = e[0]
+		var dir: int = e[1]
+		if e[3] is AnimatableBody2D:
+			at = e[3].to_global(e[4])
+		var down := space.intersect_ray(PhysicsRayQueryParameters2D.create(at + Vector2(-dir * 9.0, 2), at + Vector2(-dir * 9.0, 400), 9))
+		var h: float = down["position"].y - at.y if not down.is_empty() else 999.0
+		if not space.intersect_ray(PhysicsRayQueryParameters2D.create(at + Vector2(-dir * 9.0, -24), at + Vector2(-dir * 9.0, 40), 1)).is_empty():
+			continue          # 横が すぐ壁か 地面
+		count += 1
+		var local: Vector2 = e[4]
+		p._enter(Player.State.FREE)
+		p._ledge_wait = 0.0
+		p._jumped = true
+		p.velocity = Vector2.ZERO
+		p._set_facing(dir)
+		p._off_dir = dir
+		p._off_y = at.y
+		p.global_position = at + Vector2(-dir * 9.0, 30.0)      # いちど 空中に出す
+		for i in 3:
+			await get_tree().physics_frame
+		p._jumped = true
+		p._off_dir = dir
+		p.velocity = Vector2.ZERO
+		at = e[3].to_global(local)
+		p.global_position = at + Vector2(-dir * 9.0, 30.0)
+		p.camera.reset_smoothing()
+		Input.action_press("move_right" if dir > 0 else "move_left")
+		var held := false
+		for i in 30:
+			await get_tree().physics_frame
+			if p.state == Player.State.LEDGE:
+				held = true
+				break
+		if held and climbed in [0, 5]:
+			await still("board_%d_1" % climbed)
+		for i in 75:
+			await get_tree().physics_frame
+			if held and climbed in [0, 5] and p._ledge_climb and i == 30:
+				await still("board_%d_2" % climbed)
+			if p.state != Player.State.LEDGE:
+				break
+		Input.action_release("move_right")
+		Input.action_release("move_left")
+		await wait(0.15)
+		var up: bool = held and p.is_on_floor() and absf(p.global_position.y - e[3].to_global(local).y) < 3.0
+		if up: climbed += 1
+		print("BOARD %s 列 %.1f 行 %.1f 向き %d 高さ %.0f つかむ=%s 登る=%s" % [e[2], at.x / 16.0, at.y / 16.0, dir, h, held, up])
+		if not up: ng.append("%s %.1f,%.1f %d" % [e[2], at.x / 16.0, at.y / 16.0, dir])
+	# 板の まん中の下や、↓ を押している時は つかまらない
+	print("BOARD %d / %d" % [climbed, count])
+	print("BOARD NG=", ng)
+	get_tree().quit()
+
+
 func ledge_turn() -> void:
 	var ng := []
 	await start_level()
